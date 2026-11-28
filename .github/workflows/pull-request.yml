@@ -32,7 +32,7 @@ jobs:
       # The repo-wide files sit outside the app's deno.json
       - name: Verify formatting of repo-wide files
         working-directory: .
-        run: deno fmt --check --ignore=deno,specs,spec.md,README.md,CLAUDE.md .
+        run: deno fmt --check --ignore=deno,web,specs,spec.md,README.md,CLAUDE.md .
 
       - name: Run linter
         run: deno lint

@@ -7,6 +7,19 @@ two apps in sync is left out
 Each entry says what it is, why we need it, when it lands (the
 [rollout](rollout.md) step), and when it's done.
 
+## Grandfathering
+
+A new rule lands with its existing violations grandfathered, not fixed in the
+same change. Fixing many things in one go is a recipe for regressions.
+
+- The rule is on for all new code from the commit it lands in.
+- Each violation it finds today is exempted by name, per file, in the tool's own
+  config: an Oxlint `overrides` entry, a `coveragePathIgnorePatterns` entry.
+  Never a blanket disable, never a lowered threshold for everyone.
+- Each list carries a one-line comment saying it only shrinks.
+- A file comes off the list in its own small change, or when a flow PR touches
+  it anyway.
+
 | Harness                                                                                          | Step     |
 | ------------------------------------------------------------------------------------------------ | -------- |
 | [Solver budget probe](#solver-budget-probe)                                                      | spikes   |
@@ -118,7 +131,9 @@ Each entry says what it is, why we need it, when it lands (the
 - **When:** step 0.5.
 - **Done when:** every PR touching `web/` runs it, and its e2e job runs against
   that branch's preview.
-- **Open:** whether the blast-radius test selector carries over.
+- **Blast radius:** carries over. A change runs the nearest `_e2e/` page tests
+  of each affected route plus every journey; the graph comes from Bun's import
+  scanner.
 
 ## Per-branch previews and DO reset
 

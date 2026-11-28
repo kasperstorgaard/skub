@@ -68,7 +68,8 @@ web/               the new app, Bun only
   e2e/             its own copy of the suite, on @playwright/test
   cloudflare.config.ts  astro.config.ts
   src/
-    worker.ts  pages/  islands/  components/  game/  lib/  db/
+    worker.ts  pages/  layouts/  islands/  components/  client/
+    game/  lib/  server/  db/
 ```
 
 - **Each app owns its whole toolchain.** No root `package.json`, no root
@@ -159,10 +160,11 @@ A starting point; the PR settles the details.
 - Candidate enforcement, a starting point for the PR to settle: `game/` purity
   and `#/`/import order (Oxlint plugin); no `localStorage` (lint); the DO only
   via `exports`; one island root per page (build check); every write answers 303
-  (test over all routes); an anonymous GET makes no store call (store stub in
-  tests); JS changes presentation, not outcome (the e2e matrix); cookies hold
-  only identity, progress and the offline set (typed registry + test); dialog,
-  play state and offline set as pure functions (unit tests); size budgets in CI.
+  (test over all routes); an anonymous GET makes no store call (review: a
+  negative assertion passes for the wrong reasons); JS changes presentation, not
+  outcome (the e2e matrix); cookies hold only identity, progress and the offline
+  set (typed registry + test); dialog, play state and offline set as pure
+  functions (unit tests); size budgets in CI.
 
 See [decision 56](decisions.md#56-pr-05-rules-and-guardrails-before-the-port).
 
@@ -185,6 +187,9 @@ constraints:
   disk. `names.ts` uses a JSON import.
 - Temporal: Bun 1.4.5 has it natively. The polyfill is only for workerd, pending
   the Astro spike.
+- Copied code and tests that break a step 0.5 rule (test shape, unit-test
+  imports, coverage, complexity) are grandfathered by file, not rewritten
+  ([harness.md](harness.md#grandfathering)).
 - See [spikes/bun-toolchain.md](spikes/bun-toolchain.md) for the evidence.
 
 ### 2. Skeleton

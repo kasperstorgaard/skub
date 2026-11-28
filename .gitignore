@@ -29,3 +29,7 @@ test-results/
 deno/static/puzzles/manifest.json
 deno/static/generate-worker.js
 deno/static/solver-worker.js
+
+# web/
+.astro/
+playwright-report/

@@ -1,0 +1,27 @@
+{
+  "name": "skub-web",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "scripts": {
+    "fmt": "bunx --bun oxfmt",
+    "fmt:check": "bunx --bun oxfmt --check",
+    "lint": "bunx --bun oxlint",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test src scripts --coverage && node --test plugins/*_test.ts",
+    "select-e2e": "bun scripts/select-e2e-tests.ts",
+    "e2e": "bunx --bun playwright test",
+    "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.59.1",
+    "@std/assert": "npm:@jsr/std__assert@1.0.19",
+    "@std/path": "npm:@jsr/std__path@1.1.6",
+    "@types/bun": "1.4.5",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "typescript": "7.0.2"
+  }
+}
