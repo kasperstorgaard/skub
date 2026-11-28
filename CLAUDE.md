@@ -29,7 +29,7 @@ Invoke the relevant skill automatically when the task matches — no need to wai
 - **`/frontend`**
   TRIGGER when: writing or reviewing components, Tailwind classes, CSS, islands, or anything visual or interactive.
 
-- **`/testing`**
+- **`/testing`** (`web/` has its own, in `web/.claude/skills/testing/`)
   TRIGGER when: writing, reviewing, or deciding what to test.
 
 - **`/observability`**
