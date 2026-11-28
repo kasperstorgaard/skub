@@ -102,7 +102,9 @@ function for accessibility.
 ### Starting and end state
 
 **Starting state**: only what another page could realistically produce — a
-link, a cookie, a store write via the seeding endpoints.
+link, a cookie, a store write via the seeding endpoints. That includes an
+independent sub-state param (`?hint=1`); a sub-state coupled to game state (the
+celebration) starts from a solved-board URL plus a seeded player.
 
 **End state**: a UI assertion, optionally plus a URL / cookie assertion the
 next page will pick up.

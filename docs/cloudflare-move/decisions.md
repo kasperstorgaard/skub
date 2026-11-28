@@ -840,3 +840,40 @@ state is described in [architecture.md](architecture.md).
 - **Why:** Kasper: "Flows stay the same overall. Maybe the 303 or nojs focus
   changes them slightly, but the current js enabled flows are the guideline of
   what we want". It keeps the copied e2e tests a real parity check.
+
+## 59. Pages have sub-states, not dialogs
+
+- **Date:** 2026-11-28
+- **Decision:** applies to `web/`; the Deno app keeps `?dialog=`.
+  - Each page with sub-states has one pure state function in `game/`, e.g.
+    `getPuzzleState(url, player)`. It returns the page's sub-state, never "which
+    dialog is open". Whether a sub-state renders as a dialog is the component's
+    choice.
+  - A param holds only what can't be derived. Two kinds of sub-state:
+    - **Independent:** asked for by the player or reported by a write, e.g.
+      `?hint=1`, `?feedback=1`, `?feedback=sent`, like today's `?flash=1`.
+      Explicit params named after the state; they depend only on the request.
+    - **Coupled to game state:** the name form, first stars, the celebration.
+      Derived from the board (the moves are already in the URL) and the player.
+      Never a param, so a URL can't contradict the game state.
+  - One sub-state at a time is the state function's job: it picks one by a fixed
+    order. The single `?dialog=` key goes.
+  - Writes are the transitions: each answers 303 to the URL of the next state,
+    from the request alone (alignment rule 7 holds).
+  - Something that is really its own page gets a route, not a param.
+  - Tests start in an independent sub-state by its param, and in a coupled one
+    by a solved-board URL plus a seeded player; both are states other pages
+    really produce.
+  - Built per flow in step 4; URL changes are deliberate test differences in
+    [parity.md](parity.md#deliberate-test-differences).
+- **Alternatives:** keep `?dialog=` with `getDialog(url, player)`; one key
+  holding the state (`?state=hint`); every sub-state explicit, coupled ones
+  included, which lets a shared or reloaded URL claim a celebration the board
+  doesn't support and pushes player state into redirects; sub-pages
+  (`/puzzles/x/hint`), which the service worker would have to cache or map per
+  sub-state, where a param lets it serve the cached page.
+- **Why:** Kasper: "dialog is already a strained pattern. We should model after
+  state machine, not ui. Which also goes for query param approach -> deprecate
+  dialog key", then "we stick to params when it is a sub state of the current
+  page", "?hint=1 is nice, go for it", and on explicit params for testing: "Some
+  sub states are independent, some are tightly coupled to game state."

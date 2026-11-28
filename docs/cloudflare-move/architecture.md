@@ -15,7 +15,7 @@ PR 0.5 turns this doc into numbered rules, each with its enforcement.
 | Runtime + host | Cloudflare Workers (workerd). One Worker serves everything.                                                                                                                                                                  |
 | Store          | One SQLite-backed Durable Object (DO), `locationHint: "weur"`                                                                                                                                                                |
 | Framework      | Astro 7.4+ + `@astrojs/preact` + `@astrojs/cloudflare` 15 (beta). Thin `.astro` page shells, TSX components and islands.                                                                                                     |
-| Client state   | Preact islands + signals. One island root per page that has shared state. Own `?dialog=` router. `ClientRouter`.                                                                                                             |
+| Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). `ClientRouter`.                                                                           |
 | Puzzles        | Bundled at build time as a generated module                                                                                                                                                                                  |
 | Static assets  | Workers Static Assets                                                                                                                                                                                                        |
 | Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit (cap 50); queues offline writes in IndexedDB (`idb-keyval`) and answers 202, so the player stays in place. Offline Home, no offline page. |
@@ -41,7 +41,8 @@ Reviewers check these on every PR.
      offline set.
   4. One pure function in `game/` per derived view of the URL.
   5. JS changes presentation, not outcome.
-  6. The open dialog is `getDialog(url, player)`.
+  6. A page's sub-state is one pure function of the URL and player, e.g.
+     `getPuzzleState(url, player)`.
   7. Redirect targets depend only on the request and static data.
 - **Every write is replay-safe:** a client-made id plus a unique index.
 - **Cookies are set by the server.** The outbox in IndexedDB is the one
@@ -121,8 +122,9 @@ One SQLite-backed Durable Object is the whole database.
   signals. A page whose islands share state (the puzzle page) gets one island
   root that owns the signals and renders the board and dialogs as ordinary
   children.
-- **Skub's own `?dialog=` router** opens and closes explicit dialogs. Outcome
-  dialogs are derived (see [alignment](#clientserver-alignment), 6).
+- **Page sub-states:** independent ones live in query params named after the
+  state (`?hint=1`); ones coupled to game state are derived (see
+  [alignment](#clientserver-alignment), 6).
 - **`ClientRouter`** handles client navigation and view transitions. It replaces
   Fresh Partials. Its fetches go through the service worker. Skub's router needs
   these changes for it:
@@ -178,10 +180,10 @@ Reviewers check all seven.
    helper. Offline, the service worker answers 202 Queued instead, and
    `submitForm()` stays in place (see [offline](#writes)).
 2. **The URL is the only navigational state:** moves, cursor, hint, Flash
-   variant (`?flash=1`) and explicit dialogs. A signal may mirror the URL.
-   Nothing the server reads may exist only in a signal, or in an httpOnly cookie
-   the client has to shadow (e.g. the hint count is server-rendered into props,
-   not mirrored in a signal).
+   variant (`?flash=1`) and independent sub-states (`?hint=1`). A signal may
+   mirror the URL. Nothing the server reads may exist only in a signal, or in an
+   httpOnly cookie the client has to shadow (e.g. the hint count is
+   server-rendered into props, not mirrored in a signal).
 3. **Requests are self-contained.** The variant, moves and client-made id are in
    the body or URL. The server never reads a cookie to decide what a request
    means. Cookies hold only identity and progress.
@@ -192,13 +194,18 @@ Reviewers check all seven.
 5. **JS changes presentation, not outcome.** A JS path may show a pending state
    or animate, but it ends on the same URL and the same page as the no-JS path.
    A difference is a bug.
-6. **The open dialog is a pure function of the URL and player state:**
-   `getDialog(url, player)` in `game/`. An explicit `?dialog=` wins (one dialog
-   at a time). Outcome dialogs (the name form, the first-stars explainer, the
-   celebration) are derived from the solved board plus player state. The server
-   evaluates it from cookies on every render, so a reloaded solved board shows
-   the right dialog. Offline, the island evaluates it from the cached page's
-   props plus the solve it just made.
+6. **A page's sub-state is a pure function of the URL and player state,** e.g.
+   `getPuzzleState(url, player)` in `game/`: a state machine, not a dialog
+   router. A param holds only what can't be derived. Independent sub-states
+   (asked for or reported by a write) are params named after the state
+   (`?hint=1`, `?feedback=sent`). Sub-states coupled to game state (the name
+   form, first stars, the celebration) are derived from the board and the
+   player, never params. The function returns one sub-state at a time. The
+   server evaluates it on every render, so a reloaded solved board shows the
+   right state. Offline, the island evaluates it from the cached page's props
+   plus the solve it just made. Whether a sub-state renders as a dialog is the
+   component's choice
+   ([decision 59](decisions.md#59-pages-have-sub-states-not-dialogs)).
 7. **Redirect targets depend only on the request and static data,** e.g. an
    action's `redirect(input)` → the solved-board URL, in `game/actions/`.
    Anything that depends on player or store state is derived at render time,
@@ -461,6 +468,9 @@ Until cleanup the repo is a temporary monorepo (see
 
 - The new app is `web/`, beside the Deno app in `deno/`. Its source is under
   `web/src/`.
+- Server-only code that isn't the store (env, cookie signing, auth) lives in
+  `src/server/`, apart from the client-safe `src/lib/`. Only pages, the worker
+  and `db/` may import it; the layer lint rules enforce the import direction.
 - It copied `game/` and the portable parts of `lib/` from the Deno app and owns
   them. Components and islands are ported with their flow. Nothing imports
   across `deno/` and `web/`.
@@ -468,9 +478,6 @@ Until cleanup the repo is a temporary monorepo (see
   bundles puzzles from `../deno/static/puzzles`. They are the only single-copy
   items: each app has its own e2e suite.
 - After cleanup `deno/` is gone and `web/` keeps its name.
-- Server-only code that isn't the store (env, cookie signing, auth) lives in
-  `src/server/`, apart from the client-safe `src/lib/`. Only pages, the worker
-  and `db/` may import it; the layer lint rules enforce the import direction.
 
 ## Authoring tool
 
