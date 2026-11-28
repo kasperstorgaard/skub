@@ -59,6 +59,6 @@ in the browser.
 ### Anonymous-first
 
 - No account is needed to play, solve or appear on the high score.
-- An anonymous GET makes no store call. It renders from signed cookies and
-  bundled puzzles.
+- Pages render from signed cookies and bundled puzzles. Only the high score,
+  solutions and profile pages read the store.
 - Login stays optional and only carries a player's history across devices.
