@@ -42,7 +42,8 @@ tester.run("use-hash-alias", rules["use-hash-alias"], {
     {
       name: "reports subfolder relative import",
       code: `import type { Board } from "./game/types.ts";`,
-      output: `import type { Board } from "#/game/types.ts";`,
+      output: `import type { Board } from "#/lib/game/types.ts";`,
+      filename: "/x/src/lib/a.ts",
       errors: [
         {
           message: `Use '#/' alias instead of relative path: "./game/types.ts"`,
@@ -59,6 +60,20 @@ tester.run("use-hash-alias", rules["use-hash-alias"], {
           message: `Use '#/' alias instead of relative path: "../game/types.ts"`,
         },
       ],
+    },
+    {
+      name: "fixes from the file's real folder",
+      code: `import { b } from "../lib/b.ts";`,
+      output: `import { b } from "#/islands/lib/b.ts";`,
+      filename: "/x/src/islands/deep/a.ts",
+      errors: [{ message: /Use '#\/' alias/ }],
+    },
+    {
+      name: "reports without a fix when the target is outside src/",
+      code: `import { b } from "../../e2e/b.ts";`,
+      output: null,
+      filename: "/x/src/lib/a.ts",
+      errors: [{ message: /Use '#\/' alias/ }],
     },
   ],
 });
@@ -167,6 +182,32 @@ tester.run("import-order", rules["import-order"], {
       ),
       errors: [{ message: ORDER_MESSAGE }],
     },
+    {
+      name: "reports a block with a comment between imports without fixing it",
+      code: lines(
+        `import { useCallback } from "preact/hooks";`,
+        `// oxlint-disable-next-line some-rule -- why`,
+        `import { RefObject } from "preact";`,
+      ),
+      output: null,
+      errors: [{ message: ORDER_MESSAGE }],
+    },
+    {
+      name: "sorts around a side-effect import without moving it",
+      code: lines(
+        `import { useCallback } from "preact/hooks";`,
+        `import { RefObject } from "preact";`,
+        `import "./global.css";`,
+        `import { b } from "preact/compat";`,
+      ),
+      output: lines(
+        `import { RefObject } from "preact";`,
+        `import { useCallback } from "preact/hooks";`,
+        `import "./global.css";`,
+        `import { b } from "preact/compat";`,
+      ),
+      errors: [{ message: ORDER_MESSAGE }],
+    },
   ],
 });
 
@@ -249,6 +290,10 @@ tester.run("test-single-assert", rules["test-single-assert"], {
       code: `test("a", async () => { await assertRejects(run); });`,
     },
     {
+      name: "does not count asserts nested in a callback",
+      code: `test("a", () => { assertThrows(() => { assertEquals(1, 1); }); });`,
+    },
+    {
       name: "allows expect",
       code: `test("a", () => { expect(1).toBe(1); });`,
     },
@@ -307,6 +352,12 @@ tester.run("test-unit-imports", rules["test-unit-imports"], {
   ],
   invalid: [
     {
+      name: "reports a same-named module in another folder",
+      code: `import { board } from "#/lib/board.ts";`,
+      filename: "src/game/board_test.ts",
+      errors: [{ message: /imports only bun:test/ }],
+    },
+    {
       name: "reports another project module",
       code: `import { solve } from "#/game/solver.ts";`,
       filename: "src/game/board_test.ts",
@@ -346,61 +397,83 @@ tester.run(
 tester.run("no-mocks", rules["no-mocks"], {
   valid: [
     {
+      name: "allows route calls in a unit test",
+      code: `await page.route("**/*", handler);`,
+      filename: "/x/src/lib/a_test.ts",
+    },
+    {
+      name: "ignores bun:test mock imports in an e2e file",
+      code: `import { mock } from "bun:test";`,
+      filename: "/x/src/pages/p/_e2e/p_test.ts",
+    },
+    {
       name: "allows test from bun:test",
       code: `import { test } from "bun:test";`,
+      filename: "/x/src/lib/a_test.ts",
     },
     {
       name: "allows mock imported from elsewhere",
       code: `import { mock } from "./mock.ts";`,
+      filename: "/x/src/lib/a_test.ts",
     },
     {
       name: "allows setOffline",
       code: `await context.setOffline(true);`,
+      filename: "/x/src/pages/p/_e2e/p_test.ts",
     },
     {
       name: "allows getByRole",
       code: `page.getByRole("button");`,
+      filename: "/x/src/pages/p/_e2e/p_test.ts",
     },
   ],
   invalid: [
     {
       name: "reports mock",
       code: `import { mock } from "bun:test";`,
+      filename: "/x/src/lib/a_test.ts",
       errors: [{ message: /do not use mock/ }],
     },
     {
       name: "reports spyOn",
       code: `import { spyOn } from "bun:test";`,
+      filename: "/x/src/lib/a_test.ts",
       errors: [{ message: /do not use spyOn/ }],
     },
     {
       name: "reports jest",
       code: `import { jest } from "bun:test";`,
+      filename: "/x/src/lib/a_test.ts",
       errors: [{ message: /do not use jest/ }],
     },
     {
       name: "reports setSystemTime",
       code: `import { setSystemTime } from "bun:test";`,
+      filename: "/x/src/lib/a_test.ts",
       errors: [{ message: /do not use setSystemTime/ }],
     },
     {
       name: "reports route",
       code: `await page.route("**/*", handler);`,
+      filename: "/x/src/pages/p/_e2e/p_test.ts",
       errors: [{ message: /do not use route\(\)/ }],
     },
     {
       name: "reports routeFromHAR",
       code: `await page.routeFromHAR("a.har");`,
+      filename: "/x/src/pages/p/_e2e/p_test.ts",
       errors: [{ message: /do not use routeFromHAR\(\)/ }],
     },
     {
       name: "reports routeWebSocket",
       code: `await page.routeWebSocket("**/ws", handler);`,
+      filename: "/x/src/pages/p/_e2e/p_test.ts",
       errors: [{ message: /do not use routeWebSocket\(\)/ }],
     },
     {
       name: "reports a clock call",
       code: `await page.clock.install();`,
+      filename: "/x/src/pages/p/_e2e/p_test.ts",
       errors: [{ message: /control the clock/ }],
     },
   ],
@@ -540,6 +613,21 @@ tester.run("game-has-test", rules["game-has-test"], {
 tester.run("kebab-filenames", rules["kebab-filenames"], {
   valid: [
     {
+      name: "allows an endpoint with a format extension",
+      code: `export const a = 1;`,
+      filename: "/x/src/pages/sitemap.xml.ts",
+    },
+    {
+      name: "allows a param endpoint with a format extension",
+      code: `export const a = 1;`,
+      filename: "/x/src/pages/api/[id].json.ts",
+    },
+    {
+      name: "allows a kebab-case .astro file",
+      code: `export {};`,
+      filename: "/x/src/components/nav-bar.astro",
+    },
+    {
       name: "allows a kebab-case file",
       code: `export const a = 1;`,
       filename: "/x/src/lib/get-dialog.ts",
@@ -561,6 +649,18 @@ tester.run("kebab-filenames", rules["kebab-filenames"], {
     },
   ],
   invalid: [
+    {
+      name: "reports a PascalCase .astro file name",
+      code: `export {};`,
+      filename: "/x/src/components/BadName.astro",
+      errors: [{ message: /kebab-case/ }],
+    },
+    {
+      name: "reports a camelCase endpoint name",
+      code: `export const a = 1;`,
+      filename: "/x/src/pages/siteMap.xml.ts",
+      errors: [{ message: /kebab-case/ }],
+    },
     {
       name: "reports a camelCase file name",
       code: `export const a = 1;`,
@@ -681,6 +781,57 @@ tester.run("single-export", rules["single-export"], {
       code: `export type Props = {};`,
       filename: "/x/src/components/props.tsx",
       errors: [{ message: /exactly one runtime export \(found 0\)/ }],
+    },
+  ],
+});
+
+tester.run("test-imports-own-module", rules["test-imports-own-module"], {
+  valid: [
+    {
+      name: "allows a test importing its module by relative path",
+      code: `import { board } from "./board.ts";`,
+      filename: "src/game/board_test.ts",
+    },
+    {
+      name: "allows a test importing its module by alias",
+      code: `import { board } from "#/game/board.ts";`,
+      filename: "src/game/board_test.ts",
+    },
+  ],
+  invalid: [
+    {
+      name: "reports a test that never imports its module",
+      code: `import { test } from "bun:test";`,
+      filename: "src/game/board_test.ts",
+      errors: [{ message: /imports its own module board\.ts/ }],
+    },
+    {
+      name: "reports a type-only import of its module",
+      code: `import type { Board } from "./board.ts";`,
+      filename: "src/game/board_test.ts",
+      errors: [{ message: /imports its own module/ }],
+    },
+    {
+      name: "reports a same-named module in another folder",
+      code: `import { board } from "#/lib/board.ts";`,
+      filename: "src/game/board_test.ts",
+      errors: [{ message: /imports its own module/ }],
+    },
+  ],
+});
+
+tester.run("no-import-meta-env", rules["no-import-meta-env"], {
+  valid: [
+    {
+      name: "allows import.meta.url",
+      code: `export const a = import.meta.url;`,
+    },
+  ],
+  invalid: [
+    {
+      name: "reports import.meta.env",
+      code: `export const a = import.meta.env.MODE;`,
+      errors: [{ message: /free of env access/ }],
     },
   ],
 });

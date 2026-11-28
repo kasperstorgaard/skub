@@ -20,14 +20,14 @@ E2E_BASE_URL=<url> bun run e2e   # Playwright, mobile + desktop-nojs
 
 ## Unit tests
 
-- `src/**/*_test.ts` hold only imports and top-level `test(...)` calls (no `describe`, fixtures or helpers), importing only `bun:test`, `@std/assert` and their own `.ts` module (type imports are free).
+- `src/**/*_test.ts` hold only imports and top-level `test(...)` calls (no `describe`, fixtures or helpers), importing only `bun:test`, `@std/assert` and their own `.ts` module, which they must import (type imports are free).
 - One assert per test, last statement (act may sit inside it); no type assertions except `as const`. Intent: source functions take narrow generic contracts (`<T extends Pick<Board, "walls">>`), so tests arrange only what they exercise.
 - No mocks: unit tests skip `mock`/`spyOn`/`jest`/`setSystemTime`; e2e skips `.route*`/`.clock` (`setOffline` is fine). Exceptions need `// oxlint-disable-next-line skub/no-mocks -- <why>`; without a reason it fails lint.
 - No component tests: no `*_test.tsx`, no `@testing-library`/`preact/test-utils`/`astro/container`/`@playwright/experimental-ct-*`.
 - Every `src/game/` module with runtime exports has a sibling `_test.ts` (`game-has-test`).
 - `src/` file names are kebab-case.
 - `components/`, `layouts/` and `islands/` files have exactly one runtime export (types don't count), named after the file (`PuzzleCard` -> `puzzle-card.tsx`).
-- `src/game/**` needs 100% line and function coverage per file (`bunfig.toml`); a file no test imports isn't measured.
+- `src/game/**` needs 100% line and function coverage per file (`bunfig.toml`); `game-has-test` plus a test importing its own module keep every file measured.
 - These are Oxlint rules (`plugins/skub.ts`), enforced by `bun run lint`.
 
 ## Layers

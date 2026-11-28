@@ -28,8 +28,10 @@ jobs:
       - name: Detect web changes
         id: changes
         working-directory: .
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- web .github/workflows/web.yml; then
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- web .github/workflows/web.yml; then
             echo "web=false" >> "$GITHUB_OUTPUT"
             echo "web/ untouched, nothing to verify"
           else

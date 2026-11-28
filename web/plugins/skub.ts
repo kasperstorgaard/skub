@@ -1,7 +1,7 @@
 // Oxlint twin of deno/plugins/lint-imports.ts, plus the game/ boundary rule.
 
 import { existsSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, posix } from "node:path";
 
 type Range = [number, number];
 type Import = {
@@ -15,7 +15,7 @@ type Context = {
   sourceCode: {
     text: string;
     getText(node: unknown): string;
-    getAllComments(): { value: string }[];
+    getAllComments(): { value: string; range: Range }[];
   };
   report(d: {
     node: unknown;
@@ -61,10 +61,14 @@ export default {
               node: node.source,
               message: `Use '#/' alias instead of relative path: "${source}"`,
               fix(fixer) {
-                const matcher = /((?:[.]{0,2}\/)+)(.*)/;
-                const corrected = source.replace(matcher, '"#/$2"');
-
-                return fixer.replaceText(node.source, corrected);
+                // Resolve from the file's real folder under src/
+                const file = `/${context.filename.replaceAll("\\", "/")}`;
+                const marker = file.lastIndexOf("/src/");
+                if (marker === -1) return null;
+                const from = posix.dirname(file.slice(marker + 5));
+                const target = posix.join(from, source);
+                if (target.startsWith("..")) return null;
+                return fixer.replaceText(node.source, `"#/${target}"`);
               },
             });
           },
@@ -80,13 +84,18 @@ export default {
       meta: { fixable: "code" as const },
       create(context: Context) {
         return {
-          Program(node: { body: { type: string }[] }) {
+          Program(node: { body: Node[] }) {
             const { sourceCode } = context;
             const body = node.body;
 
+            // Side-effect imports (import "x") stay where they are: barriers
+            const isSorted = (item: Node) =>
+              item.type === "ImportDeclaration" &&
+              (item.specifiers.length > 0 || item.importKind === "type");
+
             const importIndices: number[] = [];
             for (let i = 0; i < body.length; i++) {
-              if (body[i].type === "ImportDeclaration") importIndices.push(i);
+              if (isSorted(body[i] as Node)) importIndices.push(i);
             }
 
             // Gather consecutive import declarations into blocks
@@ -114,6 +123,15 @@ export default {
                 continue;
               }
 
+              // Comments inside the block would be lost: report, don't fix
+              const hasComment = sourceCode
+                .getAllComments()
+                .some(
+                  (comment) =>
+                    comment.range[0] >= range[0] &&
+                    comment.range[1] <= range[1],
+                );
+
               context.report({
                 node: blockImports[0],
                 message: [
@@ -129,6 +147,7 @@ export default {
                   "```",
                 ].join("\n"),
                 fix(fixer) {
+                  if (hasComment) return null;
                   return fixer.replaceTextRange(range, canonical);
                 },
               });
@@ -168,12 +187,16 @@ export default {
     /** File names under src/ are kebab-case; Astro's [slug] params are fine under pages/. */
     "kebab-filenames": {
       create(context: Context) {
-        const info = srcFile(context.filename);
+        const info = srcFile(context.filename, /\.(tsx?|astro)$/);
         if (!info) return {};
+        // Endpoints carry a format extension: sitemap.xml.ts, [id].json.ts
+        const [base, ...extensions] = info.stem.split(".");
+        const isEndpoint = info.isPage && extensions.length === 1;
+        const name = isEndpoint ? base : info.stem;
         return {
           Program(node: Node) {
-            if (info.isPage && /^\[(\.\.\.)?[\w-]+\]$/.test(info.stem)) return;
-            if (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(info.stem)) return;
+            if (info.isPage && /^\[(\.\.\.)?[\w-]+\]$/.test(name)) return;
+            if (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) return;
             context.report({
               node,
               message: `File names under src/ are kebab-case: "${info.stem}".`,
@@ -221,6 +244,22 @@ export default {
             context.report({
               node,
               message: `${info.stem}: this file type has exactly one runtime export (found ${count}).`,
+            });
+          },
+        };
+      },
+    },
+
+    /** game/ stays free of env access: import.meta.env (the built-ins cover the rest). */
+    "no-import-meta-env": {
+      create(context: Context) {
+        return {
+          MemberExpression(node: Node) {
+            if (node.object.type !== "MetaProperty" || node.computed) return;
+            if (node.property.name !== "env") return;
+            context.report({
+              node,
+              message: "game/ stays free of env access.",
             });
           },
         };
@@ -289,35 +328,34 @@ export default {
      */
     "test-single-assert": {
       create(context: Context) {
-        let current: { count: number } | null = null;
-        const message =
-          "A test has exactly one assert call, as its last statement.";
         return {
-          CallExpression(node: Node) {
-            if (isTestCall(node)) {
-              current = { count: 0 };
-            } else if (current && isAssertCall(node)) {
-              current.count++;
-            }
-          },
           "CallExpression:exit"(node: Node) {
-            if (!isTestCall(node) || !current) return;
-            const { count } = current;
-            current = null;
-
+            if (!isTestCall(node)) return;
             const fn = node.arguments.at(-1);
             if (!fn || !/Function/.test(fn.type)) return;
 
-            const last =
+            // Statement-level asserts only: ones inside callbacks don't count
+            const statements: Node[] =
               fn.body.type === "BlockStatement"
-                ? fn.body.body.at(-1)?.expression
-                : fn.body;
-            const expression =
-              last?.type === "AwaitExpression" ? last.argument : last;
+                ? fn.body.body
+                : [{ type: "ExpressionStatement", expression: fn.body }];
+            const isAssert = (statement: Node) => {
+              const expression = statement.expression;
+              const call =
+                expression?.type === "AwaitExpression"
+                  ? expression.argument
+                  : expression;
+              return isAssertCall(chainRoot(call));
+            };
 
-            if (count !== 1 || !isAssertCall(chainRoot(expression))) {
-              context.report({ node, message });
-            }
+            const count = statements.filter(isAssert).length;
+            const last = statements.at(-1);
+            if (count === 1 && last && isAssert(last)) return;
+            context.report({
+              node,
+              message:
+                "A test has exactly one assert call, as its last statement.",
+            });
           },
         };
       },
@@ -325,30 +363,46 @@ export default {
 
     /**
      * A unit test imports only bun:test, @std/assert and its own module
-     * (foo_test.ts -> foo.ts). Type-only imports are free.
+     * (foo_test.ts -> foo.ts, matched by full path). Type-only imports are free.
      */
     "test-unit-imports": {
       create(context: Context) {
-        const own = context.filename
-          .replaceAll("\\", "/")
-          .split("/")
-          .pop()!
-          .replace(/_test\.tsx?$/, ".ts");
+        const own = ownModule(context.filename);
         return {
           ImportDeclaration(node: Import) {
             if (node.importKind === "type") return;
             const source = node.source.value;
             if (source === "bun:test" || source === "@std/assert") return;
             if (source.startsWith("@std/assert/")) return;
-            if (
-              source.split("/").pop() === own &&
-              (source.startsWith("./") || source.startsWith("#/"))
-            ) {
-              return;
-            }
+            if (own.matches(source)) return;
             context.report({
               node: node.source,
-              message: `A unit test imports only bun:test, @std/assert and ${own}: "${source}"`,
+              message: `A unit test imports only bun:test, @std/assert and ${own.name}: "${source}"`,
+            });
+          },
+        };
+      },
+    },
+
+    /**
+     * A unit test imports its own module as a value, so the module is loaded
+     * (and measured by the coverage gate).
+     */
+    "test-imports-own-module": {
+      create(context: Context) {
+        const own = ownModule(context.filename);
+        let found = false;
+        return {
+          ImportDeclaration(node: Import) {
+            if (node.importKind !== "type" && own.matches(node.source.value)) {
+              found = true;
+            }
+          },
+          "Program:exit"(node: Node) {
+            if (found) return;
+            context.report({
+              node,
+              message: `A unit test imports its own module ${own.name}.`,
             });
           },
         };
@@ -362,6 +416,29 @@ export default {
      */
     "no-mocks": {
       create(context: Context) {
+        const file = `/${context.filename.replaceAll("\\", "/")}`;
+        const isE2e = file.includes("/_e2e/") || file.includes("/e2e/");
+        if (isE2e) {
+          return {
+            CallExpression(node: Node) {
+              const { callee } = node;
+              if (callee.type !== "MemberExpression") return;
+              if (!BANNED_ROUTES.has(callee.property.name)) return;
+              context.report({
+                node: callee.property,
+                message: `E2E tests do not use ${callee.property.name}(): hit the real app.`,
+              });
+            },
+            MemberExpression(node: Node) {
+              if (node.property.name !== "clock" || node.computed) return;
+              context.report({
+                node: node.property,
+                message: "E2E tests do not control the clock.",
+              });
+            },
+          };
+        }
+        if (!/_test\.tsx?$/.test(file)) return {};
         return {
           ImportDeclaration(node: Import & { specifiers: Node[] }) {
             if (node.source.value !== "bun:test") return;
@@ -373,22 +450,6 @@ export default {
                 message: `Unit tests do not use ${name}: arrange real inputs.`,
               });
             }
-          },
-          CallExpression(node: Node) {
-            const { callee } = node;
-            if (callee.type !== "MemberExpression") return;
-            if (!BANNED_ROUTES.has(callee.property.name)) return;
-            context.report({
-              node: callee.property,
-              message: `E2E tests do not use ${callee.property.name}(): hit the real app.`,
-            });
-          },
-          MemberExpression(node: Node) {
-            if (node.property.name !== "clock" || node.computed) return;
-            context.report({
-              node: node.property,
-              message: "E2E tests do not control the clock.",
-            });
           },
         };
       },
@@ -572,11 +633,26 @@ function isAssertCall(node: Node | undefined): boolean {
   );
 }
 
-// Facts about a ts/tsx file under src/, or null for anything else
-function srcFile(filename: string) {
-  const file = filename.replaceAll("\\", "/");
+// The module a unit test covers, matched by full path (not basename)
+function ownModule(filename: string) {
+  const file = `/${filename.replaceAll("\\", "/")}`;
   const marker = file.lastIndexOf("/src/");
-  if (marker === -1 || !/\.tsx?$/.test(file) || file.endsWith(".d.ts")) {
+  const name = basename(file).replace(/_test\.tsx?$/, ".ts");
+  const alias =
+    marker === -1
+      ? null
+      : `#/${file.slice(marker + 5).replace(/_test\.tsx?$/, ".ts")}`;
+  return {
+    name,
+    matches: (source: string) => source === `./${name}` || source === alias,
+  };
+}
+
+// Facts about a ts/tsx file under src/, or null for anything else
+function srcFile(filename: string, extensions = /\.tsx?$/) {
+  const file = `/${filename.replaceAll("\\", "/")}`;
+  const marker = file.lastIndexOf("/src/");
+  if (marker === -1 || !extensions.test(file) || file.endsWith(".d.ts")) {
     return null;
   }
   const rel = file.slice(marker + 5);
@@ -585,7 +661,7 @@ function srcFile(filename: string) {
     isTest: /_test\.tsx?$/.test(rel),
     isE2e: rel.includes("_e2e/"),
     stem: basename(rel)
-      .replace(/\.tsx?$/, "")
+      .replace(/\.(tsx?|astro)$/, "")
       .replace(/_test$/, ""),
   };
 }

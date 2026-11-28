@@ -45,6 +45,10 @@ export default [
   ["public/**", "full"],
   ["src/layouts/**", "full"],
   ["src/middleware.*", "full"],
+  // Not reachable from a page or test import graph root
+  ["src/worker.ts", "full"],
+  ["src/db/**", "full"],
+  ["src/server/**", "full"],
   ["**/*.css", "full"],
   // Called by fetch and form posts the import graph can't see
   ["src/pages/api/**", "full"],

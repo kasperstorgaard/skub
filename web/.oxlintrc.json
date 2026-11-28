@@ -9,12 +9,18 @@
     "no-restricted-globals": [
       "error",
       {
-        "name": "localStorage",
-        "message": "Persist client state via server-set cookies."
-      },
-      {
-        "name": "sessionStorage",
-        "message": "Persist client state via server-set cookies."
+        "checkGlobalObject": true,
+        "globalObjects": ["globalThis", "self", "window"],
+        "globals": [
+          {
+            "name": "localStorage",
+            "message": "Persist client state via server-set cookies."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "Persist client state via server-set cookies."
+          }
+        ]
       }
     ],
     "no-restricted-properties": [
@@ -34,9 +40,23 @@
       {
         "object": "globalThis",
         "property": "sessionStorage"
+      },
+      {
+        "object": "self",
+        "property": "localStorage"
+      },
+      {
+        "object": "self",
+        "property": "sessionStorage"
       }
     ],
-    "import/no-cycle": "error"
+    "import/no-cycle": "error",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css"]
+      }
+    ]
   },
   "overrides": [
     // Components, layouts and islands: one runtime export, named after the file
@@ -60,6 +80,11 @@
                 "regex": "^#/((lib|server|db|client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "game/ may import only game/ (type-only imports are fine)."
+              },
+              {
+                "group": ["cloudflare:workers"],
+                "importNames": ["env"],
+                "message": "game/ stays free of env access."
               }
             ]
           }
@@ -224,7 +249,8 @@
             "assertionStyle": "never"
           }
         ],
-        "typescript/no-non-null-assertion": "error"
+        "typescript/no-non-null-assertion": "error",
+        "skub/test-imports-own-module": "error"
       }
     },
     {
@@ -237,7 +263,8 @@
         "typescript/consistent-type-assertions": "off",
         "typescript/no-non-null-assertion": "off",
         "skub/e2e-role-locators": "error",
-        "skub/no-mocks": "error"
+        "skub/no-mocks": "error",
+        "skub/test-imports-own-module": "off"
       }
     },
     {
@@ -268,6 +295,14 @@
             "property": "sessionStorage"
           },
           {
+            "object": "self",
+            "property": "localStorage"
+          },
+          {
+            "object": "self",
+            "property": "sessionStorage"
+          },
+          {
             "object": "process",
             "property": "env",
             "message": "game/ stays free of env access."
@@ -276,8 +311,14 @@
             "object": "Deno",
             "property": "env",
             "message": "game/ stays free of env access."
+          },
+          {
+            "object": "Bun",
+            "property": "env",
+            "message": "game/ stays free of env access."
           }
-        ]
+        ],
+        "skub/no-import-meta-env": "error"
       }
     },
     // Page tests are test code, not a layer
