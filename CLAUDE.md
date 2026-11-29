@@ -45,7 +45,7 @@ Split into a separate branch when a change:
 - Has its own regression risk or edge cases to test
 - Would pull reviewer focus away from the main change
 
-Size doesn't matter — a one-liner on a different topic still belongs elsewhere. For `web/`, a PR also stays within the risk budget (scope ≤ 7 out of 16, rule 13 in `docs/cloudflare-move/rules.md`). When a tangential change comes up mid-task, branch off, make the change, then return.
+Size doesn't matter — a one-liner on a different topic still belongs elsewhere. For `web/`, a PR also stays within the risk budget (scope ≤ 8 out of 32, rule 13 in `docs/cloudflare-move/rules.md`). When a tangential change comes up mid-task, branch off, make the change, then return.
 
 ## Planning
 
