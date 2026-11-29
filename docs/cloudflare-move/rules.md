@@ -86,19 +86,19 @@ behaviour is the rule, review. An enforcer not built yet names its
     deleted or replaced.
     - Protects: players' history and links.
     - Enforced by: review; migrations back up first.
-13. **Split aggressively; stay within the risk budget.** A change's scope runs
-    from 0 to 10: 10 × width weight × depth. A PR's scope stays within the
-    default budget of 4. Over budget, it splits, or the overrun is agreed up
+13. **Split aggressively; stay within the risk budget.** A change's scope is
+    width × depth, each out of 4, so 0 to 16. A PR's scope stays within the
+    default budget of 7. Over budget, it splits, or the overrun is agreed up
     front and stated in the PR.
-    - Width: pages plus sub-states touched; its weight is (1 + log₁₀ width) / 2,
-      so one page weighs 0.5 and every page 1. Pages come from the blast radius;
-      a change that runs every test (a shared layout, global CSS, middleware)
-      counts as every page, so it splits out on its own.
-    - Depth: (behaviour + UI complexity + server complexity) / 12, each 0 (none)
-      to 4 (new or reworked) in steps of 0.5, read from the diff: e2e assertions
-      changed, components and islands touched, handler, store or `server/` code
-      touched. One page at full depth fails; a light change on every page
-      passes, a medium one doesn't.
+    - Width: 2 × (1 + log₁₀ n), where n is the pages plus sub-states touched:
+      one page is 2, every page is 4. Pages come from the blast radius; a change
+      that runs every test (a shared layout, global CSS, middleware) counts as
+      every page (n = 10), so it splits out on its own.
+    - Depth: the average of behaviour, UI complexity and server complexity, each
+      0 (none) to 4 (new or reworked) in steps of 0.5, read from the diff: e2e
+      assertions changed, components and islands touched, handler, store or
+      `server/` code touched. One page at full depth fails; a light change on
+      every page passes, a medium one doesn't.
     - The PR states its score; a separate scorer (Haiku, high effort) reads the
       diff independently and reports only the sub-states and depth factors. A
       script does the arithmetic, and the higher score counts.
