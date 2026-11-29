@@ -87,15 +87,17 @@ behaviour is the rule, review. An enforcer not built yet names its
     - Protects: players' history and links.
     - Enforced by: review; migrations back up first.
 13. **Split aggressively; stay within the risk budget.** A change's scope is
-    width × depth, and a PR's scope stays within the default budget of 8. Over
-    budget, it splits, or the overrun is agreed up front and stated in the PR.
+    (1 + log₁₀ width) × depth, and a PR's scope stays within the default budget
+    of 10. Over budget, it splits, or the overrun is agreed up front and stated
+    in the PR. Width counts less as it grows: every page weighs twice one page.
     - Width: pages plus sub-states touched. Pages come from the blast radius; a
       change that runs every test (a shared layout, global CSS, middleware)
       counts as every page, so it splits out on its own.
-    - Depth: behaviour + UI complexity + server complexity, each 0 (none) to 1
-      (new or reworked) in steps of 0.1, read from the diff: e2e assertions
+    - Depth: behaviour + UI complexity + server complexity, each 0 (none) to 4
+      (new or reworked) in steps of 0.5, read from the diff: e2e assertions
       changed, components and islands touched, handler, store or `server/` code
-      touched.
+      touched. One page at full depth fails; a light change on every page
+      passes, a medium one doesn't.
     - The PR states its score; a separate scorer (Haiku, high effort) reads the
       diff independently and reports only the sub-states and depth factors. A
       script does the arithmetic, and the higher score counts.
