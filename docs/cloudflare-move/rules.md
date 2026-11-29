@@ -99,9 +99,9 @@ behaviour is the rule, review. An enforcer not built yet names its
     - The PR states its score; a separate scorer (Haiku, high effort) reads the
       diff independently and reports only the sub-states and depth factors. A
       script does the arithmetic, and the higher score counts.
-    - On request, the scorer also scores a stack: the union of its pages and
-      sub-states times each depth factor's highest value in any of its PRs.
-      Informational only; when a stack lands is Kasper's call.
+    - On request, the scorer also scores a stack: the diff from its tip to
+      `main`, scored like one change. Informational only; when a stack lands is
+      Kasper's call.
     - The budget and depth scale are provisional until the first port PRs
       calibrate them.
     - Protects: reviewable changes and contained regressions.
