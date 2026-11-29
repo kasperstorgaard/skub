@@ -468,6 +468,9 @@ Until cleanup the repo is a temporary monorepo (see
   bundles puzzles from `../deno/static/puzzles`. They are the only single-copy
   items: each app has its own e2e suite.
 - After cleanup `deno/` is gone and `web/` keeps its name.
+- Server-only code that isn't the store (env, cookie signing, auth) lives in
+  `src/server/`, apart from the client-safe `src/lib/`. Only pages, the worker
+  and `db/` may import it; the layer lint rules enforce the import direction.
 
 ## Authoring tool
 

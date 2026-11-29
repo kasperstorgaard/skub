@@ -1,0 +1,339 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["./plugins/skub.ts"],
+  "rules": {
+    "skub/use-hash-alias": "error",
+    "skub/import-order": "error",
+    "skub/no-component-tests": "error",
+    "skub/kebab-filenames": "error",
+    "no-restricted-globals": [
+      "error",
+      {
+        "checkGlobalObject": true,
+        "globalObjects": ["globalThis", "self", "window"],
+        "globals": [
+          {
+            "name": "localStorage",
+            "message": "Persist client state via server-set cookies."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "Persist client state via server-set cookies."
+          }
+        ]
+      }
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "window",
+        "property": "localStorage"
+      },
+      {
+        "object": "window",
+        "property": "sessionStorage"
+      },
+      {
+        "object": "globalThis",
+        "property": "localStorage"
+      },
+      {
+        "object": "globalThis",
+        "property": "sessionStorage"
+      },
+      {
+        "object": "self",
+        "property": "localStorage"
+      },
+      {
+        "object": "self",
+        "property": "sessionStorage"
+      }
+    ],
+    "import/no-cycle": "error",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css"]
+      }
+    ]
+  },
+  "overrides": [
+    // Components, layouts and islands: one runtime export, named after the file
+    {
+      "files": ["src/components/**", "src/layouts/**", "src/islands/**"],
+      "rules": {
+        "skub/single-export": "error",
+        "skub/export-matches-filename": "error"
+      }
+    },
+    // Layers: each folder imports only the layers listed in CLAUDE.md "Layers"
+    {
+      "files": ["src/game/**"],
+      "rules": {
+        "skub/game-has-test": "error",
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^#/((lib|server|db|client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "allowTypeImports": true,
+                "message": "game/ may import only game/ (type-only imports are fine)."
+              },
+              {
+                "group": ["cloudflare:workers"],
+                "importNames": ["env"],
+                "message": "game/ stays free of env access."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^#/((server|db|client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "allowTypeImports": true,
+                "message": "lib/ may import only lib/, game/ (type-only imports are fine)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/server/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^#/((client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "allowTypeImports": true,
+                "message": "server/ may import only server/, lib/, game/, db/ (type-only imports are fine)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/db/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^#/((client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "allowTypeImports": true,
+                "message": "db/ may import only db/, server/, lib/, game/ (type-only imports are fine)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/client/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^#/((lib|server|db|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "allowTypeImports": true,
+                "message": "client/ may import only client/, game/ (type-only imports are fine)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/components/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^#/((server|db|client|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "allowTypeImports": true,
+                "message": "components/ may import only components/, lib/, game/ (type-only imports are fine)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/islands/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^#/((server|db|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "allowTypeImports": true,
+                "message": "islands/ may import only islands/, components/, client/, lib/, game/ (type-only imports are fine)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/pages/**",
+        "src/layouts/**",
+        "src/worker.ts",
+        "src/middleware.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^#/pages/",
+                "allowTypeImports": true,
+                "message": "Nothing imports pages/ (type-only imports are fine)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    // Oxlint's default limits; files over them are grandfathered by name, never by raising a limit
+    {
+      "files": ["src/**"],
+      "rules": {
+        "skub/disable-needs-reason": "error",
+        "complexity": "error",
+        "max-depth": "error",
+        "max-lines-per-function": "error",
+        "max-params": "error"
+      }
+    },
+    {
+      "files": ["src/**/*_test.ts"],
+      "rules": {
+        "complexity": "off",
+        "max-depth": "off",
+        "max-lines-per-function": "off",
+        "max-params": "off"
+      }
+    },
+    {
+      "files": ["src/**/*_test.ts"],
+      "rules": {
+        "skub/test-top-level": "error",
+        "skub/test-no-helpers": "error",
+        "skub/test-single-assert": "error",
+        "skub/test-unit-imports": "error",
+        "skub/no-mocks": "error",
+        "typescript/consistent-type-assertions": [
+          "error",
+          {
+            "assertionStyle": "never"
+          }
+        ],
+        "typescript/no-non-null-assertion": "error",
+        "skub/test-imports-own-module": "error"
+      }
+    },
+    {
+      "files": ["src/**/_e2e/**", "e2e/**"],
+      "rules": {
+        "skub/test-top-level": "off",
+        "skub/test-no-helpers": "off",
+        "skub/test-single-assert": "off",
+        "skub/test-unit-imports": "off",
+        "typescript/consistent-type-assertions": "off",
+        "typescript/no-non-null-assertion": "off",
+        "skub/e2e-role-locators": "error",
+        "skub/no-mocks": "error",
+        "skub/test-imports-own-module": "off"
+      }
+    },
+    {
+      "files": ["src/**/_e2e/*_test.ts"],
+      "rules": {
+        "skub/e2e-page-structure": "error"
+      }
+    },
+    {
+      "files": ["src/game/**"],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "window",
+            "property": "localStorage"
+          },
+          {
+            "object": "window",
+            "property": "sessionStorage"
+          },
+          {
+            "object": "globalThis",
+            "property": "localStorage"
+          },
+          {
+            "object": "globalThis",
+            "property": "sessionStorage"
+          },
+          {
+            "object": "self",
+            "property": "localStorage"
+          },
+          {
+            "object": "self",
+            "property": "sessionStorage"
+          },
+          {
+            "object": "process",
+            "property": "env",
+            "message": "game/ stays free of env access."
+          },
+          {
+            "object": "Deno",
+            "property": "env",
+            "message": "game/ stays free of env access."
+          },
+          {
+            "object": "Bun",
+            "property": "env",
+            "message": "game/ stays free of env access."
+          }
+        ],
+        "skub/no-import-meta-env": "error"
+      }
+    },
+    // Page tests are test code, not a layer
+    {
+      "files": ["src/pages/**/_e2e/**"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "ignorePatterns": ["node_modules", "dist", ".astro", "test-results"],
+  "plugins": ["typescript", "unicorn", "oxc", "import"]
+}
