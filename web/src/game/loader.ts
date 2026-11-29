@@ -81,7 +81,7 @@ export async function getCorpusHashes(): Promise<Set<string>> {
   const manifest = await getPuzzleManifest();
   const hashes = new Set<string>();
   for (const entry of manifest) {
-    const puzzle = await getPuzzle(entry.slug);
+    const puzzle = loadPuzzle(entry.slug);
     if (puzzle) hashes.add(boardCanonicalHash(puzzle.board));
   }
 
@@ -137,19 +137,23 @@ export async function getFutureEntries() {
     .filter((entry) => (entry.number ?? 0) > today);
 }
 
-/**
- * Loads a puzzle from its markdown by slug, parsed once and cloned per call.
- */
-export async function getPuzzle(puzzleSlug: string): Promise<Puzzle | null> {
+// Parsed once and cached; never handed out uncloned.
+function loadPuzzle(puzzleSlug: string): Puzzle | null {
   const cached = puzzleCache.get(puzzleSlug);
-  if (cached) return structuredClone(cached);
+  if (cached) return cached;
 
-  const content = getSource().puzzles[puzzleSlug];
-  if (content === undefined) return null;
+  const { puzzles } = getSource();
+  if (!Object.hasOwn(puzzles, puzzleSlug)) return null;
 
-  const puzzle = parsePuzzle(content);
+  const puzzle = parsePuzzle(puzzles[puzzleSlug]);
   puzzleCache.set(puzzleSlug, puzzle);
-  return structuredClone(puzzle);
+  return puzzle;
+}
+
+/** Loads a puzzle by slug, as a copy the caller may change. */
+export async function getPuzzle(puzzleSlug: string): Promise<Puzzle | null> {
+  const puzzle = loadPuzzle(puzzleSlug);
+  return puzzle && structuredClone(puzzle);
 }
 
 type ListOptions = Pick<PaginationState, "page" | "itemsPerPage"> & {
