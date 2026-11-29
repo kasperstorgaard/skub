@@ -327,6 +327,140 @@
       "rules": {
         "no-restricted-imports": "off"
       }
+    },
+    // Grandfathered copies from deno/; this list only shrinks (Complexity limits)
+    {
+      "files": [
+        "src/game/board.ts",
+        "src/game/parser.ts",
+        "src/game/recommendation.ts",
+        "src/game/solver.ts",
+        "src/game/streak.ts",
+        "src/game/wall-runs.ts"
+      ],
+      "rules": {
+        "complexity": "off",
+        "max-depth": "off",
+        "max-lines-per-function": "off",
+        "max-params": "off"
+      }
+    },
+    // Grandfathered copies from deno/; this list only shrinks (Test shape)
+    {
+      "files": [
+        "src/game/board_test.ts",
+        "src/game/character_test.ts",
+        "src/game/date_test.ts",
+        "src/game/formatter_test.ts",
+        "src/game/list_test.ts",
+        "src/game/metric-catalog_test.ts",
+        "src/game/names_test.ts",
+        "src/game/parser_test.ts",
+        "src/game/scoring_test.ts",
+        "src/game/solution-path_test.ts",
+        "src/game/solver_test.ts",
+        "src/game/streak_test.ts",
+        "src/game/strings_test.ts",
+        "src/lib/replay_test.ts",
+        "src/lib/themes_test.ts"
+      ],
+      "rules": {
+        "skub/test-single-assert": "off"
+      }
+    },
+    // Grandfathered copies from deno/; this list only shrinks (Test top-level)
+    {
+      "files": [
+        "src/game/candidates_test.ts",
+        "src/game/character_test.ts",
+        "src/game/flash_test.ts",
+        "src/game/metric-catalog_test.ts",
+        "src/game/paths_test.ts",
+        "src/game/progress_test.ts",
+        "src/game/recommendation_test.ts",
+        "src/game/score_test.ts",
+        "src/game/scoring_test.ts",
+        "src/game/skill_test.ts",
+        "src/game/solution-path_test.ts",
+        "src/game/solver_test.ts",
+        "src/game/streak_test.ts",
+        "src/game/wall-runs_test.ts",
+        "src/lib/return-to_test.ts",
+        "src/lib/themes_test.ts",
+        "src/server/signed-cookie_test.ts"
+      ],
+      "rules": {
+        "skub/test-top-level": "off"
+      }
+    },
+    // Grandfathered copies from deno/; this list only shrinks (Test unit imports)
+    {
+      "files": [
+        "src/game/flash_test.ts",
+        "src/game/formatter_test.ts",
+        "src/game/parser_test.ts",
+        "src/game/scoring_test.ts",
+        "src/game/solver_test.ts",
+        "src/game/streak_test.ts",
+        "src/lib/themes_test.ts"
+      ],
+      "rules": {
+        "skub/test-unit-imports": "off"
+      }
+    },
+    // Grandfathered copies from deno/; this list only shrinks (Test assertions)
+    {
+      "files": ["src/game/board_test.ts", "src/game/solver_test.ts"],
+      "rules": {
+        "typescript/consistent-type-assertions": "off",
+        "typescript/no-non-null-assertion": "off"
+      }
+    },
+    // Grandfathered copies from deno/; this list only shrinks (game-has-test)
+    {
+      "files": [
+        "src/game/compact-set.ts",
+        "src/game/deep-freeze.ts",
+        "src/game/loader.ts",
+        "src/game/solver-queue.ts",
+        "src/game/types.ts"
+      ],
+      "rules": {
+        "skub/game-has-test": "off"
+      }
+    },
+    // Grandfathered copies from deno/; this list only shrinks (Suspicious and perf categories)
+    {
+      "files": [
+        "src/game/board.ts",
+        "src/game/list.ts",
+        "src/game/loader.ts",
+        "src/game/paths.ts",
+        "src/game/recommendation.ts",
+        "src/game/score.ts",
+        "src/game/score_test.ts",
+        "src/game/scoring.ts",
+        "src/game/skill_test.ts",
+        "src/game/solver-queue.ts",
+        "src/game/solver-worker.ts",
+        "src/game/solver.ts",
+        "src/game/strings.ts",
+        "src/game/wall-runs.ts",
+        "src/lib/locale.ts"
+      ],
+      "rules": {
+        "no-await-in-loop": "off",
+        "no-shadow": "off",
+        "no-unused-vars": "off",
+        "no-useless-constructor": "off",
+        "oxc/no-accumulating-spread": "off",
+        "oxc/no-map-spread": "off",
+        "unicorn/consistent-function-scoping": "off",
+        "unicorn/no-array-reverse": "off",
+        "unicorn/no-array-sort": "off",
+        "unicorn/prefer-add-event-listener": "off",
+        "unicorn/require-post-message-target-origin": "off"
+      }
     }
   ],
   "categories": {
