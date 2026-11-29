@@ -22,16 +22,22 @@ const CODE = /\.(tsx?|jsx?|astro)$/;
 // stdout is the file list; everything else goes to stderr
 const log = (line: string) => console.error(line);
 
+const WORKFLOW = ".github/workflows/web.yml";
+
 async function getChangedFiles(): Promise<string[]> {
   const sha = process.env.DEPLOY_SHA || "HEAD";
   const output =
     await Bun.$`git diff --name-only --no-renames -z origin/main...${sha}`.text();
-  // Git paths are repo-rooted; the app's own paths are relative to web/
+  // Only this app's files and its own workflow; paths relative to web/
   return output
     .split("\0")
     .filter(Boolean)
-    .map((file) =>
-      file.startsWith("web/") ? file.slice("web/".length) : file,
+    .flatMap((file) =>
+      file.startsWith("web/")
+        ? [file.slice("web/".length)]
+        : file === WORKFLOW
+          ? [file]
+          : [],
     );
 }
 

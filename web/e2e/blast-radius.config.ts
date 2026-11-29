@@ -3,8 +3,8 @@ import type { BlastRadiusConfig } from "../scripts/lib/blast-radius.ts";
 
 /**
  * Which e2e tests a changed file runs. First match wins; a changed file
- * matching nothing fails the check. Paths are relative to web/; files outside
- * web/ keep their repo paths.
+ * matching nothing fails the check. Paths are relative to web/; the selector
+ * sees only web/ and its own workflow.
  *
  * - none: can't change what a player sees
  * - full: shared by every page, runs every test
@@ -26,14 +26,7 @@ export default [
   [".oxlintrc.json", "none"],
   [".oxfmtrc.json", "none"],
   ["bunfig.toml", "none"],
-  // The Deno app and repo-wide files
-  ["deno/**", "none"],
-  ["docs/**", "none"],
-  ["specs/**", "none"],
-  [".github/**", "none"],
-  [".claude/**", "none"],
   [".gitignore", "none"],
-  ["LICENSE", "none"],
 
   ["package.json", "full"],
   ["bun.lock", "full"],

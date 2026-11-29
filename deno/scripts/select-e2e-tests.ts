@@ -27,6 +27,7 @@ type DenoInfo = {
 };
 
 const REPO = Deno.cwd();
+const WORKFLOW = ".github/workflows/e2e.yml";
 
 // stdout is the file list; everything else goes to stderr
 const log = (line: string) => console.error(line);
@@ -55,9 +56,13 @@ async function getChangedFiles(): Promise<string[]> {
     "-z",
     `origin/main...${sha}`,
   ]);
-  // Git paths are repo-rooted; the app's own paths are relative to deno/
-  return output.split("\0").filter(Boolean).map((file) =>
-    file.startsWith("deno/") ? file.slice("deno/".length) : file
+  // Only this app's files and its own workflow; paths relative to deno/
+  return output.split("\0").filter(Boolean).flatMap((file) =>
+    file.startsWith("deno/")
+      ? [file.slice("deno/".length)]
+      : file === WORKFLOW
+      ? [file]
+      : []
   );
 }
 
