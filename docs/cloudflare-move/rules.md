@@ -1,7 +1,7 @@
 # Rules
 
-Kasper's rules for building software, with Skub as the lens. Every PR is held to
-them. The [mission](mission.md) says what Skub is for; [design.md](design.md)
+My rules for building software, with Skub as the lens. Every PR is held to them.
+The [mission](mission.md) says what Skub is for; [design.md](design.md)
 describes how it is built and may change as long as it keeps these rules;
 reasons live in [decisions.md](decisions.md).
 
@@ -104,10 +104,10 @@ behaviour is the rule, review. An enforcer not built yet names its
       script does the arithmetic, and the higher score counts.
     - On request, the scorer also scores a stack: the diff from its tip to
       `main`, scored like one change. Informational only; when a stack lands is
-      Kasper's call.
+      my call.
     - The budget and depth scale are provisional until the first port PRs
       calibrate them.
-    - Protects: review keeps pace with generation. Kasper reviews every change
-      with speed and confidence, because no change is produced faster than he
-      can reason about it.
+    - Protects: review keeps pace with generation. I review every change with
+      speed and confidence, because no change is produced faster than I can
+      reason about it.
     - Enforced by: the scorer, with width from `select-e2e` (step 2).

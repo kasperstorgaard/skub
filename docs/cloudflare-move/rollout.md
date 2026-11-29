@@ -151,9 +151,9 @@ Runbook notes:
 
 A starting point; the PR settles the details.
 
-- `rules.md` (Kasper's rules, each naming what enforces it: construction, lint,
-  a build check, a test, or review) and `design.md` as the north star: the app
-  described as if it exists.
+- `rules.md` (the personal rules, each naming what enforces it: construction,
+  lint, a build check, a test, or review) and `design.md` as the north star: the
+  app described as if it exists.
 - The bare `web/` toolchain, no app yet: `package.json`, `bun.lock`,
   `tsconfig.json`, the Oxlint config with Skub's plugin, the `@playwright/test`
   config (the two-project matrix) and the CI job.
