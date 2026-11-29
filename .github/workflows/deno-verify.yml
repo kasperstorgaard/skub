@@ -1,5 +1,6 @@
 name: Deno verify
-# Verify the Deno app: formatting, linting, unit tests and build on ready PRs; drafts skip
+# Verify the Deno app: formatting, linting, unit tests and build on ready PRs;
+# drafts skip. No-ops when deno/ is untouched, so the check always reports.
 
 on:
   pull_request:
@@ -20,23 +21,44 @@ jobs:
     steps:
       - name: Setup repo
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect deno changes
+        id: changes
+        working-directory: .
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- deno .github/workflows/deno-verify.yml; then
+            echo "deno=false" >> "$GITHUB_OUTPUT"
+            echo "deno/ untouched, nothing to verify"
+          else
+            echo "deno=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Deno
+        if: steps.changes.outputs.deno == 'true'
         uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb # v2.0.3
         with:
           deno-version: 2.9.8
 
       - name: Verify formatting
+        if: steps.changes.outputs.deno == 'true'
         run: deno fmt --check
 
       - name: Run linter
+        if: steps.changes.outputs.deno == 'true'
         run: deno lint
 
       - name: Run tests
+        if: steps.changes.outputs.deno == 'true'
         run: deno test -A --ignore=e2e/,routes/**/_e2e/
 
       - name: Build
+        if: steps.changes.outputs.deno == 'true'
         run: deno task build
 
       - name: Check CSS
+        if: steps.changes.outputs.deno == 'true'
         run: deno task check-css
