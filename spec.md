@@ -13,8 +13,9 @@ alternatives, and an independent review settled on a design.
 
 - Record the decision (60), superseding the single-DO entries 2 and 15.
 - Rewrite the north star's Store and Write model: the puzzle is the record and
-  the single commit point; player, high score and auth objects are idempotent,
-  monotonic projections fed by an outbox. Name the cost: login merge.
+  the single commit point; player, high score, registry and auth objects are idempotent,
+  monotonic projections fed by an outbox; sessions live in the PlayerDO and
+  `oauth_state` in a signed cookie. Name the cost: login merge.
 - Add the spike write-up and align rollout, harness, mission, previews and
   observability notes with it.
 

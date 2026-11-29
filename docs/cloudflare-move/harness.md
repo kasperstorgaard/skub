@@ -139,8 +139,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 ## Per-branch previews and DO reset
 
 - **What:** one Worker Preview per branch, each with its own DO storage, and a
-  reset endpoint that calls `deleteAll()` on every known object. The reset needs
-  the e2e secret and refuses outside a preview, like `/api/e2e/reset` today.
+  reset endpoint that calls `deleteAlarm()` then `deleteAll()` on every known
+  object. The reset needs the e2e secret and refuses outside a preview, like
+  `/api/e2e/reset` today.
 - **Why:** e2e starts from clean data on every branch. Today all previews share
   one database.
 - **When:** spiked, wired in step 2.
@@ -240,8 +241,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 - **What:** a script that reads the hourly backup (JSONL) and writes SQL: bots
   dropped, the four solution index copies deduplicated to one row, scores
-  rebuilt, `auth` sub→userId and auth sessions kept, editor drafts into the
-  player's profile. A replay through the outbox
+  rebuilt, `auth` sub→playerId and sessions into the PlayerDO, editor drafts
+  into the player's profile. A replay through the outbox
   ([decision 60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)):
   batched per PuzzleDO, profiles per player, chunked. Idempotent
   (`ON CONFLICT

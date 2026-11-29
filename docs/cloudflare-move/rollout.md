@@ -106,7 +106,7 @@ Run before the steps; the write-ups are in [spikes/](spikes/README.md).
 | Spike                                   | Success criteria                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Fallback                                                                                                                                                |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Astro 7 on workerd                      | Under `astro dev` and `astro build`: a page, an island imported from outside the app directory, a `ClientRouter` navigation beside the `?dialog=` router, a no-JS form POST → 303, the solver lazy-loaded in a Web Worker. One Preact instance in dev and prod. Tailwind `@source` picks up the shared directories. JS ≤ 40 KB gz on the puzzle page, ≤ 25 KB on home. Puzzle page render time measured. `node:zlib` (progress cookie) works under `nodejs_compat`. | Dev server on Node, Bun for the rest. Render above ~20 ms: cache the page shell at the edge and fill the player's parts from cookies with HTMLRewriter. |
-| `cf` + Vite plugin v2 + Astro adapter   | Build, local dev in workerd, deploy, and a per-branch preview with its own DO storage.                                                                                                                                                                                                                                                                                                                                                                              | `wrangler preview` for previews until `cf` can make them.                                                                                               |
+| `cf` + Vite plugin v2 + Astro adapter   | Build, local dev in workerd, deploy, and a per-branch preview with its own DO storage (a namespace per DO class).                                                                                                                                                                                                                                                                                                                                                   | `wrangler preview` for previews until `cf` can make them.                                                                                               |
 | Service worker + `ClientRouter` offline | 20 puzzle pages cached. Offline navigation between them. An uncached page: the overlay on a `ClientRouter` navigation, offline Home on a full page load. View transitions work. An old tab survives a deploy (old assets still served).                                                                                                                                                                                                                             | None recorded.                                                                                                                                          |
 | DO entrypoint on Astro 7                | `src/worker.ts` exports a SQLite DO next to `handle()`. Works under `astro dev` in workerd. `deleteAll()` resets it for e2e. The adapter works with Vite 8 and `cf`.                                                                                                                                                                                                                                                                                                | None recorded. The framework fallback is the nearest: own thin layer (Hono + Vite + Preact, ~800 lines).                                                |
 | Shared signals audit                    | A list of which islands share signals. The puzzle page collapses to one island root.                                                                                                                                                                                                                                                                                                                                                                                | Own thin layer (Hono + Vite + Preact, ~800 lines). This spike decides Astro over it.                                                                    |
@@ -158,7 +158,7 @@ A starting point; the PR settles the details.
   `tsconfig.json`, the Oxlint config with Skub's plugin, the `@playwright/test`
   config (the two-project matrix) and the CI job.
 - Candidate enforcement, a starting point for the PR to settle: `game/` purity
-  and `#/`/import order (Oxlint plugin); no `localStorage` (lint); the DO only
+  and `#/`/import order (Oxlint plugin); no `localStorage` (lint); the DOs only
   via `exports`; one island root per page (build check); every write answers 303
   (test over all routes); only the high score and solutions pages and the
   middleware read the store (lint on `db/` imports); JS changes presentation,
@@ -225,9 +225,9 @@ The new app boots on workerd (the toolchain and CI are already there from step
   scenario tests on in-memory `bun:sqlite`.
 - The KV import script, a replay through the outbox: backup JSONL → SQL, bots
   dropped, the four solution indexes deduplicated, scores rebuilt, `auth`
-  sub→userId and auth sessions kept, editor drafts into the player's profile.
-  Batched per PuzzleDO, profiles per player, chunked. Checked by counting
-  solutions, players and score totals.
+  sub→playerId and sessions into the PlayerDO, editor drafts into the player's
+  profile. Batched per PuzzleDO, profiles per player, chunked. Checked by
+  counting solutions, players and score totals.
 
 ### 4. Pages, by flow
 
@@ -326,7 +326,7 @@ After the switch, delete the Deno app entirely:
 
 - `next.skub.app` serves the new app's production Worker.
 - **The import cron** reads the Deno app's hourly backup from GCS and merges it
-  into the DO:
+  into the DOs:
   - One-way. Nothing flows back to the Deno app.
   - Idempotent: `INSERT OR IGNORE` on ids, scores rebuilt.
   - Bots dropped.
@@ -387,7 +387,7 @@ Preconditions: the [switch criterion](#the-switch-criterion) holds.
 1. **Read-only window.** Turn on read-only mode on the Deno app. Players can
    still read and play; writes are refused.
 2. **Final backup** of Deno KV.
-3. **Final import** into the DO.
+3. **Final import** into the DOs.
 4. **Verify counts:** solutions, players and score totals match the backup.
 5. **DNS:** point `skub.app` at the Worker. It's on Cloudflare DNS already.
 6. **Check** the perf budgets on `skub.app`: GET TTFB ≤ 150 ms warm from EU,
@@ -408,7 +408,7 @@ while Deno Deploy runs (until ~April 2027).
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Solver on phones              | The solver runs only in the browser. Hard puzzles and big editor boards may be slow or run out of memory on mid-range phones.                                                             | The solver spike sets a lower offline/phone budget; positions over it say "No hint available from here". Compact TS if TS is too slow.                                |
 | `cf` and Vite plugin v2 beta  | Both are beta. Wrangler gets 18 months after the `cf` beta ends.                                                                                                                          | Spiked: `cf` replaces Wrangler fully. Deploy and previews checked; previews isolate DO storage only via `exports`, not a named binding.                               |
-| Astro adapter vs Vite 8       | `@astrojs/cloudflare` has to work with Vite 8, `cf` and the plugin v2, and export the DO.                                                                                                 | The DO entrypoint spike. Fallback: own thin layer (Hono + Vite + Preact, ~800 lines).                                                                                 |
+| Astro adapter vs Vite 8       | `@astrojs/cloudflare` has to work with Vite 8, `cf` and the plugin v2, and export the DOs.                                                                                                | The DO entrypoint spike. Fallback: own thin layer (Hono + Vite + Preact, ~800 lines).                                                                                 |
 | Hot-DO ceiling                | ~1,000 req/s soft limit and 10 GB per object. `locationHint` is best effort and permanent once set.                                                                                       | Skub's write rate is far below the limit. Shard when a limit is measured: drafts first, then by puzzle. Revisit placement if non-EU traffic grows.                    |
 | Data drift                    | The Deno app keeps shipping. A new KV key or field the import doesn't map silently stops flowing to `next`.                                                                               | The same-PR rule. Counts verified at every import.                                                                                                                    |
 | `game/` copy drift            | No code is shared. A rule change on the Deno app that misses the new app's copy plays differently on `next`.                                                                              | The same-PR rule, or a line in parity.md. A game rule's e2e test fails on `next` if the copy misses it.                                                               |

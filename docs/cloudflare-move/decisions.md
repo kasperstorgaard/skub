@@ -331,6 +331,9 @@ design in [design.md](design.md).
   - Editor drafts become a `draft` column on `user`.
   - `oauth_state` gets an `expires_at` column, checked on consume (replacing
     KV's `expireIn`).
+  - **Superseded in part by
+    [60](#60-store-entity-durable-objects-with-the-puzzle-as-the-record):**
+    drafts live in the PlayerDO profile; `oauth_state` is a signed cookie.
   - `auth_session` is imported, so nobody has to log in again at the switch.
   - `node:zlib`, used for the progress cookie, runs under `nodejs_compat`, to be
     confirmed in the Astro spike.
@@ -716,11 +719,13 @@ design in [design.md](design.md).
 ## 52. Reach the DO through `exports`, previews through `cf previews`
 
 - **Date:** 2026-11-27
-- **Decision:** the Worker reaches the DO with `exports.Store` from
-  `cloudflare:workers`, never a named binding, so each preview has its own
-  storage. Per-branch previews are `cf previews deploy --preview-name <branch>`,
-  at `<branch>-<worker>.skub.workers.dev` until `next.skub.app` and branch
-  naming are settled. The e2e reset is `deleteAll()` on each preview's DO.
+- **Decision:** the Worker reaches the DO with `exports.Store` (since
+  [60](#60-store-entity-durable-objects-with-the-puzzle-as-the-record) this
+  covers every DO class) from `cloudflare:workers`, never a named binding, so
+  each preview has its own storage. Per-branch previews are
+  `cf previews deploy --preview-name <branch>`, at
+  `<branch>-<worker>.skub.workers.dev` until `next.skub.app` and branch naming
+  are settled. The e2e reset is `deleteAll()` on each preview's DO.
 - **Alternatives:**
   - A named DO binding: previews share the main Worker's storage. A reset on a
     preview wiped main in the spike.
@@ -907,11 +912,25 @@ design in [design.md](design.md).
   - **PlayerDO** (one per player): profile, auth sessions, and a projection of
     the player's solves and best stars. **HighscoreDO** (one): the all-time
     ranking, a projection. **FeedbackDO** (one): game-level feedback with no
-    puzzle, an inbox. The weekly high score is computed from that week's seven
-    daily PuzzleDOs and edge-cached.
+    puzzle, an inbox. **RegistryDO** (one): an append-only list of players,
+    appended by the PlayerDO's outbox; backup and the preview reset find players
+    from it. The weekly high score is computed from that week's seven daily
+    PuzzleDOs and edge-cached.
   - Projections are idempotent on the solution id and monotonic, fed by an
     outbox (a flag on the record row plus the alarm). The viewer's own solutions
     are read from the PuzzleDO, so reads after a write never lag.
+  - The session cookie is signed and carries `{sessionId, playerId}`; the
+    middleware reaches the PlayerDO by player id, where the session record lives
+    (revocable). `oauth_state` and the PKCE verifier move to a short-lived
+    signed httpOnly cookie, cleared on the callback; the per-`sub` auth object
+    keeps only sub → player id.
+  - Fan-outs (a first name onto earlier solves, login merge) reach PuzzleDO rows
+    and the HighscoreDO. The progress-cookie rebuild reads the PlayerDO
+    projection and may lag by the drain.
+  - The weekly high score is edge-cached per week, new: the Deno app has no edge
+    cache (7-object merge uncached p50 60 / p95 65 ms). A returning player's
+    solve costs p50 72 / p95 97 ms against 43 for one DO, from arming the alarm
+    on the write path.
   - The design is in [design.md](design.md#store).
 - **Alternatives:**
   - **A, one DO:** one transaction, simplest operations, PITR rolls back
