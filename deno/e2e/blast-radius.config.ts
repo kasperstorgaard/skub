@@ -26,6 +26,8 @@ export default [
   ["candidates/**", "none"],
   ["scripts/**", "none"],
   [".github/**", "none"],
+  // The new app; nothing there reaches the Deno app
+  ["web/**", "none"],
   [".vscode/**", "none"],
   ["plugins/**/*_test.ts", "none"],
   ["LICENSE", "none"],
