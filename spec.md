@@ -14,11 +14,12 @@ app doesn't change.
 - **`game/` imports only `game/`.** The pure helpers `game/` uses from `lib/`
   (`compact-set`, `deep-freeze`, `list`) move into `game/`. The cookie modules
   (`cookies`, `profile-cookie`, `progress-cookie`) and `signed-cookie` go to
-  `server/`, taking the signing key and env flags as parameters; the env module
+  `server/`, taking the signing key and a `secure` flag as parameters (`profile-cookie` carries its own `User` type until `db/` exists); the env module
   itself is step 2 ([decision 40](docs/cloudflare-move/decisions.md#40-server-only-code-leaves-game-in-step-1)).
-- **No disk reads.** `loader.ts` takes the puzzle source and `isDev` as inputs
-  instead of reading `static/puzzles` and env; step 2 wires the build-time bundle
-  from `../deno/static/puzzles` into it. `solver-queue.ts` gets `isDev`
+- **No disk reads.** `loader.ts` gets its puzzle source (manifest plus markdown
+  by slug) and `isDev` through `configureLoader()` instead of reading
+  `static/puzzles` and env; step 2 wires the build-time bundle from
+  `../deno/static/puzzles` into it. `solver-queue.ts` gets `isDev`
   injected. `names.ts` uses a JSON import.
 - **Grandfather, don't rewrite.** Copied code that breaks a step 0.5 rule (test
   shape, unit-test imports, coverage, complexity, `game-has-test`) is exempted by
@@ -30,7 +31,7 @@ app doesn't change.
 
 Deno-, Fresh-, KV- or platform-bound modules, each belonging to a later step:
 `lib/env` (step 2), `lib/kv-json` (step 3 writes its own decoder),
-`lib/manifest` and the `plugins/`-filled build stubs (step 2's bundle),
+`lib/manifest`, `lib/shared-chunks`, `lib/theme-assets` and the `plugins/`-filled build stubs (step 2's bundle),
 `game/candidate-store` (dev-only authoring, step 4), `lib/auth-cookie` and
 `lib/user-cookie` (login and identity flows, step 4), `lib/email`, PostHog, tracking and tracing (step 6).
 
