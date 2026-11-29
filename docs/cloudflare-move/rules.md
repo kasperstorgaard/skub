@@ -90,12 +90,15 @@ behaviour is the rule, review. An enforcer not built yet names its
     width × depth, and a PR's scope stays within the default budget of 12. Over
     budget, it splits, or the overrun is agreed up front and stated in the PR.
     - Width: pages plus sub-states touched. Pages come from the blast radius; a
-      change that runs every test counts as every page.
+      change that runs every test (a shared layout, global CSS, middleware)
+      counts as every page, so it splits out on its own.
     - Depth: behaviour × UI complexity × server complexity, each scored 1 (none
       or trivial), 2 (contained) or 3 (new or reworked), read from the diff: e2e
       assertions changed, components and islands touched, handler, store or
       `server/` code touched.
-    - The PR states its score; a separate scorer (Haiku, high effort) scores the
-      diff independently, and the higher score counts.
+    - The PR states its score; a separate scorer (Haiku, high effort) reads the
+      diff independently and reports only the sub-states and depth factors. A
+      script does the arithmetic, and the higher score counts.
+    - The depth scale is provisional until the first port PRs calibrate it.
     - Protects: reviewable changes and contained regressions.
     - Enforced by: the scorer, with width from `select-e2e` (step 2).
