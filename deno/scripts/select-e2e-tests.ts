@@ -27,7 +27,7 @@ type DenoInfo = {
 };
 
 const REPO = Deno.cwd();
-const WORKFLOW = ".github/workflows/e2e.yml";
+const WORKFLOW = ".github/workflows/deno-e2e.yml";
 
 // stdout is the file list; everything else goes to stderr
 const log = (line: string) => console.error(line);

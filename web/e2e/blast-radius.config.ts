@@ -16,7 +16,7 @@ export default [
   ["e2e/blast-radius.config.ts", "full"],
   ["scripts/select-e2e-tests.ts", "full"],
   ["scripts/lib/blast-radius.ts", "full"],
-  [".github/workflows/web.yml", "full"],
+  [".github/workflows/web-verify.yml", "full"],
 
   ["**/*.md", "none"],
   ["**/.DS_Store", "none"],

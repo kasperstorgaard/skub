@@ -128,7 +128,7 @@ Deno app's behaviour. Production doesn't change until step 7, apart from step
 - The Deno Deploy app directory (Settings → App Directory, today `(root)`) →
   `deno/`. Install and build commands stay `deno install` and `deno task build`,
   run from there.
-- `pull-request.yml` and `e2e.yml`: `working-directory: deno/` plus path
+- `deno-verify.yml` and `deno-e2e.yml`: `working-directory: deno/` plus path
   filters.
 - `e2e/blast-radius.config.ts`: the globs get the `deno/` prefix, since
   `select-e2e-tests` sees repo-rooted git paths.

@@ -1,4 +1,4 @@
-name: Web
+name: Web verify
 # Verify the new app in web/ on ready PRs; drafts skip.
 # Runs on every PR and no-ops when web/ is untouched, so the check always
 # reports and is safe to require. Never add a workflow-level paths filter.
@@ -31,7 +31,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          if git diff --quiet "origin/$BASE_REF...HEAD" -- web .github/workflows/web.yml; then
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- web .github/workflows/web-verify.yml; then
             echo "web=false" >> "$GITHUB_OUTPUT"
             echo "web/ untouched, nothing to verify"
           else

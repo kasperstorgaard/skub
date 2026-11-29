@@ -22,7 +22,7 @@ const CODE = /\.(tsx?|jsx?|astro)$/;
 // stdout is the file list; everything else goes to stderr
 const log = (line: string) => console.error(line);
 
-const WORKFLOW = ".github/workflows/web.yml";
+const WORKFLOW = ".github/workflows/web-verify.yml";
 
 async function getChangedFiles(): Promise<string[]> {
   const sha = process.env.DEPLOY_SHA || "HEAD";

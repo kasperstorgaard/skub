@@ -1,5 +1,5 @@
-name: Pull Request
-# Verify formatting, linting and unit tests on ready PRs; drafts skip
+name: Deno verify
+# Verify the Deno app: formatting, linting, unit tests and build on ready PRs; drafts skip
 
 on:
   pull_request:
@@ -28,11 +28,6 @@ jobs:
 
       - name: Verify formatting
         run: deno fmt --check
-
-      # The repo-wide files sit outside the app's deno.json
-      - name: Verify formatting of repo-wide files
-        working-directory: .
-        run: deno fmt --check --ignore=deno,web,specs,spec.md,README.md,CLAUDE.md .
 
       - name: Run linter
         run: deno lint

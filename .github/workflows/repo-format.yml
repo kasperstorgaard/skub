@@ -1,0 +1,28 @@
+name: Repo format
+# Verify formatting of repo-wide files (docs, workflows, skills) on ready PRs;
+# each app formats its own directory in its own workflow. Drafts skip.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup repo
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb # v2.0.3
+        with:
+          deno-version: 2.9.8
+
+      - name: Verify formatting of repo-wide files
+        run: deno fmt --check --ignore=deno,web,specs,spec.md,README.md,CLAUDE.md .

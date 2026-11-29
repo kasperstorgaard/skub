@@ -14,7 +14,7 @@ export default [
   ["e2e/blast-radius.config.ts", "full"],
   ["scripts/select-e2e-tests.ts", "full"],
   ["scripts/lib/blast-radius.ts", "full"],
-  [".github/workflows/e2e.yml", "full"],
+  [".github/workflows/deno-e2e.yml", "full"],
 
   ["static/puzzles/**", "none"],
   // Read from disk by the candidates tool, not imported
