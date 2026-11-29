@@ -107,5 +107,7 @@ behaviour is the rule, review. An enforcer not built yet names its
       Kasper's call.
     - The budget and depth scale are provisional until the first port PRs
       calibrate them.
-    - Protects: reviewable changes and contained regressions.
+    - Protects: review keeps pace with generation. Kasper reviews every change
+      with speed and confidence, because no change is produced faster than he
+      can reason about it.
     - Enforced by: the scorer, with width from `select-e2e` (step 2).
