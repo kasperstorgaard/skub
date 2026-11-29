@@ -1,7 +1,8 @@
 name: Web verify
 # Verify the new app in web/ on ready PRs; drafts skip.
-# Runs on every PR and no-ops when web/ is untouched, so the check always
-# reports and is safe to require. Never add a workflow-level paths filter.
+# `changes` decides; `web` does the work only when web/ changed; `verify-web`
+# is the one check to require: it passes when `web` passed or was skipped.
+# Never add a workflow-level paths filter.
 
 on:
   pull_request:
@@ -12,8 +13,31 @@ permissions:
   contents: read
 
 jobs:
-  verify-web:
+  changes:
     if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.diff.outputs.web }}
+    steps:
+      - name: Setup repo
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Detect web changes
+        id: diff
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- web .github/workflows/web-verify.yml; then
+            echo "web=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "web=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -22,53 +46,44 @@ jobs:
     steps:
       - name: Setup repo
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          fetch-depth: 0
-
-      - name: Detect web changes
-        id: changes
-        working-directory: .
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          if git diff --quiet "origin/$BASE_REF...HEAD" -- web .github/workflows/web-verify.yml; then
-            echo "web=false" >> "$GITHUB_OUTPUT"
-            echo "web/ untouched, nothing to verify"
-          else
-            echo "web=true" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Setup Bun
-        if: steps.changes.outputs.web == 'true'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
 
       # Oxlint's RuleTester refuses Bun, so the plugin tests run on node --test
       - name: Setup Node
-        if: steps.changes.outputs.web == 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22.23.5
 
       - name: Install
-        if: steps.changes.outputs.web == 'true'
         run: bun install --frozen-lockfile
 
       - name: Verify formatting
-        if: steps.changes.outputs.web == 'true'
         run: bun run fmt:check
 
       - name: Run linter
-        if: steps.changes.outputs.web == 'true'
         run: bun run lint
 
       - name: Type check
-        if: steps.changes.outputs.web == 'true'
         run: bun run typecheck
 
       - name: Run tests
-        if: steps.changes.outputs.web == 'true'
         run: bun run test
 
       # Step 2: build, CSS budget, preview deploy and e2e join here
+
+  verify-web:
+    needs: [changes, web]
+    if: ${{ always() && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: web/ passed or was untouched
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          WEB: ${{ needs.web.result }}
+        run: |
+          echo "changes: $CHANGES, web: $WEB"
+          [ "$CHANGES" = success ] && { [ "$WEB" = success ] || [ "$WEB" = skipped ]; }
