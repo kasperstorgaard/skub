@@ -91,15 +91,16 @@ behaviour is the rule, review. An enforcer not built yet names its
     and every step in width or depth doubles it, up to 32 for a complex change
     all over the app. A PR's scope stays within the default budget of 8. Over
     budget, it splits, or the overrun is agreed up front and stated in the PR.
-    - Width: 0 is one place (a module, a component), 1 is one page or flow with
-      its sub-states, 2 is several pages. Pages come from the blast radius; a
-      change that runs every test (a shared layout, global CSS, middleware) is
-      width 2, so only a trivial one fits the budget.
+    - Width: 0 is a single place (one page or flow with its sub-states, or code
+      no page uses yet), 1 is several pages, 2 is all over the app. Pages come
+      from the blast radius; a change that runs every test (a shared layout,
+      global CSS, middleware) is width 2, so only a trivial one fits the budget.
     - Depth: the highest of behaviour, UI complexity and server complexity, each
       0 (trivial), 1 (moderate) or 2 (new or reworked), read from the diff: e2e
       assertions changed, components and islands touched, handler, store or
-      `server/` code touched. A trivial change on every page passes (8); a
-      moderate one on every page, or one page at full depth, doesn't (16).
+      `server/` code touched. One page at full depth passes (8), as does a
+      trivial change all over the app; a moderate one all over the app, or a
+      complex one across several pages, doesn't (16).
     - The PR states its score; a separate scorer (Haiku, high effort) reads the
       diff independently and reports only the steps and the factors behind them.
       A script does the arithmetic, and the higher score counts.
