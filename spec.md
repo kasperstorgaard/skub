@@ -12,7 +12,8 @@ app doesn't change.
   (`Deno.test(` → `test(` plus `import { test } from "bun:test"`). The two tests
   that read files through Deno APIs switch to `node:fs`.
 - **`game/` imports only `game/`.** The pure helpers `game/` uses from `lib/`
-  (`compact-set`, `deep-freeze`, `list`) move into `game/`. The cookie modules
+  (`compact-set`, `list`) move into `game/`. `deep-freeze` is dropped: the
+  loader hands out a `structuredClone` of its cached puzzle instead. The cookie modules
   (`cookies`, `profile-cookie`, `progress-cookie`) and `signed-cookie` go to
   `server/`, taking the signing key and a `secure` flag as parameters (`profile-cookie` carries its own `User` type until `db/` exists); the env module
   itself is step 2 ([decision 40](docs/cloudflare-move/decisions.md#40-server-only-code-leaves-game-in-step-1)).

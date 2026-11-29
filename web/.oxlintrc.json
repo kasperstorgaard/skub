@@ -420,7 +420,6 @@
     {
       "files": [
         "src/game/compact-set.ts",
-        "src/game/deep-freeze.ts",
         "src/game/loader.ts",
         "src/game/solver-queue.ts",
         "src/game/types.ts"

@@ -6,7 +6,6 @@ coveragePathIgnorePatterns = [
   "!src/game/**",
   "src/game/board.ts",
   "src/game/date.ts",
-  "src/game/deep-freeze.ts",
   "src/game/flash.ts",
   "src/game/formatter.ts",
   "src/game/guides.ts",

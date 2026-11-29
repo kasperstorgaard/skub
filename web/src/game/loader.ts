@@ -1,5 +1,4 @@
 import { getTodaysPuzzleNumber, type SlotRange } from "#/game/date.ts";
-import { deepFreeze } from "#/game/deep-freeze.ts";
 import { sortList } from "#/game/list.ts";
 import { parsePuzzle } from "#/game/parser.ts";
 import { boardCanonicalHash } from "#/game/scoring.ts";
@@ -56,7 +55,7 @@ export async function getPuzzleManifest(): Promise<PuzzleManifestEntry[]> {
 
 let corpusHashCache: Set<string> | null = null;
 
-// Parsed puzzles by slug, frozen so stray writes throw.
+// Parsed puzzles by slug; callers get a copy.
 const puzzleCache = new Map<string, Puzzle>();
 
 /**
@@ -139,19 +138,18 @@ export async function getFutureEntries() {
 }
 
 /**
- * Loads a puzzle from its markdown by slug. Frozen and shared across
- * requests: copy before changing it.
+ * Loads a puzzle from its markdown by slug, parsed once and cloned per call.
  */
 export async function getPuzzle(puzzleSlug: string): Promise<Puzzle | null> {
   const cached = puzzleCache.get(puzzleSlug);
-  if (cached) return cached;
+  if (cached) return structuredClone(cached);
 
   const content = getSource().puzzles[puzzleSlug];
   if (content === undefined) return null;
 
-  const puzzle = deepFreeze(parsePuzzle(content));
+  const puzzle = parsePuzzle(content);
   puzzleCache.set(puzzleSlug, puzzle);
-  return puzzle;
+  return structuredClone(puzzle);
 }
 
 type ListOptions = Pick<PaginationState, "page" | "itemsPerPage"> & {
