@@ -53,7 +53,7 @@ same change. Fixing many things in one go is a recipe for regressions.
 - **When:** the spikes.
 - **Done when:** the numbers set the offline/phone hint budget and pick one
   outcome: TS is fine, compact TS, or Rust → WASM.
-- **Status:** desktop run done: TS is fine, budgets in architecture.md
+- **Status:** desktop run done: TS is fine, budgets in design.md
   ([solver spike](spikes/solver-budget.md)). No real phone measurement: the 500k
   phone budget stays an estimate
   ([decision 51](decisions.md#51-big-boards-may-fail-hints)).

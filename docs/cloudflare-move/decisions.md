@@ -2,7 +2,8 @@
 
 One entry per decision from the 2026-11-24 planning session
 ([raw notes](2026-11-24-meeting-notes.md)), in the order they were made. The end
-state is described in [architecture.md](architecture.md).
+state is described as rules in [architecture.md](architecture.md) and as the
+current design in [design.md](design.md).
 
 ## 1. Host and runtime: Cloudflare Workers
 
@@ -55,6 +56,8 @@ state is described in [architecture.md](architecture.md).
 ## 5. Framework: Astro 7 + Preact islands
 
 - **Date:** 2026-11-24
+- **Superseded in part by [59](#59-pages-have-sub-states-not-dialogs)** in
+  `web/`: Skub's own `?dialog=` router is gone.
 - **Decision:** Astro 7 (see 44) with `@astrojs/preact` and
   `@astrojs/cloudflare`. Pages are thin `.astro` shells; components and islands
   stay TSX. Shared signals move to one island root per page. Skub's own
@@ -366,6 +369,8 @@ state is described in [architecture.md](architecture.md).
 ## 27. Client/server alignment invariants
 
 - **Date:** 2026-11-24
+- **Superseded in part by [59](#59-pages-have-sub-states-not-dialogs)** in
+  `web/`: `getDialog(url, player)` becomes the page's state function.
 - **Decision:** seven invariants keep the client and server on one path (see
   [architecture.md](architecture.md#clientserver-alignment)): every write
   answers with a 303; the URL is the only navigational state; requests are
@@ -393,6 +398,8 @@ state is described in [architecture.md](architecture.md).
 ## 29. Outcome dialogs are derived at render
 
 - **Date:** 2026-11-24
+- **Superseded by [59](#59-pages-have-sub-states-not-dialogs)** in `web/`: no
+  `?dialog=`; sub-states, not dialogs.
 - **Decision:** outcome dialogs (the name form, the first-stars explainer, the
   celebration) are derived by `getDialog(url, player)` on every render, not
   encoded in the redirect. An explicit `?dialog=` still wins.

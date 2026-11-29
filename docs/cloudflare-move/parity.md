@@ -157,7 +157,8 @@ are listed under their flows above.
 Ported before the switch as the "Authoring (dev-only)" flow in rollout step 4:
 dev-only pages plus the dev-only filesystem integration. Excluded from
 production builds, so it has no preview e2e. See
-[architecture.md](architecture.md#authoring-tool).
+[design.md](design.md#authoring-tool) (rule AU1 in
+[architecture.md](architecture.md#authoring-tool)).
 
 | Flow                    | Routes                                                             | E2E today | Keep?                                    | Ported | Notes                                         |
 | ----------------------- | ------------------------------------------------------------------ | --------- | ---------------------------------------- | ------ | --------------------------------------------- |

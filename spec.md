@@ -11,11 +11,13 @@ rules a reviewer or a tool can hold a change to.
 
 ## Approach
 
-- Rewrite `architecture.md` as numbered, checkable rules, each naming what
-  enforces it: a lint rule, a build check, a unit test, an e2e test, or review.
-  Rules that need app code (the DO only via `exports`, one island root per
-  page, every write answers 303, the typed cookie registry) name their enforcer
-  and the step that builds it.
+- Rewrite `architecture.md` as numbered, checkable rules. A rule states an
+  outcome a change could break, so another solid approach can satisfy it.
+  Each names its enforcer, preferring construction (types, API, layout), then
+  lint and typecheck, then a positive build check, then a test only where
+  behaviour is the rule, then review. Unbuilt enforcers name their step.
+- Move the current approach (mechanisms, spike outcomes, libraries, numbers)
+  into a new, non-binding `design.md` that cites the rules it serves.
 - Pages have sub-states, not dialogs
   ([decision 59](docs/cloudflare-move/decisions.md#59-pages-have-sub-states-not-dialogs)):
   one state function per page, params only for independent sub-states

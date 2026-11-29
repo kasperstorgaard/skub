@@ -6,7 +6,8 @@ without JS, online or off.
 ## Product north star
 
 Every feature is weighed against it; the
-[architecture north star](architecture.md) is how it's built.
+[architecture north star](architecture.md) is how it's built;
+[design](design.md) is how we think it should go.
 
 - **Server side.** Pages render on the server. The client only enhances.
 - **Accessible.** Including without JS: every core flow works with JS off.
@@ -59,6 +60,7 @@ in the browser.
 ### Anonymous-first
 
 - No account is needed to play, solve or appear on the high score.
-- Pages render from signed cookies and bundled puzzles. Only the high score,
-  solutions and profile pages read the store.
+- Pages render from signed cookies and bundled puzzles. Only the high score and
+  solutions pages read the store, plus the middleware when a signed cookie is
+  missing and it rebuilds it.
 - Login stays optional and only carries a player's history across devices.

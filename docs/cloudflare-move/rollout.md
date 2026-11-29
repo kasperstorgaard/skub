@@ -160,11 +160,11 @@ A starting point; the PR settles the details.
 - Candidate enforcement, a starting point for the PR to settle: `game/` purity
   and `#/`/import order (Oxlint plugin); no `localStorage` (lint); the DO only
   via `exports`; one island root per page (build check); every write answers 303
-  (test over all routes); an anonymous GET makes no store call (review: a
-  negative assertion passes for the wrong reasons); JS changes presentation, not
-  outcome (the e2e matrix); cookies hold only identity, progress and the offline
-  set (typed registry + test); dialog, play state and offline set as pure
-  functions (unit tests); size budgets in CI.
+  (test over all routes); only the high score and solutions pages and the
+  middleware read the store (lint on `db/` imports); JS changes presentation,
+  not outcome (the e2e matrix); cookies hold only identity, progress and the
+  offline set (typed registry + test); dialog, play state and offline set as
+  pure functions (unit tests); size budgets in CI.
 
 See [decision 56](decisions.md#56-pr-05-rules-and-guardrails-before-the-port).
 
@@ -314,8 +314,9 @@ After the switch, delete the Deno app entirely:
 - Delete `deno/`, with its e2e suite, the Deno CI jobs and the KV Connect
   scripts.
 - Moving `web/` to the repo root is optional.
-- `mission.md`, `architecture.md` and `harness.md` outlive the move: they move
-  up to `docs/`. The rest of `docs/cloudflare-move/` stays as the move's record.
+- `mission.md`, `architecture.md`, `design.md` and `harness.md` outlive the
+  move: they move up to `docs/`. The rest of `docs/cloudflare-move/` stays as
+  the move's record.
 - Update CLAUDE.md and the skills.
 
 ## `next.skub.app` and the one-way import
