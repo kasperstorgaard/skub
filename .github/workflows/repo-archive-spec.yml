@@ -21,39 +21,51 @@ jobs:
       - uses: actions/checkout@v4
         with:
           token: ${{ steps.app-token.outputs.token }}
+          fetch-depth: 0
 
-      - name: Resolve archive filename from merged PR
-        id: name
+      # One push can land several PRs (a merged stack): archive each commit's
+      # own spec.md, oldest first, under that commit's PR
+      - name: Archive each merged PR's spec.md
+        id: archive
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          PR_JSON=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" --jq '.[0] // {}')
-          NUMBER=$(echo "$PR_JSON" | jq -r '.number // ""')
-          BRANCH=$(echo "$PR_JSON" | jq -r '.head.ref // ""')
-
-          # Slugify: lowercase, replace non-alphanumeric with dashes, trim
-          SLUG=$(echo "$BRANCH" | tr '/' '-' | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//')
-
-          if [ -n "$NUMBER" ] && [ -n "$SLUG" ]; then
-            NAME="${NUMBER}-${SLUG}"
-          elif [ -n "$NUMBER" ]; then
-            NAME="$NUMBER"
-          elif [ -n "$SLUG" ]; then
-            NAME="$SLUG"
-          else
-            NAME="unknown-$(git rev-parse --short HEAD)"
-          fi
-          echo "name=$NAME" >> "$GITHUB_OUTPUT"
-
-      - name: Archive spec.md
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
         run: |
           mkdir -p specs
-          mv spec.md "specs/${{ steps.name.outputs.name }}.md"
+          NAMES=""
+          for SHA in $(git rev-list --reverse --first-parent "$BEFORE..$AFTER"); do
+            git cat-file -e "$SHA:spec.md" 2>/dev/null || continue
+            git diff --quiet "$SHA^" "$SHA" -- spec.md && continue
+
+            PR_JSON=$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" --jq '.[0] // {}')
+            NUMBER=$(echo "$PR_JSON" | jq -r '.number // ""')
+            BRANCH=$(echo "$PR_JSON" | jq -r '.head.ref // ""')
+
+            # Slugify: lowercase, replace non-alphanumeric with dashes, trim
+            SLUG=$(echo "$BRANCH" | tr '/' '-' | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//')
+
+            if [ -n "$NUMBER" ] && [ -n "$SLUG" ]; then
+              NAME="${NUMBER}-${SLUG}"
+            elif [ -n "$NUMBER" ]; then
+              NAME="$NUMBER"
+            elif [ -n "$SLUG" ]; then
+              NAME="$SLUG"
+            else
+              NAME="unknown-$(git rev-parse --short "$SHA")"
+            fi
+
+            git show "$SHA:spec.md" > "specs/$NAME.md"
+            NAMES="$NAMES $NAME"
+          done
+          git rm -q --ignore-unmatch spec.md
+          echo "names=$(echo $NAMES | sed 's/ /, /g')" >> "$GITHUB_OUTPUT"
 
       - name: Commit and push
+        if: steps.archive.outputs.names != ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add specs/ spec.md
-          git commit -m "Archive spec → specs/${{ steps.name.outputs.name }}.md [skip ci]"
+          git add specs/
+          git commit -m "Archive spec → ${{ steps.archive.outputs.names }} [skip ci]"
           git push
