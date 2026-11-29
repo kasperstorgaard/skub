@@ -9,8 +9,9 @@ Each entry says what it is, why we need it, when it lands (the
 
 ## Grandfathering
 
-A new rule lands with its existing violations grandfathered, not fixed in the
-same change. Fixing many things in one go is a recipe for regressions.
+A new rule, or code copied over in the port, lands with its existing violations
+grandfathered, not fixed in the same change. Never when building new: new code
+follows every rule. Fixing many things in one go is a recipe for regressions.
 
 - The rule is on for all new code from the commit it lands in.
 - Each violation it finds today is exempted by name, per file, in the tool's own
