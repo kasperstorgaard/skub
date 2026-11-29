@@ -6,18 +6,19 @@ Stacked on the harness PR, which built the enforcement.
 
 ## Problem
 
-`architecture.md` describes the new app well but not checkably. Step 1 needs
-rules a reviewer or a tool can hold a change to.
+The north star described the new app well but not checkably, and it mixed
+Kasper's rules with today's implementation choices. Step 1 needs rules a
+reviewer or a tool can hold a change to, and room to change the design.
 
 ## Approach
 
-- Rewrite `architecture.md` as numbered, checkable rules. A rule states an
-  outcome a change could break, so another solid approach can satisfy it.
-  Each names its enforcer, preferring construction (types, API, layout), then
-  lint and typecheck, then a positive build check, then a test only where
-  behaviour is the rule, then review. Unbuilt enforcers name their step.
-- Move the current approach (mechanisms, spike outcomes, libraries, numbers)
-  into a new, non-binding `design.md` that cites the rules it serves.
+- `rules.md`: Kasper's rules with Skub as the lens. Leanings first (modern web
+  platform, Cloudflare's emerging tech, be bold), then twelve short rules, each
+  with what it protects and what enforces it. Enforcement prefers construction,
+  then lint and typecheck, then positive build checks, then tests where
+  behaviour is the rule, then review.
+- `design.md` becomes the north star: the app described as if it exists, held
+  to the rules. `architecture.md` folds into it and goes.
 - Pages have sub-states, not dialogs
   ([decision 59](docs/cloudflare-move/decisions.md#59-pages-have-sub-states-not-dialogs)):
   one state function per page, params only for independent sub-states

@@ -1,6 +1,6 @@
 # Harness
 
-The tooling that keeps Skub moving toward the [north star](architecture.md):
+The tooling that keeps Skub moving toward the [north star](design.md):
 guardrails for the new app that outlive the switch; tooling only for keeping the
 two apps in sync is left out
 ([decision 54](decisions.md#54-a-month-long-port-puzzles-and-bug-fixes-only)).

@@ -1,6 +1,6 @@
 # Rollout
 
-How we get from the Deno app onto the [north star](architecture.md), touching
+How we get from the Deno app onto the [north star](design.md), touching
 production only for the repo split and the switch. The switch ends the port, not
 the work toward the north star. Tooling for each step is in
 [harness.md](harness.md); flow-by-flow progress is in [parity.md](parity.md).
@@ -151,9 +151,9 @@ Runbook notes:
 
 A starting point; the PR settles the details.
 
-- `architecture.md` rewritten in depth as numbered, checkable rules, each naming
-  what enforces it: a lint rule, a build check, a unit test, an e2e test, or
-  review.
+- `rules.md` (Kasper's rules, each naming what enforces it: construction, lint,
+  a build check, a test, or review) and `design.md` as the north star: the app
+  described as if it exists.
 - The bare `web/` toolchain, no app yet: `package.json`, `bun.lock`,
   `tsconfig.json`, the Oxlint config with Skub's plugin, the `@playwright/test`
   config (the two-project matrix) and the CI job.
@@ -314,9 +314,9 @@ After the switch, delete the Deno app entirely:
 - Delete `deno/`, with its e2e suite, the Deno CI jobs and the KV Connect
   scripts.
 - Moving `web/` to the repo root is optional.
-- `mission.md`, `architecture.md`, `design.md` and `harness.md` outlive the
-  move: they move up to `docs/`. The rest of `docs/cloudflare-move/` stays as
-  the move's record.
+- `mission.md`, `rules.md`, `design.md` and `harness.md` outlive the move: they
+  move up to `docs/`. The rest of `docs/cloudflare-move/` stays as the move's
+  record.
 - Update CLAUDE.md and the skills.
 
 ## `next.skub.app` and the one-way import

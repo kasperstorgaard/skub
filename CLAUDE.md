@@ -9,7 +9,7 @@ A sliding-piece puzzle game (Ricochet Robots-inspired) built with Deno + Fresh 2
 ## Layout
 
 - `deno/` — the live Deno app. Commands, project layout and code conventions are in `deno/CLAUDE.md`.
-- `web/` — the new app, coming in step 0.5. See `docs/cloudflare-move/`.
+- `web/` — the new app. Commands and conventions are in `web/CLAUDE.md`. Every PR is held to `docs/cloudflare-move/rules.md`; the north star is `docs/cloudflare-move/design.md`.
 - `.github/`, `.claude/skills/`, `docs/`, `specs/` — repo-wide.
 
 Run app commands from the app's directory (`cd deno`).

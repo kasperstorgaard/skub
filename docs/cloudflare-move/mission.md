@@ -5,9 +5,8 @@ without JS, online or off.
 
 ## Product north star
 
-Every feature is weighed against it; the
-[architecture north star](architecture.md) is how it's built;
-[design](design.md) is how we think it should go.
+Every feature is weighed against it; the [north star design](design.md) is how
+it's built; [rules](rules.md) are what every change is held to.
 
 - **Server side.** Pages render on the server. The client only enhances.
 - **Accessible.** Including without JS: every core flow works with JS off.
