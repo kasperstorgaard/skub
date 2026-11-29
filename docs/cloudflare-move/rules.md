@@ -95,7 +95,7 @@ behaviour is the rule, review. An enforcer not built yet names its
       or trivial), 2 (contained) or 3 (new or reworked), read from the diff: e2e
       assertions changed, components and islands touched, handler, store or
       `server/` code touched.
-    - The PR states its score; the reviewer scores the diff independently, and
-      the higher score counts.
+    - The PR states its score; a separate scorer (Haiku, high effort) scores the
+      diff independently, and the higher score counts.
     - Protects: reviewable changes and contained regressions.
-    - Enforced by: review, with width from `select-e2e` (step 2).
+    - Enforced by: the scorer, with width from `select-e2e` (step 2).
