@@ -304,3 +304,11 @@ PR finishes only part of an item, trim the item to what is left.
   Today the account keeps the first device's history and later devices'
   anonymous solves are left behind. Merge them when the device was anonymous at
   login. Specced on `feat/login-merge-history`.
+
+## Workflow
+
+- **Every PR arrives scored and reviewed, with one command.** A Skub-specific
+  take on Claude Code's `/ship`: commit, add the layer to the stack, run the
+  risk scorer ([rule 13](docs/cloudflare-move/rules.md)) and the reviewer, fix
+  what they find, push, and watch CI until it's green. Over budget, it stops and
+  asks to split.
