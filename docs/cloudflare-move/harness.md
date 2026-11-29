@@ -1,6 +1,6 @@
 # Harness
 
-The tooling that keeps Skub moving toward the [north star](architecture.md):
+The tooling that keeps Skub moving toward the [north star](design.md):
 guardrails for the new app that outlive the switch; tooling only for keeping the
 two apps in sync is left out
 ([decision 54](decisions.md#54-a-month-long-port-puzzles-and-bug-fixes-only)).
@@ -9,8 +9,9 @@ Each entry says what it is, why we need it, when it lands (the
 
 ## Grandfathering
 
-A new rule lands with its existing violations grandfathered, not fixed in the
-same change. Fixing many things in one go is a recipe for regressions.
+A new rule, or code copied over in the port, lands with its existing violations
+grandfathered, not fixed in the same change. Never when building new: new code
+follows every rule. Fixing many things in one go is a recipe for regressions.
 
 - The rule is on for all new code from the commit it lands in.
 - Each violation it finds today is exempted by name, per file, in the tool's own
@@ -53,7 +54,7 @@ same change. Fixing many things in one go is a recipe for regressions.
 - **When:** the spikes.
 - **Done when:** the numbers set the offline/phone hint budget and pick one
   outcome: TS is fine, compact TS, or Rust → WASM.
-- **Status:** desktop run done: TS is fine, budgets in architecture.md
+- **Status:** desktop run done: TS is fine, budgets in design.md
   ([solver spike](spikes/solver-budget.md)). No real phone measurement: the 500k
   phone budget stays an estimate
   ([decision 51](decisions.md#51-big-boards-may-fail-hints)).

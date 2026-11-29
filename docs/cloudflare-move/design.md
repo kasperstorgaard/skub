@@ -1,0 +1,576 @@
+# North star design
+
+Skub as it will be, described as if it exists, and held to [rules.md](rules.md).
+Mechanisms, libraries, versions, sizes, timeouts and cadences live here; the
+rules state what must always hold. Reasons and rejected options are in
+[decisions.md](decisions.md); the order of work in [rollout.md](rollout.md). A
+PR may improve this design, as long as it keeps the rules.
+
+## At a glance
+
+| Concern        | What we use                                                                                                                                        |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime + host | Cloudflare Workers (workerd). One Worker serves everything.                                                                                        |
+| Store          | One SQLite-backed Durable Object (DO), `locationHint: "weur"`                                                                                      |
+| Framework      | Astro 7.4+ + `@astrojs/preact` + `@astrojs/cloudflare` 15 (beta). Thin `.astro` page shells, TSX components and islands.                           |
+| Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). `ClientRouter`. |
+| Puzzles        | Bundled at build time as a generated module                                                                                                        |
+| Static assets  | Workers Static Assets                                                                                                                              |
+| Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit; queues offline writes in IndexedDB and answers 202.            |
+| Caching        | Edge cache for shared DO query results. Static pages prerendered. Early Hints. Prefetch.                                                           |
+| Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                               |
+| Cron           | Cron Triggers: hourly backup; the import cron until the switch                                                                                     |
+| Observability  | OTLP export to an external backend. PostHog via `waitUntil`, `/ph` proxy.                                                                          |
+| Platform CLI   | `cf` with `cloudflare.config.ts` and `@cloudflare/vite-plugin` v2. No Wrangler.                                                                    |
+| Toolchain      | Bun (installs, scripts, `bun test`, Playwright), Node ≥ 22.18 for Astro, Vite 8, Oxlint + Oxfmt, TypeScript 7                                      |
+| Previews + e2e | One Worker Preview per branch, each with its own DO storage. `@playwright/test` against it.                                                        |
+
+## Invariants
+
+Cross-cutting facts about how the app is shaped. The alignment items are in
+[their own section](#clientserver-alignment).
+
+- **Pages render without the store.** They render from the URL, signed cookies
+  and the puzzles shipped with the build. Only the high score and solutions
+  pages read the store, through the edge cache where the data is shared (see
+  [caching](#caching-and-prefetch)). The one other reader is the middleware,
+  when a signed cookie is missing and it rebuilds it. Only those page files and
+  the middleware import `db/` ([rule 4](rules.md)).
+- **Every flow works without JS**, except the editor and hints
+  ([rule 2](rules.md)).
+- **Replay safety** is a client-made id plus a unique index: a repeat write has
+  no further effect.
+- **Cookies are set by the server.** The offline write queue, in IndexedDB, is
+  the one client-side persistence. `localStorage` and `sessionStorage` are
+  banned through `no-restricted-globals`/`no-restricted-properties`. Cookies go
+  through a typed registry.
+- **The HTML is always the server's.** The service worker caches pages; it never
+  renders them.
+- **Unreleased puzzles never ship publicly:** not as static files, not in the
+  offline set, not in the service worker's precache. The service worker never
+  caches other players' data. The surfaces to check are the offline set, the
+  service worker precache and the build manifest; the manifest is assets only,
+  and the bundled puzzle list equals the released list.
+- **No code is imported from the Deno app.** The puzzle corpus is the one thing
+  read from `deno/`, at build time, until cleanup (see
+  [repo layout](#repo-layout)).
+
+## Runtime and host
+
+- One deployable serves pages, form POSTs, API endpoints, middleware and the
+  cron. No separate server, no separate serverless function. The DO is a class
+  in the same codebase, exported from `src/worker.ts` next to the Astro
+  adapter's `handle()`. There is no Node server.
+- The server is I/O-only. It runs no search: a solve or submit is verified by
+  replaying the moves, and stars come from the puzzle's static minimum moves.
+  `server/` and `db/` don't import the solver.
+- Environment is read in one place on the server, the env module in
+  `src/server/`, which has an explicit app-environment flag in place of today's
+  `isDev` ("not on Deploy"). `game/` never reads it: its lint bans
+  `process.env`, `Deno.env`, `Bun.env`, `import.meta.env` and `env` from
+  `cloudflare:workers` ([rule 6](rules.md)).
+- Secrets are Worker secrets. `COOKIE_SIGNING_KEY` is the same key the Deno app
+  uses.
+- Workers limits: 128 MB memory per isolate, 30 s CPU by default (max 5 min),
+  10k subrequests. Cron triggers on hourly or slower schedules get 15 min CPU.
+- Temporal: Bun has it natively; workerd gets a polyfill if it lacks it (pending
+  the Astro spike).
+- `node:zlib`, used for the progress cookie, runs under `nodejs_compat`. A
+  runtime dependency to confirm in the Astro spike.
+
+## Store
+
+> **Under review:** one DO for everything vs a DO per entity (player, puzzle,
+> week) vs D1 with read replicas is being re-spiked
+> ([spikes/entity-dos.md](spikes/entity-dos.md), pending). This section changes
+> with the outcome.
+
+One SQLite-backed Durable Object is the whole database.
+
+- **Reaching it:** through `exports.Store` from `cloudflare:workers`, never a
+  named binding: a named binding shares the main Worker's storage with every
+  preview, so every preview has its own store
+  ([decision 52](decisions.md#52-reach-the-do-through-exports-previews-through-cf-previews)).
+  One store accessor reaches it.
+- **Solve:** one `transactionSync`: insert the solution (a unique index dedups),
+  claim the path, award the score. Atomic: no retry loops, no best-effort
+  follow-up writes, no versionstamps. The store exposes the solve only as that
+  one operation.
+- **Interface:** store code depends on a minimal SQL-execution interface,
+  `exec(sql, ...params)`, with typed SQL helpers on top or Drizzle's
+  durable-sqlite driver (open). Store code imports only the interface. Tests run
+  on in-memory `bun:sqlite`: a handful of scenarios at the level of store
+  operations, not of the SQL library or each query.
+- **Migrations:** the schema version lives in a `schema_version` table. DO
+  SQLite refuses `PRAGMA user_version` (`SQLITE_AUTH`). `deleteAll()` drops the
+  tables too, so migrations run again after a reset.
+- **Placement:** `locationHint: "weur"`, set on first get. Objects never move.
+  No replication. The spike's DO landed in AMS, 22-25 ms over a plain GET from
+  Denmark; warm GET + 1 DO read p50 40 ms, POST + 1 DO write p50 37 ms
+  ([spike](spikes/astro-workerd.md#round-trips-deployed-from-denmark-edge-cph-do-in-ams)).
+- **Tables:** user, solution, score, user_score, feedback, rating and auth.
+  - A solution is one row. Lookups by puzzle, user, user and puzzle, and
+    canonical path are indexes on that row, not copies.
+  - The user row holds the editor draft in a `draft` column.
+  - Path groups are a SQL query over solutions.
+  - The high score is a ranked SQL query over scores.
+  - The auth tables keep the Auth0 `sub` → `userId` mapping, auth sessions, and
+    `oauth_state` with an `expires_at` column that is checked on consume.
+- **Limits:** 10 GB per object, ~1,000 req/s soft limit per object. Skub's write
+  rate is far below that. If a measured limit appears, shard: drafts first, then
+  by puzzle.
+
+## Framework and rendering
+
+- **Astro 7.4+** with `@astrojs/preact` and `@astrojs/cloudflare` 15 (beta).
+  Astro 6's adapter only supports Wrangler and Vite plugin v1. Workerd runs in
+  dev, prerender and production. Warm SSR of a puzzle page takes 2–4 ms.
+- **Pages** are thin `.astro` shells; logic lives in components, islands and
+  `game/`, which stay TSX. Server-rendered content passed into an island ships
+  no client code.
+- **Island root:** Astro islands don't share signals, so a page whose
+  interactive parts share state has one island root that owns the signals and
+  renders the board and dialogs as ordinary children. The build check counts
+  island roots per page in the build output.
+- **Moves:** `history.replaceState` plus a signal. A `ClientRouter` swap per
+  move would remount the board island, so moves don't navigate.
+- **Prerendering and bundling:** static pages (cookie policy and similar) are
+  built ahead of time. Puzzles are a generated module; `danish-names.json` loads
+  the same way. No runtime disk reads: no file-system imports in `src/`.
+- **Play next:** the server renders the pseudo-random recommendation as
+  `/puzzles/<slug>`, not a link to the `/puzzles/recommended` redirect. It picks
+  from the player's offline set, so offline it lands on a cached page.
+- **Themes:** colour-only variants of one look: skub, dracula, acid, catppuccin,
+  solarized-light and ember, plus high-contrast for accessibility. Theme ids are
+  a closed type; an unknown saved theme falls back to skub. There are no retro
+  themes today, so a player whose saved theme was a retro one falls back to
+  skub, the existing fallback.
+- **Astro Actions are not used.** Writes are plain endpoints (see
+  [write model](#write-model)).
+- **One Preact instance** needs `resolve.dedupe` plus `optimizeDeps.include`.
+  The JSX setting must apply to the server environment too.
+- **`ClientRouter`** handles client navigation and view transitions. Back and
+  forward work across client navigation: history state survives and no island
+  goes stale. It replaces Fresh Partials, and its fetches go through the service
+  worker. Skub's own `?dialog=` router is gone
+  ([decision 59](decisions.md#59-pages-have-sub-states-not-dialogs)); sub-state
+  params are read by the page's state function (alignment 6) and the island.
+  What it needs:
+  - Keep `history.state`; never write `{}`.
+  - Unmount islands on `astro:before-swap`. Open bug: back navigation hits a
+    stale island (`Invalid move`).
+  - `ClientRouter` drops `data-js` on swap; the layout sets it again.
+  - If the port keeps `data-router` links: listen for clicks on `document` in
+    the capture phase so `ClientRouter` leaves them alone, and make `useRouter`
+    ignore other pathnames.
+
+## Write model
+
+One endpoint per write, whatever the source: a no-JS form POST, a JS submit of
+the same form data, or a replay of a queued write. Each answers with a 303 and
+carries a client-made id, so a duplicate is a no-op. Write routes are built from
+the action descriptors (see [writes](#writes)). The island submits through
+`submitForm()` (the same `FormData` as the no-JS form POST). The replay is the
+outbox's.
+
+The client predicts, the server confirms. `game/` runs on both sides, so the
+page shows the result at once. The 303 lands on the same URL, and its
+`Set-Cookie` updates progress.
+
+Online-only is short: login, and any write whose action isn't flagged `offline`.
+
+## Client/server alignment
+
+The client and server never diverge on what a request means or where it lands
+([rule 4](rules.md)). Seven items:
+
+1. **Every write answers with a 303** to the page that shows its result, and
+   every redirect is a 303. No JSON write endpoints. A JS submit sends the same
+   form data through one shared helper, `submitForm()`, and follows the redirect
+   in place. Offline, the service worker answers 202 Queued instead of the 303,
+   the write is queued, and the page stays in place with `submitForm()` still on
+   it (see [offline](#writes)). The action descriptor builds the redirect.
+2. **The URL is the only navigational state:** moves, cursor, Flash variant and
+   independent sub-states. The hint is one: the `?hint=1` sub-state (item 6).
+   Client state may mirror the URL: a signal may mirror it. Nothing the server
+   reads may exist only in client state, or in an httpOnly cookie the client has
+   to shadow: the hint count is server-rendered into props, not mirrored in a
+   signal.
+3. **Requests are self-contained.** A write carries everything the server needs:
+   for a solve, puzzle, moves, name, the Flash variant and a client-made id. The
+   server verifies on its own terms, for example by replaying the moves.
+   - It never reads a cookie to decide what a request means; write handlers take
+     only the parsed request.
+   - Cookies hold only identity, progress and the offline set, through a typed
+     cookie registry.
+4. **One pure function per derived view of the URL**, in `game/`, shared by the
+   server, the islands and the service worker: `derivePlayState(url, puzzle)`
+   for moves, board and solved. Islands never re-derive these themselves.
+   `game/` imports only `game/`.
+5. **JS changes presentation, not outcome.** A JS path may show a pending state
+   or animate, but it ends on the same URL and the same page as the no-JS path.
+   A difference is a bug. The `mobile` and `desktop-nojs` e2e matrix covers it
+   ([rule 2](rules.md)).
+6. **A page's sub-state is a pure function of the URL and player state:**
+   `getPuzzleState(url, player)` in `game/`, a state machine, not a dialog
+   router ([rule 5](rules.md)). A param holds only what can't be derived.
+   Independent sub-states (asked for or reported by a write) are params named
+   after the state (`?hint=1`, `?feedback=sent`). Sub-states coupled to game
+   state (the name form, first stars, the celebration) are derived from the
+   board and the player, never params. The function returns one sub-state at a
+   time and the server evaluates it on every render, so a reloaded solved board
+   shows the right state. Offline, the page evaluates it from its cached props
+   plus the solve it just made. Whether a sub-state renders as a dialog is the
+   component's choice
+   ([decision 59](decisions.md#59-pages-have-sub-states-not-dialogs)).
+7. **Redirect targets depend only on the request and static data:** an action's
+   `redirect(input)` in `game/actions/` → the solved-board URL, taking only the
+   parsed input. Anything that depends on player or store state is derived at
+   render time, never baked into the redirect. The service worker doesn't
+   compute redirects; this stays good practice for the server.
+
+- **Celebration stars** come from the progress cookie on the next render, not
+  from redirect params.
+- **Moves don't navigate** (see [framework](#framework-and-rendering)).
+
+## Offline
+
+Offline, the player stays where they are. Pages are always the server's HTML;
+the service worker caches them and queues writes, and never renders, redirects
+or sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
+
+### Service worker
+
+- **Worker:** hand-written, ~215 lines, 2.6 KB gz; not Workbox, not
+  `@vite-pwa/astro`. The build manifest is a build-time Vite plugin that emits
+  the hashed assets and a build version, inlined into `sw.ts`: assets only, no
+  puzzles. The service worker bundles `game/`; the layers (see [code](#code))
+  keep server-only code out of it.
+- **Offline set:** a pure function in `game/` picks the puzzle slugs to cache
+  for a visit from the released puzzles and the progress cookie; it only ever
+  holds released puzzles. Chosen on the first page load of the day: 10 random
+  released puzzles the player hasn't solved, plus the daily puzzle. No
+  handpicked list: the tutorial covers a new player's start and is cached with
+  the first set. The set lives in a small signed cookie and the page lists the
+  slugs.
+- **Caching:** Home and the pages in the offline set load and are interactive
+  offline. On install, precache `/` and every hashed asset of the build. Then
+  the pages in the offline set (~10 × ~6 KB gz ≈ 60 KB per visit) in the
+  background, the ones it doesn't have yet. Only when idle and on good
+  connections, never on Save-Data. The page calls `navigator.storage.persist()`
+  once filled; it's Window-only. Pages accumulate across visits, capped at 50
+  puzzle pages: over the cap, solved puzzles are dropped first, then the oldest.
+- **Assets** are cache first, matched with
+  `cache.match(request, { ignoreVary: true })`. Workerd sends `Vary: Origin` on
+  `/_astro/*` and module scripts are CORS requests, so without it islands on
+  cached pages never hydrate offline.
+- **Builds:** a deploy doesn't break an open tab or a cached page. Every page
+  carries an `x-build` header; the per-build asset lists live in IndexedDB and
+  are pruned on activate. Pages refresh lazily after a deploy: on visit, when
+  the offline set lists them.
+- **Updates:** an hourly `registration.update()`, and a full reload when
+  `x-build` changes during a `ClientRouter` swap. Navigate-mode POSTs (forms
+  sent before hydration) go straight to the network.
+
+### Navigation
+
+Network first: the cached copy is served on failure or after ~400 ms. The
+offline overlay opens when the request fails or is still pending after ~3 s.
+
+- No cached copy, client navigation: the player stays on the current page and
+  can either wait for the navigation to complete or go offline. A global offline
+  overlay dialog opens over the current page ("Waiting for connection…" plus a
+  "Play offline" call to action). If the request completes, the navigation
+  continues and the overlay closes.
+- No cached copy, full page load (typed URL, reload, new tab): offline Home is
+  served directly.
+
+### Offline Home
+
+There is no dedicated offline page: offline Home is Home with an offline flag
+and a return URL in the URL, `/?offline&return=<url>`. The service worker serves
+cached Home for it, matched ignoring the query. Cached links are checked via
+`caches.keys()`. `return` lives in the URL, so opened online `/?offline` renders
+normal Home and still offers the dialog.
+
+Home with the offline flag dims links whose target isn't cached (most of the
+archive) and shows a quiet "N solves will sync when you're back". When online
+again it offers to return; "back home" drops the flag.
+
+### Writes
+
+Each write is declared once as an action descriptor in `game/actions/`, with its
+`path`, `parse(form)`, `redirect(input)` (used by the server only) and an
+`offline` flag. Server routes use `parse` and `redirect`. The service worker
+derives its allowlist from `actions.filter((a) => a.offline)` and runs the cheap
+shared validity check (e.g. `isValidSolution`) before queueing. Offline-capable
+writes always go through the one shared submit helper, `submitForm()`, not plain
+router form submits (a lint).
+
+- A write gets a ~5 s timeout before it's treated as offline, because tunnels
+  hang rather than fail. The service worker queues the request (method, URL,
+  body, id) in IndexedDB via `idb-keyval` and answers 202 Queued, so it survives
+  a closed tab. `submitForm()` stays on the page and switches to the outcome
+  state in place.
+- Replays are idempotent (client-made id plus unique index), in order, each
+  taking effect exactly once even if a response was lost. They are triggered by
+  the page relaying the `online` event, `visibilitychange` (for iOS), any
+  successful request draining the queue first, and Background Sync
+  (Chromium-only bonus). They use `redirect: "manual"`, so the write's 303 comes
+  back as `opaqueredirect`, which counts as success. A 2xx or the 303 clears the
+  entry, 4xx drops it, a network error or 5xx keeps it.
+- Browsers ignore `Set-Cookie` on synthetic responses, so cookies change only
+  from the server's response on replay. The service worker has no signing key:
+  `server/` never reaches its bundle.
+- After a sync the service worker messages open pages, so "saved on this device"
+  quietly becomes "saved".
+- No cross-page pending overlay for now. Other cached pages show stale progress
+  until the next online render.
+- Path claims go by server receipt. A late solve quietly misses the claim.
+
+### Offline solution dialog
+
+The offline solution dialog shows no computed stars, only placeholders, and
+"Saved on this device". The placeholder stars are dashed outlines or question
+marks; the final look is decided in the build. Calls to action: "Next puzzle"
+(cached) and "More puzzles" (→ offline Home), no "See solutions". A player
+without a name gets the name form; the name is queued with the solve, replayed
+in order, and the dialog shows their local (pending) name.
+
+## Caching and prefetch
+
+- The edge cache holds shared store query results only: never HTML and never a
+  player's own data. Puzzle and archive pages aren't edge-cached. Warm SSR is
+  2–4 ms, so HTMLRewriter isn't needed. They render from bundled data and
+  cookies, with no store call.
+- The Worker's Cache API holds the top high score entries with names, and each
+  puzzle's path groups, for 30–60 s with stale-while-revalidate. The cache
+  helper takes query results only.
+- `/highscore` and the solutions pages add the viewer's own row (from cookies)
+  or solutions (a direct DO read, never cached).
+- A solve invalidates its puzzle's cached path groups, so the player sees their
+  path at once: it deletes that puzzle's cached entry (Cache API `delete`) in
+  its colo, from the one solve path. The player's next request usually hits the
+  same colo. Other players may lag by up to the TTL.
+- Early Hints for CSS and fonts.
+- Prefetch of the likely next page: the next released puzzle, the archive, and
+  the solutions page after a solve. Astro prefetch (hover, viewport) or
+  Speculation Rules (open).
+- Speed Brain doesn't prefetch Worker routes, so it isn't relied on.
+
+## Solver
+
+- **Runtime:** the solver runs only in the browser, off the main thread: a Web
+  Worker started by the page. The editor solves in the same one, by messages.
+  There is no `POST /api/solve`, no search on the server and no streamed solve.
+  It never runs in the service worker, which can't start workers, and a long
+  solve there would block every fetch. Only the solver's worker entry imports
+  it.
+- **Loading:** lazy-loaded when a hint is requested or the editor opens, as its
+  own chunk, never in a page's initial JS; precached by the service worker for
+  offline use. It doesn't count against the puzzle page's JS budget
+  ([mission](mission.md)).
+- **Hint:** always computed in the browser, online and offline, from the
+  player's current position. The hint POST only records the spend: it sets the
+  hint-count cookie; offline it answers 202 and stays in place, queued like the
+  others.
+- **Allowance:** one hint per puzzle, checked from the server-rendered hint
+  count. It's trust-based, because the solver is public code anyway. On replay,
+  a spend over the allowance is rejected and dropped quietly.
+- **Language:** TypeScript, no Rust. `game/solver.ts` already packs states into
+  typed arrays with a number-based visited set. Phones are limited by speed, not
+  memory, and WASM's likely 1.5–2× wouldn't change which positions get a hint
+  ([solver spike](spikes/solver-budget.md)).
+- **Hint controls without JS:** there are no hints without JS; the control is
+  hidden under `noscript:` or shows a quiet "Hints need JavaScript".
+
+Budgets, lower offline and on low-end devices. Positions over the budget say "No
+hint available from here":
+
+| Use                     | States | Cost                                                                                    |
+| ----------------------- | ------ | --------------------------------------------------------------------------------------- |
+| Hint, phone and offline | 500k   | ~0.6–1 s, ~40 MB on a phone; covers ~93% of start and off-track positions, all mid-game |
+| Hint, desktop           | 3M     | ~1.5–2 s, ~165 MB; ~99%                                                                 |
+| Editor, desktop         | 3M     | ~1.5 s, ~160 MB                                                                         |
+| Editor, phone           | 1M     | ~70 MB                                                                                  |
+
+The page also stops the worker after ~1.5 s, so slow devices give up on time
+rather than state count. The old 7M hint budget is dropped.
+
+- **Big boards may fail.** The state key is exact only up to 8 pieces: Ulf (28
+  pieces) hits the time stop and Nis (15) may get an approximate hint. Accepted
+  as an edge case ([decision 51](decisions.md#51-big-boards-may-fail-hints)).
+
+## Toolchain
+
+`fmt:check`, `lint`, `typecheck` and `test` pass in CI.
+
+- Bun for installs, scripts and `bun test`; Vite 8, Oxlint + Oxfmt (Oxfmt
+  formats the whole app), TypeScript 7 (`tsc`). Vitest is the fallback runner.
+- `web/` has its own `package.json`, `bun.lock` and `tsconfig.json`. Nothing is
+  shared with the Deno app's `deno.json`.
+- Playwright and Oxlint always run as `bunx --bun`.
+- Astro runs on Node ≥ 22.18 (dev, build, preview): `@cloudflare/config` refuses
+  to load `cloudflare.config.ts` under Bun. Bun handles installs, `bun test`,
+  scripts and Playwright. The Astro build runs in CI from step 2.
+- Test asserts come from `@std/assert`, through the JSR mirror in `.npmrc`.
+- `.astro/` stays gitignored, and CI reports it ignored: Astro runs `astro dev`
+  detached when it detects an agent, and `.astro/dev.log` dumps the whole
+  environment, tokens included.
+
+## Code
+
+Each `src/` folder imports only the layers listed; `import type` is always fine
+([rule 6](rules.md)). The conventions run as the pinned Oxlint plugin
+`web/plugins/skub.ts`; details are in [`web/CLAUDE.md`](../../web/CLAUDE.md).
+
+| Folder                                             | May import                             |
+| -------------------------------------------------- | -------------------------------------- |
+| `game/`                                            | game                                   |
+| `lib/` (client-safe)                               | lib, game                              |
+| `server/` (env, cookies, auth)                     | server, lib, game, db                  |
+| `db/`                                              | db, server, lib, game                  |
+| `client/` (signals)                                | client, game                           |
+| `components/`                                      | components, lib, game                  |
+| `islands/`                                         | islands, components, client, lib, game |
+| `pages/`, `layouts/`, `worker.ts`, `middleware.ts` | anything except `pages/`               |
+
+- Imports follow the layers table (`no-restricted-imports`), so server-only code
+  (env, cookie signing, auth) stays in `server/` and `game/` bundles into the
+  service worker.
+- Imports across folders use the `#/` alias, in two sorted groups: third-party,
+  then project (`skub/use-hash-alias`, `skub/import-order`).
+- No import cycles (`import/no-cycle`).
+- Complexity stays within the linter's defaults (`complexity`, `max-depth`,
+  `max-lines-per-function`, `max-params`). A file over a limit is grandfathered
+  by name; the limit is never raised.
+- `src/` file names are kebab-case (`skub/kebab-filenames`).
+- `components/`, `layouts/` and `islands/` files have one runtime export, named
+  after the file (`skub/single-export`, `skub/export-matches-filename`).
+- Every lint disable in `src/` carries a reason (`skub/disable-needs-reason`).
+
+## Tests
+
+([rule 8](rules.md).)
+
+### Unit tests
+
+- One scenario per test: arrange, act, one assert, last
+  (`skub/test-single-assert`).
+- A `*_test.ts` holds only imports and top-level `test(...)` calls: zero
+  fixtures, zero helpers, boards as literals. It imports only the test framework
+  (`bun:test`), the assertion library (`@std/assert`) and the module under test,
+  which it must import (`skub/test-top-level`, `skub/test-no-helpers`,
+  `skub/test-unit-imports`, `skub/test-imports-own-module`).
+- No type assertions and no non-null assertions in tests
+  (`typescript/consistent-type-assertions`, `typescript/no-non-null-assertion`).
+  Source functions take narrow generic contracts
+  (`<T extends Pick<Board, "walls">>`), so a test arranges only what it
+  exercises.
+- No mocks, no component tests (`skub/no-mocks`, `skub/no-component-tests`).
+- Every `src/game/` module with runtime exports has a sibling `_test.ts`
+  (`skub/game-has-test`), and `src/game/**` has 100% line and function coverage
+  per file, gated in `bunfig.toml`.
+- No negative assertions ("X never happens"): they pass for the wrong reasons.
+  Checks state the positive equality instead, and what can't is held by review.
+
+### E2E tests
+
+- Page tests (`src/pages/**/_e2e/`) stay on one page: one `goto`, expects only
+  at the end (`skub/e2e-page-structure`). Journeys (`e2e/*-journey_test.ts`)
+  span pages and don't repeat page tests.
+- Locators are role and label only, so accessibility is tested through e2e
+  (`skub/e2e-role-locators`;
+  [decision 57](decisions.md#57-e2e-matrix-and-accessibility-through-e2e)).
+- Every e2e test runs on mobile with JS and on desktop without JS, unless tagged
+  `@js-only`, `@desktop-only`, `@mobile-only` or `@nojs-only`: two Playwright
+  projects, `mobile` (WebKit, JS on) and `desktop-nojs` (JS off).
+- No mocks in e2e (`skub/no-mocks`; `setOffline` is fine).
+- A change runs the nearest page tests of each affected route plus every journey
+  (`select-e2e`; unclassified files fail).
+- Tests share the database: assert deltas, never absolute aggregates. Page
+  objects are thin query wrappers with no assertions.
+
+## Platform CLI, previews and e2e
+
+- `cf` with `cloudflare.config.ts` and `@cloudflare/vite-plugin` v2 builds, runs
+  dev in workerd and deploys. No Wrangler: the custom entrypoint, the SQLite DO,
+  `nodejs_compat` and secrets all live in `cloudflare.config.ts`, and the
+  adapter doesn't read `wrangler.*`. The adapter's auto-added `SESSION` and
+  `IMAGES` bindings are turned off.
+- Previews: every branch gets one, with its own store.
+  `cf previews deploy --preview-name <branch>`, at
+  `<branch>-<worker>.skub.workers.dev`. Because the DO is reached through
+  `exports`, not a named binding, each has its own storage. KV, D1 and R2 are
+  shared unless bound separately. Cron triggers and routes target production
+  only.
+- The e2e reset is `deleteAll()` on the preview's DO, behind the e2e secret; it
+  refuses outside a preview. It is exercised on every preview by the e2e run.
+- E2E suites are duplicated per app
+  ([decision 53](decisions.md#53-e2e-suites-are-duplicated-per-app)). `web/`'s
+  copy runs against the preview on `@playwright/test` under Bun with the base
+  URL as config; `deno/` keeps its own suite. Ported tests are copied as they
+  are; deliberate differences are listed in
+  [parity.md](parity.md#deliberate-test-differences).
+- Size budgets ([rule 1](rules.md)): JS ≤ 40 KB gz on the puzzle page (the
+  lazy-loaded solver excluded) and ≤ 25 KB on home; CSS ≤ 16 KB gz for the entry
+  and ≤ 6 KB per theme; the service worker adds ≤ 5 KB gz to the puzzle page and
+  nothing to home before install. No `var(--…)` is left unresolved. See the
+  [mission's budgets](mission.md).
+- Budgets GET TTFB ≤ 150 ms warm from EU and solve POST ≤ 400 ms are checked by
+  hand before the switch (step 7). Measured on workers.dev from Denmark: met
+  (GET + 1 DO read p95 67 ms; POST + 1 DO write p95 61 ms, budget 400 ms). Cold
+  first DO read 336 ms after deploy, 104 ms after 150 s idle. Single machine
+  ([spike](spikes/astro-workerd.md#round-trips-deployed-from-denmark-edge-cph-do-in-ams)).
+
+## Observability
+
+- Tracing uses `@opentelemetry/api` in code, exported over OTLP (HTTP/JSON) to
+  an external backend (open); PostHog takes logs, not traces.
+- Product analytics is server-side `posthog-node`, flushed with `ctx.waitUntil`;
+  the `/ph` proxy stays.
+- Backup: an hourly Cron Trigger writes a backup to GCS or R2 (open).
+
+## Repo layout
+
+Until cleanup the repo is a temporary monorepo (see
+[rollout.md](rollout.md#repo-shape)):
+
+- The new app is `web/`, beside the Deno app in `deno/`. Its source is under
+  `web/src/`. Nothing imports across `deno/` and `web/`.
+- `web/` copied `game/` and the portable parts of `lib/` from the Deno app and
+  owns them; components and islands are ported with their flow. The puzzle
+  corpus and `candidates/` are the only single-copy items until cleanup, and the
+  build bundles puzzles from `../deno/static/puzzles`.
+- After cleanup `deno/` is gone and `web/` keeps its name.
+
+## Authoring tool
+
+The puzzle authoring tool is a set of dev-only pages in the new app, excluded
+from production builds: the production route list equals the public route list.
+
+- Writes go through a dev-only Astro integration on the `astro:server:setup`
+  hook, providing the save and promote endpoints. It runs in the Vite dev
+  process on the host, not in workerd, and writes `candidates/*.md` and
+  `static/puzzles/*.md` (in `deno/` until cleanup). The contract with the player
+  app is the puzzle `.md` format and `game/`.
+- Scope: candidates, scoring, the metric catalog, calibration scripts, the
+  `/candidates` pages and the promote flow. Astro renders them, reusing the
+  player app's components. Retired when community submissions replace it. It is
+  ported before the switch, in rollout step 4. Until then it runs locally on the
+  Deno/Fresh app.
+
+## Parked
+
+- **View transitions.** `ClientRouter` brings them; the design is decided later.
+  Ideas already in TODO.md: zoom into the board page, and the puzzle card's
+  thumbnail morphing into the board. Moves never navigate, so there are no
+  transitions per move. Nothing in the port should block them: keep stable
+  element identities for the board and thumbnails.
+
+## Open
+
+- SQL access: typed helpers or Drizzle's durable-sqlite driver.
+- Backup target: GCS or R2.
+- OTLP backend.
+- Prefetch mechanism: Astro prefetch or Speculation Rules.

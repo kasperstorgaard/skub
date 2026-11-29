@@ -2,7 +2,8 @@
 
 One entry per decision from the 2026-11-24 planning session
 ([raw notes](2026-11-24-meeting-notes.md)), in the order they were made. The end
-state is described in [architecture.md](architecture.md).
+state is described as the rules in [rules.md](rules.md) and as the north star
+design in [design.md](design.md).
 
 ## 1. Host and runtime: Cloudflare Workers
 
@@ -55,6 +56,8 @@ state is described in [architecture.md](architecture.md).
 ## 5. Framework: Astro 7 + Preact islands
 
 - **Date:** 2026-11-24
+- **Superseded in part by [59](#59-pages-have-sub-states-not-dialogs)** in
+  `web/`: Skub's own `?dialog=` router is gone.
 - **Decision:** Astro 7 (see 44) with `@astrojs/preact` and
   `@astrojs/cloudflare`. Pages are thin `.astro` shells; components and islands
   stay TSX. Shared signals move to one island root per page. Skub's own
@@ -366,18 +369,19 @@ state is described in [architecture.md](architecture.md).
 ## 27. Client/server alignment invariants
 
 - **Date:** 2026-11-24
+- **Superseded in part by [59](#59-pages-have-sub-states-not-dialogs)** in
+  `web/`: `getDialog(url, player)` becomes the page's state function.
 - **Decision:** seven invariants keep the client and server on one path (see
-  [architecture.md](architecture.md#clientserver-alignment)): every write
-  answers with a 303; the URL is the only navigational state; requests are
-  self-contained; one pure function in `game/` per derived view of the URL; JS
-  changes presentation, not outcome; the open dialog is
-  `getDialog(url, player)`; redirect targets depend only on the request and
-  static data.
+  [design.md](design.md#clientserver-alignment)): every write answers with a
+  303; the URL is the only navigational state; requests are self-contained; one
+  pure function in `game/` per derived view of the URL; JS changes presentation,
+  not outcome; the open dialog is `getDialog(url, player)`; redirect targets
+  depend only on the request and static data.
 - **Alternatives:** today's shape, where some flows take a JSON branch with JS
   and a 303 branch without, and the client shadows server state in signals.
 - **Why:** Kasper: "some flows diverge on client/server… Wins on simplicity for
   sure". The first version had the service worker answer an offline write with
-  the server's redirect (`getSolveRedirect`); replaced by entry 32. Invariant 7
+  the server's redirect (`getSolveRedirect`); replaced by entry 32. Alignment 7
   stays as good practice for the server.
 
 ## 28. The Flash variant lives in the URL
@@ -386,20 +390,22 @@ state is described in [architecture.md](architecture.md).
 - **Decision:** the Flash variant is `?flash=1` in the URL and is sent with the
   solve. The server never reads the Flash cookie to decide what a solve means.
 - **Alternatives:** today's Flash cookie as the source of the variant.
-- **Why:** follows from invariants 2 and 3. It fixes the TODO "A solve saves as
+- **Why:** follows from alignment 2 and 3. It fixes the TODO "A solve saves as
   the variant it was played": a back/forward cache restore or a second tab can
   no longer pair one variant's board with the other's cookie.
 
 ## 29. Outcome dialogs are derived at render
 
 - **Date:** 2026-11-24
+- **Superseded by [59](#59-pages-have-sub-states-not-dialogs)** in `web/`: no
+  `?dialog=`; sub-states, not dialogs.
 - **Decision:** outcome dialogs (the name form, the first-stars explainer, the
   celebration) are derived by `getDialog(url, player)` on every render, not
   encoded in the redirect. An explicit `?dialog=` still wins.
 - **Alternatives:** today's redirect of any solved board to `?dialog=solution`.
-- **Why:** follows from invariants 6 and 7. It fixes the TODO "Reloading a
-  solved board shows the celebration": a named player who reloads gets the
-  celebration, not the name form.
+- **Why:** follows from alignment 6 and 7. It fixes the TODO "Reloading a solved
+  board shows the celebration": a named player who reloads gets the celebration,
+  not the name form.
 
 ## 30. JSON write branches are deleted
 
@@ -408,7 +414,7 @@ state is described in [architecture.md](architecture.md).
   feedback, solve and the tutorial's auto-post. Islands submit the same
   `FormData` through `submitForm()` and follow the 303 in place.
 - **Alternatives:** keeping two representations per write.
-- **Why:** follows from invariants 1 and 5. One path to test, and no-JS and JS
+- **Why:** follows from alignment 1 and 5. One path to test, and no-JS and JS
   land on the same page by construction.
 
 ## 31. No further cuts for now
@@ -796,6 +802,8 @@ state is described in [architecture.md](architecture.md).
 - **Decision:** a new step 0.5 between the repo split and the core copy.
   - `architecture.md` is rewritten as numbered, checkable rules, each naming
     what enforces it (lint rule, build check, unit test, e2e test, or review).
+    Note: since then the rules live in `rules.md` and `architecture.md` is
+    folded into `design.md` as the north star.
   - The bare `web/` toolchain lands with it, no app yet: `package.json`,
     `bun.lock`, `tsconfig.json`, the Oxlint config with Skub's plugin, the
     `@playwright/test` config and the CI job.
@@ -840,3 +848,40 @@ state is described in [architecture.md](architecture.md).
 - **Why:** Kasper: "Flows stay the same overall. Maybe the 303 or nojs focus
   changes them slightly, but the current js enabled flows are the guideline of
   what we want". It keeps the copied e2e tests a real parity check.
+
+## 59. Pages have sub-states, not dialogs
+
+- **Date:** 2026-11-28
+- **Decision:** applies to `web/`; the Deno app keeps `?dialog=`.
+  - Each page with sub-states has one pure state function in `game/`, e.g.
+    `getPuzzleState(url, player)`. It returns the page's sub-state, never "which
+    dialog is open". Whether a sub-state renders as a dialog is the component's
+    choice.
+  - A param holds only what can't be derived. Two kinds of sub-state:
+    - **Independent:** asked for by the player or reported by a write, e.g.
+      `?hint=1`, `?feedback=1`, `?feedback=sent`, like today's `?flash=1`.
+      Explicit params named after the state; they depend only on the request.
+    - **Coupled to game state:** the name form, first stars, the celebration.
+      Derived from the board (the moves are already in the URL) and the player.
+      Never a param, so a URL can't contradict the game state.
+  - One sub-state at a time is the state function's job: it picks one by a fixed
+    order. The single `?dialog=` key goes.
+  - Writes are the transitions: each answers 303 to the URL of the next state,
+    from the request alone (alignment 7 holds).
+  - Something that is really its own page gets a route, not a param.
+  - Tests start in an independent sub-state by its param, and in a coupled one
+    by a solved-board URL plus a seeded player; both are states other pages
+    really produce.
+  - Built per flow in step 4; URL changes are deliberate test differences in
+    [parity.md](parity.md#deliberate-test-differences).
+- **Alternatives:** keep `?dialog=` with `getDialog(url, player)`; one key
+  holding the state (`?state=hint`); every sub-state explicit, coupled ones
+  included, which lets a shared or reloaded URL claim a celebration the board
+  doesn't support and pushes player state into redirects; sub-pages
+  (`/puzzles/x/hint`), which the service worker would have to cache or map per
+  sub-state, where a param lets it serve the cached page.
+- **Why:** Kasper: "dialog is already a strained pattern. We should model after
+  state machine, not ui. Which also goes for query param approach -> deprecate
+  dialog key", then "we stick to params when it is a sub state of the current
+  page", "?hint=1 is nice, go for it", and on explicit params for testing: "Some
+  sub states are independent, some are tightly coupled to game state."

@@ -9,7 +9,7 @@ A sliding-piece puzzle game (Ricochet Robots-inspired) built with Deno + Fresh 2
 ## Layout
 
 - `deno/` — the live Deno app. Commands, project layout and code conventions are in `deno/CLAUDE.md`.
-- `web/` — the new app, coming in step 0.5. See `docs/cloudflare-move/`.
+- `web/` — the new app. Commands and conventions are in `web/CLAUDE.md`. Every PR is held to `docs/cloudflare-move/rules.md`; the north star is `docs/cloudflare-move/design.md`.
 - `.github/`, `.claude/skills/`, `docs/`, `specs/` — repo-wide.
 
 Run app commands from the app's directory (`cd deno`).
@@ -45,7 +45,7 @@ Split into a separate branch when a change:
 - Has its own regression risk or edge cases to test
 - Would pull reviewer focus away from the main change
 
-Size doesn't matter — a one-liner on a different topic still belongs elsewhere. When a tangential change comes up mid-task, branch off, make the change, then return.
+Size doesn't matter — a one-liner on a different topic still belongs elsewhere. For `web/`, a PR also stays within the risk budget (scope ≤ 7 out of 16, rule 13 in `docs/cloudflare-move/rules.md`). When a tangential change comes up mid-task, branch off, make the change, then return.
 
 ## Planning
 
