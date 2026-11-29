@@ -91,10 +91,15 @@ behaviour is the rule, review. An enforcer not built yet names its
     and every step in width or depth doubles it, up to 32 for a complex change
     all over the app. A PR's scope stays within the default budget of 8. Over
     budget, it splits, or the overrun is agreed up front and stated in the PR.
-    - Width: 0 is a single place (one page or flow with its sub-states, or code
-      no page uses yet), 1 is several pages, 2 is all over the app. Pages come
-      from the blast radius; a change that runs every test (a shared layout,
-      global CSS, middleware) is width 2, so only a trivial one fits the budget.
+    - Width: 0 is a single place (one page or flow with its sub-states), 1 is
+      several pages, 2 is all over the app. Pages come from the blast radius; a
+      change that runs every test (a shared layout, global CSS, middleware) is
+      width 2, so only a trivial one fits the budget.
+    - Code no page uses yet takes its width from its reach instead: one module
+      is 0, several in one layer is 1, several layers is 2.
+    - Code copied from the Deno app with its tests passing is scored on its diff
+      from the original, width and depth alike: production already proved the
+      rest.
     - Depth: the highest of behaviour, UI complexity and server complexity, each
       0 (trivial), 1 (moderate) or 2 (new or reworked), read from the diff: e2e
       assertions changed, components and islands touched, handler, store or
