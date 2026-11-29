@@ -80,6 +80,11 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
 
 ## Store
 
+> **Under review:** one DO for everything vs a DO per entity (player, puzzle,
+> week) vs D1 with read replicas is being re-spiked
+> ([spikes/entity-dos.md](spikes/entity-dos.md), pending). This section changes
+> with the outcome.
+
 One SQLite-backed Durable Object is the whole database.
 
 - **Reaching it:** through `exports.Store` from `cloudflare:workers`, never a
