@@ -60,6 +60,7 @@ in the browser.
 
 - No account is needed to play, solve or appear on the high score.
 - Pages render from signed cookies and bundled puzzles. Only the high score and
-  solutions pages read the store, plus the middleware when a signed cookie is
-  missing and it rebuilds it.
+  solutions pages read the store (the viewer's own solutions from the puzzle's
+  record), plus the middleware when a signed cookie is missing and it rebuilds
+  it.
 - Login stays optional and only carries a player's history across devices.

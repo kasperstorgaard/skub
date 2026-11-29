@@ -213,17 +213,20 @@ The new app boots on workerd (the toolchain and CI are already there from step
 
 ### 3. Store
 
-- The DO, reached through `exports.Store` (not a named binding), with its
-  schema: user, solution, score, user_score, feedback, rating and auth tables.
+- The PuzzleDO, PlayerDO, HighscoreDO and auth objects, reached through
+  `exports` (not named bindings), with their schemas, the outbox and the alarm
+  drain
+  ([decision 60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)).
 - Migrations tracked in a `schema_version` table (DO SQLite refuses
   `PRAGMA user_version`).
 - Typed SQL helpers, or Drizzle's durable-sqlite driver.
-- The solve as one transaction.
+- The solve as one PuzzleDO transaction; projections idempotent and monotonic.
 - Store code on a minimal `exec(sql, ...params)` interface, with a handful of
   scenario tests on in-memory `bun:sqlite`.
-- The KV import script: backup JSONL → SQL, bots dropped, the four solution
-  indexes deduplicated, scores rebuilt, `auth` sub→userId and auth sessions
-  kept, editor drafts into the user's `draft` column. Checked by counting
+- The KV import script, a replay through the outbox: backup JSONL → SQL, bots
+  dropped, the four solution indexes deduplicated, scores rebuilt, `auth`
+  sub→userId and auth sessions kept, editor drafts into the player's profile.
+  Batched per PuzzleDO, profiles per player, chunked. Checked by counting
   solutions, players and score totals.
 
 ### 4. Pages, by flow
@@ -406,7 +409,7 @@ while Deno Deploy runs (until ~April 2027).
 | Solver on phones              | The solver runs only in the browser. Hard puzzles and big editor boards may be slow or run out of memory on mid-range phones.                                                             | The solver spike sets a lower offline/phone budget; positions over it say "No hint available from here". Compact TS if TS is too slow.                                |
 | `cf` and Vite plugin v2 beta  | Both are beta. Wrangler gets 18 months after the `cf` beta ends.                                                                                                                          | Spiked: `cf` replaces Wrangler fully. Deploy and previews checked; previews isolate DO storage only via `exports`, not a named binding.                               |
 | Astro adapter vs Vite 8       | `@astrojs/cloudflare` has to work with Vite 8, `cf` and the plugin v2, and export the DO.                                                                                                 | The DO entrypoint spike. Fallback: own thin layer (Hono + Vite + Preact, ~800 lines).                                                                                 |
-| Single-DO ceiling             | ~1,000 req/s soft limit and 10 GB per object. `locationHint` is best effort and permanent once set.                                                                                       | Skub's write rate is far below the limit. Shard when a limit is measured: drafts first, then by puzzle. Revisit placement if non-EU traffic grows.                    |
+| Hot-DO ceiling                | ~1,000 req/s soft limit and 10 GB per object. `locationHint` is best effort and permanent once set.                                                                                       | Skub's write rate is far below the limit. Shard when a limit is measured: drafts first, then by puzzle. Revisit placement if non-EU traffic grows.                    |
 | Data drift                    | The Deno app keeps shipping. A new KV key or field the import doesn't map silently stops flowing to `next`.                                                                               | The same-PR rule. Counts verified at every import.                                                                                                                    |
 | `game/` copy drift            | No code is shared. A rule change on the Deno app that misses the new app's copy plays differently on `next`.                                                                              | The same-PR rule, or a line in parity.md. A game rule's e2e test fails on `next` if the copy misses it.                                                               |
 | Test drift between the copies | The two e2e suites are separate copies. A test changed on one app and not the other stops them comparing.                                                                                 | The parity rule: ported tests are copied as they are; deliberate differences get a line in parity.md.                                                                 |

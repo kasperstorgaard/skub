@@ -27,6 +27,9 @@ design in [design.md](design.md).
 - **Why:** SQLite runs in the same process as the object. The four solution
   copies collapse to one row plus indexes, paths and the high score become SQL,
   and versionstamps and retry loops go away.
+- **Superseded by
+  [60](#60-store-entity-durable-objects-with-the-puzzle-as-the-record)**: the
+  store is entity DOs, not one.
 
 ## 3. Parallel rebuild, not a bridge
 
@@ -216,6 +219,9 @@ design in [design.md](design.md).
   replicate". The design already keeps the DB off the critical path: pages
   render from cookies at the edge, shared reads are edge-cached, solves are
   optimistic. Revisit if non-EU traffic grows.
+- **Superseded by
+  [60](#60-store-entity-durable-objects-with-the-puzzle-as-the-record)**:
+  per-entity placement, the PuzzleDO stays in `weur`.
 
 ## 16. SQL tests: a few scenarios
 
@@ -885,3 +891,46 @@ design in [design.md](design.md).
   dialog key", then "we stick to params when it is a sub state of the current
   page", "?hint=1 is nice, go for it", and on explicit params for testing: "Some
   sub states are independent, some are tightly coupled to game state."
+
+## 60. Store: entity Durable Objects with the puzzle as the record
+
+- **Date:** 2026-11-29
+- **Decision:** the store is several SQLite DOs, not one
+  ([spike](spikes/entity-dos.md)).
+  - **PuzzleDO** (one per puzzle slug, `weur`) is the record and the single
+    commit point: solutions, path groups and first-finder claims, feedback,
+    ratings. A solve is one transaction: insert (unique on the client-made id,
+    `ON CONFLICT DO NOTHING`), claim the path, compute the solve's stars from
+    this player's rows with the `game/` score functions, mark the row for the
+    outbox, arm the alarm. It is the only object a write response waits for, so
+    the 303 sets the score cookie from the result.
+  - **PlayerDO** (one per player): profile, auth sessions, and a projection of
+    the player's solves and best stars. **HighscoreDO** (one): the all-time
+    ranking, a projection. The weekly high score is computed from that week's
+    seven daily PuzzleDOs and edge-cached.
+  - Projections are idempotent on the solution id and monotonic, fed by an
+    outbox (a flag on the record row plus the alarm). The viewer's own solutions
+    are read from the PuzzleDO, so reads after a write never lag.
+  - The design is in [design.md](design.md#store).
+- **Alternatives:**
+  - **A, one DO:** one transaction, simplest operations, PITR rolls back
+    everyone. Not chosen: one object holds everything, so it carries the whole
+    storage ceiling and every restore, and players' own data can't live near
+    them.
+  - **B4, player-first:** fast commit near the player, but no response can know
+    the path claim, so stars would be placeholders online.
+  - **B1/B2, fan-out in the request:** an awaited fan-out is slow for new
+    players; `waitUntil` isn't durable.
+  - **C, D1 with read replicas:** writes stay single-primary, 10 GB cap, and
+    replicas solve a read problem the edge cache already solves.
+- **Why:** Kasper: "the right one for the goal of this app, not just the quick
+  solution", "move DOs closer to the user where possible", "multiple DO should
+  be fine with the eventual consistency approach we already have", "the 400ms
+  budget is not an issue with eventual background consistency". Measured: a new
+  player's first access ~76 ms with `newUniqueId()` against ~208 ms with a
+  global name check; projection lag p50 211 / p95 570 ms; recovery after nine
+  consecutive failures with no new solve. The cost, stated plainly: login merge
+  and a new name onto earlier anonymous solves become outbox fan-outs, where one
+  DO needs one UPDATE. Supersedes entries
+  [2](#2-store-one-sqlite-durable-object) and
+  [15](#15-do-placement-western-europe-no-replication).
