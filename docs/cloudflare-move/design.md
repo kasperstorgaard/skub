@@ -8,22 +8,22 @@ PR may improve this design, as long as it keeps the rules.
 
 ## At a glance
 
-| Concern        | What we use                                                                                                                                                                                  |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime + host | Cloudflare Workers (workerd). One Worker serves everything.                                                                                                                                  |
-| Store          | PuzzleDO per puzzle (the record), PlayerDO per player, one HighscoreDO and auth objects, outbox-projected ([60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)) |
-| Framework      | Astro 7.4+ + `@astrojs/preact` + `@astrojs/cloudflare` 15 (beta). Thin `.astro` page shells, TSX components and islands.                                                                     |
-| Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). `ClientRouter`.                                           |
-| Puzzles        | Bundled at build time as a generated module                                                                                                                                                  |
-| Static assets  | Workers Static Assets                                                                                                                                                                        |
-| Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit; queues offline writes in IndexedDB and answers 202.                                                      |
-| Caching        | Edge cache for shared DO query results. Static pages prerendered. Early Hints. Prefetch.                                                                                                     |
-| Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                                                                         |
-| Cron           | Cron Triggers: hourly backup; the import cron until the switch                                                                                                                               |
-| Observability  | OTLP export to an external backend. PostHog via `waitUntil`, `/ph` proxy.                                                                                                                    |
-| Platform CLI   | `cf` with `cloudflare.config.ts` and `@cloudflare/vite-plugin` v2. No Wrangler.                                                                                                              |
-| Toolchain      | Bun (installs, scripts, `bun test`, Playwright), Node ≥ 22.18 for Astro, Vite 8, Oxlint + Oxfmt, TypeScript 7                                                                                |
-| Previews + e2e | One Worker Preview per branch, each with its own DO storage. `@playwright/test` against it.                                                                                                  |
+| Concern        | What we use                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Runtime + host | Cloudflare Workers (workerd). One Worker serves everything.                                                                                                                                                  |
+| Store          | PuzzleDO per puzzle (the record), PlayerDO per player, one HighscoreDO, one FeedbackDO and auth objects, outbox-projected ([60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)) |
+| Framework      | Astro 7.4+ + `@astrojs/preact` + `@astrojs/cloudflare` 15 (beta). Thin `.astro` page shells, TSX components and islands.                                                                                     |
+| Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). `ClientRouter`.                                                           |
+| Puzzles        | Bundled at build time as a generated module                                                                                                                                                                  |
+| Static assets  | Workers Static Assets                                                                                                                                                                                        |
+| Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit; queues offline writes in IndexedDB and answers 202.                                                                      |
+| Caching        | Edge cache for shared DO query results. Static pages prerendered. Early Hints. Prefetch.                                                                                                                     |
+| Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                                                                                         |
+| Cron           | Cron Triggers: hourly backup; the import cron until the switch                                                                                                                                               |
+| Observability  | OTLP export to an external backend. PostHog via `waitUntil`, `/ph` proxy.                                                                                                                                    |
+| Platform CLI   | `cf` with `cloudflare.config.ts` and `@cloudflare/vite-plugin` v2. No Wrangler.                                                                                                                              |
+| Toolchain      | Bun (installs, scripts, `bun test`, Playwright), Node ≥ 22.18 for Astro, Vite 8, Oxlint + Oxfmt, TypeScript 7                                                                                                |
+| Previews + e2e | One Worker Preview per branch, each with its own DO storage. `@playwright/test` against it.                                                                                                                  |
 
 ## Invariants
 
@@ -86,18 +86,23 @@ numbers and the alternatives are in
 and the [spike](spikes/entity-dos.md).
 
 - **PuzzleDO** (one per puzzle slug, `locationHint: "weur"`): the record and the
-  single commit point. Tables: solution, path group and first-finder claim,
-  feedback, rating. The next daily's PuzzleDO is created by cron before release.
+  single commit point. Tables: solution, path group and first-finder claim, and
+  feedback on the puzzle, with each player's latest rating (difficulty, liked)
+  per puzzle. The next daily's PuzzleDO is created by cron before release.
 - **PlayerDO** (one per player): profile (name, skill, theme, editor draft),
   auth sessions, and a projection of the player's solves and best stars per
-  puzzle. New players get `newUniqueId()` (no global name check: ~76 ms vs ~208
-  ms first access); imported Deno players get `idFromName(legacyId)`, created by
-  the import. Placement: a `locationHint` from the request's continent where it
-  matters. Measured: a hint made no latency difference from Denmark; untested
-  from other continents (open).
+  puzzle, plus which puzzles they've rated (for the cookie rebuild). New players
+  get `newUniqueId()` (no global name check: ~76 ms vs ~208 ms first access);
+  imported Deno players get `idFromName(legacyId)`, created by the import.
+  Placement: a `locationHint` from the request's continent where it matters.
+  Measured: a hint made no latency difference from Denmark; untested from other
+  continents (open).
 - **HighscoreDO** (one): the all-time ranking, a projection. The weekly high
   score is computed from that week's seven daily PuzzleDOs and edge-cached, as
   the Deno app does today.
+- **FeedbackDO** (one): feedback on the game rather than a puzzle, from the high
+  score, profile and sidebar links. Low volume: an inbox, written once per
+  message and emailed through its outbox.
 - **Auth:** one object per Auth0 `sub`, holding its player id. `oauth_state`
   keeps an `expires_at` column that is checked on consume.
 - **Reaching them:** through `exports` from `cloudflare:workers`, never a named
@@ -138,10 +143,10 @@ and the [spike](spikes/entity-dos.md).
   (`SQLITE_AUTH`). `deleteAll()` drops the tables too, so migrations run again
   after a reset.
 - **Backup and restore:** records only: PuzzleDOs by bundled slug, players found
-  from solution rows plus the namespace listing as a cross-check, auth objects
-  and PlayerDO profile data. Restore is PITR per object, then re-projection. The
-  KV → SQL import is a replay through the outbox: batched per PuzzleDO, profiles
-  per player, chunked.
+  from solution rows plus the namespace listing as a cross-check, auth objects,
+  PlayerDO profile data and the FeedbackDO. Restore is PITR per object, then
+  re-projection. The KV → SQL import is a replay through the outbox: batched per
+  PuzzleDO, profiles per player, chunked.
 - **Limits:** ~1,000 req/s and 10 GB per object. The hot object is the daily's
   PuzzleDO. If the drain lags, the alarm hands batches to a Queue.
 - **Plan:** the account is on the Workers Free plan for DOs (100k rows written

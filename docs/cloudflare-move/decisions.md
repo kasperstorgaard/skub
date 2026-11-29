@@ -906,8 +906,9 @@ design in [design.md](design.md).
     the 303 sets the score cookie from the result.
   - **PlayerDO** (one per player): profile, auth sessions, and a projection of
     the player's solves and best stars. **HighscoreDO** (one): the all-time
-    ranking, a projection. The weekly high score is computed from that week's
-    seven daily PuzzleDOs and edge-cached.
+    ranking, a projection. **FeedbackDO** (one): game-level feedback with no
+    puzzle, an inbox. The weekly high score is computed from that week's seven
+    daily PuzzleDOs and edge-cached.
   - Projections are idempotent on the solution id and monotonic, fed by an
     outbox (a flag on the record row plus the alarm). The viewer's own solutions
     are read from the PuzzleDO, so reads after a write never lag.
