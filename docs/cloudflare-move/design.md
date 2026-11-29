@@ -8,22 +8,22 @@ PR may improve this design, as long as it keeps the rules.
 
 ## At a glance
 
-| Concern        | What we use                                                                                                                                        |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime + host | Cloudflare Workers (workerd). One Worker serves everything.                                                                                        |
-| Store          | One SQLite-backed Durable Object (DO), `locationHint: "weur"`                                                                                      |
-| Framework      | Astro 7.4+ + `@astrojs/preact` + `@astrojs/cloudflare` 15 (beta). Thin `.astro` page shells, TSX components and islands.                           |
-| Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). `ClientRouter`. |
-| Puzzles        | Bundled at build time as a generated module                                                                                                        |
-| Static assets  | Workers Static Assets                                                                                                                              |
-| Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit; queues offline writes in IndexedDB and answers 202.            |
-| Caching        | Edge cache for shared DO query results. Static pages prerendered. Early Hints. Prefetch.                                                           |
-| Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                               |
-| Cron           | Cron Triggers: hourly backup; the import cron until the switch                                                                                     |
-| Observability  | OTLP export to an external backend. PostHog via `waitUntil`, `/ph` proxy.                                                                          |
-| Platform CLI   | `cf` with `cloudflare.config.ts` and `@cloudflare/vite-plugin` v2. No Wrangler.                                                                    |
-| Toolchain      | Bun (installs, scripts, `bun test`, Playwright), Node ≥ 22.18 for Astro, Vite 8, Oxlint + Oxfmt, TypeScript 7                                      |
-| Previews + e2e | One Worker Preview per branch, each with its own DO storage. `@playwright/test` against it.                                                        |
+| Concern        | What we use                                                                                                                                                                                                                  |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime + host | Cloudflare Workers (workerd). One Worker serves everything.                                                                                                                                                                  |
+| Store          | PuzzleDO per puzzle (the record), PlayerDO per player, one HighscoreDO, one FeedbackDO, one RegistryDO and auth objects, outbox-projected ([60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)) |
+| Framework      | Astro 7.4+ + `@astrojs/preact` + `@astrojs/cloudflare` 15 (beta). Thin `.astro` page shells, TSX components and islands.                                                                                                     |
+| Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). `ClientRouter`.                                                                           |
+| Puzzles        | Bundled at build time as a generated module                                                                                                                                                                                  |
+| Static assets  | Workers Static Assets                                                                                                                                                                                                        |
+| Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit; queues offline writes in IndexedDB and answers 202.                                                                                      |
+| Caching        | Edge cache for shared DO query results. Static pages prerendered. Early Hints. Prefetch.                                                                                                                                     |
+| Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                                                                                                         |
+| Cron           | Cron Triggers: hourly backup; the import cron until the switch                                                                                                                                                               |
+| Observability  | OTLP export to an external backend. PostHog via `waitUntil`, `/ph` proxy.                                                                                                                                                    |
+| Platform CLI   | `cf` with `cloudflare.config.ts` and `@cloudflare/vite-plugin` v2. No Wrangler.                                                                                                                                              |
+| Toolchain      | Bun (installs, scripts, `bun test`, Playwright), Node ≥ 22.18 for Astro, Vite 8, Oxlint + Oxfmt, TypeScript 7                                                                                                                |
+| Previews + e2e | One Worker Preview per branch, each with its own DO storage. `@playwright/test` against it.                                                                                                                                  |
 
 ## Invariants
 
@@ -58,7 +58,7 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
 ## Runtime and host
 
 - One deployable serves pages, form POSTs, API endpoints, middleware and the
-  cron. No separate server, no separate serverless function. The DO is a class
+  cron. No separate server, no separate serverless function. The DOs are classes
   in the same codebase, exported from `src/worker.ts` next to the Astro
   adapter's `handle()`. There is no Node server.
 - The server is I/O-only. It runs no search: a solve or submit is verified by
@@ -80,45 +80,97 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
 
 ## Store
 
-> **Under review:** one DO for everything vs a DO per entity (player, puzzle,
-> week) vs D1 with read replicas is being re-spiked
-> ([spikes/entity-dos.md](spikes/entity-dos.md), pending). This section changes
-> with the outcome.
+Several SQLite-backed Durable Objects (DOs); the puzzle is the record. Reasons,
+numbers and the alternatives are in
+[decision 60](#60-store-entity-durable-objects-with-the-puzzle-as-the-record)
+and the [spike](spikes/entity-dos.md).
 
-One SQLite-backed Durable Object is the whole database.
-
-- **Reaching it:** through `exports.Store` from `cloudflare:workers`, never a
-  named binding: a named binding shares the main Worker's storage with every
-  preview, so every preview has its own store
+- **PuzzleDO** (one per puzzle slug, `locationHint: "weur"`): the record and the
+  single commit point. Tables: solution, path group and first-finder claim, and
+  feedback on the puzzle, with each player's latest rating (difficulty, liked)
+  per puzzle. The next daily's PuzzleDO is created by cron before release (a
+  mitigation for first-access latency, unmeasured).
+- **PlayerDO** (one per player): profile (name, skill, theme, editor draft),
+  auth sessions, and a projection of the player's solves and best stars per
+  puzzle, plus which puzzles they've rated (for the cookie rebuild). The session
+  cookie is signed and carries `{sessionId, playerId}`; the middleware reaches
+  the PlayerDO by player id, and the session record lives there (revocable). New
+  players get `newUniqueId()` (no global name check: ~76 ms vs ~208 ms first
+  access); imported Deno players get `idFromName(legacyId)`, created by the
+  import. Placement: a `locationHint` from the request's continent where it
+  matters. Measured: a hint made no latency difference from Denmark; untested
+  from other continents (open).
+- **HighscoreDO** (one): the all-time ranking, a projection. The weekly high
+  score is computed from that week's seven daily PuzzleDOs and edge-cached per
+  week (new: the Deno app has no edge cache). The spike measured the 7-object
+  merge uncached at p50 60 / p95 65 ms.
+- **FeedbackDO** (one): feedback on the game rather than a puzzle, from the high
+  score, profile and sidebar links. Low volume: an inbox, written once per
+  message and emailed through its outbox.
+- **RegistryDO** (one): the PlayerDO's outbox appends each new player once
+  (append-only, off the request path). Backup and the preview reset find players
+  from it.
+- **Auth:** one object per Auth0 `sub`, holding only sub → player id.
+  `oauth_state` and the PKCE verifier live in a short-lived signed httpOnly
+  cookie, cleared on the callback; no store object.
+- **Reaching them:** through `exports` from `cloudflare:workers`, never a named
+  binding: a named binding shares the main Worker's storage with every preview
   ([decision 52](decisions.md#52-reach-the-do-through-exports-previews-through-cf-previews)).
-  One store accessor reaches it.
-- **Solve:** one `transactionSync`: insert the solution (a unique index dedups),
-  claim the path, award the score. Atomic: no retry loops, no best-effort
-  follow-up writes, no versionstamps. The store exposes the solve only as that
-  one operation.
+  One store accessor reaches all of them; page and route code never names an
+  object.
+- **Solve:** one transaction in the PuzzleDO, in one synchronous turn: insert
+  the solution (unique on the client-made id, `ON CONFLICT DO NOTHING`, never
+  `INSERT OR IGNORE`, which swallows NOT NULL violations), claim the path,
+  compute the solve's stars from this player's rows with the existing `game/`
+  score functions, mark the row for the outbox, and arm the alarm (no awaited
+  `getAlarm` first). The store exposes the solve only as that operation.
+- **Projections** into the PlayerDO and HighscoreDO are idempotent on the
+  solution id and monotonic (max, recomputed sums, upserts that only rise),
+  never increments, so redelivery and reordering are harmless. Names are copied
+  onto rows (names are permanent).
+- **Outbox:** a flag column on the record row plus the object's alarm. `alarm()`
+  never throws: per row it records attempts and the last error; after N attempts
+  a row is marked dead (counted in OTEL, never deleted, revivable). While
+  deliverable rows remain it re-arms with its own back-off, and the constructor
+  re-arms if rows are pending. Measured: projection lag p50 211 / p95 570 ms;
+  recovery after nine consecutive failures with no new solve.
+- **Reads after a write** go to the record: the viewer's own solutions come from
+  the PuzzleDO, not the PlayerDO. Profile and the all-time high score may lag by
+  the drain. The progress-cookie rebuild (middleware, only when the cookie is
+  missing) reads the PlayerDO projection; lag is acceptable there. No GET mints
+  or reads a store object for a new visitor ([rule 4](rules.md)); "no record
+  yet" lives in the cookie.
+- **Cross-object changes** (a first name onto earlier solves, login merge) are
+  outbox fan-outs from the PlayerDO to PuzzleDO rows and the HighscoreDO, not
+  only the PlayerDO. Login merge is this design's clearest extra cost against
+  one DO, where it is a single UPDATE.
 - **Interface:** store code depends on a minimal SQL-execution interface,
   `exec(sql, ...params)`, with typed SQL helpers on top or Drizzle's
-  durable-sqlite driver (open). Store code imports only the interface. Tests run
-  on in-memory `bun:sqlite`: a handful of scenarios at the level of store
-  operations, not of the SQL library or each query.
-- **Migrations:** the schema version lives in a `schema_version` table. DO
-  SQLite refuses `PRAGMA user_version` (`SQLITE_AUTH`). `deleteAll()` drops the
-  tables too, so migrations run again after a reset.
-- **Placement:** `locationHint: "weur"`, set on first get. Objects never move.
-  No replication. The spike's DO landed in AMS, 22-25 ms over a plain GET from
-  Denmark; warm GET + 1 DO read p50 40 ms, POST + 1 DO write p50 37 ms
-  ([spike](spikes/astro-workerd.md#round-trips-deployed-from-denmark-edge-cph-do-in-ams)).
-- **Tables:** user, solution, score, user_score, feedback, rating and auth.
-  - A solution is one row. Lookups by puzzle, user, user and puzzle, and
-    canonical path are indexes on that row, not copies.
-  - The user row holds the editor draft in a `draft` column.
-  - Path groups are a SQL query over solutions.
-  - The high score is a ranked SQL query over scores.
-  - The auth tables keep the Auth0 `sub` → `userId` mapping, auth sessions, and
-    `oauth_state` with an `expires_at` column that is checked on consume.
-- **Limits:** 10 GB per object, ~1,000 req/s soft limit per object. Skub's write
-  rate is far below that. If a measured limit appears, shard: drafts first, then
-  by puzzle.
+  durable-sqlite driver (open). Tests run on in-memory `bun:sqlite`: a handful
+  of scenarios at the level of store operations, not of the SQL library or each
+  query.
+- **Migrations:** each object kind keeps its schema version in a
+  `schema_version` table. DO SQLite refuses `PRAGMA user_version`
+  (`SQLITE_AUTH`). `deleteAll()` drops the tables too, so migrations run again
+  after a reset.
+- **Backup and restore:** records only: PuzzleDOs by bundled slug, players found
+  from the RegistryDO (solution rows and the namespace listing are
+  cross-checks), auth objects, PlayerDO profile data, the FeedbackDO and the
+  RegistryDO. Restore is PITR per object, then re-projection: reset the outbox
+  flag on the restored object's rows and let the alarm drain. Projections are
+  idempotent, so double delivery is harmless. The KV → SQL import is a replay
+  through the outbox: batched per PuzzleDO, profiles per player, chunked.
+- **Limits:** ~1,000 req/s and 10 GB per object. The hot object is the daily's
+  PuzzleDO. If the drain lags, the alarm hands batches to a Queue.
+- **Solve cost:** a returning player's solve measured p50 72 / p95 97 ms against
+  43 for one DO, from arming the alarm on the write path. Invisible with JS; the
+  no-JS player waits for it.
+- **Puzzle feedback** messages are emailed through the PuzzleDO's outbox, like
+  the FeedbackDO's. Calibration reads ratings across PuzzleDOs by bundled slug
+  (an offline tool).
+- **Plan:** the account is on the Workers Free plan for DOs (100k rows written
+  per day, hit during the spike). Production needs Workers Paid (~$5/month),
+  true of any design.
 
 ## Framework and rendering
 
@@ -176,6 +228,12 @@ outbox's.
 The client predicts, the server confirms. `game/` runs on both sides, so the
 page shows the result at once. The 303 lands on the same URL, and its
 `Set-Cookie` updates progress.
+
+The server confirms from the record. A solve waits only for the PuzzleDO
+transaction; the 303 sets the score cookie from its result. Everything else (the
+player's projection, the all-time high score) follows through the outbox, never
+inside the request. Cross-object writes are fan-outs from the outbox, not
+awaited calls ([store](#store)).
 
 Online-only is short: login, and any write whose action isn't flagged `offline`.
 
@@ -343,11 +401,11 @@ in order, and the dialog shows their local (pending) name.
   player's own data. Puzzle and archive pages aren't edge-cached. Warm SSR is
   2–4 ms, so HTMLRewriter isn't needed. They render from bundled data and
   cookies, with no store call.
-- The Worker's Cache API holds the top high score entries with names, and each
-  puzzle's path groups, for 30–60 s with stale-while-revalidate. The cache
-  helper takes query results only.
+- The Worker's Cache API holds the top high score entries with names (the weekly
+  one cached per week), and each puzzle's path groups, for 30–60 s with
+  stale-while-revalidate. The cache helper takes query results only.
 - `/highscore` and the solutions pages add the viewer's own row (from cookies)
-  or solutions (a direct DO read, never cached).
+  or solutions (a direct PuzzleDO read, never cached).
 - A solve invalidates its puzzle's cached path groups, so the player sees their
   path at once: it deletes that puzzle's cached entry (Cache API `delete`) in
   its colo, from the one solve path. The player's next request usually hits the
@@ -500,12 +558,17 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   `IMAGES` bindings are turned off.
 - Previews: every branch gets one, with its own store.
   `cf previews deploy --preview-name <branch>`, at
-  `<branch>-<worker>.skub.workers.dev`. Because the DO is reached through
+  `<branch>-<worker>.skub.workers.dev`. Because the DOs are reached through
   `exports`, not a named binding, each has its own storage. KV, D1 and R2 are
   shared unless bound separately. Cron triggers and routes target production
   only.
-- The e2e reset is `deleteAll()` on the preview's DO, behind the e2e secret; it
-  refuses outside a preview. It is exercised on every preview by the e2e run.
+- Every preview gets its own namespace for each DO class. The e2e reset iterates
+  the known objects (bundled slugs, the RegistryDO's players, and the
+  singletons: HighscoreDO, FeedbackDO, RegistryDO, auth objects via the registry
+  or a sub list in it) and calls `deleteAlarm()` then `deleteAll()` on each,
+  behind the e2e secret; it refuses outside a preview. The spike saw
+  `deleteAll()` clear a pending alarm locally only, so the explicit
+  `deleteAlarm()` stays. It is exercised on every preview by the e2e run.
 - E2E suites are duplicated per app
   ([decision 53](decisions.md#53-e2e-suites-are-duplicated-per-app)). `web/`'s
   copy runs against the preview on `@playwright/test` under Bun with the base
@@ -529,7 +592,8 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   an external backend (open); PostHog takes logs, not traces.
 - Product analytics is server-side `posthog-node`, flushed with `ctx.waitUntil`;
   the `/ph` proxy stays.
-- Backup: an hourly Cron Trigger writes a backup to GCS or R2 (open).
+- Outbox health: a counter of dead rows per object, plus projection lag.
+- Backup: an hourly Cron Trigger writes the records to GCS or R2 (open).
 
 ## Repo layout
 

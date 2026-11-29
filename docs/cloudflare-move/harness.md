@@ -139,8 +139,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 ## Per-branch previews and DO reset
 
 - **What:** one Worker Preview per branch, each with its own DO storage, and a
-  reset endpoint that calls `deleteAll()`. The reset needs the e2e secret and
-  refuses outside a preview, like `/api/e2e/reset` today.
+  reset endpoint that calls `deleteAlarm()` then `deleteAll()` on every known
+  object. The reset needs the e2e secret and refuses outside a preview, like
+  `/api/e2e/reset` today.
 - **Why:** e2e starts from clean data on every branch. Today all previews share
   one database.
 - **When:** spiked, wired in step 2.
@@ -224,22 +225,28 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 ## Store scenario tests
 
 - **What:** a handful of tests at the level of store operations, e.g. "a solve
-  claims the path and ranks the player". Store code takes a minimal
-  `exec(sql, ...params)` interface, so they run on in-memory `bun:sqlite`. The
-  migration runner keeps the schema version in a `schema_version` table, since
-  DO SQLite refuses `PRAGMA user_version`.
-- **Why:** the solve transaction replaces KV retry loops and multi-key atomics.
-  Kasper: "some, but don't start testing SQL lib, more like integration".
+  claims the path and computes its stars", plus the outbox: a redelivered
+  projection changes nothing, and a failing delivery marks the row dead after N
+  attempts. Store code takes a minimal `exec(sql, ...params)` interface, so they
+  run on in-memory `bun:sqlite`. The migration runner keeps the schema version
+  in a `schema_version` table, since DO SQLite refuses `PRAGMA user_version`.
+- **Why:** the PuzzleDO transaction replaces KV retry loops and multi-key
+  atomics. Kasper: "some, but don't start testing SQL lib, more like
+  integration".
 - **When:** step 3.
-- **Done when:** the solve, dedup, path claim and score award each have a
-  scenario. No test per query.
+- **Done when:** the solve, dedup, path claim, star computation and outbox
+  redelivery each have a scenario. No test per query.
 
 ## KV → SQL import
 
 - **What:** a script that reads the hourly backup (JSONL) and writes SQL: bots
   dropped, the four solution index copies deduplicated to one row, scores
-  rebuilt, `auth` sub→userId and auth sessions kept, editor drafts into the
-  user's `draft` column. Idempotent (`INSERT OR IGNORE` on ids).
+  rebuilt, `auth` sub→playerId and sessions into the PlayerDO, editor drafts
+  into the player's profile. A replay through the outbox
+  ([decision 60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)):
+  batched per PuzzleDO, profiles per player, chunked. Idempotent
+  (`ON CONFLICT
+  DO NOTHING` on ids).
 - **Why:** the data moves one way, many times: on every import cron run and once
   more at the switch.
 - **When:** step 3.
@@ -290,12 +297,14 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 ## Backup cron
 
-- **What:** an hourly Cron Trigger that backs up the DO to GCS or R2 (open).
-  Hourly and slower schedules get 15 min CPU.
+- **What:** an hourly Cron Trigger that backs up the records (PuzzleDOs by
+  bundled slug, players from solution rows plus the namespace listing, auth
+  objects, PlayerDO profiles) to GCS or R2 (open). Hourly and slower schedules
+  get 15 min CPU.
 - **Why:** replaces today's `Deno.cron` hourly backup of KV to GCS.
 - **When:** step 6.
-- **Done when:** an hourly backup lands, and a restore into a fresh DO on a
-  preview gives the same counts.
+- **Done when:** an hourly backup lands, and a restore into fresh objects on a
+  preview, then re-projection, gives the same counts.
 
 ## OTLP export
 
