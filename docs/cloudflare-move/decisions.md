@@ -928,7 +928,9 @@ design in [design.md](design.md).
     middleware reaches the PlayerDO by player id, where the session record lives
     (revocable). `oauth_state` and the PKCE verifier move to a short-lived
     signed httpOnly cookie, cleared on the callback; the per-`sub` auth object
-    keeps only sub → player id.
+    keeps only sub → player id. **Revised by
+    [entry 61](#61-legacy-cookies-keep-every-player-at-the-switch):** the import
+    also writes legacy-session auth objects (legacy session id → player id).
   - Fan-outs (a first name onto earlier solves, login merge) reach PuzzleDO rows
     and the HighscoreDO. The progress-cookie rebuild reads the PlayerDO
     projection and may lag by the drain.
@@ -969,7 +971,10 @@ design in [design.md](design.md).
     `auth_session`, vouched for by the signed `profile` cookie when
     `profile.sessionId` matches, else looked up in a legacy-session index the
     import writes (legacy session id → player id, beside the per-`sub` auth
-    objects of entry 60). A stale `auth_session` falls through and is cleared.
+    objects of entry 60). An index hit is confirmed against the session in that
+    PlayerDO; a miss there is stale. A stale `auth_session` falls through and is
+    cleared; it costs one auth-object read and writes nothing, once per stale
+    cookie.
   - Only without a valid session, `user_id` is the player id (it equals the
     legacy id, so `idFromName(legacyId)` reaches the imported PlayerDO). On a
     logged-in second device it is a stale anonymous id and the session's player
@@ -979,13 +984,17 @@ design in [design.md](design.md).
     `user_id` without a valid `progress` cookie triggers the existing rebuild
     (one PlayerDO read); an id with no imported record finds nothing and gets an
     empty progress cookie, minting no store object.
-  - Logout deletes the session in the PlayerDO and clears the session cookie,
-    `user_id`, `auth_session`, `profile` and `progress`, as the Deno app does.
+  - Logout deletes the session in the PlayerDO and its index entry, and clears
+    the session cookie, `user_id`, `auth_session`, `profile` and `progress`, as
+    the Deno app does.
   - Until the rollback window closes, the legacy cookies are written only for
     players who arrived with them, so a switch back to the Deno app recognises
     everyone it knew. Players new to the new app never get them: a rollback
-    can't carry their data. After the window it stops writing them; reading
-    stays until cleanup.
+    can't carry their data. A player who logs in on the new app during the
+    window gets no `auth_session` (the Deno app has no record of that session)
+    and stays anonymous on that device after a rollback until they log in again;
+    that is intended. After the window it stops writing them; reading stays
+    until cleanup.
   - The import moves every non-bot `user` record, anonymous players with only a
     profile included.
   - The import has fully drained into the PlayerDO projections before DNS points

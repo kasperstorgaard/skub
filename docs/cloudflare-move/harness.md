@@ -281,7 +281,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **When:** before step 7, and again in the switch runbook after the final
   import.
 - **Done when:** the assertions pass for an anonymous player, a logged-in
-  player, a logged-in second device and a profile-only player.
+  player, a logged-in player with no `profile` cookie (the index path), a
+  logged-in second device and a profile-only player. A stale `auth_session`
+  falls through to `user_id` and its cookie is cleared.
 
 ## Service worker manifest plugin
 

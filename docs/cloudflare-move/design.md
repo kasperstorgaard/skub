@@ -121,8 +121,10 @@ and the [spike](spikes/entity-dos.md).
   1. A valid session first: the signed new session cookie; else a legacy
      `auth_session`, vouched for by the signed `profile` cookie when
      `profile.sessionId` matches (the player id with no store read), else looked
-     up in the legacy-session index the import writes. A stale `auth_session`
-     (not found) falls through and is cleared.
+     up in the legacy-session index the import writes. An index hit gives only
+     the player id: the session must still exist in that PlayerDO, and a miss
+     there counts as stale. A stale `auth_session` (not found) falls through and
+     is cleared.
   2. Only without a valid session, `user_id` is the player id. It equals the
      legacy id, so `idFromName(legacyId)` reaches the imported PlayerDO. On a
      logged-in second device it is a stale anonymous id, so the session's player
@@ -131,17 +133,23 @@ and the [spike](spikes/entity-dos.md).
 
   On the next response the middleware issues the new signed session cookie. A
   GET that arrives with a vouched `profile` and `progress` needs no store read
-  ([rule 4](rules.md)). A legacy `user_id` without a valid `progress` cookie
-  triggers the progress-cookie rebuild (one PlayerDO read, as when the cookie is
+  ([rule 4](rules.md)). An unknown `auth_session` costs one auth-object read on
+  that request and writes nothing; the cookie is then cleared, so it is once per
+  stale cookie. A legacy `user_id` without a valid `progress` cookie triggers
+  the progress-cookie rebuild (one PlayerDO read, as when the cookie is
   missing); for an id with no imported record it finds nothing, issues an empty
-  progress cookie and mints no store object. Logout deletes the session in the
-  PlayerDO and clears the session cookie, `user_id`, `auth_session`, `profile`
-  and `progress`, so honouring legacy cookies can't bring a login back. Until
-  the [rollback window](rollout.md#rollback) closes, the legacy cookies are
-  written only for players who arrived with them, so a switch back to the Deno
-  app recognises everyone it knew; players new to the new app never get them,
-  since a rollback can't carry their data. After the window it stops writing
-  them. Reading them stays until cleanup.
+  progress cookie and mints no store object (a read writes nothing, and only a
+  write creates an object's storage). Logout deletes the session in the PlayerDO
+  and its index entry, and clears the session cookie, `user_id`, `auth_session`,
+  `profile` and `progress`, so honouring legacy cookies can't bring a login
+  back. Until the [rollback window](rollout.md#rollback) closes, the legacy
+  cookies are written only for players who arrived with them, so a switch back
+  to the Deno app recognises everyone it knew; players new to the new app never
+  get them, since a rollback can't carry their data. A player who logs in on the
+  new app during the window gets no `auth_session`, as the Deno app has no
+  record of that session; after a rollback they stay anonymous on that device
+  until they log in again. After the window it stops writing them. Reading them
+  stays until cleanup.
 - **Reaching them:** through `exports` from `cloudflare:workers`, never a named
   binding: a named binding shares the main Worker's storage with every preview
   ([decision 52](decisions.md#52-reach-the-do-through-exports-previews-through-cf-previews)).
