@@ -87,27 +87,35 @@ behaviour is the rule, review. An enforcer not built yet names its
     - Protects: players' history and links.
     - Enforced by: review; migrations back up first.
 13. **Split aggressively; stay within the risk budget.** A change's scope is
-    width × depth, each out of 4, so 0 to 16. A PR's scope stays within the
-    default budget of 7. Over budget, it splits, or the overrun is agreed up
-    front and stated in the PR.
-    - Width: 2 × (1 + log₁₀ n), where n is the pages plus sub-states touched:
-      one page is 2, every page is 4. Pages come from the blast radius; a change
-      that runs every test (a shared layout, global CSS, middleware) counts as
-      every page (n = 10), so it splits out on its own.
-    - Depth: the average of behaviour, UI complexity and server complexity, each
-      0 (none) to 4 (new or reworked) in steps of 0.5, read from the diff: e2e
+    2^(1 + width + depth), each step 0 to 2: a trivial change in one place is 2,
+    and every step in width or depth doubles it, up to 32 for a complex change
+    all over the app. A PR's scope stays within the default budget of 8. Over
+    budget, it splits, or the overrun is agreed up front and stated in the PR.
+    - Width: 0 is a single place (one page with its sub-states), 1 is two or
+      more pages, 2 is all over the app: the blast radius selects every test (a
+      shared layout, global CSS, middleware), so only a trivial one fits the
+      budget.
+    - Code no page uses yet takes its width from its reach instead: one module
+      is 0, several in one layer is 1, several layers (`web/CLAUDE.md`, Layers)
+      is 2. A diff with both takes the larger width.
+    - Code copied from the Deno app with its tests passing is scored on its diff
+      from the original, width and depth alike: production already proved the
+      rest.
+    - Depth: the highest of behaviour, UI complexity and server complexity, each
+      0 (trivial), 1 (moderate) or 2 (new or reworked), read from the diff: e2e
       assertions changed, components and islands touched, handler, store or
-      `server/` code touched. One page at full depth fails; a light change on
-      every page passes, a medium one doesn't.
+      `server/` code touched. One page at full depth passes (8), as does a
+      trivial change all over the app; a moderate one all over the app, or a
+      complex one across several pages, doesn't (16).
     - The PR states its score; a separate scorer (Haiku, high effort) reads the
-      diff independently and reports only the sub-states and depth factors. A
-      script does the arithmetic, and the higher score counts.
+      diff independently and reports only the steps and the factors behind them.
+      A script does the arithmetic, and the higher score counts.
     - On request, the scorer also scores a stack: the diff from its tip to
       `main`, scored like one change. Informational only; when a stack lands is
       my call.
-    - The budget and depth scale are provisional until the first port PRs
+    - The budget and the steps are provisional until the first port PRs
       calibrate them.
     - Protects: review keeps pace with generation. I review every change with
       speed and confidence, because no change is produced faster than I can
       reason about it.
-    - Enforced by: the scorer, with width from `select-e2e` (step 2).
+    - Enforced by: the scorer, with page width from `select-e2e` (step 2).
