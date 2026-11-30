@@ -113,6 +113,17 @@ and the [spike](spikes/entity-dos.md).
 - **Auth:** one object per Auth0 `sub`, holding only sub → player id.
   `oauth_state` and the PKCE verifier live in a short-lived signed httpOnly
   cookie, cleared on the callback; no store object.
+- **Legacy cookies:** the Deno app's identity is two raw, unsigned UUID cookies,
+  host-only on `skub.app`: `user_id` (every player, anonymous included) and
+  `auth_session` (logged-in players). The middleware honours both. `user_id` is
+  the player id: it equals the legacy id, so `idFromName(legacyId)` reaches the
+  imported PlayerDO. `auth_session` is a session id, resolved against the
+  imported sessions in that PlayerDO. On the next response the middleware issues
+  the new signed session cookie. New players never get the legacy cookies. Until
+  the [rollback window](rollout.md#rollback) closes, the new app also keeps
+  writing `user_id` (and `auth_session` for logged-in players) beside the new
+  cookie, so a switch back to the Deno app still recognises everyone; after it,
+  it stops writing them. Reading them stays until cleanup.
 - **Reaching them:** through `exports` from `cloudflare:workers`, never a named
   binding: a named binding shares the main Worker's storage with every preview
   ([decision 52](decisions.md#52-reach-the-do-through-exports-previews-through-cf-previews)).
@@ -137,9 +148,11 @@ and the [spike](spikes/entity-dos.md).
 - **Reads after a write** go to the record: the viewer's own solutions come from
   the PuzzleDO, not the PlayerDO. Profile and the all-time high score may lag by
   the drain. The progress-cookie rebuild (middleware, only when the cookie is
-  missing) reads the PlayerDO projection; lag is acceptable there. No GET mints
-  or reads a store object for a new visitor ([rule 4](rules.md)); "no record
-  yet" lives in the cookie.
+  missing) reads the PlayerDO projection; lag is acceptable there.
+  Progress-cookie writes merge with the incoming cookie, keeping the better of
+  each entry (fewer moves, more stars) and dropping none. No GET mints or reads
+  a store object for a new visitor ([rule 4](rules.md)); "no record yet" lives
+  in the cookie.
 - **Cross-object changes** (a first name onto earlier solves, login merge) are
   outbox fan-outs from the PlayerDO to PuzzleDO rows and the HighscoreDO, not
   only the PlayerDO. Login merge is this design's clearest extra cost against
@@ -259,8 +272,11 @@ The client and server never diverge on what a request means or where it lands
    server verifies on its own terms, for example by replaying the moves.
    - It never reads a cookie to decide what a request means; write handlers take
      only the parsed request.
-   - Cookies hold only identity, progress and the offline set, through a typed
-     cookie registry.
+   - Cookies hold only identity (the signed session, plus the legacy `user_id`
+     and `auth_session` read during the transition), progress, profile, the
+     offline set, consent (`tracking_id`) and the short-lived per-puzzle hint
+     cookie, through a typed cookie registry. The Flash variant is `?flash=1`,
+     not a cookie.
 4. **One pure function per derived view of the URL**, in `game/`, shared by the
    server, the islands and the service worker: `derivePlayState(url, puzzle)`
    for moves, board and solved. Islands never re-derive these themselves.

@@ -38,6 +38,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 | [Service worker manifest plugin](#service-worker-manifest-plugin)                                | 5        |
 | [Offline e2e](#offline-e2e)                                                                      | 5        |
 | [Import cron](#import-cron)                                                                      | 6        |
+| [Deno cookie fixtures](#deno-cookie-fixtures)                                                    | 2        |
+| [Cookie continuity check](#cookie-continuity-check)                                              | before 7 |
 | [Backup cron](#backup-cron)                                                                      | 6        |
 | [OTLP export](#otlp-export)                                                                      | 6        |
 | [Read-only mode on the Deno app](#read-only-mode-on-the-deno-app)                                | before 7 |
@@ -252,6 +254,31 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **When:** step 3.
 - **Done when:** after an import, solution, player and score totals match the
   backup, and a second import of the same backup changes nothing.
+
+## Deno cookie fixtures
+
+- **What:** unit tests whose fixtures are a `progress` and a `profile` cookie
+  written by the Deno app (real format, dev key). The new app's `server/` cookie
+  code must read them to the same values.
+- **Why:** the signed cookies stay valid across the switch only if the byte
+  layout is identical. A drift would reset streaks, or drop name and theme, for
+  every player.
+- **When:** step 2, the first step that wires the cookie code in `server/`.
+- **Done when:** both fixtures decode to the values the Deno app wrote, and
+  re-encoding them round-trips.
+
+## Cookie continuity check
+
+- **What:** a script that replays a real-format legacy cookie set (`user_id`,
+  `auth_session`, `profile`, `progress`) against a preview with imported data.
+  It asserts the same player, the same streak, still logged in, and that the
+  response sets the new session cookie.
+- **Why:** `next.skub.app` is a different host, so old cookies have never met
+  the new code before the switch.
+- **When:** before step 7, and again in the switch runbook after the final
+  import.
+- **Done when:** the assertions pass for an anonymous player, a logged-in player
+  and a profile-only player.
 
 ## Service worker manifest plugin
 
