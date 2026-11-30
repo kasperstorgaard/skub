@@ -149,9 +149,10 @@ and the [spike](spikes/entity-dos.md).
   the PuzzleDO, not the PlayerDO. Profile and the all-time high score may lag by
   the drain. The progress-cookie rebuild (middleware, only when the cookie is
   missing) reads the PlayerDO projection; lag is acceptable there.
-  Progress-cookie writes never lower a value: they max-merge with the incoming
-  cookie, never overwrite it. No GET mints or reads a store object for a new
-  visitor ([rule 4](rules.md)); "no record yet" lives in the cookie.
+  Progress-cookie writes merge with the incoming cookie, keeping the better of
+  each entry (fewer moves, more stars) and dropping none. No GET mints or reads
+  a store object for a new visitor ([rule 4](rules.md)); "no record yet" lives
+  in the cookie.
 - **Cross-object changes** (a first name onto earlier solves, login merge) are
   outbox fan-outs from the PlayerDO to PuzzleDO rows and the HighscoreDO, not
   only the PlayerDO. Login merge is this design's clearest extra cost against

@@ -973,8 +973,8 @@ design in [design.md](design.md).
   - The import moves every non-bot `user` record, anonymous players with only a
     profile included.
   - The import has fully drained into the PlayerDO projections before DNS points
-    at the Worker, and progress-cookie writes max-merge with the incoming
-    cookie, so no streak is shortened at the switch.
+    at the Worker, and progress-cookie writes merge with the incoming cookie,
+    keeping the better of each entry, so no streak is shortened at the switch.
   - Two checks guard it: unit fixtures of Deno-written `progress` and `profile`
     cookies, and a pre-switch cookie continuity check
     ([harness](harness.md#cookie-continuity-check)).
