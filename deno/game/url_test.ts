@@ -4,6 +4,7 @@ import {
   decodeState,
   encodeState,
   getActiveHref,
+  getArchiveDate,
   getDifficulty,
   getFlashHref,
   getHintHref,
@@ -260,4 +261,11 @@ Deno.test("getDifficulty() should return null when empty", () => {
 
 Deno.test("getPage() should return the page param", () => {
   assertEquals(getPage("http://example.com/?page=7"), 7);
+});
+
+Deno.test("getArchiveDate() should return null for an unparseable date", () => {
+  assertEquals(
+    getArchiveDate("http://example.com/?date=2026-01-01%27%20ORDER%20BY%201--"),
+    null,
+  );
 });

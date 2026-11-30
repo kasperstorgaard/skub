@@ -260,7 +260,7 @@ export function getArchiveDate(
   try {
     return Temporal.PlainDate.from(date);
   } catch {
-    throw new Error("Unable to parse archive date");
+    return null;
   }
 }
 
