@@ -91,12 +91,13 @@ behaviour is the rule, review. An enforcer not built yet names its
     and every step in width or depth doubles it, up to 32 for a complex change
     all over the app. A PR's scope stays within the default budget of 8. Over
     budget, it splits, or the overrun is agreed up front and stated in the PR.
-    - Width: 0 is a single place (one page or flow with its sub-states), 1 is
-      several pages, 2 is all over the app. Pages come from the blast radius; a
-      change that runs every test (a shared layout, global CSS, middleware) is
-      width 2, so only a trivial one fits the budget.
+    - Width: 0 is a single place (one page with its sub-states), 1 is two or
+      more pages, 2 is all over the app: the blast radius selects every test (a
+      shared layout, global CSS, middleware), so only a trivial one fits the
+      budget.
     - Code no page uses yet takes its width from its reach instead: one module
-      is 0, several in one layer is 1, several layers is 2.
+      is 0, several in one layer is 1, several layers (`web/CLAUDE.md`, Layers)
+      is 2. A diff with both takes the larger width.
     - Code copied from the Deno app with its tests passing is scored on its diff
       from the original, width and depth alike: production already proved the
       rest.
@@ -117,4 +118,4 @@ behaviour is the rule, review. An enforcer not built yet names its
     - Protects: review keeps pace with generation. I review every change with
       speed and confidence, because no change is produced faster than I can
       reason about it.
-    - Enforced by: the scorer, with width from `select-e2e` (step 2).
+    - Enforced by: the scorer, with page width from `select-e2e` (step 2).
