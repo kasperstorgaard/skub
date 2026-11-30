@@ -135,6 +135,9 @@ scoring:
         isolationGap: 1
         nearMissCount: 4
   calibrationVersion: 5.0.0
+solutionTags:
+  D2D1-G1-C4H4-B8B4-G4-G1G3-B3F3-F6:
+    - interesting
 ---
 
 ```
