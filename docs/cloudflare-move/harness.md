@@ -272,13 +272,18 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **What:** a script that replays a real-format legacy cookie set (`user_id`,
   `auth_session`, `profile`, `progress`) against a preview with imported data.
   It asserts the same player, the same streak, still logged in, and that the
-  response sets the new session cookie.
+  response sets the new session cookie. It also asserts two cases: a logged-in
+  second device whose `user_id` differs from the session's player (the session's
+  player wins), and logout (a follow-up request is anonymous with a new id,
+  every identity cookie cleared).
 - **Why:** `next.skub.app` is a different host, so old cookies have never met
   the new code before the switch.
 - **When:** before step 7, and again in the switch runbook after the final
   import.
-- **Done when:** the assertions pass for an anonymous player, a logged-in player
-  and a profile-only player.
+- **Done when:** the assertions pass for an anonymous player, a logged-in
+  player, a logged-in player with no `profile` cookie (the index path), a
+  logged-in second device and a profile-only player. A stale `auth_session`
+  falls through to `user_id` and its cookie is cleared.
 
 ## Service worker manifest plugin
 

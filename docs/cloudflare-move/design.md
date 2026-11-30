@@ -110,20 +110,46 @@ and the [spike](spikes/entity-dos.md).
 - **RegistryDO** (one): the PlayerDO's outbox appends each new player once
   (append-only, off the request path). Backup and the preview reset find players
   from it.
-- **Auth:** one object per Auth0 `sub`, holding only sub → player id.
-  `oauth_state` and the PKCE verifier live in a short-lived signed httpOnly
-  cookie, cleared on the callback; no store object.
+- **Auth:** one object per Auth0 `sub`, holding only sub → player id, and one
+  per legacy session id, written by the import, holding only legacy session id →
+  player id. `oauth_state` and the PKCE verifier live in a short-lived signed
+  httpOnly cookie, cleared on the callback; no store object.
 - **Legacy cookies:** the Deno app's identity is two raw, unsigned UUID cookies,
   host-only on `skub.app`: `user_id` (every player, anonymous included) and
-  `auth_session` (logged-in players). The middleware honours both. `user_id` is
-  the player id: it equals the legacy id, so `idFromName(legacyId)` reaches the
-  imported PlayerDO. `auth_session` is a session id, resolved against the
-  imported sessions in that PlayerDO. On the next response the middleware issues
-  the new signed session cookie. New players never get the legacy cookies. Until
-  the [rollback window](rollout.md#rollback) closes, the new app also keeps
-  writing `user_id` (and `auth_session` for logged-in players) beside the new
-  cookie, so a switch back to the Deno app still recognises everyone; after it,
-  it stops writing them. Reading them stays until cleanup.
+  `auth_session` (logged-in players). The middleware honours both, in the Deno
+  app's order:
+  1. A valid session first: the signed new session cookie; else a legacy
+     `auth_session`, vouched for by the signed `profile` cookie when
+     `profile.sessionId` matches (the player id with no store read), else looked
+     up in the legacy-session index the import writes. An index hit gives only
+     the player id: the session must still exist in that PlayerDO, and a miss
+     there counts as stale. A stale `auth_session` (not found) falls through and
+     is cleared.
+  2. Only without a valid session, `user_id` is the player id. It equals the
+     legacy id, so `idFromName(legacyId)` reaches the imported PlayerDO. On a
+     logged-in second device it is a stale anonymous id, so the session's player
+     wins.
+  3. Neither: a new player.
+
+  On the next response the middleware issues the new signed session cookie. A
+  GET that arrives with a vouched `profile` and `progress` needs no store read
+  ([rule 4](rules.md)). An unknown `auth_session` costs one auth-object read on
+  that request and writes nothing; the cookie is then cleared, so it is once per
+  stale cookie. A legacy `user_id` without a valid `progress` cookie triggers
+  the progress-cookie rebuild (one PlayerDO read, as when the cookie is
+  missing); for an id with no imported record it finds nothing, issues an empty
+  progress cookie and mints no store object (a read writes nothing, and only a
+  write creates an object's storage). Logout deletes the session in the PlayerDO
+  and its index entry, and clears the session cookie, `user_id`, `auth_session`,
+  `profile` and `progress`, so honouring legacy cookies can't bring a login
+  back. Until the [rollback window](rollout.md#rollback) closes, the legacy
+  cookies are written only for players who arrived with them, so a switch back
+  to the Deno app recognises everyone it knew; players new to the new app never
+  get them, since a rollback can't carry their data. A player who logs in on the
+  new app during the window gets no `auth_session`, as the Deno app has no
+  record of that session; after a rollback they stay anonymous on that device
+  until they log in again. After the window it stops writing them. Reading them
+  stays until cleanup.
 - **Reaching them:** through `exports` from `cloudflare:workers`, never a named
   binding: a named binding shares the main Worker's storage with every preview
   ([decision 52](decisions.md#52-reach-the-do-through-exports-previews-through-cf-previews)).
@@ -149,10 +175,10 @@ and the [spike](spikes/entity-dos.md).
   the PuzzleDO, not the PlayerDO. Profile and the all-time high score may lag by
   the drain. The progress-cookie rebuild (middleware, only when the cookie is
   missing) reads the PlayerDO projection; lag is acceptable there.
-  Progress-cookie writes merge with the incoming cookie, keeping the better of
-  each entry (fewer moves, more stars) and dropping none. No GET mints or reads
-  a store object for a new visitor ([rule 4](rules.md)); "no record yet" lives
-  in the cookie.
+  Progress-cookie writes merge with the incoming cookie: best moves take the
+  fewer, score kinds and rated puzzles are a union; nothing is dropped. No GET
+  mints or reads a store object for a new visitor ([rule 4](rules.md)); "no
+  record yet" lives in the cookie.
 - **Cross-object changes** (a first name onto earlier solves, login merge) are
   outbox fan-outs from the PlayerDO to PuzzleDO rows and the HighscoreDO, not
   only the PlayerDO. Login merge is this design's clearest extra cost against

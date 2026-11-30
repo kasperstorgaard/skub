@@ -162,9 +162,10 @@ A starting point; the PR settles the details.
   via `exports`; one island root per page (build check); every write answers 303
   (test over all routes); only the high score and solutions pages and the
   middleware read the store (lint on `db/` imports); JS changes presentation,
-  not outcome (the e2e matrix); cookies hold only identity, progress and the
-  offline set (typed registry + test); dialog, play state and offline set as
-  pure functions (unit tests); size budgets in CI.
+  not outcome (the e2e matrix); cookies only as the design's typed registry
+  lists them (identity, progress, profile, the offline set, consent, the hint
+  cookie; test); dialog, play state and offline set as pure functions (unit
+  tests); size budgets in CI.
 
 See [decision 56](decisions.md#56-pr-05-rules-and-guardrails-before-the-port).
 
@@ -331,6 +332,9 @@ After the switch, delete the Deno app entirely:
   - One-way. Nothing flows back to the Deno app.
   - Idempotent: `INSERT OR IGNORE` on ids, scores rebuilt.
   - Bots dropped.
+  - Auth sessions and the legacy-session index (legacy session id → player id)
+    are written with the players
+    ([decision 61](decisions.md#61-legacy-cookies-keep-every-player-at-the-switch)).
 - **Log in on `next` to see your real account.** The `auth` sub→userId mapping
   moves with the data.
 - **Writes made on `next` stay there** and never flow back.
@@ -415,10 +419,14 @@ Point `skub.app` back at the Deno app and turn its read-only mode off. It loses
 only the writes made on the new app since the switch. Rollback is possible only
 while Deno Deploy runs (until ~April 2027).
 
-Until the rollback window closes, the new app keeps writing the legacy `user_id`
-cookie (and `auth_session` for logged-in players) beside its own session cookie,
-so the Deno app recognises everyone after a switch back. When the window closes,
-it stops writing them; reading them stays until cleanup.
+Until the rollback window closes, the new app writes the legacy `user_id` cookie
+(and `auth_session` for logged-in players) beside its own session cookie, only
+for players who arrived with them, so the Deno app recognises everyone it knew
+after a switch back. Players new to the new app never get them: a rollback can't
+carry their data. A player who logs in on the new app during the window gets no
+`auth_session`, as the Deno app has no record of that session; after a rollback
+they stay anonymous on that device until they log in again. That is intended.
+When the window closes, it stops writing them; reading them stays until cleanup.
 
 ## Risks
 
