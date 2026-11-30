@@ -259,7 +259,9 @@ design in [design.md](design.md).
   - The switch, when bug-free: read-only window → final import → verify counts →
     DNS. Rollback is DNS back and loses only post-switch writes.
   - The same `COOKIE_SIGNING_KEY`, so signed cookies survive. Auth sessions were
-    expected to drop (one re-login); entry 23 imports them instead.
+    expected to drop (one re-login); entry 23 imports them instead. **Revised by
+    [entry 61](#61-legacy-cookies-keep-every-player-at-the-switch):** the new
+    app also reads the legacy `auth_session` and `user_id` cookies.
   - The ~1M bot `user` records don't move.
 - **Alternatives:** a routing Worker on `skub.app` with a feature flag:
   rejected. It adds a hop and a moving part in front of production.
@@ -962,19 +964,34 @@ design in [design.md](design.md).
 
 - **Date:** 2026-11-30
 - **Decision:** the new app honours the Deno app's two raw `user_id` and
-  `auth_session` cookies.
-  - `user_id` is the player id (it equals the legacy id, so
-    `idFromName(legacyId)` reaches the imported PlayerDO); `auth_session` is a
-    session id resolved against the imported sessions. The next response issues
-    the signed session cookie. New players never get the legacy cookies.
-  - Until the rollback window closes, the new app keeps writing both beside its
-    own cookie, so a switch back to the Deno app recognises everyone. After it,
-    it stops writing them; reading stays until cleanup.
+  `auth_session` cookies, in the Deno app's order.
+  - A valid session first: the signed new session cookie; else a legacy
+    `auth_session`, vouched for by the signed `profile` cookie when
+    `profile.sessionId` matches, else looked up in a legacy-session index the
+    import writes (legacy session id → player id, beside the per-`sub` auth
+    objects of entry 60). A stale `auth_session` falls through and is cleared.
+  - Only without a valid session, `user_id` is the player id (it equals the
+    legacy id, so `idFromName(legacyId)` reaches the imported PlayerDO). On a
+    logged-in second device it is a stale anonymous id and the session's player
+    wins. Neither: a new player. The next response issues the signed session
+    cookie.
+  - A GET with a vouched `profile` and `progress` needs no store read. A legacy
+    `user_id` without a valid `progress` cookie triggers the existing rebuild
+    (one PlayerDO read); an id with no imported record finds nothing and gets an
+    empty progress cookie, minting no store object.
+  - Logout deletes the session in the PlayerDO and clears the session cookie,
+    `user_id`, `auth_session`, `profile` and `progress`, as the Deno app does.
+  - Until the rollback window closes, the legacy cookies are written only for
+    players who arrived with them, so a switch back to the Deno app recognises
+    everyone it knew. Players new to the new app never get them: a rollback
+    can't carry their data. After the window it stops writing them; reading
+    stays until cleanup.
   - The import moves every non-bot `user` record, anonymous players with only a
     profile included.
   - The import has fully drained into the PlayerDO projections before DNS points
-    at the Worker, and progress-cookie writes merge with the incoming cookie,
-    keeping the better of each entry, so no streak is shortened at the switch.
+    at the Worker, and progress-cookie writes merge with the incoming cookie
+    (best moves take the fewer, score kinds and rated puzzles are a union), so
+    no streak is shortened at the switch.
   - Two checks guard it: unit fixtures of Deno-written `progress` and `profile`
     cookies, and a pre-switch cookie continuity check
     ([harness](harness.md#cookie-continuity-check)).

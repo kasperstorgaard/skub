@@ -162,9 +162,10 @@ A starting point; the PR settles the details.
   via `exports`; one island root per page (build check); every write answers 303
   (test over all routes); only the high score and solutions pages and the
   middleware read the store (lint on `db/` imports); JS changes presentation,
-  not outcome (the e2e matrix); cookies hold only identity, progress and the
-  offline set (typed registry + test); dialog, play state and offline set as
-  pure functions (unit tests); size budgets in CI.
+  not outcome (the e2e matrix); cookies only as the design's typed registry
+  lists them (identity, progress, profile, the offline set, consent, the hint
+  cookie; test); dialog, play state and offline set as pure functions (unit
+  tests); size budgets in CI.
 
 See [decision 56](decisions.md#56-pr-05-rules-and-guardrails-before-the-port).
 
@@ -415,10 +416,12 @@ Point `skub.app` back at the Deno app and turn its read-only mode off. It loses
 only the writes made on the new app since the switch. Rollback is possible only
 while Deno Deploy runs (until ~April 2027).
 
-Until the rollback window closes, the new app keeps writing the legacy `user_id`
-cookie (and `auth_session` for logged-in players) beside its own session cookie,
-so the Deno app recognises everyone after a switch back. When the window closes,
-it stops writing them; reading them stays until cleanup.
+Until the rollback window closes, the new app writes the legacy `user_id` cookie
+(and `auth_session` for logged-in players) beside its own session cookie, only
+for players who arrived with them, so the Deno app recognises everyone it knew
+after a switch back. Players new to the new app never get them: a rollback can't
+carry their data. When the window closes, it stops writing them; reading them
+stays until cleanup.
 
 ## Risks
 
