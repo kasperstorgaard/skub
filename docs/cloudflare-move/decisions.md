@@ -335,6 +335,9 @@ design in [design.md](design.md).
     [60](#60-store-entity-durable-objects-with-the-puzzle-as-the-record):**
     drafts live in the PlayerDO profile; `oauth_state` is a signed cookie.
   - `auth_session` is imported, so nobody has to log in again at the switch.
+    **Revised by
+    [entry 61](#61-legacy-cookies-keep-every-player-at-the-switch):** importing
+    the sessions is not enough, the new app must also read the cookie.
   - `node:zlib`, used for the progress cookie, runs under `nodejs_compat`, to be
     confirmed in the Astro spike.
 - **Alternatives:** dropping sessions at the switch (one re-login).
@@ -954,3 +957,34 @@ design in [design.md](design.md).
   DO needs one UPDATE. Supersedes entries
   [2](#2-store-one-sqlite-durable-object) and
   [15](#15-do-placement-western-europe-no-replication).
+
+## 61. Legacy cookies keep every player at the switch
+
+- **Date:** 2026-11-30
+- **Decision:** the new app honours the Deno app's two raw `user_id` and
+  `auth_session` cookies.
+  - `user_id` is the player id (it equals the legacy id, so
+    `idFromName(legacyId)` reaches the imported PlayerDO); `auth_session` is a
+    session id resolved against the imported sessions. The next response issues
+    the signed session cookie. New players never get the legacy cookies.
+  - Until the rollback window closes, the new app keeps writing both beside its
+    own cookie, so a switch back to the Deno app recognises everyone. After it,
+    it stops writing them; reading stays until cleanup.
+  - The import moves every non-bot `user` record, anonymous players with only a
+    profile included.
+  - The import has fully drained into the PlayerDO projections before DNS points
+    at the Worker, and progress-cookie writes max-merge with the incoming
+    cookie, so no streak is shortened at the switch.
+  - Two checks guard it: unit fixtures of Deno-written `progress` and `profile`
+    cookies, and a pre-switch cookie continuity check
+    ([harness](harness.md#cookie-continuity-check)).
+- **Alternatives:**
+  - One re-login at the switch, and a new identity for anonymous players.
+  - Importing only players with a solution or a login.
+- **Why:** anonymous first is the point of the product: a player must never lose
+  identity, login or streak to the move. Entry 23 said auth sessions are
+  imported, but the new session cookie is a different cookie, so imported
+  sessions were unreachable, and a new id makes the signed `progress` cookie
+  rejected (streak 0). `next.skub.app` is a different host, so old cookies can
+  never meet the new code before the switch. Revises entry
+  [23](#23-schema-gaps-closed-auth-sessions-imported).

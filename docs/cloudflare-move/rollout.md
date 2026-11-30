@@ -226,8 +226,9 @@ The new app boots on workerd (the toolchain and CI are already there from step
 - The KV import script, a replay through the outbox: backup JSONL → SQL, bots
   dropped, the four solution indexes deduplicated, scores rebuilt, `auth`
   sub→playerId and sessions into the PlayerDO, editor drafts into the player's
-  profile. Batched per PuzzleDO, profiles per player, chunked. Checked by
-  counting solutions, players and score totals.
+  profile; every non-bot `user` moves, profile-only anonymous players too.
+  Batched per PuzzleDO, profiles per player, chunked. Checked by counting
+  solutions, players and score totals.
 
 ### 4. Pages, by flow
 
@@ -359,7 +360,8 @@ them (see [decisions.md](decisions.md#25-retro-themes-are-cut)).
 
 ## Data moves whole
 
-Every player with a solution or a login moves, with their solutions, scores,
+Every non-bot `user` record moves, anonymous players with only a profile (name,
+theme, skill, draft) and no solutions included, with their solutions, scores,
 ratings, feedback and login. Solution, player and score totals match the Deno
 app's at the switch. The ~1M bot `user` records stay behind.
 
@@ -389,18 +391,34 @@ Preconditions: the [switch criterion](#the-switch-criterion) holds.
 2. **Final backup** of Deno KV.
 3. **Final import** into the DOs.
 4. **Verify counts:** solutions, players and score totals match the backup.
-5. **DNS:** point `skub.app` at the Worker. It's on Cloudflare DNS already.
-6. **Check** the perf budgets on `skub.app`: GET TTFB ≤ 150 ms warm from EU,
+5. **Verify the drain:** the import's outbox has fully drained into the PlayerDO
+   projections. Check: every PlayerDO's solve projection count equals its
+   solutions in the backup, and no outbox row is pending or dead. DNS waits for
+   this, or streaks would read short.
+6. **Cookie continuity check:** replay a real-format legacy cookie set against
+   the final-import data ([harness](harness.md#cookie-continuity-check)). Same
+   player, same streak, still logged in, new session cookie set.
+7. **DNS:** point `skub.app` at the Worker. It's on Cloudflare DNS already.
+8. **Check** the perf budgets on `skub.app`: GET TTFB ≤ 150 ms warm from EU,
    solve POST ≤ 400 ms.
 
-The signing key is the same `COOKIE_SIGNING_KEY`, so every signed cookie stays
-valid. Auth sessions are imported, so nobody has to log in again.
+The signing key is the same `COOKIE_SIGNING_KEY`, so the signed `profile` and
+`progress` cookies stay valid. Nobody logs in again and nobody gets a new
+identity, because the new app honours the Deno app's raw `user_id` and
+`auth_session` cookies and issues its own session cookie
+([design](design.md#store),
+[decision 61](decisions.md#61-legacy-cookies-keep-every-player-at-the-switch)).
 
 ## Rollback
 
 Point `skub.app` back at the Deno app and turn its read-only mode off. It loses
 only the writes made on the new app since the switch. Rollback is possible only
 while Deno Deploy runs (until ~April 2027).
+
+Until the rollback window closes, the new app keeps writing the legacy `user_id`
+cookie (and `auth_session` for logged-in players) beside its own session cookie,
+so the Deno app recognises everyone after a switch back. When the window closes,
+it stops writing them; reading them stays until cleanup.
 
 ## Risks
 
