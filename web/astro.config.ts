@@ -1,5 +1,6 @@
 import cloudflare from "@astrojs/cloudflare";
 import preact from "@astrojs/preact";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
 const jsx = { runtime: "automatic", importSource: "preact" } as const;
@@ -28,6 +29,7 @@ export default defineConfig({
   session: false,
   integrations: [preact()],
   vite: {
+    plugins: [tailwindcss()],
     resolve: { dedupe: ["preact"] },
     oxc: { jsx },
     optimizeDeps: depScan,
