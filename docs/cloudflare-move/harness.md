@@ -166,8 +166,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   stay comparable. Tests are copied as they are; an assertion changes only where
   the behaviour deliberately differs, with a line in
   [parity.md](parity.md#deliberate-test-differences).
-- **When:** the config in step 0.5, the helpers and a smoke test in step 2.
-  Each flow's tests are copied in step 4.
+- **When:** the config in step 0.5, the helpers and a smoke test in step 2. Each
+  flow's tests are copied in step 4.
 - **Done when:** the web suite passes against the new app's preview, and a
   flow's copied tests pass there before that flow counts as ported.
 

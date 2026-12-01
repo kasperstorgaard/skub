@@ -97,8 +97,8 @@ web/               the new app, Bun only
 - **CI:** one set of workflows at the root, with path filters: Deno jobs (with
   the Deno suite) for `deno/**`, Bun jobs (Oxlint, Oxfmt, `tsc`, `bun test`,
   build, the web suite against the preview; the job lands in step 0.5, the
-  build, preview and suite in step 2) for
-  `web/**` (see [harness.md](harness.md#new-app-ci-pipeline)).
+  build, preview and suite in step 2) for `web/**` (see
+  [harness.md](harness.md#new-app-ci-pipeline)).
 
 ## Spikes (throwaway, done)
 
@@ -202,17 +202,16 @@ The new app boots on workerd (the toolchain and CI are already there from step
 - The env module, the app-environment flag and secrets.
 - The puzzle bundle wired into the build.
 - Static assets, Tailwind 4 and the CSS budget.
-- `web/`'s e2e plumbing: the shared helpers ported to `@playwright/test`
-  (config from step 0.5) and a smoke test on the skeleton page. Flow tests are
-  copied with their flows (step 4); the seeding endpoints come with the store
-  (step 3). The Deno suite stays in `deno/` as is.
+- `web/`'s e2e plumbing: the shared helpers ported to `@playwright/test` (config
+  from step 0.5) and a smoke test on the skeleton page. Flow tests are copied
+  with their flows (step 4); the seeding endpoints come with the store (step 3).
+  The Deno suite stays in `deno/` as is.
 - The repo connected to Workers Builds for production deploys from `main`: root
   directory `web/`, `cf` build and deploy commands (not the dashboard's default
   `wrangler`). Not before `web/` exists, or every PR gets a failing check.
 - Previews deployed by CI with `cf previews deploy --preview-name <branch>`, for
-  changes under `web/`; the e2e job depends on the deploy job. The DO is
-  reached through `exports`, never a named binding, so previews don't share
-  storage
+  changes under `web/`; the e2e job depends on the deploy job. The DO is reached
+  through `exports`, never a named binding, so previews don't share storage
   ([decision 52](decisions.md#52-reach-the-do-through-exports-previews-through-cf-previews)).
 
 ### 3. Store
