@@ -30,9 +30,12 @@ The Deno app doesn't change. No store (step 3), no ported pages (step 4).
 - **Budgets measured.** `scripts/check-css.ts` is ported (≤ 16 KB gz entry,
   ≤ 6 KB per theme, no unresolved `var(--…)`) beside a JS check (≤ 25 KB gz
   home, ≤ 40 KB puzzle page once it exists), both failing the CI build.
-- **A preview per branch.** CI deploys `cf previews deploy --preview-name
-  <branch>` and runs `web/`'s e2e (the blast-radius selection) against it.
-  The job passes when skipped, like `verify-web`, so it can be a required
+- **A preview per branch.** A CI job deploys `cf previews deploy
+  --preview-name <branch>`; the e2e job depends on it and runs `web/`'s
+  blast-radius selection against the preview. Workers Builds only deploys
+  `main`. The e2e is the shared helpers on `@playwright/test` plus a smoke test
+  on the placeholder page; flow tests come with their flows (step 4) and the
+  seeding endpoints with the store (step 3). The e2e job passes when skipped, like `verify-web`, so it can be a required
   check. Production deploys from `main` to the Worker's workers.dev URL; no
   custom domain until step 6.
 
@@ -41,9 +44,9 @@ The Deno app doesn't change. No store (step 3), no ported pages (step 4).
 - **Loader source:** kept as `configureLoader`, wired by the puzzle-bundle PR.
 - **`themes_test`** points at `web/`'s copy of the theme CSS (styles PR).
 - **`solver-queue.ts`** is dropped: the solver runs only in the browser
-  ([design](docs/cloudflare-move/design.md#solver)). `SolveRequest` and the
-  state budgets move to `solver-worker.ts`; the budgets change to design.md's
-  with the hints flow in step 4.
+  ([design](docs/cloudflare-move/design.md#solver)). `SolveRequest` moves to
+  `solver-worker.ts`; the old state budgets go, and design.md's arrive with
+  the hints and editor flows in step 4.
 - **Deno cookie fixtures:** `progress` and `profile` cookies written by the
   Deno app with the dev key, as literals in `server/` tests, decoding to the
   same values and round-tripping.
@@ -57,7 +60,7 @@ budget 8.
 
 | # | PR | Width | Depth | Scope |
 | - | -- | ----- | ----- | ----- |
-| 1 | This spec; drop `solver-queue.ts` | 0 | 0 | 2 |
+| 1 | This spec and the e2e-scope doc fix; drop `solver-queue.ts` | 0 | 0 | 2 |
 | 2 | Deno cookie fixtures | 1 (two `server/` modules) | 0 (tests only) | 4 |
 | 3 | Boot: Astro, adapter, `cloudflare.config.ts`, `worker.ts`, placeholder page, `astro build` in CI | 2 (config) | 0 (no behaviour) | 8 |
 | 4 | Env module and secrets | 0 | 1 | 4 |
@@ -74,9 +77,9 @@ budget 8.
   before the flash and hint flows in step 4.
 - `next.skub.app`, cron, OTLP (step 6).
 
-## Open
+## Kasper's setup
 
-- E2E port scope: plumbing and a smoke test now, flow tests with their flows
-  (step 4), or the whole suite now.
-- Preview mechanism: CI runs `cf previews deploy` and the e2e (Workers Builds
-  only for `main`), or Workers Builds for every branch.
+- Now: a Paseo `dev` service for `web/` (`astro dev` on Node 22).
+- Later, before PRs 4 and 8: a Cloudflare API token as a GitHub secret,
+  `COOKIE_SIGNING_KEY` as a Worker secret (the Deno Deploy value), and the
+  Workers Builds connection for `main`.
