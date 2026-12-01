@@ -73,8 +73,9 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   uses.
 - Workers limits: 128 MB memory per isolate, 30 s CPU by default (max 5 min),
   10k subrequests. Cron triggers on hourly or slower schedules get 15 min CPU.
-- Temporal: Bun has it natively; workerd gets a polyfill if it lacks it (pending
-  the Astro spike).
+- Temporal: Bun has it natively; workerd has none, so `temporal-polyfill` loads
+  first in `src/worker.ts`. Prerendered pages don't run `worker.ts`: one that
+  reaches `game/date.ts` needs the polyfill too.
 - `node:zlib`, used for the progress cookie, runs under `nodejs_compat`. A
   runtime dependency to confirm in the Astro spike.
 
