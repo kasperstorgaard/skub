@@ -14,6 +14,7 @@
     "lint": "bunx --bun oxlint",
     "typecheck": "tsc --noEmit",
     "test": "bun test src scripts --coverage && node --test plugins/*_test.ts",
+    "check:size": "bun scripts/check-size.ts",
     "select-e2e": "bun scripts/select-e2e-tests.ts",
     "e2e": "bunx --bun playwright test",
     "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test"
