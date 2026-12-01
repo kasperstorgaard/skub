@@ -88,10 +88,11 @@ budget 8.
 ## Kasper's setup
 
 - Now: a Paseo `dev` service for `web/` (`astro dev` on Node 22).
-- Before PR 8: a Cloudflare API token and `COOKIE_SIGNING_KEY` (the Deno
-  Deploy value) as GitHub secrets; CI uploads the key to each preview with
+- Before PR 8: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and a random
+  preview-only `COOKIE_SIGNING_KEY` as GitHub secrets (never the production
+  key: a preview runs any branch's code); CI uploads it to each preview with
   `cf previews deploy --secrets-file`. The Workers Builds connection for
   `main`, with build watch paths `web/**` and `deno/static/puzzles/**`: the
   corpus is bundled at build time, so a puzzle-only merge must redeploy.
 - After PR 8's first production deploy: `cf workers secrets update` for
-  `COOKIE_SIGNING_KEY` on the `skub` Worker.
+  `COOKIE_SIGNING_KEY` on the `skub` Worker, with the Deno Deploy value.
