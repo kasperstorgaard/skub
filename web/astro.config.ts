@@ -1,0 +1,34 @@
+import cloudflare from "@astrojs/cloudflare";
+import preact from "@astrojs/preact";
+import { defineConfig } from "astro/config";
+
+const jsx = { runtime: "automatic", importSource: "preact" } as const;
+
+// The adapter doesn't forward a top-level transform to the Worker environment,
+// so both environments get it. Includes avoid a mid-request rediscovery, which
+// loads a second Preact in dev.
+const depScan = {
+  include: [
+    "preact",
+    "preact/hooks",
+    "preact/jsx-runtime",
+    "preact/jsx-dev-runtime",
+    "preact/devtools",
+    "preact/debug",
+  ],
+  rolldownOptions: { transform: { jsx } },
+};
+
+export default defineConfig({
+  output: "server",
+  // No SESSION (KV) or IMAGES bindings: the adapter would auto-provision them.
+  adapter: cloudflare({ imageService: "passthrough" }),
+  session: false,
+  integrations: [preact()],
+  vite: {
+    resolve: { dedupe: ["preact"] },
+    oxc: { jsx },
+    optimizeDeps: depScan,
+    environments: { ssr: { optimizeDeps: depScan } },
+  },
+});
