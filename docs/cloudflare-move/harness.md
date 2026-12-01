@@ -266,9 +266,11 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **What:** unit tests whose fixtures are a `progress` and a `profile` cookie
   written by the Deno app (real format, dev key). The new app's `server/` cookie
   code must read them to the same values.
-- **Why:** the signed cookies stay valid across the switch only if the byte
-  layout is identical. A drift would reset streaks, or drop name and theme, for
-  every player.
+- **Why:** the copied cookie code must keep the Deno format: the same encoding
+  of progress, scores and profile. The keys differ at the switch
+  ([decision 62](decisions.md#62-the-new-app-signs-cookies-with-its-own-key)),
+  so continuity itself comes from the rebuild, which the cookie continuity check
+  covers.
 - **When:** step 2, the first step that wires the cookie code in `server/`.
 - **Done when:** both fixtures decode to the values the Deno app wrote, and
   re-encoding them round-trips.
@@ -277,11 +279,14 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 - **What:** a script that replays a real-format legacy cookie set (`user_id`,
   `auth_session`, `profile`, `progress`) against a preview with imported data.
-  It asserts the same player, the same streak, still logged in, and that the
-  response sets the new session cookie. It also asserts two cases: a logged-in
-  second device whose `user_id` differs from the session's player (the session's
-  player wins), and logout (a follow-up request is anonymous with a new id,
-  every identity cookie cleared).
+  The `profile` and `progress` cookies are signed with the Deno key, so they
+  must be rejected and rebuilt, not accepted
+  ([decision 62](decisions.md#62-the-new-app-signs-cookies-with-its-own-key)).
+  It asserts the same player, the same streak, name and theme after the rebuild,
+  still logged in, and that the response sets the new session cookie. It also
+  asserts two cases: a logged-in second device whose `user_id` differs from the
+  session's player (the session's player wins), and logout (a follow-up request
+  is anonymous with a new id, every identity cookie cleared).
 - **Why:** `next.skub.app` is a different host, so old cookies have never met
   the new code before the switch.
 - **When:** before step 7, and again in the switch runbook after the final

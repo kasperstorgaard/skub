@@ -408,11 +408,13 @@ Preconditions: the [switch criterion](#the-switch-criterion) holds.
 8. **Check** the perf budgets on `skub.app`: GET TTFB ≤ 150 ms warm from EU,
    solve POST ≤ 400 ms.
 
-The signing key is the same `COOKIE_SIGNING_KEY`, so the signed `profile` and
-`progress` cookies stay valid. Nobody logs in again and nobody gets a new
-identity, because the new app honours the Deno app's raw `user_id` and
-`auth_session` cookies and issues its own session cookie
-([design](design.md#store),
+The new app signs with its own key, so the Deno-signed `profile` and `progress`
+cookies fail verification once and are rebuilt from the imported store on each
+player's first request
+([decision 62](decisions.md#62-the-new-app-signs-cookies-with-its-own-key)).
+Nobody logs in again and nobody gets a new identity, because the new app honours
+the Deno app's raw `user_id` and `auth_session` cookies and issues its own
+session cookie ([design](design.md#store),
 [decision 61](decisions.md#61-legacy-cookies-keep-every-player-at-the-switch)).
 
 ## Rollback
@@ -424,11 +426,13 @@ while Deno Deploy runs (until ~April 2027).
 Until the rollback window closes, the new app writes the legacy `user_id` cookie
 (and `auth_session` for logged-in players) beside its own session cookie, only
 for players who arrived with them, so the Deno app recognises everyone it knew
-after a switch back. Players new to the new app never get them: a rollback can't
-carry their data. A player who logs in on the new app during the window gets no
-`auth_session`, as the Deno app has no record of that session; after a rollback
-they stay anonymous on that device until they log in again. That is intended.
-When the window closes, it stops writing them; reading them stays until cleanup.
+after a switch back. Cookies signed with the new app's key fail verification
+there too, and the Deno app rebuilds them from its own KV. Players new to the
+new app never get them: a rollback can't carry their data. A player who logs in
+on the new app during the window gets no `auth_session`, as the Deno app has no
+record of that session; after a rollback they stay anonymous on that device
+until they log in again. That is intended. When the window closes, it stops
+writing them; reading them stays until cleanup.
 
 ## Risks
 

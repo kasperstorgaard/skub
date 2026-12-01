@@ -261,7 +261,9 @@ design in [design.md](design.md).
   - The same `COOKIE_SIGNING_KEY`, so signed cookies survive. Auth sessions were
     expected to drop (one re-login); entry 23 imports them instead. **Revised by
     [entry 61](#61-legacy-cookies-keep-every-player-at-the-switch):** the new
-    app also reads the legacy `auth_session` and `user_id` cookies.
+    app also reads the legacy `auth_session` and `user_id` cookies. **Revised by
+    [entry 62](#62-the-new-app-signs-cookies-with-its-own-key):** the new app
+    signs with its own key; signed cookies are rebuilt, not reused.
   - The ~1M bot `user` records don't move.
 - **Alternatives:** a routing Worker on `skub.app` with a feature flag:
   rejected. It adds a hop and a moving part in front of production.
@@ -1014,3 +1016,25 @@ design in [design.md](design.md).
   rejected (streak 0). `next.skub.app` is a different host, so old cookies can
   never meet the new code before the switch. Revises entry
   [23](#23-schema-gaps-closed-auth-sessions-imported).
+
+## 62. The new app signs cookies with its own key
+
+- **Date:** 2026-12-01
+- **Decision:** the new app's production `COOKIE_SIGNING_KEY` is a fresh key,
+  not the Deno app's; previews get another one. At the switch the Deno-signed
+  `profile` and `progress` cookies fail verification and are rebuilt from the
+  imported PlayerDO on each player's first request; a legacy `auth_session` is
+  then resolved through the import's legacy-session index
+  ([61](#61-legacy-cookies-keep-every-player-at-the-switch)).
+- **Alternatives:**
+  - The Deno app's key: Deno Deploy hides secrets after creation, so it can't be
+    read back.
+  - Rotating both apps to one new key: rebuilds every live player's cookies now,
+    for no gain.
+- **Why:** identity is the unsigned `user_id` and `auth_session`, and both apps
+  already rebuild a signed cookie that fails verification, so a new key loses
+  nothing. The cost is one store read per returning player, once, on the rebuild
+  path rule 4 allows. The import must have drained into the PlayerDO projections
+  first, as entry 61 already requires. Revises entry
+  [18](#18-transition-nextskubapp-and-a-one-way-import)'s "same key", the
+  design.md line and the switch runbook.
