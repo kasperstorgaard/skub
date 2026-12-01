@@ -21,7 +21,9 @@ const depScan = {
 
 export default defineConfig({
   output: "server",
-  // No SESSION (KV) or IMAGES bindings: the adapter would auto-provision them.
+  // Without these the adapter adds an IMAGES binding (image service) and a
+  // SESSION KV namespace (Astro sessions), and deploys provision both. We use
+  // neither: images are served as-is, and state lives in our own cookies.
   adapter: cloudflare({ imageService: "passthrough" }),
   session: false,
   integrations: [preact()],
