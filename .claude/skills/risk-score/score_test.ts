@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { parseScorerOutput, score, scopeOf } from "./score.ts";
+import { parseScorerOutput, scopeOf, score } from "./score.ts";
 
 const output = (steps: object) =>
   JSON.stringify({ widthFactors: [], depthFactors: [], ...steps });
@@ -18,7 +18,9 @@ test("scope doubles per step: trivial 2, one page at full depth 8, all over the 
 
 test("the higher of scorer and PR score counts, against budget 8", () => {
   const scorer = parseScorerOutput(
-    `\`\`\`json\n${output({ width: 0, behaviour: 1, ui: 0, server: 2 })}\n\`\`\``,
+    `\`\`\`json\n${
+      output({ width: 0, behaviour: 1, ui: 0, server: 2 })
+    }\n\`\`\``,
   );
   expect(score(scorer, 4)).toEqual({
     width: 0,
@@ -35,6 +37,6 @@ test("the higher of scorer and PR score counts, against budget 8", () => {
 
 test("steps outside 0-2 are rejected", () => {
   expect(() =>
-    parseScorerOutput(output({ width: 3, behaviour: 0, ui: 0, server: 0 })),
+    parseScorerOutput(output({ width: 3, behaviour: 0, ui: 0, server: 0 }))
   ).toThrow();
 });

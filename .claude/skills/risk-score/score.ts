@@ -27,8 +27,9 @@ export function parseScorerOutput(text: string): ScorerOutput {
   // The agent may wrap the JSON in a fence or a sentence; take the outermost braces
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
-  if (start < 0 || end < start)
+  if (start < 0 || end < start) {
     throw new Error("No JSON object in scorer output");
+  }
   const data = JSON.parse(text.slice(start, end + 1));
   for (const key of STEPS) {
     if (![0, 1, 2].includes(data[key])) {
