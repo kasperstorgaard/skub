@@ -14,6 +14,11 @@ on:
 permissions:
   contents: read
 
+# One run per branch: its preview is shared, so a newer push replaces the run
+concurrency:
+  group: web-verify-${{ github.head_ref }}
+  cancel-in-progress: true
+
 jobs:
   changes:
     if: ${{ !github.event.pull_request.draft }}
