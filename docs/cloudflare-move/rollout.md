@@ -97,8 +97,8 @@ web/               the new app, Bun only
 - **CI:** one set of workflows at the root, with path filters: Deno jobs (with
   the Deno suite) for `deno/**`, Bun jobs (Oxlint, Oxfmt, `tsc`, `bun test`,
   build, the web suite against the preview; the job lands in step 0.5, the
-  build, preview and suite in step 2) for `web/**` (see
-  [harness.md](harness.md#new-app-ci-pipeline)).
+  build, preview and suite in step 2) for `web/**` and the puzzle corpus it
+  bundles (see [harness.md](harness.md#new-app-ci-pipeline)).
 
 ## Spikes (throwaway, done)
 

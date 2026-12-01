@@ -4,7 +4,7 @@ import type { BlastRadiusConfig } from "../scripts/lib/blast-radius.ts";
 /**
  * Which e2e tests a changed file runs. First match wins; a changed file
  * matching nothing fails the check. Paths are relative to web/; the selector
- * sees only web/ and its own workflow.
+ * sees only web/, plus its own workflow and the puzzle corpus (repo-rooted).
  *
  * - none: can't change what a player sees
  * - full: shared by every page, runs every test
