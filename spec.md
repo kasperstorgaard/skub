@@ -70,10 +70,12 @@ budget 8.
 | 3 | Boot: Astro, adapter, `cloudflare.config.ts`, `worker.ts`, placeholder page, `astro build` in CI | 2 (config) | 0 (no behaviour) | 8 |
 | 4a | `APP_ENV` var and `COOKIE_SIGNING_KEY` secret declared | 2 (`cloudflare.config.ts`) | 0 | 8 |
 | 4b | Env module | 0 (one module) | 2 (new `server/` code) | 8 |
-| 5 | Puzzle bundle and env reader wired into the loader; the placeholder page links today's puzzle | 0 (one page) | 2 (new `server/` code) | 8 |
+| 4c | Temporal polyfill in `worker.ts` | 2 (`worker.ts`, lockfile) | 0 | 8 |
+| 5 | Puzzle bundle and env reader wired into the loader; the placeholder page links today's puzzle | 2 (page-reached `server/**` is `full`) | 2 (new `server/` code) | 32, overrun agreed |
 | 6 | Styles, Tailwind 4, fonts and static assets | 2 (global CSS) | 0 (copied) | 8 |
-| 7 | CSS and JS size budgets in CI | 0 | 1 | 4 |
-| 8 | Per-branch preview, e2e job against it, a smoke test, production deploy from `main` | 2 (workflow) | 0 (CI only; no page behaviour) | 8 |
+| 7 | CSS and JS size budgets in CI | 2 (workflow) | 0 (CI only) | 8 |
+| 8a | Front-page smoke e2e test | 0 (one page) | 1 (new e2e assertions) | 4 |
+| 8b | Per-branch preview and the e2e job against it | 2 (workflow) | 0 (CI only) | 8 |
 
 ## Not in step 2
 
