@@ -13,11 +13,16 @@ The Deno app doesn't change. No store (step 3), no ported pages (step 4).
   `wrangler.*`). Everything after hangs off it. Versions and gotchas come from
   [spikes/astro-workerd.md](docs/cloudflare-move/spikes/astro-workerd.md) and
   the `spike/astro-workerd` branch.
-- **Env read in one place.** `server/env.ts` reads the Worker env and exports
-  the app-environment flag (`development` | `preview` | `production`), the
-  cookie signing key (the Worker secret `COOKIE_SIGNING_KEY`, the same value as
-  the Deno app; `"skub-dev-cookie-signing-key"` in development only) and
-  `secure` (everything but development). `game/` never reads it.
+- **Env read in one place.** `server/env.ts` resolves the raw inputs into the
+  app-environment flag (`development` | `preview` | `production`), the cookie
+  signing key (the Worker secret `COOKIE_SIGNING_KEY`, the same value as the
+  Deno app; `"skub-dev-cookie-signing-key"` in development only) and `secure`
+  (everything but development). It fails closed: outside development a missing
+  secret throws. Development is Vite's `import.meta.env.DEV`; preview vs
+  production is an `APP_ENV` var that `cloudflare.config.ts` sets from
+  `ctx.isPreview` (true under `cf previews deploy`). A thin reader passes
+  `cloudflare:workers` env into it, landing with its first caller (PR 5).
+  `game/` never reads it.
 - **Puzzles bundled at build time.** `configureLoader` stays: a `server/`
   module builds the `PuzzleSource` from `../deno/static/puzzles` with
   `import.meta.glob(…, { query: "?raw", eager: true })` and configures the
@@ -63,8 +68,9 @@ budget 8.
 | 1 | This spec and the e2e-scope doc fix; drop `solver-queue.ts` | 0 | 0 | 2 |
 | 2 | Deno cookie fixtures; the progress cookie takes the manifest | 1 (two `server/` modules) | 1 (a `server/` signature) | 8 |
 | 3 | Boot: Astro, adapter, `cloudflare.config.ts`, `worker.ts`, placeholder page, `astro build` in CI | 2 (config) | 0 (no behaviour) | 8 |
-| 4 | Env module and secrets | 0 | 1 | 4 |
-| 5 | Puzzle bundle wired into the loader; the placeholder page links today's puzzle | 1 | 1 | 8 |
+| 4a | `APP_ENV` var and `COOKIE_SIGNING_KEY` secret declared | 2 (`cloudflare.config.ts`) | 0 | 8 |
+| 4b | Env module | 0 (one module) | 2 (new `server/` code) | 8 |
+| 5 | Puzzle bundle and env reader wired into the loader; the placeholder page links today's puzzle | 0 (one page) | 2 (new `server/` code) | 8 |
 | 6 | Styles, Tailwind 4, fonts and static assets | 2 (global CSS) | 0 (copied) | 8 |
 | 7 | CSS and JS size budgets in CI | 0 | 1 | 4 |
 | 8 | Per-branch preview, e2e job against it, a smoke test, production deploy from `main` | 2 (workflow) | 0 (CI only; no page behaviour) | 8 |
@@ -80,6 +86,9 @@ budget 8.
 ## Kasper's setup
 
 - Now: a Paseo `dev` service for `web/` (`astro dev` on Node 22).
-- Later, before PRs 4 and 8: a Cloudflare API token as a GitHub secret,
-  `COOKIE_SIGNING_KEY` as a Worker secret (the Deno Deploy value), and the
-  Workers Builds connection for `main`.
+- Before PR 8: a Cloudflare API token and `COOKIE_SIGNING_KEY` (the Deno
+  Deploy value) as GitHub secrets; CI uploads the key to each preview with
+  `cf previews deploy --secrets-file`. The Workers Builds connection for
+  `main`.
+- After PR 8's first production deploy: `cf workers secrets update` for
+  `COOKIE_SIGNING_KEY` on the `skub` Worker.
