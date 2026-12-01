@@ -25,7 +25,9 @@
     "@std/http": "npm:@jsr/std__http@1.0.25",
     "@std/yaml": "npm:@jsr/std__yaml@1.0.12",
     "astro": "7.4.13",
+    "open-props": "1.7.23",
     "preact": "10.29.8",
+    "tailwindcss": "4.2.2",
     "temporal-polyfill": "1.0.8"
   },
   "devDependencies": {
@@ -35,6 +37,7 @@
     "@playwright/test": "1.59.1",
     "@std/assert": "npm:@jsr/std__assert@1.0.19",
     "@std/path": "npm:@jsr/std__path@1.1.6",
+    "@tailwindcss/vite": "4.2.2",
     "@types/bun": "1.4.5",
     "cf": "1.0.0-rc.6",
     "oxfmt": "0.80.0",

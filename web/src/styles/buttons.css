@@ -1,0 +1,194 @@
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: var(--size-2);
+    min-height: 44px;
+    padding-inline: var(--size-3);
+    padding-block: var(--size-1);
+    line-height: var(--leading-snug);
+
+    white-space: nowrap;
+    font-size: var(--font-size-2);
+    font-weight: calc(var(--font-weight-semibold) - 50);
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    color: var(--color-text-1);
+    border: var(--border-size-2) solid var(--color-link);
+    border-radius: var(--radius-2);
+    /* fallback bg for older browsers */
+    background-color: transparent;
+    background-color: color-mix(in srgb, var(--color-link) 12%, transparent);
+  }
+
+  /* Mobile: one width for buttons side by side, the nudge's */
+  @media (width < 64rem) {
+    .btn {
+      min-inline-size: 10rem;
+    }
+  }
+
+  .btn[data-size="lg"] {
+    padding-block: calc(var(--size-2) + 2px);
+    padding-inline: var(--size-4);
+    font-size: var(--font-size-3);
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    padding: calc(var(--size-fluid-1) - 6px);
+    aspect-ratio: 1 / 1;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    min-height: 44px;
+
+    font-size: var(--font-size-fluid-1);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+    line-height: 1;
+    color: var(--color-text-1);
+    border: var(--border-size-2) solid var(--color-link);
+    border-radius: var(--radius-2);
+    background-color: color-mix(in srgb, var(--color-link) 10%, transparent);
+  }
+
+  .icon-btn[data-size="lg"] {
+    padding: calc(var(--size-3) - 6px);
+    font-size: var(--text-5);
+  }
+
+  .icon-btn[data-size="sm"] {
+    padding: calc(var(--size-fluid-0) - 2px);
+    font-size: var(--text-3);
+  }
+
+  .btn:is(:hover, :focus):not([disabled], [aria-disabled]),
+  .icon-btn:is(:hover, :focus):not([disabled], [aria-disabled]) {
+    cursor: pointer;
+    color: var(--btn-active-text);
+    background-color: var(--color-link);
+    text-decoration: none;
+  }
+
+  /* Quiet: a neutral frame, for secondary navigation beside purple content */
+  .btn[data-variant="quiet"] {
+    color: var(--color-text-2);
+    border-color: var(--color-surface-3);
+    background-color: transparent;
+  }
+
+  .btn[data-variant="quiet"]:is(:hover, :focus):not(
+      [disabled],
+      [aria-disabled]
+    ) {
+    color: var(--color-text-1);
+    background-color: var(--color-surface-2);
+  }
+
+  .btn:is([disabled], [aria-disabled]),
+  .icon-btn:is([disabled], [aria-disabled]) {
+    filter: opacity(0.4);
+    cursor: not-allowed;
+  }
+
+  .btn:active:not(:focus-visible),
+  .icon-btn:active:not(:focus-visible) {
+    position: relative;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .btn:focus,
+    .icon-btn:focus {
+      transition: outline-offset 0.25s ease;
+    }
+    .btn:focus:not(:active),
+    .icon-btn:focus:not(:active) {
+      outline-offset: 5px;
+    }
+  }
+
+  /* Pearl ring, outside retro and high contrast. A masked ::before, so the
+     button stays see-through. */
+  :root:not(
+    [data-theme-section="retro"],
+    [data-theme-section="accessibility"]
+  ) {
+    :is(.btn, .icon-btn) {
+      position: relative;
+      border: 3px solid transparent;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: -3px;
+        padding: 3px;
+        border-radius: inherit;
+        /* A faint ring, full on hover */
+        background: var(--pearl-border-faint);
+        filter: saturate(0.75);
+        mask:
+          linear-gradient(#000 0 0) content-box exclude,
+          linear-gradient(#000 0 0);
+        pointer-events: none;
+      }
+
+      /* Solid mixes into the page colour, not transparency, so buttons look
+         the same on the page and on the darker sidebar */
+      &.btn {
+        background-color: color-mix(
+          in srgb,
+          var(--color-link) 12%,
+          var(--color-surface-1)
+        );
+      }
+
+      &.icon-btn {
+        background-color: color-mix(
+          in srgb,
+          var(--color-link) 10%,
+          var(--color-surface-1)
+        );
+      }
+
+      /* A softer hover fill */
+      &:is(:hover, :focus):not([disabled], [aria-disabled]) {
+        background-color: color-mix(
+          in srgb,
+          var(--color-link) 50%,
+          var(--color-surface-1)
+        );
+        filter: none;
+
+        &::before {
+          background: var(--pearl-border);
+        }
+      }
+
+      /* Disabled: a flat ring, so the pearl doesn't fade to mud */
+      &:is([disabled], [aria-disabled])::before {
+        background: var(--color-surface-4);
+        filter: none;
+      }
+
+      /* Quiet: a flat neutral ring, no pearl and no purple fill */
+      &.btn[data-variant="quiet"] {
+        background-color: transparent;
+
+        &::before {
+          background: var(--color-surface-3);
+        }
+
+        &:is(:hover, :focus):not([disabled], [aria-disabled]) {
+          background-color: var(--color-surface-2);
+
+          &::before {
+            background: var(--color-surface-4);
+          }
+        }
+      }
+    }
+  }
+}

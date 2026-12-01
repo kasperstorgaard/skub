@@ -3,7 +3,7 @@ export type Theme = {
   label: string;
   surface: string;
   brand: string;
-  section: "dark" | "light" | "retro" | "accessibility";
+  section: "dark" | "light" | "accessibility";
 };
 
 export const THEMES: Theme[] = [
@@ -48,55 +48,6 @@ export const THEMES: Theme[] = [
     surface: "#ffffff",
     brand: "#b91c1c",
     section: "light",
-  },
-  {
-    key: "digicam",
-    label: "Digicam",
-    surface: "#1b1518",
-    brand: "#ef8aa4",
-    section: "retro",
-  },
-  {
-    key: "matrix",
-    label: "Matrix",
-    surface: "#0a0c0a",
-    brand: "#a8ff3a",
-    section: "retro",
-  },
-  {
-    key: "sash",
-    label: "SASH!",
-    surface: "#0b0b33",
-    brand: "#ff2bd6",
-    section: "retro",
-  },
-  {
-    key: "geocities",
-    label: "GeoCities",
-    surface: "#000000",
-    brand: "#ffff00",
-    section: "retro",
-  },
-  {
-    key: "dookie",
-    label: "Dookie",
-    surface: "#f6f0dc",
-    brand: "#7cc6ea",
-    section: "retro",
-  },
-  {
-    key: "discman",
-    label: "Discman",
-    surface: "#e4e6e9",
-    brand: "#e0601f",
-    section: "retro",
-  },
-  {
-    key: "riso",
-    label: "Riso",
-    surface: "#f4f1ea",
-    brand: "#ff48b0",
-    section: "retro",
   },
   {
     key: "high-contrast",
