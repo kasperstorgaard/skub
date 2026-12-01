@@ -1,6 +1,8 @@
-import type { SolveRequest } from "#/game/solver-queue.ts";
 import { getSolverErrorReason, solve } from "#/game/solver.ts";
 import type { SolverEvent } from "#/game/solver.ts";
+import type { Board } from "#/game/types.ts";
+
+export type SolveRequest = { board: Board; maxStates: number };
 
 self.onmessage = (e: MessageEvent<SolveRequest>) => {
   const { board, maxStates } = e.data;

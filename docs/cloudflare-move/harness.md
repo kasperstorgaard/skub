@@ -131,7 +131,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **Why:** the Deno jobs keep running for `deno/**` until cleanup. Today's e2e
   trigger depends on Deno Deploy's `deployment_status` events, which the new app
   doesn't send.
-- **When:** step 0.5.
+- **When:** the checks in step 0.5; build, budgets, preview and e2e in step 2.
 - **Done when:** every PR touching `web/` runs it, and its e2e job runs against
   that branch's preview.
 - **Blast radius:** carries over. A change runs the nearest `_e2e/` page tests
@@ -166,8 +166,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   stay comparable. Tests are copied as they are; an assertion changes only where
   the behaviour deliberately differs, with a line in
   [parity.md](parity.md#deliberate-test-differences).
-- **When:** the config in step 0.5, the suite port in step 2. Each flow's tests
-  are copied in step 4.
+- **When:** the config in step 0.5, the helpers and a smoke test in step 2. Each
+  flow's tests are copied in step 4.
 - **Done when:** the web suite passes against the new app's preview, and a
   flow's copied tests pass there before that flow counts as ported.
 
@@ -220,6 +220,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **Done when:** size budgets fail the build when exceeded, and the TTFB and
   solve numbers are recorded for the switch.
 - **Open:** how TTFB from EU is measured.
+- **Interim:** until the first island, the JS check is a total over all client
+  JS (≤ 25 KB gz). It is replaced, not extended, by per-page budgets: the 40 KB
+  puzzle page and the lazy-solver exclusion can't be checked on a total.
 - **Status:** spike numbers from Denmark on workers.dev meet both budgets: GET +
   1 DO read p95 67 ms, POST + 1 DO write p95 61 ms
   ([spike](spikes/astro-workerd.md#round-trips-deployed-from-denmark-edge-cph-do-in-ams)).

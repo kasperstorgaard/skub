@@ -421,7 +421,6 @@
       "files": [
         "src/game/compact-set.ts",
         "src/game/loader.ts",
-        "src/game/solver-queue.ts",
         "src/game/types.ts"
       ],
       "rules": {
@@ -440,7 +439,6 @@
         "src/game/score_test.ts",
         "src/game/scoring.ts",
         "src/game/skill_test.ts",
-        "src/game/solver-queue.ts",
         "src/game/solver-worker.ts",
         "src/game/solver.ts",
         "src/game/strings.ts",
