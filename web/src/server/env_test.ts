@@ -1,0 +1,74 @@
+import { assertEquals, assertThrows } from "@std/assert";
+import { test } from "bun:test";
+
+import { resolveEnv } from "#/server/env.ts";
+
+test("development is flagged by isDev", () => {
+  const result = resolveEnv({ isDev: true });
+  assertEquals(result.appEnvironment, "development");
+});
+
+test("development falls back to the dev signing key", () => {
+  const result = resolveEnv({ isDev: true });
+  assertEquals(result.cookieSigningKey, "skub-dev-cookie-signing-key");
+});
+
+test("development uses a provided signing key", () => {
+  const result = resolveEnv({ isDev: true, cookieSigningKey: "k" });
+  assertEquals(result.cookieSigningKey, "k");
+});
+
+test("development cookies are not secure", () => {
+  const result = resolveEnv({ isDev: true });
+  assertEquals(result.secure, false);
+});
+
+test("preview is read from the var", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "preview",
+    cookieSigningKey: "k",
+  });
+  assertEquals(result.appEnvironment, "preview");
+});
+
+test("production is read from the var", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "production",
+    cookieSigningKey: "k",
+  });
+  assertEquals(result.appEnvironment, "production");
+});
+
+test("deployed cookies are secure", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "preview",
+    cookieSigningKey: "k",
+  });
+  assertEquals(result.secure, true);
+});
+
+test("deployed uses the secret as the signing key", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "production",
+    cookieSigningKey: "k",
+  });
+  assertEquals(result.cookieSigningKey, "k");
+});
+
+test("a missing secret outside development throws", () => {
+  assertThrows(() => resolveEnv({ isDev: false, appEnv: "production" }));
+});
+
+test("an empty secret outside development throws", () => {
+  assertThrows(() =>
+    resolveEnv({ isDev: false, appEnv: "preview", cookieSigningKey: "" }),
+  );
+});
+
+test("a missing app env outside development throws", () => {
+  assertThrows(() => resolveEnv({ isDev: false, cookieSigningKey: "k" }));
+});
