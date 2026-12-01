@@ -4,57 +4,59 @@ import { test } from "bun:test";
 import { resolveEnv } from "#/server/env.ts";
 
 test("development is flagged by isDev", () => {
-  assertEquals(resolveEnv({ isDev: true }).appEnvironment, "development");
+  const result = resolveEnv({ isDev: true });
+  assertEquals(result.appEnvironment, "development");
 });
 
 test("development falls back to the dev signing key", () => {
-  assertEquals(
-    resolveEnv({ isDev: true }).cookieSigningKey,
-    "skub-dev-cookie-signing-key",
-  );
+  const result = resolveEnv({ isDev: true });
+  assertEquals(result.cookieSigningKey, "skub-dev-cookie-signing-key");
 });
 
 test("development uses a provided signing key", () => {
-  assertEquals(
-    resolveEnv({ isDev: true, cookieSigningKey: "k" }).cookieSigningKey,
-    "k",
-  );
+  const result = resolveEnv({ isDev: true, cookieSigningKey: "k" });
+  assertEquals(result.cookieSigningKey, "k");
 });
 
 test("development cookies are not secure", () => {
-  assertEquals(resolveEnv({ isDev: true }).secure, false);
+  const result = resolveEnv({ isDev: true });
+  assertEquals(result.secure, false);
 });
 
 test("preview is read from the var", () => {
-  assertEquals(
-    resolveEnv({ isDev: false, appEnv: "preview", cookieSigningKey: "k" })
-      .appEnvironment,
-    "preview",
-  );
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "preview",
+    cookieSigningKey: "k",
+  });
+  assertEquals(result.appEnvironment, "preview");
 });
 
 test("production is read from the var", () => {
-  assertEquals(
-    resolveEnv({ isDev: false, appEnv: "production", cookieSigningKey: "k" })
-      .appEnvironment,
-    "production",
-  );
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "production",
+    cookieSigningKey: "k",
+  });
+  assertEquals(result.appEnvironment, "production");
 });
 
 test("deployed cookies are secure", () => {
-  assertEquals(
-    resolveEnv({ isDev: false, appEnv: "preview", cookieSigningKey: "k" })
-      .secure,
-    true,
-  );
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "preview",
+    cookieSigningKey: "k",
+  });
+  assertEquals(result.secure, true);
 });
 
 test("deployed uses the secret as the signing key", () => {
-  assertEquals(
-    resolveEnv({ isDev: false, appEnv: "production", cookieSigningKey: "k" })
-      .cookieSigningKey,
-    "k",
-  );
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "production",
+    cookieSigningKey: "k",
+  });
+  assertEquals(result.cookieSigningKey, "k");
 });
 
 test("a missing secret outside development throws", () => {
