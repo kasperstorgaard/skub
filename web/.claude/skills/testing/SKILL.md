@@ -28,7 +28,8 @@ rules.
 ## Assertion style
 
 Arrange, act, assert. Single deep equality, one scenario per test, and the
-assert comes last.
+assert comes last. The act always lands in `const result = …`, and the assert
+compares `result`; never call the subject inside the assert.
 
 ## Unit test shape
 
