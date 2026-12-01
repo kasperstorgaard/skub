@@ -261,7 +261,9 @@ design in [design.md](design.md).
   - The same `COOKIE_SIGNING_KEY`, so signed cookies survive. Auth sessions were
     expected to drop (one re-login); entry 23 imports them instead. **Revised by
     [entry 61](#61-legacy-cookies-keep-every-player-at-the-switch):** the new
-    app also reads the legacy `auth_session` and `user_id` cookies.
+    app also reads the legacy `auth_session` and `user_id` cookies. **Revised by
+    [entry 62](#62-the-new-app-signs-cookies-with-its-own-key):** the new app
+    signs with its own key; signed cookies are rebuilt, not reused.
   - The ~1M bot `user` records don't move.
 - **Alternatives:** a routing Worker on `skub.app` with a feature flag:
   rejected. It adds a hop and a moving part in front of production.
@@ -1033,5 +1035,6 @@ design in [design.md](design.md).
   already rebuild a signed cookie that fails verification, so a new key loses
   nothing. The cost is one store read per returning player, once, on the rebuild
   path rule 4 allows. The import must have drained into the PlayerDO projections
-  first, as entry 61 already requires. Revises the "same key" line of design.md
-  and the switch runbook.
+  first, as entry 61 already requires. Revises entry
+  [18](#18-transition-nextskubapp-and-a-one-way-import)'s "same key", the
+  design.md line and the switch runbook.

@@ -426,11 +426,13 @@ while Deno Deploy runs (until ~April 2027).
 Until the rollback window closes, the new app writes the legacy `user_id` cookie
 (and `auth_session` for logged-in players) beside its own session cookie, only
 for players who arrived with them, so the Deno app recognises everyone it knew
-after a switch back. Players new to the new app never get them: a rollback can't
-carry their data. A player who logs in on the new app during the window gets no
-`auth_session`, as the Deno app has no record of that session; after a rollback
-they stay anonymous on that device until they log in again. That is intended.
-When the window closes, it stops writing them; reading them stays until cleanup.
+after a switch back. Cookies signed with the new app's key fail verification
+there too, and the Deno app rebuilds them from its own KV. Players new to the
+new app never get them: a rollback can't carry their data. A player who logs in
+on the new app during the window gets no `auth_session`, as the Deno app has no
+record of that session; after a rollback they stay anonymous on that device
+until they log in again. That is intended. When the window closes, it stops
+writing them; reading them stays until cleanup.
 
 ## Risks
 
