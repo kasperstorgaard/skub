@@ -514,9 +514,8 @@ rather than state count. The old 7M hint budget is dropped.
   to load `cloudflare.config.ts` under Bun. Bun handles installs, `bun test`,
   scripts and Playwright. The Astro build runs in CI from step 2.
 - Test asserts come from `@std/assert`, through the JSR mirror in `.npmrc`.
-- `.astro/` stays gitignored, and CI reports it ignored: Astro runs `astro dev`
-  detached when it detects an agent, and `.astro/dev.log` dumps the whole
-  environment, tokens included.
+- `.astro/` stays gitignored: Astro runs `astro dev` detached when it detects an
+  agent, and `.astro/dev.log` dumps the whole environment, tokens included.
 
 ## Code
 

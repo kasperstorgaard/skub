@@ -73,7 +73,11 @@ jobs:
       - name: Run tests
         run: bun run test
 
-      # Step 2: build, CSS budget, preview deploy and e2e join here
+      # Runs on Node 22: @cloudflare/config refuses Bun
+      - name: Build
+        run: bun run build
+
+      # Step 2: CSS budget, preview deploy and e2e join here
 
   verify-web:
     needs: [changes, web]

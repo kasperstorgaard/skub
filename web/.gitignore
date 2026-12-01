@@ -1,0 +1,4 @@
+.astro/
+.cloudflare/
+.dev.vars
+dist/
