@@ -1,8 +1,10 @@
 import { configureLoader } from "#/game/loader.ts";
 import { parsePuzzle } from "#/game/parser.ts";
+import type { PuzzleManifestEntry } from "#/game/types.ts";
 import { readEnv } from "#/server/read-env.ts";
 
-// Bundled at build time; the Worker reads no files at runtime.
+// Inlined by Vite: `astro build` bundles the corpus into the Worker, and
+// `astro dev` reloads when a puzzle file changes. The Worker reads no files.
 const files = import.meta.glob("../../../deno/static/puzzles/*.md", {
   query: "?raw",
   import: "default",
@@ -10,22 +12,24 @@ const files = import.meta.glob("../../../deno/static/puzzles/*.md", {
 }) as Record<string, string>;
 
 const puzzles: Record<string, string> = {};
-const manifest = Object.values(files)
-  .map((markdown) => {
-    const puzzle = parsePuzzle(markdown);
-    puzzles[puzzle.slug] = markdown;
-    return {
-      number: puzzle.number,
-      slug: puzzle.slug,
-      name: puzzle.name,
-      createdAt: puzzle.createdAt,
-      difficulty: puzzle.difficulty,
-      minMoves: puzzle.minMoves,
-      onboardingLevel: puzzle.onboardingLevel,
-      hidden: puzzle.hidden,
-    };
-  })
-  .toSorted((a, b) => (b.number ?? 0) - (a.number ?? 0));
+const entries: PuzzleManifestEntry[] = [];
+
+for (const markdown of Object.values(files)) {
+  const puzzle = parsePuzzle(markdown);
+  puzzles[puzzle.slug] = markdown;
+  entries.push({
+    number: puzzle.number,
+    slug: puzzle.slug,
+    name: puzzle.name,
+    createdAt: puzzle.createdAt,
+    difficulty: puzzle.difficulty,
+    minMoves: puzzle.minMoves,
+    onboardingLevel: puzzle.onboardingLevel,
+    hidden: puzzle.hidden,
+  });
+}
+
+const manifest = entries.toSorted((a, b) => (b.number ?? 0) - (a.number ?? 0));
 
 configureLoader(
   { manifest, puzzles },
