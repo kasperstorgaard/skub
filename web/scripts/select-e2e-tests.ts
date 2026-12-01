@@ -4,7 +4,9 @@
  * Prints nothing when no e2e test is affected. Any failure exits non-zero.
  *
  * Usage: bun run select-e2e   (from web/)
- * Env:   DEPLOY_SHA - commit to compare against origin/main (default HEAD)
+ * Env:   DEPLOY_SHA - commit to compare (default HEAD)
+ *        BASE_REF   - ref to diff against (default origin/main); set it to a
+ *                     stacked PR's base branch, e.g. origin/feat/web-boot
  */
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -26,8 +28,9 @@ const WORKFLOW = ".github/workflows/web-verify.yml";
 
 async function getChangedFiles(): Promise<string[]> {
   const sha = process.env.DEPLOY_SHA || "HEAD";
+  const base = process.env.BASE_REF || "origin/main";
   const output =
-    await Bun.$`git diff --name-only --no-renames -z origin/main...${sha}`.text();
+    await Bun.$`git diff --name-only --no-renames -z ${base}...${sha}`.text();
   // Only this app's files and its own workflow; paths relative to web/
   return output
     .split("\0")
