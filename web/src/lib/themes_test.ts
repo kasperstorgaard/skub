@@ -26,10 +26,7 @@ const TOKENS = [
 ];
 
 const themeCss = (key: string) =>
-  readFileSync(
-    join(import.meta.dir, "../../../deno/styles/themes", `${key}.css`),
-    "utf8",
-  );
+  readFileSync(join(import.meta.dir, "../styles/themes", `${key}.css`), "utf8");
 
 test("every theme in the registry has a stylesheet", () => {
   for (const { key } of THEMES) {
@@ -62,5 +59,5 @@ test("a theme's swatch matches its stylesheet", () => {
 test("a retired theme key resolves to skub", () => {
   assertEquals(resolveTheme("nocturne"), "skub");
   assertEquals(resolveTheme(undefined), "skub");
-  assertEquals(resolveTheme("matrix"), "matrix");
+  assertEquals(resolveTheme("matrix"), "skub");
 });
