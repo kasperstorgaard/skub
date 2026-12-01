@@ -131,7 +131,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **Why:** the Deno jobs keep running for `deno/**` until cleanup. Today's e2e
   trigger depends on Deno Deploy's `deployment_status` events, which the new app
   doesn't send.
-- **When:** step 0.5.
+- **When:** the checks in step 0.5; build, budgets, preview and e2e in step 2.
 - **Done when:** every PR touching `web/` runs it, and its e2e job runs against
   that branch's preview.
 - **Blast radius:** carries over. A change runs the nearest `_e2e/` page tests

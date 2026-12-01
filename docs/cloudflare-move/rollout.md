@@ -96,7 +96,8 @@ web/               the new app, Bun only
   differences, recorded in [parity.md](parity.md#deliberate-test-differences).
 - **CI:** one set of workflows at the root, with path filters: Deno jobs (with
   the Deno suite) for `deno/**`, Bun jobs (Oxlint, Oxfmt, `tsc`, `bun test`,
-  build, the web suite against the preview; the job lands in step 0.5) for
+  build, the web suite against the preview; the job lands in step 0.5, the
+  build, preview and suite in step 2) for
   `web/**` (see [harness.md](harness.md#new-app-ci-pipeline)).
 
 ## Spikes (throwaway, done)

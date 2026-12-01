@@ -35,8 +35,8 @@ The Deno app doesn't change. No store (step 3), no ported pages (step 4).
   blast-radius selection against the preview. Workers Builds only deploys
   `main`. The e2e is the shared helpers on `@playwright/test` plus a smoke test
   on the placeholder page; flow tests come with their flows (step 4) and the
-  seeding endpoints with the store (step 3). The e2e job passes when skipped, like `verify-web`, so it can be a required
-  check. Production deploys from `main` to the Worker's workers.dev URL; no
+  seeding endpoints with the store (step 3). The e2e job passes when
+  skipped, like `verify-web`, so it can be a required check. Production deploys from `main` to the Worker's workers.dev URL; no
   custom domain until step 6.
 
 ## Carryovers from step 1
@@ -67,7 +67,7 @@ budget 8.
 | 5 | Puzzle bundle wired into the loader; the placeholder page links today's puzzle | 1 | 1 | 8 |
 | 6 | Styles, Tailwind 4, fonts and static assets | 2 (global CSS) | 0 (copied) | 8 |
 | 7 | CSS and JS size budgets in CI | 0 | 1 | 4 |
-| 8 | Per-branch preview, e2e job against it, a smoke test, production deploy from `main` | 2 (workflow) | 0 | 8 |
+| 8 | Per-branch preview, e2e job against it, a smoke test, production deploy from `main` | 2 (workflow) | 0 (CI only; no page behaviour) | 8 |
 
 ## Not in step 2
 
