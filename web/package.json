@@ -25,7 +25,8 @@
     "@std/http": "npm:@jsr/std__http@1.0.25",
     "@std/yaml": "npm:@jsr/std__yaml@1.0.12",
     "astro": "7.4.13",
-    "preact": "10.29.8"
+    "preact": "10.29.8",
+    "temporal-polyfill": "1.0.8"
   },
   "devDependencies": {
     "@cloudflare/config": "1.0.0-rc.5",
