@@ -1,8 +1,10 @@
 name: Web verify
 # Verify the new app in web/ on ready PRs; drafts skip.
-# `changes` decides; `web` does the work only when web/ changed; `verify-web`
-# is the one check to require: it passes when `web` passed or was skipped.
-# Never add a workflow-level paths filter.
+# `changes` decides; `web` verifies, `deploy` publishes the branch's preview and
+# `e2e` tests it, all only when web/ changed. `verify-web` is the one check to
+# require: it passes when each of them passed or was skipped.
+# Never add a workflow-level paths filter. Production deploys from main through
+# Workers Builds, not from here.
 
 on:
   pull_request:
@@ -11,6 +13,11 @@ on:
 
 permissions:
   contents: read
+
+# One run per branch: its preview is shared, so a newer push replaces the run
+concurrency:
+  group: web-verify-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   changes:
@@ -80,10 +87,129 @@ jobs:
       - name: Size budgets
         run: bun run check:size
 
-      # Step 2: preview deploy and e2e join here
+  deploy:
+    needs: [changes, web]
+    if: needs.web.result == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Setup repo
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      # cf builds with Astro, and @cloudflare/config refuses Bun
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.23.5
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # cf sets CLOUDFLARE_PREVIEW_BUILD itself, which makes APP_ENV "preview"
+      - name: Deploy preview
+        id: deploy
+        env:
+          BRANCH: ${{ github.head_ref }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          COOKIE_SIGNING_KEY: ${{ secrets.COOKIE_SIGNING_KEY }}
+        run: |
+          # Lowercase letters, digits and single dashes, at most 40 characters:
+          # the name is a DNS label with "-skub" appended.
+          NAME=$(printf '%s' "$BRANCH" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' \
+            | tr -s '-' | cut -c1-40 | sed -e 's/^-*//' -e 's/-*$//')
+          test -n "$NAME"
+          test -n "$COOKIE_SIGNING_KEY" || { echo "COOKIE_SIGNING_KEY secret is missing"; exit 1; }
+
+          SECRETS=$(mktemp)
+          trap 'rm -f "$SECRETS"' EXIT
+          jq -n --arg key "$COOKIE_SIGNING_KEY" '{COOKIE_SIGNING_KEY: $key}' > "$SECRETS"
+
+          OUT=$(mktemp)
+          bunx cf previews deploy --preview-name "$NAME" --secrets-file "$SECRETS" > "$OUT" \
+            || { cat "$OUT"; exit 1; }
+          cat "$OUT"
+
+          # Skip any log lines before the JSON result
+          URL=$(sed -n '/^{/,$p' "$OUT" | jq -er '.preview_urls[0]')
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      # A fresh preview serves TLS errors and 404s for about a minute; e2e
+      # starts only once it answers
+      - name: Wait for preview
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for i in $(seq 1 36); do
+            curl -fsS -o /dev/null --max-time 10 "$URL/" && exit 0
+            sleep 5
+          done
+          echo "Preview did not answer after 36 tries: $URL"
+          exit 1
+
+  # Playwright's image ships both browsers and their deps; keep its tag equal to
+  # the @playwright/test pin in package.json
+  e2e:
+    needs: deploy
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.59.1-noble
+    defaults:
+      run:
+        # Containers default to sh
+        shell: bash
+        working-directory: web
+    env:
+      E2E_BASE_URL: ${{ needs.deploy.outputs.url }}
+    steps:
+      # git for checkout and select-e2e's diff, unzip for setup-bun
+      - name: Container tools
+        working-directory: /
+        run: apt-get update -qq && apt-get install -y -qq git unzip
+
+      - name: Setup repo
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      # The workspace belongs to the runner's user, not the container's
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # Compares against origin/main, the only base this workflow runs for
+      - name: Select tests
+        id: select
+        # Assigned first: a failure inside echo's $(...) wouldn't fail the step
+        run: |
+          FILES=$(bun run --silent select-e2e)
+          echo "files=$FILES" >> "$GITHUB_OUTPUT"
+
+      - name: Run e2e tests
+        if: steps.select.outputs.files != ''
+        env:
+          TEST_FILES: ${{ steps.select.outputs.files }}
+        run: |
+          read -ra FILES <<< "$TEST_FILES"
+          bunx --bun playwright test "${FILES[@]}"
 
   verify-web:
-    needs: [changes, web]
+    needs: [changes, web, deploy, e2e]
     if: ${{ always() && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
@@ -91,6 +217,9 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           WEB: ${{ needs.web.result }}
+          DEPLOY: ${{ needs.deploy.result }}
+          E2E: ${{ needs.e2e.result }}
         run: |
-          echo "changes: $CHANGES, web: $WEB"
-          [ "$CHANGES" = success ] && { [ "$WEB" = success ] || [ "$WEB" = skipped ]; }
+          echo "changes: $CHANGES, web: $WEB, deploy: $DEPLOY, e2e: $E2E"
+          ok() { [ "$1" = success ] || [ "$1" = skipped ]; }
+          [ "$CHANGES" = success ] && ok "$WEB" && ok "$DEPLOY" && ok "$E2E"
