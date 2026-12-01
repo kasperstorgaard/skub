@@ -17,6 +17,8 @@ export default [
   ["scripts/select-e2e-tests.ts", "full"],
   ["scripts/lib/blast-radius.ts", "full"],
   [".github/workflows/web-verify.yml", "full"],
+  // The puzzle corpus, read from deno/ at build time; before **/*.md
+  ["deno/static/puzzles/**", "full"],
 
   ["**/*.md", "none"],
   ["**/.DS_Store", "none"],

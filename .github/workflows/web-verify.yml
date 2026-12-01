@@ -1,8 +1,9 @@
 name: Web verify
 # Verify the new app in web/ on ready PRs; drafts skip.
 # `changes` decides; `web` verifies, `deploy` publishes the branch's preview and
-# `e2e` tests it, all only when web/ changed. `verify-web` is the one check to
-# require: it passes when each of them passed or was skipped.
+# `e2e` tests it, all only when web/ or the puzzle corpus changed. `verify-web`
+# is the one check to require: it passes when each of them passed or was
+# skipped.
 # Never add a workflow-level paths filter. Production deploys from main through
 # Workers Builds, not from here.
 
@@ -36,7 +37,8 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          if git diff --quiet "origin/$BASE_REF...HEAD" -- web .github/workflows/web-verify.yml; then
+          # The puzzle corpus too: web/ bundles it from deno/ at build time
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles .github/workflows/web-verify.yml; then
             echo "web=false" >> "$GITHUB_OUTPUT"
           else
             echo "web=true" >> "$GITHUB_OUTPUT"

@@ -134,6 +134,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **When:** the checks in step 0.5; build, budgets, preview and e2e in step 2.
 - **Done when:** every PR touching `web/` runs it, and its e2e job runs against
   that branch's preview.
+- **The corpus is the one `deno/` path it watches:** a change under
+  `deno/static/puzzles/` runs the whole pipeline and every e2e test, since
+  `web/` bundles it at build time. Nothing else in `deno/` triggers it.
 - **Blast radius:** carries over. A change runs the nearest `_e2e/` page tests
   of each affected route plus every journey; the graph comes from Bun's import
   scanner.
