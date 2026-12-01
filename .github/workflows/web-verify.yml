@@ -164,6 +164,8 @@ jobs:
     container: mcr.microsoft.com/playwright:v1.59.1-noble
     defaults:
       run:
+        # Containers default to sh
+        shell: bash
         working-directory: web
     env:
       E2E_BASE_URL: ${{ needs.deploy.outputs.url }}
@@ -177,6 +179,10 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+
+      # The workspace belongs to the runner's user, not the container's
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
