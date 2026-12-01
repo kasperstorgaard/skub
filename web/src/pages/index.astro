@@ -1,4 +1,7 @@
 ---
+import { getTodaysPuzzle } from "#/server/puzzles.ts";
+
+const puzzle = await getTodaysPuzzle();
 ---
 
 <html lang="en">
@@ -10,6 +13,7 @@
   <body>
     <main>
       <h1>Skub</h1>
+      {puzzle && <a href={`/puzzles/${puzzle.slug}`}>{puzzle.name}</a>}
     </main>
   </body>
 </html>
