@@ -1,0 +1,741 @@
+/* Open Props: the tokens in use, plus normalize */
+@import "./styles/tokens.css";
+@import "open-props/normalize.min.css" layer(base);
+
+/* Component styles */
+@import "./styles/buttons.css";
+@import "./styles/switch.css";
+
+/*
+  Tailwind v4
+  No preflight - open props has normalize included
+*/
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities) source("./");
+
+/* Words in code that look like utilities: the "blur" event isn't a class */
+@source not inline("blur");
+
+@custom-variant js (&:where([data-js] *));
+
+/* Tailwind v4 theme configuration */
+@theme {
+  /* Colors - Open Props integration */
+  --color-gray-0: var(--gray-0);
+  --color-gray-1: var(--gray-1);
+  --color-gray-2: var(--gray-2);
+  --color-gray-3: var(--gray-3);
+  --color-gray-4: var(--gray-4);
+  --color-gray-5: var(--gray-5);
+  --color-gray-6: var(--gray-6);
+  --color-gray-7: var(--gray-7);
+  --color-gray-8: var(--gray-8);
+  --color-gray-9: var(--gray-9);
+  --color-gray-12: var(--gray-12);
+
+  --color-stone-0: var(--stone-0);
+  --color-stone-7: var(--stone-7);
+  --color-stone-9: var(--stone-9);
+
+  --color-red-2: var(--red-2);
+  --color-red-3: var(--red-3);
+  --color-red-6: var(--red-6);
+  --color-red-9: var(--red-9);
+
+  --color-pink-5: var(--pink-5);
+  --color-pink-7: var(--pink-7);
+
+  --color-purple-2: var(--purple-2);
+  --color-purple-3: var(--purple-3);
+  --color-purple-7: var(--purple-7);
+
+  --color-violet-5: var(--violet-5);
+  --color-violet-6: var(--violet-6);
+
+  --color-indigo-2: var(--indigo-2);
+  --color-indigo-3: var(--indigo-3);
+  --color-indigo-7: var(--indigo-7);
+  --color-indigo-9: var(--indigo-9);
+
+  --color-blue-3: var(--blue-3);
+  --color-blue-4: var(--blue-4);
+  --color-blue-5: var(--blue-5);
+
+  --color-teal-3: var(--teal-3);
+  --color-teal-4: var(--teal-4);
+
+  --color-green-1: var(--green-1);
+  --color-green-9: var(--green-9);
+
+  --color-yellow-3: var(--yellow-3);
+  --color-yellow-7: var(--yellow-7);
+
+  --color-orange-6: var(--orange-6);
+
+  /* Theme colors */
+  --color-surface-1: var(--color-surface-1);
+  --color-surface-2: var(--color-surface-2);
+  --color-surface-3: var(--color-surface-3);
+  --color-surface-4: var(--color-surface-4);
+  --color-panel: var(--color-panel);
+  --color-raised-1: var(--color-raised-1);
+  --color-raised-2: var(--color-raised-2);
+  --color-text-1: var(--color-text-1);
+  --color-text-2: var(--color-text-2);
+  --color-text-3: var(--color-text-3);
+  --color-brand: var(--color-brand);
+  --color-link: var(--color-link);
+  --color-link-visited: var(--color-link);
+  --color-ui-1: var(--color-ui-1);
+  --color-ui-2: var(--color-ui-2);
+  --color-ui-3: var(--color-ui-3);
+  --color-ui-4: var(--color-ui-4);
+  --color-ui-contrast: var(--color-ui-contrast);
+  --color-hole: var(--color-hole);
+  --color-portal: var(--color-portal);
+  --color-portal-alt: var(--color-portal-alt);
+
+  /* Animations */
+  --animate-fade-in: var(--animation-fade-in);
+  --animate-spin: var(--animation-spin);
+  --animate-blink: var(--animation-blink);
+  --animate-pulse: var(--animation-pulse);
+  /* Slides in once the page has settled */
+  --animate-slide-in-bottom: slide-in-bottom 700ms var(--ease-out-3) 500ms both;
+  --animate-slide-in-left: slide-in-left 700ms var(--ease-out-3) 500ms both;
+  @keyframes slide-in-bottom {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-110%);
+    }
+  }
+
+  /* Easings (transition-timing-function) */
+  --ease-2: var(--ease-2);
+  --ease-3: var(--ease-3);
+  --ease-out-3: var(--ease-out-3);
+  --ease-in-out-3: var(--ease-in-out-3);
+
+  /* Transition durations */
+  --duration-50: 50ms;
+  --duration-75: 75ms;
+  --duration-100: 100ms;
+  --duration-150: 150ms;
+  --duration-200: 200ms;
+  --duration-300: 300ms;
+  --duration-500: 500ms;
+  --duration-700: 700ms;
+  --duration-1000: 1000ms;
+
+  /* Animation/transition delays */
+  --delay-75: 75ms;
+  --delay-100: 100ms;
+  --delay-150: 150ms;
+  --delay-200: 200ms;
+  --delay-300: 300ms;
+  --delay-500: 500ms;
+  --delay-700: 700ms;
+  --delay-1000: 1000ms;
+
+  /* Border radius */
+  --radius-1: var(--radius-1);
+  --radius-2: var(--radius-2);
+  --radius-3: var(--radius-3);
+  --radius-round: var(--radius-round);
+  --radius-cond-2: var(--radius-conditional-2);
+
+  /* Spacing */
+  --spacing-0: 0px;
+  --spacing-1: var(--size-1);
+  --spacing-2: var(--size-2);
+  --spacing-3: var(--size-3);
+  --spacing-4: var(--size-4);
+  --spacing-5: var(--size-5);
+  --spacing-7: var(--size-7);
+  --spacing-8: var(--size-8);
+  --spacing-10: var(--size-10);
+  --spacing-14: var(--size-14);
+  --spacing-fl-1: var(--size-fluid-1);
+  --spacing-fl-2: var(--size-fluid-2);
+  --spacing-fl-3: var(--size-fluid-3);
+  --spacing-fl-4: var(--size-fluid-4);
+  --spacing-fl-5: var(--size-fluid-5);
+  --spacing-fl-7: var(--size-fluid-7);
+
+  /* Text size utilities (text-00, text-0, text-1, etc) */
+  --text-00: var(--font-size-00);
+  --text-0: var(--font-size-0);
+  --text-1: var(--font-size-1);
+  --text-2: var(--font-size-2);
+  --text-3: var(--font-size-3);
+  --text-4: var(--font-size-4);
+  --text-5: var(--font-size-5);
+  --text-6: var(--font-size-6);
+  --text-8: var(--font-size-8);
+  --text-fl-0: var(--font-size-fluid-0);
+  --text-fl-1: var(--font-size-fluid-1);
+  --text-fl-2: var(--font-size-fluid-2);
+
+  /* Aspect Ratio */
+  --aspect-square: var(--ratio-square);
+
+  /* Border Width */
+  --border-width-1: var(--border-size-1);
+  --border-width-2: var(--border-size-2);
+  --border-width-3: var(--border-size-3);
+
+  /* Box Shadow */
+  --shadow-3: var(--shadow-3);
+  --shadow-4: var(--shadow-4);
+  --shadow-6: var(--shadow-6);
+
+  /* Font Family */
+  --font-family-mono: var(--font-mono);
+
+  /* Font Weight */
+  --font-weight-3: var(--font-weight-3);
+  --font-weight-4: var(--font-weight-4);
+  --font-weight-5: var(--font-weight-5);
+  --font-weight-7: var(--font-weight-7);
+  --font-weight-9: var(--font-weight-9);
+
+  /* Line Height */
+  --leading-flat: var(--font-lineheight-00);
+  --leading-tight: var(--font-lineheight-1);
+  --leading-snug: var(--font-lineheight-2);
+  --leading-normal: var(--font-lineheight-3);
+  --leading-relaxed: var(--font-lineheight-4);
+  --leading-loose: var(--font-lineheight-5);
+
+  /* Width utilities (in addition to spacing values) */
+  --width-full: 100%;
+  --width-content-1: var(--size-content-1);
+  --width-content-2: var(--size-content-2);
+  --width-content-3: var(--size-content-3);
+  --width-header-1: var(--size-header-1);
+  --width-header-2: var(--size-header-2);
+  --width-header-3: var(--size-header-3);
+
+  /* Z-Index */
+  --z-index-1: var(--layer-1);
+  --z-index-5: var(--layer-5);
+}
+
+:root {
+  font-size: 14px;
+  --font-sans: "Outfit", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+}
+
+/* Skub (game identity) — the default theme and the fallback for any theme key
+   that has no file in styles/themes/. Each theme file overrides these under
+   :root[data-theme=…], and only the active theme's file is linked.
+
+   Surface direction convention:
+     dark themes:  surface-1 = darkest bg, surface-3 = most elevated (lightest)
+     light themes: surface-1 = lightest bg, surface-3 = most elevated (darkest) */
+:root {
+  color-scheme: dark;
+  --hover-brightness: 1.4;
+  --btn-active-text: var(--stone-0);
+
+  --color-brand: var(--pink-7);
+  --color-link: var(--violet-5);
+  --color-surface-1: var(--gray-9);
+  --color-surface-2: var(--gray-8);
+  --color-surface-3: var(--gray-7);
+  --color-surface-4: var(--gray-6);
+  /* The sidebar; themes without their own use surface-2 */
+  --color-panel: var(--color-surface-2);
+
+  --color-text-1: var(--gray-1);
+  --color-text-2: var(--gray-4);
+  --color-text-3: var(--gray-5);
+
+  /* Fills that sit on the page, like the score badge: the page mixed toward
+     its text, so they rise off it in every theme, dark or light */
+  --color-raised-1: color-mix(
+    in srgb,
+    var(--color-surface-1),
+    var(--color-text-1) 8%
+  );
+  --color-raised-2: color-mix(
+    in srgb,
+    var(--color-surface-1),
+    var(--color-text-1) 14%
+  );
+
+  --color-ui-1: var(--teal-4);
+  --color-ui-2: var(--yellow-3);
+  --color-ui-3: var(--violet-6);
+  --color-ui-4: var(--orange-6);
+  --color-ui-contrast: var(--pink-7);
+  --color-hole: #05060a;
+  --color-portal: var(--blue-4);
+  --color-portal-alt: var(--indigo-9);
+
+  /* Pearl: brand/link sheen with a soft highlight, Flash mode's own look */
+  --pearl:
+    radial-gradient(
+      ellipse at 25% 10%,
+      rgb(255 255 255 / 0.5),
+      transparent 55%
+    ),
+    linear-gradient(
+      115deg,
+      var(--color-brand),
+      var(--color-link) 45%,
+      var(--color-brand) 75%,
+      var(--color-link)
+    );
+
+  /* Button rings: mostly brand, a softer sheen */
+  --pearl-border:
+    radial-gradient(
+      ellipse at 25% 10%,
+      rgb(255 255 255 / 0.35),
+      transparent 55%
+    ),
+    linear-gradient(115deg, var(--color-brand) 0 45%, var(--color-link) 95%);
+
+  /* The ring at half strength, mixed into the page instead of see-through,
+     so it reads the same on any surface */
+  --pearl-border-faint:
+    radial-gradient(
+      ellipse at 25% 10%,
+      rgb(255 255 255 / 0.175),
+      transparent 55%
+    ),
+    linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--color-brand), var(--color-surface-1)) 0 45%,
+      color-mix(in srgb, var(--color-link), var(--color-surface-1)) 95%
+    );
+
+  /* Fine grayscale grain for the page backdrop */
+  --grain: url("data:image/svg+xml;charset=utf-8,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+@media (min-width: 768px) {
+  :root {
+    font-size: 16px;
+  }
+}
+
+/* Catppuccin Latte, adjusted for print (catppuccin.com) */
+@media print {
+  body {
+    color-scheme: light;
+    --btn-active-text: #eff1f5;
+    --color-surface-1: #eff1f5;
+    --color-surface-2: #e6e9ef;
+    --color-surface-3: #dce0e8;
+    --color-surface-4: #acb0be;
+    --color-text-1: #272836;
+    --color-text-2: #383a46;
+    --color-text-3: #51525e;
+    --color-brand: #8839ef;
+    --color-link: #1e66f5;
+    --color-ui-1: #40a02b;
+    --color-ui-2: #df8e1d;
+    --color-ui-3: #8839ef;
+    --color-ui-4: #fe640b;
+    --color-ui-contrast: #8839ef;
+    --color-hole: #acb0be;
+    --color-portal: #1e66f5;
+    --color-portal-alt: #dce0e8;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0cm;
+  }
+
+  /* Force background colors (pieces, destination, etc.) to render in print */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+@layer base {
+  /* The canvas past body's edge (overscroll, a page taller than the window)
+     takes the theme's surface, not normalize's own */
+  html {
+    background-color: var(--color-surface-1);
+  }
+
+  /* Set default text color */
+  body {
+    color: var(--color-text-1);
+    font-family: var(--font-sans);
+    font-weight: var(--font-weight-4);
+    background: var(--color-surface-1);
+    /* normalize defaults to 1.5 (prose), tighten for a game UI */
+    line-height: var(--font-lineheight-2); /* 1.375 */
+  }
+
+  /* normalize bolds dt; our dts are quiet stat labels */
+  dt {
+    font-weight: inherit;
+  }
+
+  /* Grain over the surface, outside retro (own backdrops) and high contrast.
+     Fixed layers on html, so body goes see-through. */
+  @media screen {
+    :root:not(
+      [data-theme-section="retro"],
+      [data-theme-section="accessibility"]
+    ) {
+      body {
+        background: transparent;
+      }
+
+      /* The surface as its own layer, so the grain has something to blend
+         with */
+      &::before,
+      &::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+      }
+
+      &::before {
+        background-color: var(--color-surface-1);
+      }
+
+      &::after {
+        background-image: var(--grain);
+        background-size: 200px;
+        filter: contrast(180%);
+        /* Blended, so the grain moves around the surface colour rather than
+           lifting it toward grey */
+        mix-blend-mode: overlay;
+        opacity: 0.35;
+      }
+    }
+  }
+
+  /* App-scale headings — normalize defaults are editorial (h1=3.5rem), too large for a game UI */
+  h1,
+  .h1 {
+    font-size: var(--font-size-5);
+  } /* 2rem   → 28px/32px */
+  h2,
+  .h2 {
+    font-size: var(--font-size-4);
+  } /* 1.5rem → 21px/24px */
+  h3,
+  .h3 {
+    font-size: var(--font-size-3);
+  } /* 1.25rem → 17.5px/20px */
+
+  :where(h1, h2, h3, h4, h5, h6) {
+    color: var(--color-brand);
+    font-family: var(--font-display);
+    font-weight: var(--font-weight-5);
+  }
+
+  dialog {
+    background-color: var(--color-surface-1);
+    transition:
+      opacity 400ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 400ms cubic-bezier(0.16, 1, 0.3, 1),
+      overlay 400ms allow-discrete,
+      display 400ms allow-discrete;
+  }
+
+  dialog[open] {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+
+  dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.4);
+    transition:
+      opacity 400ms ease-out,
+      background-color 400ms ease-out,
+      overlay 400ms allow-discrete,
+      display 400ms allow-discrete;
+  }
+
+  [data-js] dialog[data-modal][open]:not(:modal) {
+    opacity: 0;
+  }
+
+  /* No JS means no showModal(), so the dialog renders non-modal: absolutely
+     positioned by the UA, with no backdrop. Centre it the way the modal
+     version lands, and drop the default border. */
+  :root:not([data-js]) dialog[data-modal][open] {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: fit-content;
+    height: fit-content;
+    border: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Not supported in tailwind yet, so we add it here */
+    @starting-style {
+      /* Without JS the dialog arrives with the page: no entrance */
+      [data-js] dialog[open] {
+        opacity: 0;
+        transform: scale(0.96) translateY(8px);
+      }
+
+      [data-js] dialog[open]::backdrop {
+        background-color: rgb(0 0 0 / 0);
+      }
+    }
+  }
+
+  table {
+    --nice-inner-radius: 0;
+  }
+
+  /* Custom keyboard styling */
+  kbd {
+    background-color: #eeeeee;
+    border-radius: 3px;
+    border: 1px solid #b4b4b4;
+    box-shadow:
+      0 1px 1px rgb(0 0 0 / 0.2),
+      0 2px 0 0 rgb(255 255 255 / 0.7) inset;
+    color: #333333;
+    display: inline-block;
+    font-size: 0.85em;
+    font-weight: var(--font-weight-semibold);
+    line-height: 1;
+    padding: 2px 4px;
+    white-space: nowrap;
+  }
+}
+
+@layer base {
+  /* Global link defaults */
+  a,
+  .link {
+    color: var(--color-link);
+    font-weight: var(--font-weight-5);
+    font-size: var(--text-2);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  a:is(:hover, :active),
+  .link:is(:hover, :active) {
+    filter: brightness(1.3);
+    text-decoration-thickness: 2px;
+  }
+
+  a[aria-disabled],
+  .link[aria-disabled] {
+    filter: opacity(0.8);
+    color: var(--color-text-3);
+  }
+}
+
+@layer components {
+  .callout {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--size-fluid-2) - 6px);
+
+    padding: var(--size-fluid-1) var(--size-fluid-2);
+    margin: 0;
+
+    background-color: var(--color-surface-2);
+    border-radius: var(--radius-2);
+    color: var(--color-text-2);
+    font-size: var(--text-fl-0);
+  }
+
+  .callout > i {
+    flex-shrink: 0;
+    font-size: var(--font-size-2);
+    line-height: var(--font-lineheight-3);
+  }
+
+  .callout > * {
+    margin: 0;
+  }
+}
+
+/*
+  Newly available custom properties definition syntax,
+  which allows us to transition values without javascript.
+*/
+/*
+  Type roles: size, weight, leading and tracking that belong together.
+  Colour stays separate. Pair neighbours so they differ on two of size,
+  weight and colour, e.g. a muted type-meta lead over a type-title.
+*/
+@utility type-title-lg {
+  font-size: var(--font-size-6);
+  font-weight: var(--font-weight-5);
+  line-height: var(--font-lineheight-1);
+}
+
+@utility type-title {
+  font-size: var(--font-size-4);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--font-lineheight-0);
+}
+
+@utility type-body {
+  font-size: var(--font-size-2);
+  font-weight: var(--font-weight-4);
+  line-height: var(--font-lineheight-3);
+}
+
+@utility type-meta {
+  font-size: var(--font-size-1);
+  font-weight: var(--font-weight-4);
+  line-height: var(--font-lineheight-0);
+}
+
+@utility type-tag {
+  font-size: var(--font-size-0);
+  font-weight: var(--font-weight-5);
+  line-height: var(--font-lineheight-00);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+@utility slashed {
+  background-image: linear-gradient(
+    to bottom right,
+    transparent calc(50% - 0.5px),
+    var(--color-surface-2) calc(50% - 0.5px),
+    var(--color-surface-2) calc(50% + 0.5px),
+    transparent calc(50% + 0.5px)
+  );
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility pulse-puck {
+  animation: var(--animation-pulse);
+}
+
+/* Flash, lit: a faint, slow glow */
+@utility flash-pulse {
+  animation: flash-pulse 3.2s ease-in-out infinite;
+}
+
+@keyframes flash-pulse {
+  50% {
+    box-shadow: 0 0 0.4rem
+      color-mix(in srgb, var(--color-link) 30%, transparent);
+  }
+}
+
+@utility jiggle {
+  animation: var(--animation-shake-z);
+  animation-iteration-count: infinite;
+  transform-origin: center;
+}
+
+@layer components {
+  /* A star flying in from the top left in a straight line, fading in. Its
+     start and delay come as --fly-x / --fly-y / --fly-delay. */
+  @media (prefers-reduced-motion: no-preference) {
+    .star-fly {
+      animation: star-fly 800ms ease-out var(--fly-delay, 0ms) both;
+    }
+  }
+
+  @keyframes star-fly {
+    from {
+      opacity: 0;
+      transform: translate(var(--fly-x), var(--fly-y)) scale(0.6);
+    }
+  }
+
+  /* Three sequenced dots to indicate loading */
+  .loading-dots > span {
+    display: inline-block;
+    opacity: 0.2;
+    animation: load-dot 1.5s ease-in-out infinite;
+    letter-spacing: 0.13ch;
+  }
+  .loading-dots > span:nth-child(2) {
+    animation-delay: 0.3s;
+  }
+  .loading-dots > span:nth-child(3) {
+    animation-delay: 0.5s;
+  }
+
+  @keyframes load-dot {
+    0%,
+    60%,
+    100% {
+      opacity: 0.2;
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+
+  /* Post-solve ripple: tiles pulse outward ring by ring from the destination.
+     Per-tile delay (--ripple-delay) is set by a JS-generated stylesheet
+     (lib/board-ripple.ts → islands/board.tsx), keyed by data-exit-key.
+     Board stays intact — tiles return to their normal state. */
+  @keyframes board-tile-ripple {
+    0% {
+      transform: scale(1) translate(0, 0);
+      filter: brightness(1);
+    }
+    50% {
+      transform: scale(1.02)
+        translate(
+          calc(var(--ripple-tx, 0) * 4%),
+          calc(var(--ripple-ty, 0) * 4%)
+        );
+      filter: brightness(1.5);
+    }
+    100% {
+      transform: scale(1) translate(0, 0);
+      filter: brightness(1);
+    }
+  }
+
+  .tile-ripple {
+    animation: board-tile-ripple var(--tile-ripple-duration, 500ms) ease-in-out
+      var(--ripple-delay, 0ms) both;
+    transform-origin: center;
+  }
+}
+
+@property --x {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --y {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --replay-len {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
