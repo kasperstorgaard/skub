@@ -5,7 +5,6 @@
     "": {
       "name": "skub-web",
       "dependencies": {
-        "@std/async": "npm:@jsr/std__async@1.2.0",
         "@std/front-matter": "npm:@jsr/std__front-matter@1.0.9",
         "@std/http": "npm:@jsr/std__http@1.0.25",
         "@std/yaml": "npm:@jsr/std__yaml@1.0.12",
@@ -129,8 +128,6 @@
     "@playwright/test": ["@playwright/test@1.59.1", "", { "dependencies": { "playwright": "1.59.1" }, "bin": { "playwright": "cli.js" } }, "sha512-PG6q63nQg5c9rIi4/Z5lR5IVF7yU5MqmKaPOe0HSc0O2cX1fPi96sUQu5j7eo4gKCkB2AnNGoWt7y4/Xx3Kcqg=="],
 
     "@std/assert": ["@jsr/std__assert@1.0.19", "https://npm.jsr.io/~/11/@jsr/std__assert/1.0.19.tgz", { "dependencies": { "@jsr/std__internal": "^1.0.12" } }, "sha512-pEj6RPkGbqlgRmyKwATp4cUs6+ijxtdrv3bq8v1d2I2CEcMEyPaO8cVKro61wGRDH4cNg8Zx6haztvK/9m7gkA=="],
-
-    "@std/async": ["@jsr/std__async@1.2.0", "https://npm.jsr.io/~/11/@jsr/std__async/1.2.0.tgz", {}, "sha512-/vlTKrVwDp9iBCi1BUlz4ghyvHNkzGHdvhdHTdPKGJoklBcwnRjm4yC0n+oB97LtRRFpruWmBobABZHD/t/SkQ=="],
 
     "@std/front-matter": ["@jsr/std__front-matter@1.0.9", "https://npm.jsr.io/~/11/@jsr/std__front-matter/1.0.9.tgz", { "dependencies": { "@jsr/std__toml": "^1.0.3", "@jsr/std__yaml": "^1.0.5" } }, "sha512-CSz8B8ABdHk9O1sbeIhR+hwIfrIImhTzCMxPWnFmwtuoIHoOAqHQJKmKFl0r2MYD5TZlN+t+Z+0wlp0dfU0TaA=="],
 

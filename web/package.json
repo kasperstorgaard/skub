@@ -16,7 +16,6 @@
     "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test"
   },
   "dependencies": {
-    "@std/async": "npm:@jsr/std__async@1.2.0",
     "@std/front-matter": "npm:@jsr/std__front-matter@1.0.9",
     "@std/http": "npm:@jsr/std__http@1.0.25",
     "@std/yaml": "npm:@jsr/std__yaml@1.0.12"
