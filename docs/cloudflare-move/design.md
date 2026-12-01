@@ -70,8 +70,9 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   `isDev` ("not on Deploy"). `game/` never reads it: its lint bans
   `process.env`, `Deno.env`, `Bun.env`, `import.meta.env` and `env` from
   `cloudflare:workers` ([rule 6](rules.md)).
-- Secrets are Worker secrets. `COOKIE_SIGNING_KEY` is the same key the Deno app
-  uses.
+- Secrets are Worker secrets. `COOKIE_SIGNING_KEY` is the new app's own key;
+  previews get a separate one
+  ([decision 62](decisions.md#62-the-new-app-signs-cookies-with-its-own-key)).
 - Workers limits: 128 MB memory per isolate, 30 s CPU by default (max 5 min),
   10k subrequests. Cron triggers on hourly or slower schedules get 15 min CPU.
 - Temporal: Bun has it natively; workerd has none, so `temporal-polyfill` loads

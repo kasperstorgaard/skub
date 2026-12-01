@@ -408,11 +408,13 @@ Preconditions: the [switch criterion](#the-switch-criterion) holds.
 8. **Check** the perf budgets on `skub.app`: GET TTFB ≤ 150 ms warm from EU,
    solve POST ≤ 400 ms.
 
-The signing key is the same `COOKIE_SIGNING_KEY`, so the signed `profile` and
-`progress` cookies stay valid. Nobody logs in again and nobody gets a new
-identity, because the new app honours the Deno app's raw `user_id` and
-`auth_session` cookies and issues its own session cookie
-([design](design.md#store),
+The new app signs with its own key, so the Deno-signed `profile` and `progress`
+cookies fail verification once and are rebuilt from the imported store on each
+player's first request
+([decision 62](decisions.md#62-the-new-app-signs-cookies-with-its-own-key)).
+Nobody logs in again and nobody gets a new identity, because the new app honours
+the Deno app's raw `user_id` and `auth_session` cookies and issues its own
+session cookie ([design](design.md#store),
 [decision 61](decisions.md#61-legacy-cookies-keep-every-player-at-the-switch)).
 
 ## Rollback

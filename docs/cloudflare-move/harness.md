@@ -266,9 +266,11 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **What:** unit tests whose fixtures are a `progress` and a `profile` cookie
   written by the Deno app (real format, dev key). The new app's `server/` cookie
   code must read them to the same values.
-- **Why:** the signed cookies stay valid across the switch only if the byte
-  layout is identical. A drift would reset streaks, or drop name and theme, for
-  every player.
+- **Why:** the copied cookie code must keep the Deno format: the same encoding
+  of progress, scores and profile. The keys differ at the switch
+  ([decision 62](decisions.md#62-the-new-app-signs-cookies-with-its-own-key)),
+  so continuity itself comes from the rebuild, which the cookie continuity check
+  covers.
 - **When:** step 2, the first step that wires the cookie code in `server/`.
 - **Done when:** both fixtures decode to the values the Deno app wrote, and
   re-encoding them round-trips.

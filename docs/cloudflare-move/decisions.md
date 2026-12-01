@@ -1014,3 +1014,24 @@ design in [design.md](design.md).
   rejected (streak 0). `next.skub.app` is a different host, so old cookies can
   never meet the new code before the switch. Revises entry
   [23](#23-schema-gaps-closed-auth-sessions-imported).
+
+## 62. The new app signs cookies with its own key
+
+- **Date:** 2026-12-01
+- **Decision:** the new app's production `COOKIE_SIGNING_KEY` is a fresh key,
+  not the Deno app's; previews get another one. At the switch the Deno-signed
+  `profile` and `progress` cookies fail verification and are rebuilt from the
+  imported PlayerDO on each player's first request; a legacy `auth_session` is
+  then resolved through the import's legacy-session index
+  ([61](#61-legacy-cookies-keep-every-player-at-the-switch)).
+- **Alternatives:**
+  - The Deno app's key: Deno Deploy hides secrets after creation, so it can't be
+    read back.
+  - Rotating both apps to one new key: rebuilds every live player's cookies now,
+    for no gain.
+- **Why:** identity is the unsigned `user_id` and `auth_session`, and both apps
+  already rebuild a signed cookie that fails verification, so a new key loses
+  nothing. The cost is one store read per returning player, once, on the rebuild
+  path rule 4 allows. The import must have drained into the PlayerDO projections
+  first, as entry 61 already requires. Revises the "same key" line of design.md
+  and the switch runbook.
