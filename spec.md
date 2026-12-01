@@ -61,7 +61,7 @@ budget 8.
 | # | PR | Width | Depth | Scope |
 | - | -- | ----- | ----- | ----- |
 | 1 | This spec and the e2e-scope doc fix; drop `solver-queue.ts` | 0 | 0 | 2 |
-| 2 | Deno cookie fixtures | 1 (two `server/` modules) | 0 (tests only) | 4 |
+| 2 | Deno cookie fixtures; the progress cookie takes the manifest | 1 (two `server/` modules) | 1 (a `server/` signature) | 8 |
 | 3 | Boot: Astro, adapter, `cloudflare.config.ts`, `worker.ts`, placeholder page, `astro build` in CI | 2 (config) | 0 (no behaviour) | 8 |
 | 4 | Env module and secrets | 0 | 1 | 4 |
 | 5 | Puzzle bundle wired into the loader; the placeholder page links today's puzzle | 1 | 1 | 8 |
