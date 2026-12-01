@@ -4,58 +4,67 @@ import { test } from "bun:test";
 import { findUnresolvedVars, gzippedKb, isEntryCss } from "./size-budget.ts";
 
 test("isEntryCss accepts the hashed entry stylesheet", () => {
-  assertEquals(isEntryCss("assets/_astro/index.DlDiAXv5.css"), true);
+  const result = isEntryCss("assets/_astro/index.DlDiAXv5.css");
+  assertEquals(result, true);
 });
 
 test("isEntryCss rejects a theme stylesheet", () => {
-  assertEquals(isEntryCss("assets/_astro/skub.DUdIhgHj.css"), false);
+  const result = isEntryCss("assets/_astro/skub.DUdIhgHj.css");
+  assertEquals(result, false);
 });
 
 test("isEntryCss rejects a theme whose name ends in index", () => {
-  assertEquals(isEntryCss("assets/_astro/reindex.DUdIhgHj.css"), false);
+  const result = isEntryCss("assets/_astro/reindex.DUdIhgHj.css");
+  assertEquals(result, false);
 });
 
 test("gzippedKb shrinks repetitive text", () => {
-  assertEquals(gzippedKb("a".repeat(10240)) < 1, true);
+  const result = gzippedKb("a".repeat(10240));
+  assertEquals(result < 1, true);
 });
 
 test("findUnresolvedVars lists a var nothing declares", () => {
-  assertEquals(findUnresolvedVars("a{color:var(--nope)}", ""), ["--nope"]);
+  const result = findUnresolvedVars("a{color:var(--nope)}", "");
+  assertEquals(result, ["--nope"]);
 });
 
 test("findUnresolvedVars accepts a var declared in the css", () => {
-  assertEquals(findUnresolvedVars("a{--x:1;b:var(--x)}", ""), []);
+  const result = findUnresolvedVars("a{--x:1;b:var(--x)}", "");
+  assertEquals(result, []);
 });
 
 test("findUnresolvedVars accepts a var set from source", () => {
-  assertEquals(
-    findUnresolvedVars("a{b:var(--cell)}", 'el.style.setProperty("--cell", 1)'),
-    [],
+  const result = findUnresolvedVars(
+    "a{b:var(--cell)}",
+    'el.style.setProperty("--cell", 1)',
   );
+  assertEquals(result, []);
 });
 
 test("findUnresolvedVars accepts an @property declaration", () => {
-  assertEquals(
-    findUnresolvedVars(
-      '@property --angle{syntax:"<angle>"}a{b:var(--angle)}',
-      "",
-    ),
-    [],
+  const result = findUnresolvedVars(
+    '@property --angle{syntax:"<angle>"}a{b:var(--angle)}',
+    "",
   );
+  assertEquals(result, []);
 });
 
 test("findUnresolvedVars treats a self-referencing var as undeclared", () => {
-  assertEquals(findUnresolvedVars("a{--x:var(--x);b:var(--x)}", ""), ["--x"]);
+  const result = findUnresolvedVars("a{--x:var(--x);b:var(--x)}", "");
+  assertEquals(result, ["--x"]);
 });
 
 test("findUnresolvedVars ignores a var with a fallback", () => {
-  assertEquals(findUnresolvedVars("a{b:var(--maybe, 1px)}", ""), []);
+  const result = findUnresolvedVars("a{b:var(--maybe, 1px)}", "");
+  assertEquals(result, []);
 });
 
 test("findUnresolvedVars ignores private --_ vars", () => {
-  assertEquals(findUnresolvedVars("a{b:var(--_local)}", ""), []);
+  const result = findUnresolvedVars("a{b:var(--_local)}", "");
+  assertEquals(result, []);
 });
 
 test("findUnresolvedVars reports vars used in source", () => {
-  assertEquals(findUnresolvedVars("", "x = `var(--gone)`"), ["--gone"]);
+  const result = findUnresolvedVars("", "x = `var(--gone)`");
+  assertEquals(result, ["--gone"]);
 });
