@@ -4,8 +4,7 @@ name: Web verify
 # `e2e` tests it, all only when web/ changed. `verify-web` is the one check to
 # require: it passes when each of them passed or was skipped.
 # Never add a workflow-level paths filter. Production deploys from main through
-# Workers Builds, not from here. Fork PRs get no secrets, so they skip deploy and
-# e2e.
+# Workers Builds, not from here.
 
 on:
   pull_request:
@@ -88,12 +87,9 @@ jobs:
       - name: Size budgets
         run: bun run check:size
 
-  # Same-repo PRs only: fork PRs get no secrets
   deploy:
     needs: [changes, web]
-    if: >-
-      needs.web.result == 'success'
-      && github.event.pull_request.head.repo.full_name == github.repository
+    if: needs.web.result == 'success'
     runs-on: ubuntu-latest
     outputs:
       url: ${{ steps.deploy.outputs.url }}
@@ -147,6 +143,19 @@ jobs:
           URL=$(sed -n '/^{/,$p' "$OUT" | jq -er '.preview_urls[0]')
           echo "url=$URL" >> "$GITHUB_OUTPUT"
 
+      # A fresh preview serves TLS errors and 404s for about a minute; e2e
+      # starts only once it answers
+      - name: Wait for preview
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for i in $(seq 1 36); do
+            curl -fsS -o /dev/null --max-time 10 "$URL/" && exit 0
+            sleep 5
+          done
+          echo "Preview did not answer after 36 tries: $URL"
+          exit 1
+
   # Ubuntu 24.04: Playwright 1.59 has no browser builds for ubuntu-latest (26.04)
   e2e:
     needs: deploy
@@ -182,17 +191,6 @@ jobs:
       - name: Install browsers
         if: steps.select.outputs.files != ''
         run: bunx --bun playwright install --with-deps webkit chromium
-
-      # A fresh preview serves TLS errors and 404s for about a minute
-      - name: Wait for preview
-        if: steps.select.outputs.files != ''
-        run: |
-          for i in $(seq 1 36); do
-            curl -fsS -o /dev/null --max-time 10 "$E2E_BASE_URL/" && exit 0
-            sleep 5
-          done
-          echo "Preview did not answer after 36 tries: $E2E_BASE_URL"
-          exit 1
 
       - name: Run e2e tests
         if: steps.select.outputs.files != ''
