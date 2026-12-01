@@ -77,6 +77,10 @@ jobs:
       - name: Build
         run: bun run build
 
+      # .astro/dev.log dumps the whole environment, tokens included
+      - name: .astro/ is gitignored
+        run: git check-ignore -q .astro/dev.log
+
       # Step 2: CSS budget, preview deploy and e2e join here
 
   verify-web:
