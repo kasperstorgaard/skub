@@ -50,8 +50,8 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   offline set, not in the service worker's precache. The service worker never
   caches other players' data. The surfaces to check are the offline set, the
   service worker precache and the build manifest; the manifest is assets only.
-  The Worker script holds every puzzle, unreleased ones too, so every route
-  that serves a puzzle checks its release.
+  The Worker script holds every puzzle, unreleased ones too, so every route that
+  serves a puzzle checks its release.
 - **No code is imported from the Deno app.** The puzzle corpus is the one thing
   read from `deno/`, at build time, until cleanup (see
   [repo layout](#repo-layout)).
