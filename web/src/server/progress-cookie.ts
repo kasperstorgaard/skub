@@ -1,9 +1,9 @@
 import { deleteCookie, getCookies, setCookie } from "@std/http/cookie";
 
-import { getPuzzleManifest } from "#/game/loader.ts";
 import type { Progress } from "#/game/progress.ts";
 import { decodeProgress, encodeProgress } from "#/game/progress.ts";
 import type { ScoreProgress } from "#/game/score.ts";
+import type { PuzzleManifestEntry } from "#/game/types.ts";
 import { deflate, inflate } from "#/lib/deflate.ts";
 import { signBytes, verifyBytes } from "#/server/signed-cookie.ts";
 
@@ -19,6 +19,10 @@ const PROGRESS_MAX_LENGTH = 3800;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+type Entry = Pick<PuzzleManifestEntry, "slug" | "number">;
+
+type Keys = { secret: string; manifest: Entry[] };
+
 export type ProgressCookie = {
   progress: Progress;
   score: ScoreProgress;
@@ -29,7 +33,7 @@ export type ProgressCookie = {
 export async function getProgressCookie(
   req: Request,
   userId: string,
-  secret: string,
+  { secret, manifest }: Keys,
 ): Promise<ProgressCookie | null> {
   const value = getCookies(req.headers)[PROGRESS_KEY];
   if (!value) return null;
@@ -42,10 +46,7 @@ export async function getProgressCookie(
   if (id !== userId) return null;
 
   try {
-    const [bytes, manifest] = await Promise.all([
-      inflate(payload.subarray(idEnd)),
-      getPuzzleManifest(),
-    ]);
+    const bytes = await inflate(payload.subarray(idEnd));
     return decodeProgress(bytes, manifest);
   } catch {
     return null;
@@ -56,9 +57,8 @@ export async function getProgressCookie(
 export async function signProgress(
   { progress, score, rated }: ProgressCookie,
   userId: string,
-  secret: string,
+  { secret, manifest }: Keys,
 ): Promise<string | null> {
-  const manifest = await getPuzzleManifest();
   const id = encoder.encode(userId);
   const body = await deflate(
     encodeProgress(progress, manifest, { score, rated }),
