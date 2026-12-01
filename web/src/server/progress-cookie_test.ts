@@ -47,6 +47,7 @@ test("getProgressCookie() reads the progress the Deno app wrote", async () => {
   );
 });
 
+// Relies on Bun and Deno deflating alike; the read test guards the format.
 test("signProgress() re-signs the Deno progress to the same cookie, byte for byte", async () => {
   assertEquals(
     await signProgress(
