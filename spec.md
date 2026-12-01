@@ -91,6 +91,7 @@ budget 8.
 - Before PR 8: a Cloudflare API token and `COOKIE_SIGNING_KEY` (the Deno
   Deploy value) as GitHub secrets; CI uploads the key to each preview with
   `cf previews deploy --secrets-file`. The Workers Builds connection for
-  `main`.
+  `main`, with build watch paths `web/**` and `deno/static/puzzles/**`: the
+  corpus is bundled at build time, so a puzzle-only merge must redeploy.
 - After PR 8's first production deploy: `cf workers secrets update` for
   `COOKIE_SIGNING_KEY` on the `skub` Worker.
