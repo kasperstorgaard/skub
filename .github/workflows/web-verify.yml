@@ -26,6 +26,11 @@ jobs:
     outputs:
       web: ${{ steps.diff.outputs.web }}
     steps:
+      # git for checkout and select-e2e's diff, unzip for setup-bun
+      - name: Container tools
+        working-directory: /
+        run: apt-get update -qq && apt-get install -y -qq git unzip
+
       - name: Setup repo
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -156,16 +161,23 @@ jobs:
           echo "Preview did not answer after 36 tries: $URL"
           exit 1
 
-  # Ubuntu 24.04: Playwright 1.59 has no browser builds for ubuntu-latest (26.04)
+  # Playwright's image ships both browsers and their deps; keep its tag equal to
+  # the @playwright/test pin in package.json
   e2e:
     needs: deploy
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.59.1-noble
     defaults:
       run:
         working-directory: web
     env:
       E2E_BASE_URL: ${{ needs.deploy.outputs.url }}
     steps:
+      # git for checkout and select-e2e's diff, unzip for setup-bun
+      - name: Container tools
+        working-directory: /
+        run: apt-get update -qq && apt-get install -y -qq git unzip
+
       - name: Setup repo
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -186,11 +198,6 @@ jobs:
         run: |
           FILES=$(bun run --silent select-e2e)
           echo "files=$FILES" >> "$GITHUB_OUTPUT"
-
-      # mobile runs WebKit, desktop-nojs runs Chromium
-      - name: Install browsers
-        if: steps.select.outputs.files != ''
-        run: bunx --bun playwright install --with-deps webkit chromium
 
       - name: Run e2e tests
         if: steps.select.outputs.files != ''
