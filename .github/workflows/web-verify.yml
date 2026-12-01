@@ -4,7 +4,8 @@ name: Web verify
 # `e2e` tests it, all only when web/ changed. `verify-web` is the one check to
 # require: it passes when each of them passed or was skipped.
 # Never add a workflow-level paths filter. Production deploys from main through
-# Workers Builds, not from here.
+# Workers Builds, not from here. Fork PRs get no secrets, so they skip deploy and
+# e2e.
 
 on:
   pull_request:
@@ -16,7 +17,7 @@ permissions:
 
 # One run per branch: its preview is shared, so a newer push replaces the run
 concurrency:
-  group: web-verify-${{ github.head_ref }}
+  group: web-verify-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -131,13 +132,15 @@ jobs:
           NAME=$(printf '%s' "$BRANCH" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' \
             | tr -s '-' | cut -c1-40 | sed -e 's/^-*//' -e 's/-*$//')
           test -n "$NAME"
+          test -n "$COOKIE_SIGNING_KEY" || { echo "COOKIE_SIGNING_KEY secret is missing"; exit 1; }
 
           SECRETS=$(mktemp)
           trap 'rm -f "$SECRETS"' EXIT
           jq -n --arg key "$COOKIE_SIGNING_KEY" '{COOKIE_SIGNING_KEY: $key}' > "$SECRETS"
 
           OUT=$(mktemp)
-          bunx cf previews deploy --preview-name "$NAME" --secrets-file "$SECRETS" > "$OUT"
+          bunx cf previews deploy --preview-name "$NAME" --secrets-file "$SECRETS" > "$OUT" \
+            || { cat "$OUT"; exit 1; }
           cat "$OUT"
 
           # Skip any log lines before the JSON result
@@ -170,7 +173,10 @@ jobs:
       # Compares against origin/main, the only base this workflow runs for
       - name: Select tests
         id: select
-        run: echo "files=$(bun run --silent select-e2e)" >> "$GITHUB_OUTPUT"
+        # Assigned first: a failure inside echo's $(...) wouldn't fail the step
+        run: |
+          FILES=$(bun run --silent select-e2e)
+          echo "files=$FILES" >> "$GITHUB_OUTPUT"
 
       # mobile runs WebKit, desktop-nojs runs Chromium
       - name: Install browsers
@@ -185,7 +191,7 @@ jobs:
             curl -fsS -o /dev/null --max-time 10 "$E2E_BASE_URL/" && exit 0
             sleep 5
           done
-          echo "Preview did not answer in 3 minutes: $E2E_BASE_URL"
+          echo "Preview did not answer after 36 tries: $E2E_BASE_URL"
           exit 1
 
       - name: Run e2e tests
