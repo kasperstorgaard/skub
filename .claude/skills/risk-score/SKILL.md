@@ -116,6 +116,9 @@ Never post anything on the PR, and never change files, unless asked.
    `full` classification adds nothing then. Code reach is how much code the diff
    touches: one place 0, a few places or a couple of layers 1, all over (most
    layers, a repo-wide format or lint sweep) 2. Name both in the factors.
+9. **Test-only plumbing gated off production** (an e2e reset or seeding endpoint
+   that refuses outside previews, with no player-facing behaviour or UI) is
+   depth 1 at most: its worst case is a red e2e run, not a player affected.
 
 ## Steps JSON
 
