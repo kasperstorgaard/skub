@@ -222,7 +222,7 @@ The new app boots on workerd (the toolchain and CI are already there from step
   ([decision 60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)).
 - Migrations tracked in a `schema_version` table (DO SQLite refuses
   `PRAGMA user_version`).
-- Typed SQL helpers, or Drizzle's durable-sqlite driver.
+- Typed SQL helpers ([decision 63](decisions.md#63-sql-access-typed-helpers)).
 - The solve as one PuzzleDO transaction; projections idempotent and monotonic.
 - Store code on a minimal `exec(sql, ...params)` interface, with a handful of
   scenario tests on in-memory `bun:sqlite`.

@@ -1038,3 +1038,16 @@ design in [design.md](design.md).
   first, as entry 61 already requires. Revises entry
   [18](#18-transition-nextskubapp-and-a-one-way-import)'s "same key", the
   design.md line and the switch runbook.
+
+## 63. SQL access: typed helpers
+
+- **Date:** 2026-12-02
+- **Decision:** store code is plain SQL in small typed functions per object on
+  the `exec(sql, ...params)` interface ([16](#16-sql-tests-a-few-scenarios)).
+  Migrations are ordered SQL strings per object kind
+  ([47](#47-schema-version-in-a-table)).
+- **Alternatives:** Drizzle's durable-sqlite driver, with its bun-sqlite driver
+  in tests.
+- **Why:** the same code runs on a DO's `storage.sql` and on `bun:sqlite` with
+  no driver swap, the SQL stays visible in review, and there is no dependency or
+  second migration tool beside `schema_version`.

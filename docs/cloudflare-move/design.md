@@ -188,10 +188,10 @@ and the [spike](spikes/entity-dos.md).
   only the PlayerDO. Login merge is this design's clearest extra cost against
   one DO, where it is a single UPDATE.
 - **Interface:** store code depends on a minimal SQL-execution interface,
-  `exec(sql, ...params)`, with typed SQL helpers on top or Drizzle's
-  durable-sqlite driver (open). Tests run on in-memory `bun:sqlite`: a handful
-  of scenarios at the level of store operations, not of the SQL library or each
-  query.
+  `exec(sql, ...params)`, with typed SQL helpers on top
+  ([decision 63](decisions.md#63-sql-access-typed-helpers)). Tests run on
+  in-memory `bun:sqlite`: a handful of scenarios at the level of store
+  operations, not of the SQL library or each query.
 - **Migrations:** each object kind keeps its schema version in a
   `schema_version` table. DO SQLite refuses `PRAGMA user_version`
   (`SQLITE_AUTH`). `deleteAll()` drops the tables too, so migrations run again
@@ -679,7 +679,6 @@ from production builds: the production route list equals the public route list.
 
 ## Open
 
-- SQL access: typed helpers or Drizzle's durable-sqlite driver.
 - Backup target: GCS or R2.
 - OTLP backend.
 - Prefetch mechanism: Astro prefetch or Speculation Rules.
