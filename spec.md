@@ -16,7 +16,7 @@ uses the store yet (step 4), and the Deno app doesn't change.
   Closes the "SQL access" open item (decision 63).
 - **Store logic apart from the DO class.** Each object's schema and operations
   take an `exec` and live in `db/`; the DurableObject classes are thin shells
-  that hold the `exec`, run migrations in the constructor, and call into them.
+  that hold the `exec`, migrate on the first write, and call into them.
   Scenario tests run the operations on `bun:sqlite`, never a DO.
 - **Migrations** are ordered lists of statements per object kind, tracked in a
   `schema_version` table (decision 47). They run on an object's first write,
@@ -37,7 +37,8 @@ uses the store yet (step 4), and the Deno app doesn't change.
   the same synchronous turn (`setAlarm`, no awaited `getAlarm` first).
 - **Outbox** is generic: a flag on the record row, per-row attempts and last
   error, dead after N attempts (never deleted, revivable), back-off re-arm, and
-  re-arm in the constructor while rows are pending. `alarm()` never throws.
+  re-arm in the constructor while rows are deliverable (only on a migrated
+  object; the check is a read). `alarm()` never throws.
 - **Projections** (PlayerDO solves and best stars, HighscoreDO all-time) are
   idempotent on the solution id and monotonic: max, recomputed sums, upserts
   that only rise. Never increments.
