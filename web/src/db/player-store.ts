@@ -5,7 +5,7 @@ import type { ScoreKind, ScoreProgress } from "#/game/score.ts";
 import type { SkillLevel } from "#/game/types.ts";
 
 /** The PlayerDO's schema; `deleteAll()` drops it, and it runs again. */
-const playerMigrations: readonly Migration[] = [
+export const playerMigrations: readonly Migration[] = [
   [
     // One row; the migration makes it, so every update finds it.
     `CREATE TABLE profile (

@@ -8,7 +8,7 @@ import {
 } from "#/game/score.ts";
 
 /** The HighscoreDO's schema; `deleteAll()` drops it, and it runs again. */
-const highscoreMigrations: readonly Migration[] = [
+export const highscoreMigrations: readonly Migration[] = [
   [
     // A player's best stars per puzzle: the truth the totals are derived from.
     // `rank` is `toStarRank`, so a better solution is a higher number.
