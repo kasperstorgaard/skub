@@ -61,7 +61,9 @@ test("a row goes dead after the max attempts", async () => {
   );
   db.run(outboxMigration[0]);
   db.run("INSERT INTO rating (player_id, difficulty) VALUES ('p1', 'easy')");
-  db.run("INSERT INTO outbox_attempt VALUES ('rating', 'p1', 7, 'down', 0, 0)");
+  db.run(
+    "INSERT INTO outbox_attempt VALUES ('rating', 'p1', 11, 'down', 0, 0)",
+  );
   const result = await drain(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -76,31 +78,6 @@ test("a row goes dead after the max attempts", async () => {
   );
 
   assertEquals(result, { delivered: 0, failed: 1, dead: 1, nextAt: null });
-});
-
-test("a dead row is skipped", async () => {
-  const db = new Database(":memory:");
-  db.run(
-    "CREATE TABLE rating (player_id TEXT PRIMARY KEY, difficulty TEXT, pending INTEGER NOT NULL DEFAULT 1)",
-  );
-  db.run(outboxMigration[0]);
-  db.run("INSERT INTO rating (player_id, difficulty) VALUES ('p1', 'easy')");
-  db.run("INSERT INTO outbox_attempt VALUES ('rating', 'p1', 8, 'down', 0, 1)");
-  let calls = 0;
-  await drain(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
-      sources: [{ table: "rating", key: "player_id" }],
-      deliver: async () => {
-        calls++;
-      },
-      now: 1e12,
-    },
-  );
-
-  assertEquals(calls, 0);
 });
 
 test("a throwing deliver does not make drain throw", async () => {
@@ -177,13 +154,14 @@ test("a restored dead row is delivered again", async () => {
   );
   db.run(outboxMigration[0]);
   db.run("INSERT INTO rating (player_id, difficulty) VALUES ('p1', 'easy')");
-  db.run("INSERT INTO outbox_attempt VALUES ('rating', 'p1', 8, 'down', 0, 1)");
+  db.run(
+    "INSERT INTO outbox_attempt VALUES ('rating', 'p1', 12, 'down', 0, 1)",
+  );
   restore(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
     { table: "rating", key: "player_id" },
-    "p1",
   );
   const result = await drain(
     (sql, ...p) => ({

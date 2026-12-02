@@ -13,7 +13,7 @@ export const outboxMigration: Migration = [
   )`,
 ];
 
-/** A record table with a `pending` flag; `key` is its unique id column. */
+/** A record table with a `pending` flag; `key` is its unique id column. No BLOB columns: a DO's `JSON.stringify(ArrayBuffer)` is `"{}"`, so a change would go unseen. */
 export type OutboxSource = { table: string; key: string };
 
 /** Gets the whole row, as read; throwing or rejecting is a failed delivery. */
@@ -33,15 +33,17 @@ export type DrainResult = {
   dead: number;
   /** When to run again: the earliest deliverable row, or null when none remain. */
   nextAt: number | null;
+  /** Set when drain itself failed, for the shell to log. */
+  error?: string;
 };
 
-/** Failures before a row goes dead. */
-export const maxAttempts = 8;
+/** Failures before a row goes dead: about 2.4 h of back-off, the 1h cap reached. */
+export const maxAttempts = 12;
 const batchSize = 50;
 const baseDelayMs = 5_000;
 const maxDelayMs = 60 * 60 * 1_000;
 
-/** 5s, doubling, capped at an hour. */
+/** 5s, doubling, capped at an hour (reached at the 11th failure). */
 function backoff(attempts: number): number {
   return Math.min(baseDelayMs * 2 ** (attempts - 1), maxDelayMs);
 }
@@ -68,13 +70,14 @@ export async function drain(
       const rows = due(exec, source, { now, limit: budget });
       budget -= rows.length;
       for (const row of rows) {
-        // oxlint-disable-next-line no-await-in-loop -- one at a time, so a failing peer sees no burst
+        // oxlint-disable-next-line no-await-in-loop -- sequential to bound fan-out; each row's check-and-clear follows its own delivery
         await deliverRow(exec, { source, row, deliver, now }, result);
       }
     }
     result.nextAt = nextRun(exec, sources, now);
-  } catch {
+  } catch (error) {
     // Bad storage must not crash the alarm; try again soon.
+    result.error = String(error instanceof Error ? error.message : error);
     result.nextAt = now + baseDelayMs;
   }
 
@@ -101,6 +104,12 @@ async function deliverRow(
     return;
   }
 
+  exec(
+    "DELETE FROM outbox_attempt WHERE source = ? AND row_id = ?",
+    source.table,
+    id,
+  ).toArray();
+
   // Clear only if the row is as delivered: a change made meanwhile stays pending.
   const current = exec(
     `SELECT * FROM ${source.table} WHERE ${source.key} = ?`,
@@ -109,11 +118,6 @@ async function deliverRow(
   if (current && JSON.stringify(current) === JSON.stringify(row)) {
     exec(
       `UPDATE ${source.table} SET pending = 0 WHERE ${source.key} = ?`,
-      id,
-    ).toArray();
-    exec(
-      "DELETE FROM outbox_attempt WHERE source = ? AND row_id = ?",
-      source.table,
       id,
     ).toArray();
   }
@@ -175,7 +179,8 @@ function due(
   ).toArray();
 }
 
-function nextRun(
+/** When the deliverable rows next want a run, or null. Drain and a DO's constructor re-arm from it. */
+export function nextRun(
   exec: Exec,
   sources: readonly OutboxSource[],
   now: number,
@@ -195,15 +200,8 @@ function nextRun(
   return next;
 }
 
-/** Makes a row deliverable again, dead or not: flag it and forget its attempts. */
-export function restore(exec: Exec, source: OutboxSource, id: string): void {
-  exec(
-    `UPDATE ${source.table} SET pending = 1 WHERE ${source.key} = ?`,
-    id,
-  ).toArray();
-  exec(
-    "DELETE FROM outbox_attempt WHERE source = ? AND row_id = ?",
-    source.table,
-    id,
-  ).toArray();
+/** Makes every row of a source deliverable again, dead or not. The caller arms the alarm. */
+export function restore(exec: Exec, source: OutboxSource): void {
+  exec(`UPDATE ${source.table} SET pending = 1`).toArray();
+  exec("DELETE FROM outbox_attempt WHERE source = ?", source.table).toArray();
 }
