@@ -28,6 +28,27 @@ const puzzleMigrations: readonly Migration[] = [
     // One claim per path; Flash never claims.
     "CREATE UNIQUE INDEX solution_claimed_path ON solution (path) WHERE claimed = 1",
     "CREATE INDEX solution_pending ON solution (pending) WHERE pending = 1",
+    // A player's latest rating of the puzzle.
+    `CREATE TABLE rating (
+      player_id TEXT PRIMARY KEY,
+      id TEXT NOT NULL,
+      difficulty TEXT,
+      liked INTEGER,
+      source TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      pending INTEGER NOT NULL DEFAULT 1
+    )`,
+    "CREATE INDEX rating_pending ON rating (pending) WHERE pending = 1",
+    `CREATE TABLE feedback (
+      id TEXT PRIMARY KEY,
+      player_id TEXT NOT NULL,
+      message TEXT NOT NULL,
+      reply_to TEXT,
+      source TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      pending INTEGER NOT NULL DEFAULT 1
+    )`,
+    "CREATE INDEX feedback_pending ON feedback (pending) WHERE pending = 1",
   ],
 ];
 
@@ -175,4 +196,85 @@ function bestStars(exec: Exec, playerId: string): ScoreKind[] {
     playerId,
   ).toArray();
   return fromStarFlags(best);
+}
+
+export type FeedbackSource = "prompted" | "nudge" | "celebration" | "panel";
+
+export type RatingInput = {
+  /** Made by the client, so a redelivered rating is the same rating. */
+  id: string;
+  playerId: string;
+  /** At least one of difficulty and liked is given. */
+  difficulty?: "easy" | "right" | "hard";
+  liked?: boolean;
+  source: FeedbackSource;
+  /** Epoch ms. */
+  at: number;
+};
+
+export type RatingResult = {
+  /** False when the rating was already stored or a later one stands. */
+  isNew: boolean;
+};
+
+/**
+ * Records a player's rating; the latest by `at` wins. Pure on `exec`, like
+ * `solve`.
+ */
+export function rate(exec: Exec, input: RatingInput): RatingResult {
+  const { id, playerId, difficulty, liked, source, at } = input;
+  const changed = exec(
+    `INSERT INTO rating (player_id, id, difficulty, liked, source, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT (player_id) DO UPDATE SET
+       id = excluded.id,
+       difficulty = excluded.difficulty,
+       liked = excluded.liked,
+       source = excluded.source,
+       created_at = excluded.created_at,
+       pending = 1
+     WHERE excluded.created_at > rating.created_at
+     RETURNING id`,
+    playerId,
+    id,
+    difficulty ?? null,
+    liked === undefined ? null : liked ? 1 : 0,
+    source,
+    at,
+  ).toArray();
+  return { isNew: changed.length > 0 };
+}
+
+export type FeedbackInput = {
+  /** Made by the client, so a redelivered message is the same message. */
+  id: string;
+  playerId: string;
+  message: string;
+  /** Where a reply goes, when the player gave one. */
+  replyTo?: string;
+  source: FeedbackSource;
+  /** Epoch ms. */
+  at: number;
+};
+
+export type FeedbackResult = {
+  /** False when the message was already stored. */
+  isNew: boolean;
+};
+
+/** Stores a message and flags it for the outbox. Pure on `exec`. */
+export function sendFeedback(exec: Exec, input: FeedbackInput): FeedbackResult {
+  const { id, playerId, message, replyTo, source, at } = input;
+  const inserted = exec(
+    `INSERT INTO feedback (id, player_id, message, reply_to, source, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT DO NOTHING RETURNING id`,
+    id,
+    playerId,
+    message,
+    replyTo ?? null,
+    source,
+    at,
+  ).toArray();
+  return { isNew: inserted.length > 0 };
 }

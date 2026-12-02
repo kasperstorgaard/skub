@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { Database } from "bun:sqlite";
 import { test } from "bun:test";
 
-import { migratePuzzle, solve } from "./puzzle-store.ts";
+import { migratePuzzle, rate, sendFeedback, solve } from "./puzzle-store.ts";
 import type { Move } from "#/game/types.ts";
 
 test("a solve claims the path and computes its stars", () => {
@@ -462,4 +462,178 @@ test("a Flash solve does not stop a later full solve claiming the path", () => {
   );
 
   assertEquals(result.isNewPath, true);
+});
+
+test("a rating is recorded", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  rate(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "r1",
+      playerId: "p1",
+      difficulty: "hard",
+      liked: true,
+      source: "prompted",
+      at: 1,
+    },
+  );
+
+  const result = db.query("SELECT id, difficulty, liked FROM rating").all();
+
+  assertEquals(result, [{ id: "r1", difficulty: "hard", liked: 1 }]);
+});
+
+test("a later rating from the same player replaces the earlier one", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  rate(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "r1",
+      playerId: "p1",
+      difficulty: "hard",
+      liked: true,
+      source: "prompted",
+      at: 1,
+    },
+  );
+  rate(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "r2",
+      playerId: "p1",
+      difficulty: "easy",
+      liked: true,
+      source: "prompted",
+      at: 2,
+    },
+  );
+
+  const result = db.query("SELECT id, difficulty FROM rating").all();
+
+  assertEquals(result, [{ id: "r2", difficulty: "easy" }]);
+});
+
+test("a redelivered rating changes nothing", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  rate(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "r1",
+      playerId: "p1",
+      difficulty: "hard",
+      liked: true,
+      source: "prompted",
+      at: 1,
+    },
+  );
+  rate(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "r2",
+      playerId: "p1",
+      difficulty: "easy",
+      liked: true,
+      source: "prompted",
+      at: 2,
+    },
+  );
+  rate(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "r1",
+      playerId: "p1",
+      difficulty: "hard",
+      liked: true,
+      source: "prompted",
+      at: 1,
+    },
+  );
+
+  const result = db.query("SELECT id, difficulty FROM rating").all();
+
+  assertEquals(result, [{ id: "r2", difficulty: "easy" }]);
+});
+
+test("feedback is stored and flagged for the outbox", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  sendFeedback(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "f1",
+      playerId: "p1",
+      message: "Love it",
+      source: "panel",
+      at: 1,
+    },
+  );
+
+  const result = db.query("SELECT id, message, pending FROM feedback").all();
+
+  assertEquals(result, [{ id: "f1", message: "Love it", pending: 1 }]);
+});
+
+test("redelivered feedback changes nothing", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  sendFeedback(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "f1",
+      playerId: "p1",
+      message: "Love it",
+      source: "panel",
+      at: 1,
+    },
+  );
+  sendFeedback(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "f1",
+      playerId: "p1",
+      message: "Love it",
+      source: "panel",
+      at: 1,
+    },
+  );
+
+  const result = db.query("SELECT id FROM feedback").all();
+
+  assertEquals(result, [{ id: "f1" }]);
 });
