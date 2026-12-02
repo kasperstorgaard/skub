@@ -70,3 +70,37 @@ test("redelivered game feedback changes nothing, even with a later time", () => 
 
   assertEquals(result, [{ id: "f1", created_at: 1000 }]);
 });
+
+test("redelivered game feedback reports it was not new", () => {
+  const db = new Database(":memory:");
+  migrateGameFeedback((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  sendGameFeedback(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "f1",
+      playerId: "p1",
+      message: "Love it",
+      source: "panel",
+      at: 1000,
+    },
+  );
+
+  const result = sendGameFeedback(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "f1",
+      playerId: "p1",
+      message: "Love it",
+      source: "panel",
+      at: 2000,
+    },
+  );
+
+  assertEquals(result, { isNew: false });
+});

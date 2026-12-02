@@ -29,8 +29,8 @@ export type GameFeedbackInput = {
   /** Made by the client, so a redelivered message is the same message. */
   id: string;
   playerId: string;
-  /** Null when the player stays anonymous. */
-  name?: string | null;
+  /** Unset when the player chose to stay anonymous. */
+  name?: string;
   message: string;
   replyTo?: string;
   source: FeedbackSource;
