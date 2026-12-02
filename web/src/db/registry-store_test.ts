@@ -41,7 +41,7 @@ test("a redelivered registration changes nothing", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", legacy: true, at: 200 },
+    { playerId: "p1", at: 200 },
   );
 
   const result = listPlayers(
@@ -94,6 +94,62 @@ test("the legacy flag round-trips", () => {
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
     { playerId: "old", legacy: true, at: 100 },
+  );
+
+  const [result] = listPlayers(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { limit: 10 },
+  );
+
+  assertEquals(result.legacy, true);
+});
+
+test("a later legacy registration upgrades a new one", () => {
+  const db = new Database(":memory:");
+  migrateRegistry((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  register(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", at: 100 },
+  );
+  register(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", legacy: true, at: 200 },
+  );
+
+  const result = listPlayers(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { limit: 10 },
+  );
+
+  assertEquals(result, [{ playerId: "p1", legacy: true, at: 100, cursor: 1 }]);
+});
+
+test("a later new registration does not clear the legacy flag", () => {
+  const db = new Database(":memory:");
+  migrateRegistry((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  register(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", legacy: true, at: 100 },
+  );
+  register(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", at: 200 },
   );
 
   const [result] = listPlayers(

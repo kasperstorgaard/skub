@@ -3,9 +3,9 @@ import { migrate, type Exec, type Migration } from "#/db/sql.ts";
 /** The RegistryDO's schema; `deleteAll()` drops it, and it runs again. */
 const registryMigrations: readonly Migration[] = [
   [
-    // seq is insertion order, the listing cursor.
+    // Append-only, so seq (the rowid) is insertion order: the listing cursor.
     `CREATE TABLE player (
-      seq INTEGER PRIMARY KEY AUTOINCREMENT,
+      seq INTEGER PRIMARY KEY,
       id TEXT NOT NULL UNIQUE,
       legacy INTEGER NOT NULL,
       created_at INTEGER NOT NULL
@@ -22,19 +22,20 @@ export type RegisteredPlayer = {
   playerId: string;
   /** Imported from Deno: `idFromName(playerId)`; else `idFromString`. */
   legacy: boolean;
+  /** Registration time; for an imported player, the import time (Deno users carry none). */
   at: number;
   /** Pass as `after` to continue past this row. */
   cursor: number;
 };
 
-/** Appends a player once; a redelivery changes nothing. Pure on `exec`. */
+/** Appends a player once. A redelivery keeps the row; `legacy` only rises. Pure on `exec`. */
 export function register(
   exec: Exec,
   input: { playerId: string; legacy?: boolean; at: number },
 ): void {
   exec(
     `INSERT INTO player (id, legacy, created_at) VALUES (?, ?, ?)
-     ON CONFLICT DO NOTHING`,
+     ON CONFLICT(id) DO UPDATE SET legacy = MAX(legacy, excluded.legacy)`,
     input.playerId,
     input.legacy ? 1 : 0,
     input.at,
