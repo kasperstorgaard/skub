@@ -55,7 +55,7 @@ workflow) is thin wiring at depth 0 (scope 8).
 | 1   | This spec; decision 63 (typed helpers) closes the open item in design.md and rollout.md                                             | 0     | 0     | 2     |
 | 2   | `db/sql.ts`: the `Exec` interface, the migration runner on `schema_version`; lint lets `db/` tests import `bun:sqlite`              | 0     | 2     | 8     |
 | 3a  | PuzzleDO solve: schema, insert, dedup, path claim, stars, outbox flag, with its scenarios                                           | 0     | 2     | 8     |
-| 3b  | PuzzleDO feedback and ratings: each player's latest rating per puzzle, feedback rows flagged for the outbox                         | 0     | 2     | 8     |
+| 3b  | PuzzleDO feedback: one append-only row per submission (rating and/or message, as in Deno), the latest rating per player read from it | 0     | 2     | 8     |
 | 4   | Outbox drain: attempts, back-off, dead rows, `alarm()` never throws; scenario: a failing delivery goes dead after N                 | 0     | 2     | 8     |
 | 5   | PlayerDO store: profile (incl. editor draft, linked `sub`), sessions, solves and best-stars projection, rated puzzles; scenario: a redelivered projection changes nothing | 0 | 2 | 8 |
 | 6   | HighscoreDO store: the all-time projection                                                                                          | 0     | 2     | 8     |
@@ -82,7 +82,9 @@ workflow) is thin wiring at depth 0 (scope 8).
   yet. Preview-only, so accepted.
 - Email delivery (FeedbackDO and puzzle feedback through Resend) is an outbox
   target added with the feedback flow in step 4. Until then those rows stay
-  pending.
+  pending. Bare ratings are emailed too, as in Deno. The import writes
+  historical feedback as already delivered (`pending = 0`), so nothing old is
+  emailed again.
 
 ## Not in step 3
 
