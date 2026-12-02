@@ -37,15 +37,15 @@ export type DrainResult = {
   error?: string;
 };
 
-/** Failures before a row goes dead: about 2.4 h of back-off, the 1h cap reached. */
-export const maxAttempts = 12;
+/** Attempts before a row stops: a blip is retried, anything longer is not. */
+export const maxAttempts = 3;
 const batchSize = 50;
 const baseDelayMs = 5_000;
-const maxDelayMs = 60 * 60 * 1_000;
+const retryDelaysMs = [baseDelayMs, 30_000];
 
-/** 5s, doubling, capped at an hour (reached at the 11th failure). */
+/** 5s after the first failure, 30s after the second. */
 function backoff(attempts: number): number {
-  return Math.min(baseDelayMs * 2 ** (attempts - 1), maxDelayMs);
+  return retryDelaysMs[Math.min(attempts, retryDelaysMs.length) - 1];
 }
 
 /**

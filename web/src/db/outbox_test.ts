@@ -61,9 +61,7 @@ test("a row goes dead after the max attempts", async () => {
   );
   db.run(outboxMigration[0]);
   db.run("INSERT INTO rating (player_id, difficulty) VALUES ('p1', 'easy')");
-  db.run(
-    "INSERT INTO outbox_attempt VALUES ('rating', 'p1', 11, 'down', 0, 0)",
-  );
+  db.run("INSERT INTO outbox_attempt VALUES ('rating', 'p1', 2, 'down', 0, 0)");
   const result = await drain(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -154,9 +152,7 @@ test("a restored dead row is delivered again", async () => {
   );
   db.run(outboxMigration[0]);
   db.run("INSERT INTO rating (player_id, difficulty) VALUES ('p1', 'easy')");
-  db.run(
-    "INSERT INTO outbox_attempt VALUES ('rating', 'p1', 12, 'down', 0, 1)",
-  );
+  db.run("INSERT INTO outbox_attempt VALUES ('rating', 'p1', 3, 'down', 0, 1)");
   restore(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
