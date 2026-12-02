@@ -24,7 +24,9 @@ uses the store yet (step 4), and the Deno app doesn't change.
   no GET may mint a store object (rule 4; a legacy `user_id` with no imported
   record "mints no store object"). The DO shell answers a read on an object
   without `schema_version` with empty, before any store operation runs, so
-  store modules don't check it themselves. Each write runs
+  store modules don't check it themselves. A delete (logout's `unlink`, a
+  session delete) on such an object is a no-op too: only a write that adds
+  data migrates. Each write runs
   `migrate` first inside its `transactionSync` (a no-op once current), so a
   seeded row such as the PlayerDO's registration exists only for objects that
   were written. `deleteAll()` drops the tables, so the next write migrates
