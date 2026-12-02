@@ -1052,13 +1052,14 @@ design in [design.md](design.md).
   no driver swap, the SQL stays visible in review, and there is no dependency or
   second migration tool beside `schema_version`.
 
-## 64. Width is at most 1 until a second page
+## 64. Width is 0 until a second page
 
 - **Date:** 2026-12-02
-- **Decision:** while `web/` has a single page, rule 13's width is capped at 1.
-  The scorer lowers a width of 2 to 1 and says so.
+- **Decision:** while `web/` has a single page, rule 13's width is 0: the whole
+  app is "a single place". The scorer says so in its factors.
 - **Why:** `full` files (`worker.ts`, `cloudflare.config.ts`, `pages/api/**`,
   the workflow) score width 2 because they select every test, but today every
   test is one page's smoke test. Kasper: "the width is just not great until we
-  have more pages", "max it at 1 or 0 until more pages". The cap lifts with the
-  second page in step 4.
+  have more pages", "max it at 1 or 0 until more pages". With width 0, a PR
+  splits by goal (one unit that can be described on its own), not into wiring
+  and logic halves. The cap lifts with the second page in step 4.

@@ -61,41 +61,42 @@ blast radius (`worker.ts`, `cloudflare.config.ts`, `src/pages/api/**`, the
 workflow) is thin wiring at depth 0. While `web/` has one page, width is at
 most 1 (decision 64), so that wiring scores 4.
 
-| #   | PR                                                                                                                                  | Width | Depth | Scope |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- | ----- |
-| 1   | This spec; decision 63 (typed helpers) closes the open item in design.md and rollout.md                                             | 0     | 0     | 2     |
-| 2   | `db/sql.ts`: the `Exec` interface, the migration runner on `schema_version`; lint lets `db/` tests import `bun:sqlite`              | 0     | 2     | 8     |
-| 3a  | PuzzleDO solve: schema, insert, dedup, path claim, stars, outbox flag, with its scenarios                                           | 0     | 2     | 8     |
-| 3b  | PuzzleDO feedback: one append-only row per submission (rating and/or message, as in Deno), the latest rating per player read from it | 0     | 2     | 8     |
-| 4   | Outbox drain: attempts, back-off, dead rows, `alarm()` never throws; scenario: a failing delivery goes dead after N                 | 0     | 2     | 8     |
-| 5   | PlayerDO store: profile (incl. editor draft, linked `sub`), sessions, solves and best-stars projection, rated puzzles; scenario: a redelivered projection changes nothing | 0 | 2 | 8 |
-| 6   | HighscoreDO store: the all-time projection                                                                                          | 0     | 2     | 8     |
-| 7a  | Auth objects: sub → player, legacy session → player                                                                                 | 0     | 2     | 8     |
-| 7b  | RegistryDO: append-only players                                                                                                     | 0     | 2     | 8     |
-| 8   | FeedbackDO store: the game-level inbox, rows flagged for the outbox                                                                 | 0     | 2     | 8     |
-| 9a  | DO classes in `db/`: thin shells that migrate on first write inside `transactionSync`, arm and drain the alarm                       | 0     | 2     | 8     |
-| 9b  | Store accessor in `db/`: reaches every object through `exports`, the PuzzleDO with `locationHint: "weur"`                           | 0     | 2     | 8     |
-| 9c  | Wiring: classes exported from `worker.ts`, declared in `cloudflare.config.ts`                                                       | 1     | 0     | 4     |
-| 10a | E2E reset in `db/`: `deleteAll()` on PuzzleDOs by bundled slug, players from the RegistryDO, their auth objects from each profile's `sub` and sessions, then the singletons; each object re-migrates (or aborts) after `deleteAll()` | 0 | 2 | 8 |
-| 10b | `POST /api/e2e/reset`: preview-only, `x-e2e-secret`; the workflow uploads `E2E_SECRET` and calls it before the suite                | 1     | 0     | 4     |
-| 11a | Import transform, puzzles: backup JSONL → per-PuzzleDO batches (bots dropped, the four solution indexes deduped, ratings, feedback) | 0     | 2     | 8     |
-| 11b | Import transform, players: profiles (every non-bot `user`, profile-only anonymous ones too), editor drafts, `auth` sub → player, sessions, legacy sessions; scores rebuilt | 0 | 2 | 8 |
-| 12a | Import apply in `db/`: idempotent batch writes per object (`ON CONFLICT DO NOTHING` on ids), projections through the outbox        | 0     | 2     | 8     |
-| 12b | `POST /api/import` and the script: chunked upload behind an `IMPORT_SECRET` bearer; done when totals match and a second run changes nothing | 1 | 0 | 4 |
+Each PR is one goal that can be described on its own, not a numbered part
+of a larger one.
 
-- 10b and 12b count as depth 0 only if the handler stays a few lines over
-  `db/`. If either grows beyond that, it splits or states its overrun.
+| PR   | Goal                                                                                                                                                                                                         | Width | Depth | Scope |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ----- | ----- |
+| #348 | **The step 3 plan**: this spec; decision 63 (typed helpers)                                                                                                                                                  | 0     | 0     | 2     |
+| #349 | **Store code runs on one SQL interface**: `db/sql.ts`, `Exec` and the migration runner on `schema_version`                                                                                                   | 0     | 2     | 8     |
+| #351 | **A solve is recorded**: PuzzleDO schema, insert, dedup, path claim, stars, outbox flag                                                                                                                       | 0     | 2     | 8     |
+| #352 | **Puzzle feedback is recorded**: one append-only row per submission (rating and/or message, as in Deno), the latest rating read from it                                                                       | 0     | 2     | 8     |
+| #353 | **Records reach their projections**: the outbox drain, with attempts, back-off and dead rows                                                                                                                 | 0     | 2     | 8     |
+| #354 | **A player's record**: PlayerDO profile, sessions, logins, solves and rated-puzzles projections, registration                                                                                                 | 0     | 2     | 8     |
+| #355 | **The all-time high score**: HighscoreDO projection and rank reads                                                                                                                                            | 0     | 2     | 8     |
+| #356 | **Logins find their player**: the per-`sub` and legacy-session auth objects                                                                                                                                   | 0     | 2     | 8     |
+| #357 | **Every player can be found**: the RegistryDO                                                                                                                                                                 | 0     | 2     | 8     |
+| #358 | **Game feedback is recorded**: the FeedbackDO inbox                                                                                                                                                           | 0     | 2     | 8     |
+|      | **The store runs as Durable Objects**: one thin class per object kind; migrate on first write inside `transactionSync`, answer unwritten reads with empty, arm and drain the alarm, deliver across objects   | 0     | 2     | 8     |
+|      | **The app reaches its store**: one accessor through `exports` (PuzzleDO with `locationHint: "weur"`), the classes exported from `worker.ts` and declared in `cloudflare.config.ts`                           | 0     | 2     | 8     |
+|      | **E2E starts from an empty store**: preview-only `POST /api/e2e/reset` with `x-e2e-secret`, `deleteAll()` on PuzzleDOs by bundled slug, players from the RegistryDO, their auth objects, then the singletons; the workflow calls it before the suite | 0 | 2 | 8 |
+|      | **Puzzles' history reads from a KV backup**: backup JSONL → per-PuzzleDO batches (bots dropped, the four solution indexes deduped, feedback with ratings)                                                    | 0     | 2     | 8     |
+|      | **Players' history reads from a KV backup**: profiles (every non-bot `user`, profile-only anonymous ones too), editor drafts, `auth` sub → player, sessions, legacy sessions; scores rebuilt                 | 0     | 2     | 8     |
+|      | **An import writes the backup into the store**: idempotent batch writes per object, projections through the outbox, `POST /api/import` behind an `IMPORT_SECRET` bearer and the script; done when totals match and a second run changes nothing | 0 | 2 | 8 |
+
+Width is 0 throughout while `web/` has a single page
+([decision 64](docs/cloudflare-move/decisions.md#64-width-is-0-until-a-second-page)).
+
 - The import endpoint is the one entry point to production data before the
   switch. It writes only through the idempotent apply, so a replay is
-  harmless. The step 6 import cron runs the same transform and apply inside the
-  Worker, so 11a, 11b and 12a run in workerd, not only in the script.
+  harmless. The step 6 import cron runs the same reads and writes inside the
+  Worker, so they run in workerd, not only in the script.
 - The reset misses a player whose PlayerDO outbox hasn't reached the RegistryDO
   yet. Preview-only, so accepted.
-- The DO shells (9a) re-arm from the outbox's own next-run query, never from
-  "any pending row" (dead rows stay pending). They call `setAlarm` straight
-  after the drain with no await between, leave the alarm alone when nothing is
-  due (no `deleteAlarm`, which could drop one a concurrent write armed), and
-  put a timeout on each cross-object delivery.
+- The DO classes re-arm from the outbox's own next-run query, never from "any
+  pending row" (dead rows stay pending). They call `setAlarm` straight after
+  the drain with no await between, leave the alarm alone when nothing is due
+  (no `deleteAlarm`, which could drop one a concurrent write armed), and put a
+  timeout on each cross-object delivery.
 - One `pending` flag can feed several targets (a solve: PlayerDO and
   HighscoreDO; feedback: the email and rated puzzles), so a partial failure
   redelivers to all. Projections absorb that; the email sends with the row id
@@ -126,8 +127,8 @@ most 1 (decision 64), so that wiring scores 4.
 
 ## Kasper's setup
 
-- Before 9c: Workers Paid on the account (the Free plan's 100k rows written
+- Before the app reaches its store: Workers Paid on the account (the Free plan's 100k rows written
   per day was hit during the spike).
-- Nothing for 10b: it uploads the existing `E2E_SECRET` GitHub secret to each
+- Nothing for the e2e reset: it uploads the existing `E2E_SECRET` GitHub secret to each
   preview beside `COOKIE_SIGNING_KEY`.
-- Before 12b runs against `next.skub.app`: an `IMPORT_SECRET` Worker secret.
+- Before the import runs against `next.skub.app`: an `IMPORT_SECRET` Worker secret.
