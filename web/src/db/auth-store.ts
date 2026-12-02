@@ -16,7 +16,7 @@ export function migrateAuth(exec: Exec): void {
   migrate(exec, authMigrations);
 }
 
-/** Sets the mapping once and returns the winning player id. Pure on `exec`. */
+/** Sets the mapping, once per object until unlinked; returns the winning player id. Pure on `exec`. */
 export function link(exec: Exec, playerId: string): string {
   exec(
     "INSERT INTO link (id, player_id) VALUES (1, ?) ON CONFLICT DO NOTHING",
@@ -33,7 +33,7 @@ export function get(exec: Exec): string | undefined {
   return row?.player_id;
 }
 
-/** Clears the mapping, as logout does for a legacy session. Pure on `exec`. */
+/** Clears a legacy-session object's mapping at logout; a sub mapping is never cleared. Pure on `exec`. */
 export function unlink(exec: Exec): void {
   exec("DELETE FROM link WHERE id = 1").toArray();
 }

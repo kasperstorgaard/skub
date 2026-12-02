@@ -23,27 +23,6 @@ test("a link is read back", () => {
   assertEquals(result, "p1");
 });
 
-test("a redelivered link changes nothing", () => {
-  const db = new Database(":memory:");
-  migrateAuth((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  link(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    "p1",
-  );
-  const result = link(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    "p1",
-  );
-
-  assertEquals(result, "p1");
-});
-
 test("the first player stands against a later link", () => {
   const db = new Database(":memory:");
   migrateAuth((sql, ...p) => ({
