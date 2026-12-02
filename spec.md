@@ -80,6 +80,15 @@ workflow) is thin wiring at depth 0 (scope 8).
   Worker, so 11a, 11b and 12a run in workerd, not only in the script.
 - The reset misses a player whose PlayerDO outbox hasn't reached the RegistryDO
   yet. Preview-only, so accepted.
+- The DO shells (9a) re-arm from the outbox's own next-run query, never from
+  "any pending row" (dead rows stay pending). They call `setAlarm` straight
+  after the drain with no await between, leave the alarm alone when nothing is
+  due (no `deleteAlarm`, which could drop one a concurrent write armed), and
+  put a timeout on each cross-object delivery.
+- One `pending` flag can feed several targets (a solve: PlayerDO and
+  HighscoreDO; feedback: the email and rated puzzles), so a partial failure
+  redelivers to all. Projections absorb that; the email sends with the row id
+  as its idempotency key.
 - Email delivery (FeedbackDO and puzzle feedback through Resend) is an outbox
   target added with the feedback flow in step 4. Until then those rows stay
   pending. Bare ratings are emailed too, as in Deno. The import writes
