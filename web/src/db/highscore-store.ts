@@ -42,8 +42,6 @@ export function migrateHighscore(exec: Exec): void {
 /** A PuzzleDO solution, as far as the all-time ranking needs it. */
 export type HighscoreSolve = {
   playerId: string;
-  /** The player's name on the row; null while anonymous. */
-  name: string | null;
   slug: string;
   /** The solution's stars, as `encodeScoreKinds` bits. */
   stars: number;
@@ -54,7 +52,7 @@ export type HighscoreSolve = {
  * their bests. A max, so redelivery and order change nothing. Pure on `exec`.
  */
 export function projectSolve(exec: Exec, row: HighscoreSolve): void {
-  const { playerId, name, slug, stars } = row;
+  const { playerId, slug, stars } = row;
   const [current] = exec<{ stars: number }>(
     "SELECT stars FROM best WHERE player_id = ? AND slug = ?",
     playerId,
@@ -79,17 +77,15 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
     Object.fromEntries(bests.map((b) => [b.slug, decodeScoreKinds(b.stars)])),
   );
   exec(
-    `INSERT INTO player (id, name, solve, perfect, first, flash, points)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO player (id, solve, perfect, first, flash, points)
+     VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET
-       name = COALESCE(player.name, excluded.name),
        solve = excluded.solve,
        perfect = excluded.perfect,
        first = excluded.first,
        flash = excluded.flash,
        points = excluded.points`,
     playerId,
-    name,
     score.solve,
     score.perfect,
     score.first,
@@ -98,10 +94,10 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
   ).toArray();
 }
 
-/** Names are permanent: puts a name on the player's row only if it has none. */
+/** The only source of names, from the profile. Permanent: set once; "" is no name. */
 export function setPlayerName(exec: Exec, playerId: string, name: string) {
   exec(
-    `INSERT INTO player (id, name) VALUES (?, ?)
+    `INSERT INTO player (id, name) VALUES (?, NULLIF(?, ''))
      ON CONFLICT (id) DO UPDATE SET name = COALESCE(player.name, excluded.name)`,
     playerId,
     name,
