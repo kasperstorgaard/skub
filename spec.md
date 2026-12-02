@@ -22,8 +22,9 @@ uses the store yet (step 4), and the Deno app doesn't change.
   `schema_version` table (decision 47). They run on an object's first write,
   never in the constructor or on a read: creating tables creates storage, and
   no GET may mint a store object (rule 4; a legacy `user_id` with no imported
-  record "mints no store object"). A read on an object without
-  `schema_version` returns empty without touching its tables. Each write runs
+  record "mints no store object"). The DO shell answers a read on an object
+  without `schema_version` with empty, before any store operation runs, so
+  store modules don't check it themselves. Each write runs
   `migrate` first inside its `transactionSync` (a no-op once current), so a
   seeded row such as the PlayerDO's registration exists only for objects that
   were written. `deleteAll()` drops the tables, so the next write migrates
