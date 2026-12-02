@@ -21,10 +21,11 @@ export function migrate(exec: Exec, migrations: readonly Migration[]): void {
   ).toArray();
   const current = row?.version ?? 0;
 
+  if (current >= migrations.length) return;
+
   for (let i = current; i < migrations.length; i++) {
     for (const statement of migrations[i]) exec(statement).toArray();
   }
-  if (migrations.length === current) return;
 
   exec("DELETE FROM schema_version").toArray();
   exec(

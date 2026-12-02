@@ -61,6 +61,28 @@ test("a db at version 1 gets only the later migrations", () => {
     [["CREATE TABLE a (x INTEGER)"], ["CREATE TABLE b (z INTEGER)"]],
   );
 
+  const result = db
+    .query("SELECT name FROM sqlite_master WHERE name = 'b'")
+    .all();
+  expect(result).toEqual([{ name: "b" }]);
+});
+
+test("a db ahead of the code keeps its version", () => {
+  const db = new Database(":memory:");
+  migrate(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [["CREATE TABLE a (x INTEGER)"], ["CREATE TABLE b (z INTEGER)"]],
+  );
+
+  migrate(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [["CREATE TABLE a (x INTEGER)"]],
+  );
+
   const result = db.query("SELECT version FROM schema_version").all();
   expect(result).toEqual([{ version: 2 }]);
 });
