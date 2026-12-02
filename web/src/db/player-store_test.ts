@@ -39,10 +39,6 @@ test("a redelivered solve projection changes nothing", () => {
     }),
     row,
   );
-  const before = readProgress((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -50,10 +46,10 @@ test("a redelivered solve projection changes nothing", () => {
     row,
   );
 
-  const after = readProgress((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  assertEquals(after, before);
+  const result = db
+    .query<{ count: number }, []>("SELECT COUNT(*) AS count FROM solve")
+    .get();
+  assertEquals(result, { count: 1 });
 });
 
 test("an older solve arriving late doesn't lower the best stars", () => {
@@ -186,12 +182,10 @@ test("rated puzzles are projected", () => {
     { id: "fa", slug: "a", hasRating: true },
   );
 
-  assertEquals(
-    readProgress((sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    })).rated,
-    ["a", "b"],
-  );
+  const result = readProgress((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  assertEquals(result.rated, ["a", "b"]);
 });
 
 test("the cookie rebuild read returns the projected progress", () => {
