@@ -3,7 +3,6 @@ import type { Progress } from "#/game/progress.ts";
 import {
   decodeScoreKinds,
   withEarned,
-  type ScoreKind,
   type ScoreProgress,
 } from "#/game/score.ts";
 import type { SkillLevel } from "#/game/types.ts";
@@ -18,10 +17,11 @@ const playerMigrations: readonly Migration[] = [
       skill TEXT,
       theme TEXT NOT NULL,
       email TEXT,
-      sub TEXT,
       draft TEXT
     )`,
     "INSERT INTO profile (id, theme) VALUES (1, 'skub')",
+    // Deno allows several Auth0 subs on one player.
+    `CREATE TABLE player_sub (sub TEXT PRIMARY KEY)`,
     // Imported Deno sessions sit beside new ones, so logout and reset find both.
     `CREATE TABLE session (
       id TEXT PRIMARY KEY,
@@ -62,8 +62,6 @@ export type Profile = {
   skillLevel: SkillLevel | null;
   theme: string;
   email: string | null;
-  /** The linked Auth0 `sub`. */
-  sub: string | null;
   /** The editor draft, as the caller serialised it. */
   draft: string | null;
 };
@@ -74,9 +72,8 @@ export function getProfile(exec: Exec): Profile {
     skill: SkillLevel | null;
     theme: string;
     email: string | null;
-    sub: string | null;
     draft: string | null;
-  }>("SELECT name, skill, theme, email, sub, draft FROM profile").toArray();
+  }>("SELECT name, skill, theme, email, draft FROM profile").toArray();
   const { skill, ...rest } = row;
   return { ...rest, skillLevel: skill };
 }
@@ -114,14 +111,21 @@ export function setName(exec: Exec, name: string): boolean {
   );
 }
 
-/** Links the Auth0 `sub` once; true when this linked it. */
+/** Links an Auth0 `sub` to the player; true when this added it. */
 export function linkSub(exec: Exec, sub: string): boolean {
   return (
     exec(
-      "UPDATE profile SET sub = ? WHERE sub IS NULL RETURNING id",
+      "INSERT INTO player_sub (sub) VALUES (?) ON CONFLICT DO NOTHING RETURNING sub",
       sub,
     ).toArray().length > 0
   );
+}
+
+/** The linked subs, in link order. */
+export function listSubs(exec: Exec): string[] {
+  return exec<{ sub: string }>("SELECT sub FROM player_sub ORDER BY rowid")
+    .toArray()
+    .map((row) => row.sub);
 }
 
 export type Session = {
@@ -129,7 +133,10 @@ export type Session = {
   sub: string;
   /** Imported from the Deno app. */
   legacy: boolean;
-  /** Epoch ms. */
+  /**
+   * Epoch ms. Deno sessions have no timestamp: the import passes the import
+   * time.
+   */
   at: number;
 };
 
@@ -162,6 +169,23 @@ export function getSession(exec: Exec, id: string): Session | null {
     legacy: row.legacy === 1,
     at: row.created_at,
   };
+}
+
+/** Every session, legacy ones included, for the reset to find auth objects. */
+export function listSessions(exec: Exec): Session[] {
+  return exec<{
+    id: string;
+    sub: string;
+    legacy: number;
+    created_at: number;
+  }>("SELECT id, sub, legacy, created_at FROM session ORDER BY rowid")
+    .toArray()
+    .map((row) => ({
+      id: row.id,
+      sub: row.sub,
+      legacy: row.legacy === 1,
+      at: row.created_at,
+    }));
 }
 
 export function deleteSession(exec: Exec, id: string): void {
@@ -203,7 +227,6 @@ export function projectSolve(exec: Exec, row: SolveProjection): void {
 export type FeedbackProjection = {
   /** The feedback id: a redelivery is the same row. */
   id: string;
-  playerId: string;
   slug: string;
   /** The row carries a rating, not only a message. */
   hasRating: boolean;
@@ -242,8 +265,7 @@ export function readProgress(exec: Exec): ProgressRead {
     "SELECT slug, stars FROM solve ORDER BY created_at, id",
   ).toArray();
   for (const { slug, stars } of solves) {
-    const kinds: ScoreKind[] = decodeScoreKinds(stars);
-    score[slug] = withEarned(score[slug] ?? [], kinds);
+    score[slug] = withEarned(score[slug] ?? [], decodeScoreKinds(stars));
   }
 
   const rated = exec<{ slug: string }>(
@@ -251,4 +273,12 @@ export function readProgress(exec: Exec): ProgressRead {
   ).toArray();
 
   return { progress, score, rated: rated.map((row) => row.slug) };
+}
+
+/** True until the registration is delivered to the RegistryDO. */
+export function isRegistrationPending(exec: Exec): boolean {
+  const [row] = exec<{ pending: number }>(
+    "SELECT pending FROM registration",
+  ).toArray();
+  return row.pending === 1;
 }

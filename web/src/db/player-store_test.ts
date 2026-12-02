@@ -7,6 +7,10 @@ import {
   deleteSession,
   getProfile,
   getSession,
+  isRegistrationPending,
+  linkSub,
+  listSessions,
+  listSubs,
   migratePlayer,
   projectRated,
   projectSolve,
@@ -35,7 +39,9 @@ test("a redelivered solve projection changes nothing", () => {
     }),
     row,
   );
-  const before = db.query("SELECT * FROM solve").all();
+  const before = readProgress((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
 
   projectSolve(
     (sql, ...p) => ({
@@ -44,7 +50,10 @@ test("a redelivered solve projection changes nothing", () => {
     row,
   );
 
-  assertEquals(db.query("SELECT * FROM solve").all(), before);
+  const after = readProgress((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  assertEquals(after, before);
 });
 
 test("an older solve arriving late doesn't lower the best stars", () => {
@@ -162,19 +171,19 @@ test("rated puzzles are projected", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { id: "fb", playerId: "p1", slug: "b", hasRating: true },
+    { id: "fb", slug: "b", hasRating: true },
   );
   projectRated(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { id: "fa", playerId: "p1", slug: "a", hasRating: true },
+    { id: "fa", slug: "a", hasRating: true },
   );
   projectRated(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { id: "fa", playerId: "p1", slug: "a", hasRating: true },
+    { id: "fa", slug: "a", hasRating: true },
   );
 
   assertEquals(
@@ -220,7 +229,7 @@ test("the cookie rebuild read returns the projected progress", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { id: "fa", playerId: "p1", slug: "a", hasRating: true },
+    { id: "fa", slug: "a", hasRating: true },
   );
 
   const result = readProgress((sql, ...p) => ({
@@ -234,21 +243,64 @@ test("the cookie rebuild read returns the projected progress", () => {
   });
 });
 
-test("registration is pending until delivered", () => {
+test("registration is pending after the first write", () => {
   const db = new Database(":memory:");
   migratePlayer((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
   }));
-  const before = db.query("SELECT pending FROM registration").all();
 
-  db.query("UPDATE registration SET pending = 0").run();
+  const result = isRegistrationPending((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
 
-  const after = db.query("SELECT pending FROM registration").all();
-  assertEquals(
-    { before, after },
-    {
-      before: [{ pending: 1 }],
-      after: [{ pending: 0 }],
-    },
+  assertEquals(result, true);
+});
+
+test("every session is listed, legacy ones included", () => {
+  const db = new Database(":memory:");
+  migratePlayer((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  createSession(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { id: "a", sub: "auth0|1", legacy: true, at: 1 },
   );
+  createSession(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { id: "b", sub: "auth0|1", legacy: false, at: 2 },
+  );
+
+  const result = listSessions((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  assertEquals(
+    result.map((s) => s.id),
+    ["a", "b"],
+  );
+});
+
+test("several subs link to one player, once each", () => {
+  const db = new Database(":memory:");
+  migratePlayer((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  for (const sub of ["auth0|1", "google|2", "auth0|1"]) {
+    linkSub(
+      (sql, ...p) => ({
+        toArray: () => db.query<never, typeof p>(sql).all(...p),
+      }),
+      sub,
+    );
+  }
+
+  const result = listSubs((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  assertEquals(result, ["auth0|1", "google|2"]);
 });
