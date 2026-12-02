@@ -1,5 +1,6 @@
+import { assertEquals } from "@std/assert";
 import { Database } from "bun:sqlite";
-import { expect, test } from "bun:test";
+import { test } from "bun:test";
 
 import { migratePuzzle, solve } from "./puzzle-store.ts";
 import type { Move } from "#/game/types.ts";
@@ -30,7 +31,7 @@ test("a solve claims the path and computes its stars", () => {
     },
   );
 
-  expect(result).toEqual({
+  assertEquals(result, {
     id: "s1",
     isNew: true,
     isNewPath: true,
@@ -66,7 +67,7 @@ test("a solve is flagged for the outbox", () => {
   );
 
   const result = db.query("SELECT id, pending FROM solution").all();
-  expect(result).toEqual([{ id: "s1", pending: 1 }]);
+  assertEquals(result, [{ id: "s1", pending: 1 }]);
 });
 
 test("a redelivered solve changes nothing and returns the same result", () => {
@@ -102,7 +103,7 @@ test("a redelivered solve changes nothing and returns the same result", () => {
     input,
   );
 
-  expect(result).toEqual({ ...first, isNew: false });
+  assertEquals(result, { ...first, isNew: false });
 });
 
 test("a redelivered solve leaves the path group count alone", () => {
@@ -138,7 +139,7 @@ test("a redelivered solve leaves the path group count alone", () => {
   );
 
   const result = db.query("SELECT count FROM path_group").all();
-  expect(result).toEqual([{ count: 1 }]);
+  assertEquals(result, [{ count: 1 }]);
 });
 
 test("a second player on the same path does not claim it", () => {
@@ -182,7 +183,7 @@ test("a second player on the same path does not claim it", () => {
     },
   );
 
-  expect(result.stars).toEqual(["solve", "perfect"]);
+  assertEquals(result.stars, ["solve", "perfect"]);
 });
 
 test("the same player finding the same path under a new id changes nothing", () => {
@@ -227,7 +228,7 @@ test("the same player finding the same path under a new id changes nothing", () 
   );
 
   const result = db.query("SELECT id FROM solution").all();
-  expect(result).toEqual([{ id: "s1" }]);
+  assertEquals(result, [{ id: "s1" }]);
 });
 
 test("a Flash solve earns flash and finds no path", () => {
@@ -256,7 +257,7 @@ test("a Flash solve earns flash and finds no path", () => {
     },
   );
 
-  expect(result).toEqual({
+  assertEquals(result, {
     id: "s1",
     isNew: true,
     isNewPath: false,
@@ -306,7 +307,7 @@ test("a full solve after a Flash one gives the player the full stars", () => {
     },
   );
 
-  expect(result.score).toEqual(["solve", "perfect", "first"]);
+  assertEquals(result.score, ["solve", "perfect", "first"]);
 });
 
 test("a longer solve after a better one keeps the better score", () => {
@@ -358,5 +359,129 @@ test("a longer solve after a better one keeps the better score", () => {
     },
   );
 
-  expect(result.score).toEqual(["solve", "perfect", "first"]);
+  assertEquals(result.score, ["solve", "perfect", "first"]);
+});
+
+test("the same player under a new id gets no first", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  const moves: Move[] = [
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: 5 },
+    ],
+  ];
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "N",
+      moves,
+      flash: false,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p1",
+      name: "N",
+      moves,
+      flash: false,
+      at: 2,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  assertEquals(result, {
+    id: "s1",
+    isNew: false,
+    isNewPath: false,
+    stars: ["solve", "perfect"],
+    score: ["solve", "perfect", "first"],
+  });
+});
+
+test("a second player's solve raises the path group count", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  const moves: Move[] = [
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: 5 },
+    ],
+  ];
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "N",
+      moves,
+      flash: false,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p2",
+      name: "N",
+      moves,
+      flash: false,
+      at: 2,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = db.query("SELECT count FROM path_group").all();
+  assertEquals(result, [{ count: 2 }]);
+});
+
+test("a Flash solve leaves the path groups untouched", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  const moves: Move[] = [
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: 5 },
+    ],
+  ];
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "N",
+      moves,
+      flash: true,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = db.query("SELECT count FROM path_group").all();
+  assertEquals(result, []);
 });

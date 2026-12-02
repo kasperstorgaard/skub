@@ -80,13 +80,20 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
   const path = getCanonicalMoveKey(moves);
 
   if (!insertSolution(exec, input, path)) {
-    // A conflict on the id or on this player's path: the stored solve stands.
+    // A redelivery returns the stored result; a repeat under a new id finds no path.
     const stored = findSolution(exec, input, path);
+    const isRedelivery = stored.id === id;
     return {
       id: stored.id,
       isNew: false,
-      isNewPath: stored.first === 1,
-      stars: decodeScoreKinds(stored.stars),
+      isNewPath: isRedelivery && stored.first === 1,
+      stars: isRedelivery
+        ? decodeScoreKinds(stored.stars)
+        : getSolveScore(puzzle, {
+            moves: moves.length,
+            isNewPath: false,
+            flash,
+          }),
       score: bestStars(exec, playerId),
     };
   }
