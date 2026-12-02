@@ -301,9 +301,9 @@ conventions. Login seeds a session rather than driving Auth0.
   and sessions into the PlayerDO, editor drafts into the player's profile; every
   non-bot `user` moves, profile-only anonymous players too. Batched per
   PuzzleDO, profiles per player, chunked. Checked by counting solutions, players
-  and score totals. The one-way import cron runs it hourly from the backup. It
-  comes after the store and the first flows work on their own: basics before
-  data.
+  and score totals. The one-way import cron runs it hourly from the backup,
+  keeping `next.skub.app` in sync with the Deno app as the testing period before
+  the switch. It comes only once the app works standalone: basics before data.
 - The cron that creates the next daily's PuzzleDO before release.
 - OTLP tracing.
 - PostHog via `waitUntil`, with the `/ph` proxy kept.
