@@ -110,6 +110,10 @@ Never post anything on the PR, and never change files, unless asked.
    the selector, `plugins/**`, lint and fmt config): width 0, depth 0.
 7. Tests alone don't add depth unless e2e assertions changed (behaviour). Unit
    tests for new code are part of that code's depth, not extra.
+8. **Width is capped at 1 while `web/` has a single page** (`src/pages/` holds
+   one page; endpoints under `pages/api/` don't count). Score the steps as
+   above, then lower a width of 2 to 1 and name the cap in the factors. Remove
+   this rule once a second page lands.
 
 ## Steps JSON
 

@@ -115,6 +115,8 @@ behaviour is the rule, review. An enforcer not built yet names its
       my call.
     - The budget and the steps are provisional until the first port PRs
       calibrate them.
+    - Until `web/` has a second page, width is at most 1: "every test" is one
+      page's smoke test, so a `full` file doesn't reach the whole app yet.
     - Protects: review keeps pace with generation. I review every change with
       speed and confidence, because no change is produced faster than I can
       reason about it.
