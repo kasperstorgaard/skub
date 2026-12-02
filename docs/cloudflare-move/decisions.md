@@ -1052,14 +1052,19 @@ design in [design.md](design.md).
   no driver swap, the SQL stays visible in review, and there is no dependency or
   second migration tool beside `schema_version`.
 
-## 64. Width is 0 until a second page
+## 64. Width is the larger of runtime reach and code reach
 
 - **Date:** 2026-12-02
-- **Decision:** while `web/` has a single page, rule 13's width is 0: the whole
-  app is "a single place". The scorer says so in its factors.
-- **Why:** `full` files (`worker.ts`, `cloudflare.config.ts`, `pages/api/**`,
-  the workflow) score width 2 because they select every test, but today every
-  test is one page's smoke test. Kasper: "the width is just not great until we
-  have more pages", "max it at 1 or 0 until more pages". With width 0, a PR
-  splits by goal (one unit that can be described on its own), not into wiring
-  and logic halves. The cap lifts with the second page in step 4.
+- **Decision:** rule 13's width is the larger of two reaches:
+  - Runtime reach: the pages whose tests the change can break. While `web/` has
+    a single page, this is 0: every test is one page's smoke test.
+  - Code reach: how much code the diff touches. 0 is one place, 1 is a few
+    places or a couple of layers, 2 is all over (most layers, or a repo-wide
+    format or lint sweep).
+- **Why:** a `full` file (`worker.ts`, `cloudflare.config.ts`, `pages/api/**`,
+  the workflow) selects every test, which says little while there is one page.
+  Kasper: "the width is just not great until we have more pages", and "a wide
+  change could also be to reinstate a new lint format across all code,
+  regardless of pages". A PR splits by goal, one unit that can be described on
+  its own; where a goal can't fit the budget, the overrun is agreed rather than
+  split into halves.

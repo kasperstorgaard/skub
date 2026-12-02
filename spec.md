@@ -77,14 +77,17 @@ of a larger one.
 | #357 | **Every player can be found**: the RegistryDO                                                                                                                                                                 | 0     | 2     | 8     |
 | #358 | **Game feedback is recorded**: the FeedbackDO inbox                                                                                                                                                           | 0     | 2     | 8     |
 |      | **The store runs as Durable Objects**: one thin class per object kind; migrate on first write inside `transactionSync`, answer unwritten reads with empty, arm and drain the alarm, deliver across objects   | 0     | 2     | 8     |
-|      | **The app reaches its store**: one accessor through `exports` (PuzzleDO with `locationHint: "weur"`), the classes exported from `worker.ts` and declared in `cloudflare.config.ts`                           | 0     | 2     | 8     |
-|      | **E2E starts from an empty store**: preview-only `POST /api/e2e/reset` with `x-e2e-secret`, `deleteAll()` on PuzzleDOs by bundled slug, players from the RegistryDO, their auth objects, then the singletons; the workflow calls it before the suite | 0 | 2 | 8 |
+|      | **The app reaches its store**: one accessor through `exports` (PuzzleDO with `locationHint: "weur"`), the classes exported from `worker.ts` and declared in `cloudflare.config.ts`                           | 1 | 2 | 16, agreed |
+|      | **E2E starts from an empty store**: preview-only `POST /api/e2e/reset` with `x-e2e-secret`, `deleteAll()` on PuzzleDOs by bundled slug, players from the RegistryDO, their auth objects, then the singletons; the workflow calls it before the suite | 1 | 2 | 16, agreed |
 |      | **Puzzles' history reads from a KV backup**: backup JSONL → per-PuzzleDO batches (bots dropped, the four solution indexes deduped, feedback with ratings)                                                    | 0     | 2     | 8     |
 |      | **Players' history reads from a KV backup**: profiles (every non-bot `user`, profile-only anonymous ones too), editor drafts, `auth` sub → player, sessions, legacy sessions; scores rebuilt                 | 0     | 2     | 8     |
-|      | **An import writes the backup into the store**: idempotent batch writes per object, projections through the outbox, `POST /api/import` behind an `IMPORT_SECRET` bearer and the script; done when totals match and a second run changes nothing | 0 | 2 | 8 |
+|      | **An import writes the backup into the store**: idempotent batch writes per object, projections through the outbox, `POST /api/import` behind an `IMPORT_SECRET` bearer and the script; done when totals match and a second run changes nothing | 1 | 2 | 16, agreed |
 
-Width is 0 throughout while `web/` has a single page
-([decision 64](docs/cloudflare-move/decisions.md#64-width-is-0-until-a-second-page)).
+Width is the larger of runtime reach (0 while `web/` has one page) and code
+reach ([decision 64](docs/cloudflare-move/decisions.md#64-width-is-the-larger-of-runtime-reach-and-code-reach)).
+The three goals that span `db/`, a route or `worker.ts`, and CI or a script
+score 16, an overrun agreed up front (2026-12-02) rather than splitting them
+into halves.
 
 - The import endpoint is the one entry point to production data before the
   switch. It writes only through the idempotent apply, so a replay is
