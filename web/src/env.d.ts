@@ -14,6 +14,8 @@ declare namespace Cloudflare {
     APP_ENV: "preview" | "production";
     /** Worker secret, the same value as the Deno app. */
     COOKIE_SIGNING_KEY: string;
+    /** Worker secret on previews only; production has none. */
+    E2E_SECRET?: string;
   }
 }
 

@@ -19,6 +19,8 @@ export default defineConfig((ctx) => ({
       // isPreview is true under `cf previews deploy`; see server/env.ts.
       APP_ENV: bindings.text(ctx.isPreview ? "preview" : "production"),
       COOKIE_SIGNING_KEY: bindings.secret(),
+      // Previews only: the e2e reset endpoint; production declares none.
+      ...(ctx.isPreview ? { E2E_SECRET: bindings.secret() } : {}),
     },
   },
 }));
