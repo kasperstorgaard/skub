@@ -73,6 +73,10 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **Status:** done. Edge CPH, DO in AMS: warm GET + 1 DO read p50 40 ms, POST +
   1 DO write p50 37 ms; per-preview storage needs `exports`
   ([spike](spikes/astro-workerd.md#round-trips-deployed-from-denmark-edge-cph-do-in-ams)).
+- **Risk:** a reset makes one call per bundled puzzle (about 350 and growing
+  daily) plus a few per player. Cloudflare caps subrequests per request, so the
+  reset fails loudly once the corpus outgrows that cap; it then needs batching
+  across requests.
 
 ## Unit tests under `bun test`
 
@@ -144,12 +148,14 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 ## Per-branch previews and DO reset
 
 - **What:** one Worker Preview per branch, each with its own DO storage, and a
-  reset endpoint that calls `deleteAlarm()` then `deleteAll()` on every known
-  object. The reset needs the e2e secret and refuses outside a preview, like
+  reset endpoint that calls `deleteAll()` on every known object (it clears the
+  alarm too, by the 2026-02-24 compat default). Players are listed first, then
+  puzzles reset before players, so no pending solve writes a player back. The
+  reset needs the e2e secret and refuses outside a preview, like
   `/api/e2e/reset` today.
 - **Why:** e2e starts from clean data on every branch. Today all previews share
   one database.
-- **When:** spiked, wired in step 2.
+- **When:** spiked, previews wired in step 2, the reset in step 3.
 - **Done when:** two branches' e2e runs can't see each other's data, and the
   reset refuses on production.
 - Through `cf`; there is no Wrangler.
