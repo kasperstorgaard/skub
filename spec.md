@@ -65,7 +65,7 @@ workflow) is thin wiring at depth 0 (scope 8).
 | 9a  | DO classes in `db/`: thin shells that migrate in `blockConcurrencyWhile` + `transactionSync`, arm and drain the alarm               | 0     | 2     | 8     |
 | 9b  | Store accessor in `db/`: reaches every object through `exports`, the PuzzleDO with `locationHint: "weur"`                           | 0     | 2     | 8     |
 | 9c  | Wiring: classes exported from `worker.ts`, declared in `cloudflare.config.ts`                                                       | 2     | 0     | 8     |
-| 10a | E2E reset in `db/`: `deleteAll()` on PuzzleDOs by bundled slug, players from the RegistryDO, their auth objects from each profile's `sub` and sessions, then the singletons | 0 | 2 | 8 |
+| 10a | E2E reset in `db/`: `deleteAll()` on PuzzleDOs by bundled slug, players from the RegistryDO, their auth objects from each profile's `sub` and sessions, then the singletons; each object re-migrates (or aborts) after `deleteAll()` | 0 | 2 | 8 |
 | 10b | `POST /api/e2e/reset`: preview-only, `x-e2e-secret`; the workflow uploads `E2E_SECRET` and calls it before the suite                | 2     | 0     | 8     |
 | 11a | Import transform, puzzles: backup JSONL → per-PuzzleDO batches (bots dropped, the four solution indexes deduped, ratings, feedback) | 0     | 2     | 8     |
 | 11b | Import transform, players: profiles (every non-bot `user`, profile-only anonymous ones too), editor drafts, `auth` sub → player, sessions, legacy sessions; scores rebuilt | 0 | 2 | 8 |
