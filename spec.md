@@ -129,7 +129,8 @@ so its depth is 1.
 
 ## Kasper's setup
 
-- Before the app reaches its store: Workers Paid on the account (the Free plan's 100k rows written
-  per day was hit during the spike).
+- Before production traffic (step 7): Workers Paid on the account. Previews and
+  e2e fit the Free plan (100k rows written per day, hit only by the spike's
+  benchmarks).
 - Nothing for the e2e reset: it uploads the existing `E2E_SECRET` GitHub secret to each
   preview beside `COOKIE_SIGNING_KEY`.
