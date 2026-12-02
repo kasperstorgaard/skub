@@ -20,7 +20,7 @@ E2E_BASE_URL=<url> bun run e2e   # Playwright, mobile + desktop-nojs
 
 ## Unit tests
 
-- `src/**/*_test.ts` hold only imports and top-level `test(...)` calls (no `describe`, fixtures or helpers), importing only `bun:test`, `@std/assert` and their own `.ts` module, which they must import (type imports are free).
+- `src/**/*_test.ts` hold only imports and top-level `test(...)` calls (no `describe`, fixtures or helpers), importing only `bun:test`, `@std/assert` and their own `.ts` module, which they must import (type imports are free). `src/db/**/*_test.ts` may also import `bun:sqlite` (scenarios run on in-memory SQLite).
 - One assert per test, last statement; the act goes in a `const result = …` above it, never inside the assert; no type assertions except `as const`. Intent: source functions take narrow generic contracts (`<T extends Pick<Board, "walls">>`), so tests arrange only what they exercise.
 - No mocks: unit tests skip `mock`/`spyOn`/`jest`/`setSystemTime`; e2e skips `.route*`/`.clock` (`setOffline` is fine). Exceptions need `// oxlint-disable-next-line skub/no-mocks -- <why>`; without a reason it fails lint.
 - No component tests: no `*_test.tsx`, no `@testing-library`/`preact/test-utils`/`astro/container`/`@playwright/experimental-ct-*`.
