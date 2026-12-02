@@ -76,7 +76,10 @@ workflow) is thin wiring at depth 0 (scope 8).
   `db/`. If either grows beyond that, it splits or states its overrun.
 - The import endpoint is the one entry point to production data before the
   switch. It writes only through the idempotent apply, so a replay is
-  harmless. The step 6 import cron calls the same endpoint on a schedule.
+  harmless. The step 6 import cron runs the same transform and apply inside the
+  Worker, so 11a, 11b and 12a run in workerd, not only in the script.
+- The reset misses a player whose PlayerDO outbox hasn't reached the RegistryDO
+  yet. Preview-only, so accepted.
 - Email delivery (FeedbackDO and puzzle feedback through Resend) is an outbox
   target added with the feedback flow in step 4. Until then those rows stay
   pending.
