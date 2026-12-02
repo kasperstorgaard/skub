@@ -226,12 +226,6 @@ The new app boots on workerd (the toolchain and CI are already there from step
 - The solve as one PuzzleDO transaction; projections idempotent and monotonic.
 - Store code on a minimal `exec(sql, ...params)` interface, with a handful of
   scenario tests on in-memory `bun:sqlite`.
-- The KV import script, a replay through the outbox: backup JSONL → SQL, bots
-  dropped, the four solution indexes deduplicated, scores rebuilt, `auth`
-  sub→playerId and sessions into the PlayerDO, editor drafts into the player's
-  profile; every non-bot `user` moves, profile-only anonymous players too.
-  Batched per PuzzleDO, profiles per player, chunked. Checked by counting
-  solutions, players and score totals.
 
 ### 4. Pages, by flow
 
@@ -302,7 +296,14 @@ conventions. Login seeds a session rather than driving Auth0.
 - Static pages prerendered at build.
 - Early Hints for CSS and fonts.
 - The backup cron.
-- The one-way import cron.
+- The KV import, a replay through the outbox: backup JSONL → SQL, bots dropped,
+  the four solution indexes deduplicated, scores rebuilt, `auth` sub→playerId
+  and sessions into the PlayerDO, editor drafts into the player's profile; every
+  non-bot `user` moves, profile-only anonymous players too. Batched per
+  PuzzleDO, profiles per player, chunked. Checked by counting solutions, players
+  and score totals. The one-way import cron runs it hourly from the backup. It
+  comes after the store and the first flows work on their own: basics before
+  data.
 - The cron that creates the next daily's PuzzleDO before release.
 - OTLP tracing.
 - PostHog via `waitUntil`, with the `/ph` proxy kept.

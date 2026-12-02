@@ -3,7 +3,8 @@
 Rollout [step 3](docs/cloudflare-move/rollout.md#3-store). The new app gets its
 store: the entity Durable Objects from
 [decision 60](docs/cloudflare-move/decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record),
-their schemas, the outbox and its alarm drain, the e2e reset, and the KV import.
+their schemas, the outbox and its alarm drain, and the e2e reset. The KV import
+moves to step 6: basics before data.
 The design is [design.md#store](docs/cloudflare-move/design.md#store). No page
 uses the store yet (step 4), and the Deno app doesn't change.
 
@@ -79,21 +80,13 @@ of a larger one.
 |      | **The store runs as Durable Objects**: one thin class per object kind; migrate on first write inside `transactionSync`, answer unwritten reads with empty, arm and drain the alarm, deliver across objects   | 0     | 2     | 8     |
 |      | **The app reaches its store**: one accessor through `exports` (PuzzleDO with `locationHint: "weur"`), the classes exported from `worker.ts` and declared in `cloudflare.config.ts`                           | 1 | 2 | 16, agreed |
 |      | **E2E starts from an empty store**: preview-only `POST /api/e2e/reset` with `x-e2e-secret`, `deleteAll()` on PuzzleDOs by bundled slug, players from the RegistryDO, their auth objects, then the singletons; the workflow calls it before the suite | 1 | 1 (test-only, refuses outside previews) | 8 |
-|      | **Puzzles' history reads from a KV backup**: backup JSONL → per-PuzzleDO batches (bots dropped, the four solution indexes deduped, feedback with ratings)                                                    | 0     | 2     | 8     |
-|      | **Players' history reads from a KV backup**: profiles (every non-bot `user`, profile-only anonymous ones too), editor drafts, `auth` sub → player, sessions, legacy sessions; scores rebuilt                 | 0     | 2     | 8     |
-|      | **An import writes the backup into the store**: idempotent batch writes per object, projections through the outbox, `POST /api/import` behind an `IMPORT_SECRET` bearer and the script; done when totals match and a second run changes nothing | 1 | 2 | 16, agreed |
 
 Width is the larger of runtime reach (0 while `web/` has one page) and code
 reach ([decision 64](docs/cloudflare-move/decisions.md#64-width-is-the-larger-of-runtime-reach-and-code-reach)).
-The two goals that span `db/`, a route or `worker.ts`, and config or a script
-score 16, an overrun agreed up front (2026-12-02) rather than splitting them
-into halves. The e2e reset is test-only plumbing that refuses outside previews,
+"The app reaches its store" spans `db/`, `worker.ts` and config and scores 16,
+an overrun agreed up front (2026-12-02) rather than splitting it into halves. The e2e reset is test-only plumbing that refuses outside previews,
 so its depth is 1.
 
-- The import endpoint is the one entry point to production data before the
-  switch. It writes only through the idempotent apply, so a replay is
-  harmless. The step 6 import cron runs the same reads and writes inside the
-  Worker, so they run in workerd, not only in the script.
 - The reset misses a player whose PlayerDO outbox hasn't reached the RegistryDO
   yet. Preview-only, so accepted.
 - The DO classes re-arm from the outbox's own next-run query, never from "any
@@ -126,8 +119,12 @@ so its depth is 1.
 - Feedback email through Resend, with the feedback flow (step 4).
 - Seeding endpoints beyond the reset: written with the first flow test that
   needs one (step 4).
-- Cron (the next daily's PuzzleDO, import runs), backup and restore, OTLP
-  (step 6).
+- The KV import, its cron and the backup (step 6): basics before data. Its
+  reads and writes run inside the Worker, from the bucket, so it needs no
+  import endpoint or script. Notes for it: imported feedback lands as already
+  delivered (`pending = 0`); an imported player's registration time is the
+  import time; the registry's legacy flag only rises.
+- Cron (the next daily's PuzzleDO), restore, OTLP (step 6).
 
 ## Kasper's setup
 
@@ -135,4 +132,3 @@ so its depth is 1.
   per day was hit during the spike).
 - Nothing for the e2e reset: it uploads the existing `E2E_SECRET` GitHub secret to each
   preview beside `COOKIE_SIGNING_KEY`.
-- Before the import runs against `next.skub.app`: an `IMPORT_SECRET` Worker secret.
