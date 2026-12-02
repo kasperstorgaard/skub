@@ -46,6 +46,7 @@ abstract class StoreObject extends DurableObject {
   protected readonly exec: Exec = (sql, ...params) =>
     this.ctx.storage.sql.exec(sql, ...params);
   readonly #config: ObjectConfig;
+  readonly #migrations: readonly Migration[];
 
   constructor(
     ctx: DurableObjectState,
@@ -54,6 +55,11 @@ abstract class StoreObject extends DurableObject {
   ) {
     super(ctx, env);
     this.#config = config;
+    // The outbox step goes first and stays first: versions are positions, so
+    // appending it would collide with a later migration on existing objects.
+    this.#migrations = config.hasOutbox
+      ? [outboxMigration, ...config.migrations]
+      : config.migrations;
 
     // A read: it creates nothing on an unwritten object.
     if (this.isMigrated() && config.sources.length > 0) {
@@ -72,35 +78,40 @@ abstract class StoreObject extends DurableObject {
     );
   }
 
+  /** Brings an already-written object's tables up to date; false when it was never written. */
+  #current(): boolean {
+    if (!this.isMigrated()) return false;
+    this.ctx.storage.transactionSync(() =>
+      migrate(this.exec, this.#migrations),
+    );
+    return true;
+  }
+
   /** Reads `fn` when the object was written, else `empty`. */
   protected read<T>(empty: T, fn: (exec: Exec) => T): T {
-    return this.isMigrated() ? fn(this.exec) : empty;
+    return this.#current() ? fn(this.exec) : empty;
   }
 
   /**
-   * Migrates then runs `fn` in one transaction. `flagged` says whether it left
-   * rows for the outbox; the alarm is armed in the same synchronous turn.
+   * Migrates then runs `fn` in one transaction, then arms the alarm for the
+   * next deliverable row in the same synchronous turn.
    */
-  protected async write<T>(
-    fn: (exec: Exec) => T,
-    flagged: (result: T, exec: Exec) => boolean = () => false,
-  ): Promise<T> {
-    const { migrations, hasOutbox } = this.#config;
-    const all = hasOutbox ? [...migrations, outboxMigration] : migrations;
+  protected async write<T>(fn: (exec: Exec) => T): Promise<T> {
     const result = this.ctx.storage.transactionSync(() => {
-      migrate(this.exec, all);
+      migrate(this.exec, this.#migrations);
       return fn(this.exec);
     });
-    const armed = flagged(result, this.exec)
-      ? this.ctx.storage.setAlarm(Date.now())
-      : undefined;
+    const { sources } = this.#config;
+    const at =
+      sources.length > 0 ? nextRun(this.exec, sources, Date.now()) : null;
+    const armed = at === null ? undefined : this.ctx.storage.setAlarm(at);
     await armed;
     return result;
   }
 
   /** Deletes when the object was written; an unwritten object stays unwritten. */
   protected remove(fn: (exec: Exec) => void): void {
-    if (this.isMigrated()) fn(this.exec);
+    if (this.#current()) fn(this.exec);
   }
 
   async alarm(): Promise<void> {
@@ -133,10 +144,7 @@ export class PuzzleDO extends StoreObject {
   }
 
   solve(input: puzzle.SolveInput): Promise<puzzle.SolveResult> {
-    return this.write(
-      (exec) => puzzle.solve(exec, input),
-      (result) => result.isNew,
-    );
+    return this.write((exec) => puzzle.solve(exec, input));
   }
 
   sendFeedback(input: puzzle.FeedbackInput): Promise<puzzle.FeedbackResult> {
@@ -158,27 +166,20 @@ export class PlayerDO extends StoreObject {
     });
   }
 
-  /** Every write may be the first, which flags the registration. */
-  private writeProfile<T>(fn: (exec: Exec) => T): Promise<T> {
-    return this.write(fn, (_result, exec) =>
-      player.isRegistrationPending(exec),
-    );
-  }
-
   getProfile(): player.Profile | null {
     return this.read(null, player.getProfile);
   }
 
   patchProfile(patch: player.ProfilePatch): Promise<void> {
-    return this.writeProfile((exec) => player.patchProfile(exec, patch));
+    return this.write((exec) => player.patchProfile(exec, patch));
   }
 
   setName(name: string): Promise<boolean> {
-    return this.writeProfile((exec) => player.setName(exec, name));
+    return this.write((exec) => player.setName(exec, name));
   }
 
   linkSub(sub: string): Promise<boolean> {
-    return this.writeProfile((exec) => player.linkSub(exec, sub));
+    return this.write((exec) => player.linkSub(exec, sub));
   }
 
   listSubs(): string[] {
@@ -186,7 +187,7 @@ export class PlayerDO extends StoreObject {
   }
 
   createSession(session: player.Session): Promise<void> {
-    return this.writeProfile((exec) => player.createSession(exec, session));
+    return this.write((exec) => player.createSession(exec, session));
   }
 
   getSession(id: string): player.Session | null {
@@ -202,7 +203,7 @@ export class PlayerDO extends StoreObject {
   }
 
   projectSolve(row: player.SolveProjection): Promise<void> {
-    return this.writeProfile((exec) => player.projectSolve(exec, row));
+    return this.write((exec) => player.projectSolve(exec, row));
   }
 
   readProgress(): player.ProgressRead {
@@ -318,7 +319,12 @@ function namespace<K extends keyof ObjectClasses>(
   )[name];
 }
 
-/** `newUniqueId()` ids are 64 hex chars; an imported Deno id is a 36-char UUID, reached by name. */
+/**
+ * An imported PlayerDO must always be reached by `idFromName`: inside the
+ * object `ctx.id.name` is undefined when the caller used `idFromString`, which
+ * would register a second, non-legacy row.
+ *
+ * `newUniqueId()` ids are 64 hex chars; an imported Deno id is a 36-char UUID, reached by name. */
 function playerStub(playerId: string) {
   const players = namespace("PlayerDO");
   const isUniqueId = /^[0-9a-f]{64}$/.test(playerId);
