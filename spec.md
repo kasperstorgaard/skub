@@ -103,7 +103,11 @@ workflow) is thin wiring at depth 0 (scope 8).
   target added with the feedback flow in step 4. Until then those rows stay
   pending. Bare ratings are emailed too, as in Deno. The import writes
   historical feedback as already delivered (`pending = 0`), so nothing old is
-  emailed again.
+  emailed again. A restore (step 6) re-flags record rows for the projections
+  only, never for email targets: Resend honours idempotency keys for about a
+  day, so a re-flagged feedback row would be emailed again. Puzzle feedback's
+  email "Page:" line is the puzzle's own URL, from the slug; only game-level
+  feedback stores a page.
 
 ## Not in step 3
 
