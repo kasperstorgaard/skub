@@ -303,6 +303,7 @@ conventions. Login seeds a session rather than driving Auth0.
 - Early Hints for CSS and fonts.
 - The backup cron.
 - The one-way import cron.
+- The cron that creates the next daily's PuzzleDO before release.
 - OTLP tracing.
 - PostHog via `waitUntil`, with the `/ph` proxy kept.
 - Auth0 gets `next.skub.app` as an allowed callback.
