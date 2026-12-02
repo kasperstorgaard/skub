@@ -34,16 +34,12 @@ test("a redelivered link changes nothing", () => {
     }),
     "p1",
   );
-  link(
+  const result = link(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
     "p1",
   );
-
-  const result = get((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
 
   assertEquals(result, "p1");
 });
@@ -59,16 +55,12 @@ test("the first player stands against a later link", () => {
     }),
     "p1",
   );
-  link(
+  const result = link(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
     "p2",
   );
-
-  const result = get((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
 
   assertEquals(result, "p1");
 });

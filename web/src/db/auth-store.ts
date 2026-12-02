@@ -16,12 +16,13 @@ export function migrateAuth(exec: Exec): void {
   migrate(exec, authMigrations);
 }
 
-/** Sets the mapping once; a later link keeps the first player. Pure on `exec`. */
-export function link(exec: Exec, playerId: string): void {
+/** Sets the mapping once and returns the winning player id. Pure on `exec`. */
+export function link(exec: Exec, playerId: string): string {
   exec(
-    "INSERT OR IGNORE INTO link (id, player_id) VALUES (1, ?)",
+    "INSERT INTO link (id, player_id) VALUES (1, ?) ON CONFLICT DO NOTHING",
     playerId,
   ).toArray();
+  return get(exec)!;
 }
 
 /** The linked player id, or undefined. Pure on `exec`. */
