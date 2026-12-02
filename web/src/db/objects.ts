@@ -112,7 +112,7 @@ abstract class StoreObject extends DurableObject {
     if (this.#current()) fn(this.exec);
   }
 
-  /** Test-only: back to never written. `deleteAll` drops the tables and any alarm. */
+  /** Test-only: back to never written. `deleteAll` drops the tables and, by the 2026-02-24 compat default (`delete_all_deletes_alarm`), the alarm: no `deleteAlarm`. */
   async reset(): Promise<void> {
     await this.ctx.storage.deleteAll();
   }

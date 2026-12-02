@@ -29,7 +29,7 @@ export function resolveEnv(raw: {
     return {
       appEnvironment: "development",
       cookieSigningKey: raw.cookieSigningKey || DEV_COOKIE_SIGNING_KEY,
-      e2eSecret: raw.e2eSecret,
+      e2eSecret: undefined,
       secure: false,
     };
   }

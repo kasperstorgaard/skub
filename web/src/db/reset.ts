@@ -33,16 +33,18 @@ async function resetPlayer(
   await stub.reset();
 }
 
-/** Test-only: empties every object. Players with their auth objects, puzzles, singletons, the registry last. */
+/** Test-only: empties every object. Players listed first, then puzzles, players with their auth objects, singletons, the registry last. */
 export async function resetStore(
   objects: typeof store,
   slugs: Iterable<string>,
 ): Promise<{ players: number; puzzles: number }> {
   const playerIds = await listPlayerIds(objects);
-  await Promise.all(playerIds.map((id) => resetPlayer(objects, id)));
 
+  // Puzzles before players: a pending solve can't reach an already-reset player.
   const puzzleSlugs = [...slugs];
   await Promise.all(puzzleSlugs.map((slug) => objects.puzzle(slug).reset()));
+
+  await Promise.all(playerIds.map((id) => resetPlayer(objects, id)));
 
   await Promise.all([objects.highscore().reset(), objects.feedback().reset()]);
   await objects.registry().reset();
