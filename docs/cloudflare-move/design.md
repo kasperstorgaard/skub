@@ -170,11 +170,12 @@ and the [spike](spikes/entity-dos.md).
   never increments, so redelivery and reordering are harmless. Names are copied
   onto rows (names are permanent).
 - **Outbox:** a flag column on the record row plus the object's alarm. `alarm()`
-  never throws: per row it records attempts and the last error; after N attempts
-  a row is marked dead (counted in OTEL, never deleted, revivable). While
-  deliverable rows remain it re-arms with its own back-off, and the constructor
-  re-arms if rows are pending. Measured: projection lag p50 211 / p95 570 ms;
-  recovery after nine consecutive failures with no new solve.
+  never throws: per row it records attempts and the last error. A row gets 3
+  attempts (retried after 5 s and 30 s, for a blip); then it stops, stays
+  pending, and is logged. It is never deleted, and a restore replays it. Longer
+  outages and bugs are beyond what the drain handles on its own. While
+  deliverable rows remain it re-arms, and the constructor re-arms if rows are
+  due. Measured: projection lag p50 211 / p95 570 ms.
 - **Reads after a write** go to the record: the viewer's own solutions come from
   the PuzzleDO, not the PlayerDO. Profile and the all-time high score may lag by
   the drain. The progress-cookie rebuild (middleware, only when the cookie is
@@ -637,7 +638,7 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   an external backend (open); PostHog takes logs, not traces.
 - Product analytics is server-side `posthog-node`, flushed with `ctx.waitUntil`;
   the `/ph` proxy stays.
-- Outbox health: a counter of dead rows per object, plus projection lag.
+- Outbox health: a counter of stopped rows per object, plus projection lag.
 - Backup: an hourly Cron Trigger writes the records to GCS or R2 (open).
 
 ## Repo layout

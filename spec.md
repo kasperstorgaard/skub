@@ -39,7 +39,8 @@ uses the store yet (step 4), and the Deno app doesn't change.
   cookie. The `db/` operation is pure on `exec`; the DO shell arms the alarm in
   the same synchronous turn (`setAlarm`, no awaited `getAlarm` first).
 - **Outbox** is generic: a flag on the record row, per-row attempts and last
-  error, dead after N attempts (never deleted, revivable), back-off re-arm, and
+  error, 3 attempts (after 5 s and 30 s) then the row stops: kept, pending,
+  logged and replayable by a restore. A re-arm, and
   re-arm in the constructor while rows are deliverable (only on a migrated
   object; the check is a read). `alarm()` never throws.
 - **Projections** (PlayerDO solves and best stars, HighscoreDO all-time) are
