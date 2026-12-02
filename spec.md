@@ -18,10 +18,16 @@ uses the store yet (step 4), and the Deno app doesn't change.
   take an `exec` and live in `db/`; the DurableObject classes are thin shells
   that hold the `exec`, run migrations in the constructor, and call into them.
   Scenario tests run the operations on `bun:sqlite`, never a DO.
-- **Migrations** are ordered SQL strings per object kind, tracked in a
-  `schema_version` table (decision 47), run in the constructor inside
-  `blockConcurrencyWhile`. `deleteAll()` drops the tables, so they run again
-  after a reset.
+- **Migrations** are ordered lists of statements per object kind, tracked in a
+  `schema_version` table (decision 47). They run on an object's first write,
+  never in the constructor or on a read: creating tables creates storage, and
+  no GET may mint a store object (rule 4; a legacy `user_id` with no imported
+  record "mints no store object"). A read on an object without
+  `schema_version` returns empty without touching its tables. Each write runs
+  `migrate` first inside its `transactionSync` (a no-op once current), so a
+  seeded row such as the PlayerDO's registration exists only for objects that
+  were written. `deleteAll()` drops the tables, so the next write migrates
+  again. The DO shell composes each kind's migrations with `outboxMigration`.
 - **The solve** is one PuzzleDO operation in one synchronous transaction:
   insert (unique on the client-made id, `ON CONFLICT DO NOTHING`), claim the
   path, compute stars from this player's rows with `game/` score functions,
