@@ -3,17 +3,10 @@
 
 // Worker bindings, as declared in cloudflare.config.ts.
 declare namespace Cloudflare {
-  // Types `Cloudflare.Exports` (what `exports` from cloudflare:workers returns); keep in step with `exports` in cloudflare.config.ts.
+  // Types `Cloudflare.Exports`; a new object class is exported in worker.ts and declared in cloudflare.config.ts.
   interface GlobalProps {
     mainModule: typeof import("./worker.ts");
-    durableNamespaces:
-      | "FeedbackDO"
-      | "HighscoreDO"
-      | "LegacySessionDO"
-      | "PlayerDO"
-      | "PuzzleDO"
-      | "RegistryDO"
-      | "SubDO";
+    durableNamespaces: Exclude<keyof typeof import("./worker.ts"), "default">;
   }
 
   interface Env {

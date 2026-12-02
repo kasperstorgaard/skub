@@ -1,21 +1,21 @@
+// Objects are reached through `exports` (decision 52), never a named binding.
 import { exports } from "cloudflare:workers";
 
 /** The name of each one-per-app object: `idFromName(singletonName)`. */
 export const singletonName = "main";
 
-/** Where a puzzle's object lives: next to its players (Europe). */
-const puzzleHint = { locationHint: "weur" } as const;
+/** Placement is fixed at the first `get()`: the store lives in western Europe. */
+const hint = { locationHint: "weur" } as const;
 
-/** Peers are reached through `exports` (decision 52), never a named binding. */
 function singleton<T extends Rpc.DurableObjectBranded>(
   ns: DurableObjectNamespace<T>,
 ) {
-  return ns.get(ns.idFromName(singletonName));
+  return ns.get(ns.idFromName(singletonName), hint);
 }
 
 export function puzzle(slug: string) {
   const ns = exports.PuzzleDO;
-  return ns.get(ns.idFromName(slug), puzzleHint);
+  return ns.get(ns.idFromName(slug), hint);
 }
 
 /**
