@@ -1,5 +1,6 @@
+import { assertEquals } from "@std/assert";
 import { Database } from "bun:sqlite";
-import { expect, test } from "bun:test";
+import { test } from "bun:test";
 
 import { migrate } from "./sql.ts";
 
@@ -17,7 +18,7 @@ test("a fresh db migrates to the latest version", () => {
   );
 
   const result = db.query("SELECT version FROM schema_version").all();
-  expect(result).toEqual([{ version: 2 }]);
+  assertEquals(result, [{ version: 2 }]);
 });
 
 test("a second run changes nothing", () => {
@@ -42,7 +43,7 @@ test("a second run changes nothing", () => {
   );
 
   const result = db.query("SELECT * FROM sqlite_master").all();
-  expect(result).toEqual(before);
+  assertEquals(result, before);
 });
 
 test("a db at version 1 gets only the later migrations", () => {
@@ -64,7 +65,7 @@ test("a db at version 1 gets only the later migrations", () => {
   const result = db
     .query("SELECT name FROM sqlite_master WHERE name = 'b'")
     .all();
-  expect(result).toEqual([{ name: "b" }]);
+  assertEquals(result, [{ name: "b" }]);
 });
 
 test("a db ahead of the code keeps its version", () => {
@@ -84,7 +85,7 @@ test("a db ahead of the code keeps its version", () => {
   );
 
   const result = db.query("SELECT version FROM schema_version").all();
-  expect(result).toEqual([{ version: 2 }]);
+  assertEquals(result, [{ version: 2 }]);
 });
 
 test("a db with every table dropped migrates again from scratch", () => {
@@ -109,5 +110,5 @@ test("a db with every table dropped migrates again from scratch", () => {
   const result = db
     .query("SELECT name FROM sqlite_master WHERE name = 'a'")
     .all();
-  expect(result).toEqual([{ name: "a" }]);
+  assertEquals(result, [{ name: "a" }]);
 });
