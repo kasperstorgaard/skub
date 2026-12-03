@@ -75,12 +75,12 @@ of a larger one.
 | #353 | **Records reach their projections**: the outbox drain, with attempts, back-off and dead rows                                                                                                                 | 0     | 2     | 8     |
 | #354 | **A player's record**: PlayerDO profile, sessions, logins, solves and rated-puzzles projections, registration                                                                                                 | 0     | 2     | 8     |
 | #355 | **The all-time high score**: HighscoreDO projection and rank reads                                                                                                                                            | 0     | 2     | 8     |
-| #356 | **Logins find their player**: the per-`sub` and legacy-session auth objects                                                                                                                                   | 0     | 2     | 8     |
+| #356 | **Logins find their player**: one AuthDO directory, `sub` and legacy session → player (decision 65) | 0 | 2 | 8 |
 | #357 | **Every player can be found**: the RegistryDO                                                                                                                                                                 | 0     | 2     | 8     |
 | #358 | **Game feedback is recorded**: the FeedbackDO inbox                                                                                                                                                           | 0     | 2     | 8     |
 |      | **The store runs as Durable Objects**: one thin class per object kind; migrate on first write inside `transactionSync`, answer unwritten reads with empty, arm and drain the alarm, deliver across objects   | 0     | 2     | 8     |
 |      | **The app reaches its store**: one accessor through `exports` (PuzzleDO with `locationHint: "weur"`), the classes exported from `worker.ts` and declared in `cloudflare.config.ts`                           | 1 | 2 | 16, agreed |
-|      | **E2E starts from an empty store**: preview-only `POST /api/e2e/reset` with `x-e2e-secret`, `deleteAll()` on PuzzleDOs by bundled slug, players from the RegistryDO, their auth objects, then the singletons; the workflow calls it before the suite | 1 | 1 (test-only, refuses outside previews) | 8 |
+|      | **E2E starts from an empty store**: preview-only `POST /api/e2e/reset` with `x-e2e-secret`, `deleteAll()` on PuzzleDOs by bundled slug, players from the RegistryDO, then the singletons (AuthDO included); the workflow calls it before the suite | 1 | 1 (test-only, refuses outside previews) | 8 |
 
 Width is the larger of runtime reach (0 while `web/` has one page) and code
 reach ([decision 64](docs/cloudflare-move/decisions.md#64-width-is-the-larger-of-runtime-reach-and-code-reach)).
@@ -124,7 +124,9 @@ so its depth is 1.
   reads and writes run inside the Worker, from the bucket, so it needs no
   import endpoint or script. Notes for it: imported feedback lands as already
   delivered (`pending = 0`); an imported player's registration time is the
-  import time; the registry's legacy flag only rises.
+  import time; the registry's legacy flag only rises; Deno's stored `first`
+  flag is copied as is (never re-derived by replaying solves), and imported
+  solutions take their time from the Deno ulid.
 - Cron (the next daily's PuzzleDO), restore, OTLP (step 6).
 
 ## Kasper's setup

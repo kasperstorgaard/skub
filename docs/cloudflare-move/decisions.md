@@ -1068,3 +1068,28 @@ design in [design.md](design.md).
   regardless of pages". A PR splits by goal, one unit that can be described on
   its own; where a goal can't fit the budget, the overrun is agreed rather than
   split into halves.
+
+## 65. SQL-native shapes, not KV workarounds
+
+- **Date:** 2026-12-03
+- **Decision:** the store ports the Deno app's semantics, not the workarounds KV
+  forced on it:
+  - Stars are 0/1 columns plus a comparable `rank` (a strict order over the five
+    reachable star sets); bests and totals are SQL (`ORDER BY rank`, upserts
+    `WHERE excluded.rank > rank`, `SUM`). Bits exist only in the cookie.
+  - No `path_group` aggregate: the path claim is decided in the solve
+    transaction and stored on the solution row; counts are a query. A solve is
+    one insert.
+  - Logins live in one AuthDO directory (indexed tables), not one object per
+    Auth0 `sub` and per legacy session. Revises entries
+    [60](#60-store-entity-durable-objects-with-the-puzzle-as-the-record) and
+    [61](#61-legacy-cookies-keep-every-player-at-the-switch) on where the index
+    lives; the middleware's order is unchanged.
+  - Plain SQL only (no views, window functions, generated columns or triggers)
+    until they are checked on workerd.
+- **Kept, on purpose:** projections, the registry and the outbox (entity DOs
+  need them), the high score's totals table (read-heavy), the encoded moves
+  string, and Deno's ranking tie order (parity).
+- **Why:** Kasper: "I don't want us to carry kv centric approach into SQL by
+  accident, if there are better ways in SQL." An audit sorted each pattern into
+  KV-driven, DO-driven and contract-driven; only the KV-driven ones changed.
