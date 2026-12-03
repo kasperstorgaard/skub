@@ -20,7 +20,7 @@ import { puzzleMigrations } from "#/db/puzzle-store.ts";
 import * as registry from "#/db/registry-store.ts";
 import { registryMigrations } from "#/db/registry-store.ts";
 import { migrate, type Exec, type Migration } from "#/db/sql.ts";
-import { decodeMoves } from "#/game/strings.ts";
+import { fromStarFlags } from "#/db/stars.ts";
 
 /** The name of each one-per-app object: `idFromName(singletonName)`. */
 export const singletonName = "main";
@@ -178,14 +178,6 @@ export class PlayerDO extends StoreObject {
     return this.write((exec) => player.setName(exec, name));
   }
 
-  linkSub(sub: string): Promise<boolean> {
-    return this.write((exec) => player.linkSub(exec, sub));
-  }
-
-  listSubs(): string[] {
-    return this.read([], player.listSubs);
-  }
-
   createSession(session: player.Session): Promise<void> {
     return this.write((exec) => player.createSession(exec, session));
   }
@@ -237,8 +229,8 @@ export class HighscoreDO extends StoreObject {
   }
 }
 
-/** Maps one `sub` to a player id. A sub mapping is never cleared. */
-export class SubDO extends StoreObject {
+/** The auth directory: Auth0 subs and imported Deno sessions to player ids. */
+export class AuthDO extends StoreObject {
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env, {
       migrations: authMigrations,
@@ -248,19 +240,28 @@ export class SubDO extends StoreObject {
     });
   }
 
-  link(playerId: string): Promise<string> {
-    return this.write((exec) => auth.link(exec, playerId));
+  linkSub(sub: string, playerId: string): Promise<string> {
+    return this.write((exec) => auth.linkSub(exec, sub, playerId));
   }
 
-  get(): string | undefined {
-    return this.read(undefined, auth.get);
+  findSub(sub: string): string | undefined {
+    return this.read(undefined, (exec) => auth.findSub(exec, sub));
   }
-}
 
-/** Maps one imported Deno session id to a player id; logout clears it. */
-export class LegacySessionDO extends SubDO {
-  unlink(): void {
-    this.remove(auth.unlink);
+  subsOf(playerId: string): string[] {
+    return this.read([], (exec) => auth.subsOf(exec, playerId));
+  }
+
+  linkLegacySession(id: string, playerId: string): Promise<string> {
+    return this.write((exec) => auth.linkLegacySession(exec, id, playerId));
+  }
+
+  findLegacySession(id: string): string | undefined {
+    return this.read(undefined, (exec) => auth.findLegacySession(exec, id));
+  }
+
+  unlinkLegacySession(id: string): void {
+    this.remove((exec) => auth.unlinkLegacySession(exec, id));
   }
 }
 
@@ -363,14 +364,19 @@ async function deliverSolution(
   const slug = ctx.id.name;
   if (slug === undefined) throw new Error("a PuzzleDO is reached by slug");
   const playerId = String(row.player_id);
-  const stars = Number(row.stars);
+  const stars = fromStarFlags({
+    solve: Number(row.solve),
+    perfect: Number(row.perfect),
+    first: Number(row.first),
+    flash: Number(row.flash),
+  });
 
   await Promise.all([
     withTimeout(
       playerStub(playerId).projectSolve({
         id: String(row.id),
         slug,
-        moves: decodeMoves(String(row.moves)).length,
+        moveCount: Number(row.move_count),
         flash: row.flash === 1,
         stars,
         at: Number(row.created_at),
