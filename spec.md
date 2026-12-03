@@ -136,3 +136,51 @@ so its depth is 1.
   benchmarks).
 - Nothing for the e2e reset: it uploads the existing `E2E_SECRET` GitHub secret to each
   preview beside `COOKIE_SIGNING_KEY`.
+
+## Status (2026-12-03)
+
+Every goal in the table has a PR, #348 to #361, as GitHub stack #350 (bottom
+#348 → top #361). All passed review once. The SQL-native rework (decision 65)
+then changed eight of them; their re-reviews were running when this was
+written:
+
+- #351 solve and #352 feedback: one reviewer.
+- #354 player and #355 high score: one reviewer. Open question: no test covers
+  a three-way tie on points, first and perfect in `readRank`.
+- #356 AuthDO, #359 objects, #360 reach, #361 reset: one reviewer.
+
+Check each PR's latest review on GitHub before merging; fix what they raise,
+then sync the stack.
+
+Verified at the top (#361): `bun run check` (561 tests) and `bun run build`
+pass. Nothing has run in workerd or on a preview yet: the first runtime check is
+the front page on the dev service once #360 lands (no workerd class errors),
+and the reset on the first preview e2e run.
+
+### Working notes
+
+- Web CI doesn't run on these PRs: `web-verify.yml` triggers only on PRs into
+  `main`, and drafts skip it. Each PR is checked when it retargets `main`.
+- Syncing the stack: rebase with `git rebase --update-refs` from the top branch
+  in a scratch worktree, run `bun run check` and `bun run build` at the top,
+  then `git push --force-with-lease`. A branch checked out in another worktree
+  (e.g. `icy-puma`) is silently skipped by `--update-refs`; push it by SHA
+  (`git push --force-with-lease=<branch>:<old> origin <sha>:refs/heads/<branch>`)
+  and reset that checkout to the remote.
+- `icy-puma` has `feat/store-feedback` checked out at the old `ee2c4444`; the
+  remote is `4341388f`. Run `git reset --hard origin/feat/store-feedback` there.
+- A stash `e313deaa` ("WIP on main") in `~/code/skub` holds old root `static/`
+  files; not made by this work. Apply or drop it.
+- Subagents work in scratch worktrees, never run `git stash`, never check out
+  branches in `icy-puma`, never start servers.
+
+### Next
+
+1. Act on the re-reviews, then sync.
+2. Kasper merges the stack (his call on timing and batching).
+3. Step 4, pages by flow. Wired there, not here: feedback rows as an outbox
+   source (email and rated puzzles), the name fan-out to the HighscoreDO, the
+   middleware (session and legacy cookies), the weekly high score (a
+   "best solution per player" query over seven PuzzleDOs), seeding endpoints.
+4. Step 6 notes are under "Not in step 3".
+
