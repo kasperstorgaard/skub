@@ -44,12 +44,6 @@ export function feedback() {
   return singleton(exports.FeedbackDO);
 }
 
-export function sub(id: string) {
-  const ns = exports.SubDO;
-  return ns.get(ns.idFromName(id));
-}
-
-export function legacySession(id: string) {
-  const ns = exports.LegacySessionDO;
-  return ns.get(ns.idFromName(id));
+export function auth() {
+  return singleton(exports.AuthDO);
 }

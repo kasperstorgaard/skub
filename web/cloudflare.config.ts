@@ -8,13 +8,12 @@ export default defineConfig((ctx) => ({
     entrypoint: "./src/worker.ts",
     // SQLite-backed objects reached through `exports`, never a named binding (decision 52).
     exports: {
+      AuthDO: exports.durableObject({ storage: "sqlite" }),
       FeedbackDO: exports.durableObject({ storage: "sqlite" }),
       HighscoreDO: exports.durableObject({ storage: "sqlite" }),
-      LegacySessionDO: exports.durableObject({ storage: "sqlite" }),
       PlayerDO: exports.durableObject({ storage: "sqlite" }),
       PuzzleDO: exports.durableObject({ storage: "sqlite" }),
       RegistryDO: exports.durableObject({ storage: "sqlite" }),
-      SubDO: exports.durableObject({ storage: "sqlite" }),
     },
     env: {
       // isPreview is true under `cf previews deploy`; see server/env.ts.

@@ -3,13 +3,12 @@ import "temporal-polyfill/global";
 import { handle } from "@astrojs/cloudflare/handler";
 
 export {
+  AuthDO,
   FeedbackDO,
   HighscoreDO,
-  LegacySessionDO,
   PlayerDO,
   PuzzleDO,
   RegistryDO,
-  SubDO,
 } from "#/db/objects.ts";
 
 export default {
