@@ -8,29 +8,26 @@ import {
   getProfile,
   getSession,
   isRegistrationPending,
-  linkSub,
   listSessions,
-  listSubs,
   migratePlayer,
   projectRated,
   projectSolve,
   readProgress,
+  type SolveProjection,
   setName,
 } from "./player-store.ts";
-
-// solve=1, perfect=2, first=4, flash=8 (encodeScoreKinds bits)
 
 test("a redelivered solve projection changes nothing", () => {
   const db = new Database(":memory:");
   migratePlayer((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
   }));
-  const row = {
+  const row: SolveProjection = {
     id: "s1",
     slug: "a",
-    moves: 5,
+    moveCount: 5,
     flash: false,
-    stars: 1,
+    stars: ["solve"],
     at: 1,
   };
   projectSolve(
@@ -64,9 +61,9 @@ test("an older solve arriving late doesn't lower the best stars", () => {
     {
       id: "s2",
       slug: "a",
-      moves: 4,
+      moveCount: 4,
       flash: false,
-      stars: 3,
+      stars: ["solve", "perfect"],
       at: 2,
     },
   );
@@ -78,9 +75,9 @@ test("an older solve arriving late doesn't lower the best stars", () => {
     {
       id: "s1",
       slug: "a",
-      moves: 6,
+      moveCount: 6,
       flash: false,
-      stars: 1,
+      stars: ["solve"],
       at: 1,
     },
   );
@@ -129,7 +126,7 @@ test("a session is found, then gone after delete", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { id: "x", sub: "auth0|1", legacy: true, at: 1 },
+    { id: "x", sub: "auth0|1", at: 1 },
   );
   const found = getSession(
     (sql, ...p) => ({
@@ -153,7 +150,7 @@ test("a session is found, then gone after delete", () => {
   );
   assertEquals(
     { found, gone },
-    { found: { id: "x", sub: "auth0|1", legacy: true, at: 1 }, gone: null },
+    { found: { id: "x", sub: "auth0|1", at: 1 }, gone: null },
   );
 });
 
@@ -200,9 +197,9 @@ test("the cookie rebuild read returns the projected progress", () => {
     {
       id: "s1",
       slug: "a",
-      moves: 5,
+      moveCount: 5,
       flash: false,
-      stars: 1,
+      stars: ["solve"],
       at: 1,
     },
   );
@@ -213,9 +210,9 @@ test("the cookie rebuild read returns the projected progress", () => {
     {
       id: "s2",
       slug: "a",
-      moves: 3,
+      moveCount: 3,
       flash: true,
-      stars: 8,
+      stars: ["flash"],
       at: 2,
     },
   );
@@ -250,7 +247,7 @@ test("registration is pending after the first write", () => {
   assertEquals(result, true);
 });
 
-test("every session is listed, legacy ones included", () => {
+test("every session is listed in creation order", () => {
   const db = new Database(":memory:");
   migratePlayer((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -259,13 +256,13 @@ test("every session is listed, legacy ones included", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { id: "a", sub: "auth0|1", legacy: true, at: 1 },
+    { id: "a", sub: "auth0|1", at: 1 },
   );
   createSession(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { id: "b", sub: "auth0|1", legacy: false, at: 2 },
+    { id: "b", sub: "auth0|1", at: 2 },
   );
 
   const result = listSessions((sql, ...p) => ({
@@ -276,25 +273,4 @@ test("every session is listed, legacy ones included", () => {
     result.map((s) => s.id),
     ["a", "b"],
   );
-});
-
-test("several subs link to one player, once each", () => {
-  const db = new Database(":memory:");
-  migratePlayer((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  for (const sub of ["auth0|1", "google|2", "auth0|1"]) {
-    linkSub(
-      (sql, ...p) => ({
-        toArray: () => db.query<never, typeof p>(sql).all(...p),
-      }),
-      sub,
-    );
-  }
-
-  const result = listSubs((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-
-  assertEquals(result, ["auth0|1", "google|2"]);
 });
