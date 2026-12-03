@@ -106,42 +106,6 @@ test("a redelivered solve changes nothing and returns the same result", () => {
   assertEquals(result, { ...first, isNew: false });
 });
 
-test("a redelivered solve leaves the path group count alone", () => {
-  const db = new Database(":memory:");
-  migratePuzzle((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  const input = {
-    id: "s1",
-    playerId: "p1",
-    name: "Ann",
-    moves: [
-      [
-        { x: 0, y: 0 },
-        { x: 0, y: 5 },
-      ],
-    ] satisfies Move[],
-    flash: false,
-    at: 1,
-    puzzle: { minMoves: 1 },
-  };
-  solve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    input,
-  );
-  solve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    input,
-  );
-
-  const result = db.query("SELECT count FROM path_group").all();
-  assertEquals(result, [{ count: 1 }]);
-});
-
 test("a second player on the same path does not claim it", () => {
   const db = new Database(":memory:");
   migratePuzzle((sql, ...p) => ({
@@ -412,7 +376,7 @@ test("the same player under a new id gets no first", () => {
   });
 });
 
-test("a second player's solve raises the path group count", () => {
+test("a second solve on a claimed path is not claimed", () => {
   const db = new Database(":memory:");
   migratePuzzle((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -437,7 +401,8 @@ test("a second player's solve raises the path group count", () => {
       puzzle: { minMoves: 1 },
     },
   );
-  solve(
+
+  const result = solve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
@@ -452,11 +417,10 @@ test("a second player's solve raises the path group count", () => {
     },
   );
 
-  const result = db.query("SELECT count FROM path_group").all();
-  assertEquals(result, [{ count: 2 }]);
+  assertEquals(result.isNewPath, false);
 });
 
-test("a Flash solve leaves the path groups untouched", () => {
+test("a Flash solve does not stop a later full solve claiming the path", () => {
   const db = new Database(":memory:");
   migratePuzzle((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -482,6 +446,20 @@ test("a Flash solve leaves the path groups untouched", () => {
     },
   );
 
-  const result = db.query("SELECT count FROM path_group").all();
-  assertEquals(result, []);
+  const result = solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p2",
+      name: "N",
+      moves,
+      flash: false,
+      at: 2,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  assertEquals(result.isNewPath, true);
 });
