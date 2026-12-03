@@ -375,6 +375,7 @@ export default {
             const source = node.source.value;
             if (source === "bun:test" || source === "@std/assert") return;
             if (source.startsWith("@std/assert/")) return;
+            // Exception: db/ scenario tests run on in-memory SQLite (decision 16)
             if (source === "bun:sqlite" && isDbTest(context.filename)) return;
             if (own.matches(source)) return;
             context.report({
