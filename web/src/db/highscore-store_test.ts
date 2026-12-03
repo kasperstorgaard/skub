@@ -3,14 +3,13 @@ import { Database } from "bun:sqlite";
 import { test } from "bun:test";
 
 import {
+  type HighscoreSolve,
   migrateHighscore,
   projectSolve,
   readRank,
   readTop,
   setPlayerName,
 } from "./highscore-store.ts";
-
-// solve=1, perfect=2, first=4, flash=8 (encodeScoreKinds bits)
 
 test("a projected solve shows up in the ranking", () => {
   const db = new Database(":memory:");
@@ -21,7 +20,7 @@ test("a projected solve shows up in the ranking", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "a", stars: 3 },
+    { playerId: "p1", slug: "a", stars: ["solve", "perfect"] },
   );
 
   const result = readTop(
@@ -46,7 +45,11 @@ test("a redelivered solve changes nothing", () => {
   migrateHighscore((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
   }));
-  const row = { playerId: "p1", slug: "a", stars: 3 };
+  const row: HighscoreSolve = {
+    playerId: "p1",
+    slug: "a",
+    stars: ["solve", "perfect"],
+  };
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -85,14 +88,14 @@ test("a worse solve arriving late doesn't lower a total", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "a", stars: 7 },
+    { playerId: "p1", slug: "a", stars: ["solve", "perfect", "first"] },
   );
 
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "a", stars: 1 },
+    { playerId: "p1", slug: "a", stars: ["solve"] },
   );
   const result = readTop(
     (sql, ...p) => ({
@@ -113,20 +116,20 @@ test("a total sums the best of each puzzle", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "a", stars: 1 },
+    { playerId: "p1", slug: "a", stars: ["solve"] },
   );
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "b", stars: 3 },
+    { playerId: "p1", slug: "b", stars: ["solve", "perfect"] },
   );
 
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "a", stars: 7 },
+    { playerId: "p1", slug: "a", stars: ["solve", "perfect", "first"] },
   );
   const result = readTop(
     (sql, ...p) => ({
@@ -148,25 +151,25 @@ test("players rank by points, then first, then perfect, then id", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "a", slug: "x", stars: 3 },
+    { playerId: "a", slug: "x", stars: ["solve", "perfect"] },
   );
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "b", slug: "x", stars: 5 },
+    { playerId: "b", slug: "x", stars: ["solve", "first"] },
   );
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "c", slug: "x", stars: 5 },
+    { playerId: "c", slug: "x", stars: ["solve", "first"] },
   );
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "d", slug: "x", stars: 7 },
+    { playerId: "d", slug: "x", stars: ["solve", "perfect", "first"] },
   );
 
   const result = readTop(
@@ -188,19 +191,19 @@ test("a viewer's rank counts the players ahead of them", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "a", slug: "x", stars: 7 },
+    { playerId: "a", slug: "x", stars: ["solve", "perfect", "first"] },
   );
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "b", slug: "x", stars: 3 },
+    { playerId: "b", slug: "x", stars: ["solve", "perfect"] },
   );
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "c", slug: "x", stars: 1 },
+    { playerId: "c", slug: "x", stars: ["solve"] },
   );
 
   const result = readRank(
@@ -222,7 +225,7 @@ test("a first name shows on earlier rows", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "a", stars: 1 },
+    { playerId: "p1", slug: "a", stars: ["solve"] },
   );
 
   setPlayerName(
@@ -266,7 +269,7 @@ test("a name stands once set", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "a", stars: 1 },
+    { playerId: "p1", slug: "a", stars: ["solve"] },
   );
   const result = readTop(
     (sql, ...p) => ({
@@ -287,13 +290,13 @@ test("a full solve replaces a Flash one", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "a", stars: 8 },
+    { playerId: "p1", slug: "a", stars: ["flash"] },
   );
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "a", stars: 1 },
+    { playerId: "p1", slug: "a", stars: ["solve"] },
   );
 
   const result = readTop(
@@ -318,7 +321,7 @@ test("an empty name is no name", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "a", stars: 1 },
+    { playerId: "p1", slug: "a", stars: ["solve"] },
   );
   setPlayerName(
     (sql, ...p) => ({
