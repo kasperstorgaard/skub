@@ -74,7 +74,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   1 DO write p50 37 ms; per-preview storage needs `exports`
   ([spike](spikes/astro-workerd.md#round-trips-deployed-from-denmark-edge-cph-do-in-ams)).
 - **Risk:** a reset makes one call per bundled puzzle (about 350 and growing
-  daily) plus a few per player. Cloudflare caps subrequests per request, so the
+  daily) plus one per player. Cloudflare caps subrequests per request, so the
   reset fails loudly once the corpus outgrows that cap; it then needs batching
   across requests.
 
