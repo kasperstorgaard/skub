@@ -34,7 +34,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 | [E2E for uncovered flows, on the Deno app first](#e2e-for-uncovered-flows-on-the-deno-app-first) | 4        |
 | [Perf budget checks](#perf-budget-checks)                                                        | 2–7      |
 | [Store scenario tests](#store-scenario-tests)                                                    | 3        |
-| [KV → SQL import](#kv--sql-import)                                                               | 3        |
+| [KV → SQL import](#kv--sql-import)                                                               | 6        |
 | [Service worker manifest plugin](#service-worker-manifest-plugin)                                | 5        |
 | [Offline e2e](#offline-e2e)                                                                      | 5        |
 | [Import cron](#import-cron)                                                                      | 6        |
@@ -257,7 +257,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   DO NOTHING` on ids).
 - **Why:** the data moves one way, many times: on every import cron run and once
   more at the switch.
-- **When:** step 3.
+- **When:** step 6, with the import cron.
 - **Done when:** after an import, solution, player and score totals match the
   backup, and a second import of the same backup changes nothing.
 

@@ -216,22 +216,16 @@ The new app boots on workerd (the toolchain and CI are already there from step
 
 ### 3. Store
 
-- The PuzzleDO, PlayerDO, HighscoreDO and auth objects, reached through
-  `exports` (not named bindings), with their schemas, the outbox and the alarm
-  drain
+- The PuzzleDO, PlayerDO, HighscoreDO, FeedbackDO, RegistryDO and AuthDO,
+  reached through `exports` (not named bindings), with their schemas, the outbox
+  and the alarm drain
   ([decision 60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)).
 - Migrations tracked in a `schema_version` table (DO SQLite refuses
   `PRAGMA user_version`).
-- Typed SQL helpers, or Drizzle's durable-sqlite driver.
+- Typed SQL helpers ([decision 63](decisions.md#63-sql-access-typed-helpers)).
 - The solve as one PuzzleDO transaction; projections idempotent and monotonic.
 - Store code on a minimal `exec(sql, ...params)` interface, with a handful of
   scenario tests on in-memory `bun:sqlite`.
-- The KV import script, a replay through the outbox: backup JSONL → SQL, bots
-  dropped, the four solution indexes deduplicated, scores rebuilt, `auth`
-  sub→playerId and sessions into the PlayerDO, editor drafts into the player's
-  profile; every non-bot `user` moves, profile-only anonymous players too.
-  Batched per PuzzleDO, profiles per player, chunked. Checked by counting
-  solutions, players and score totals.
 
 ### 4. Pages, by flow
 
@@ -302,7 +296,15 @@ conventions. Login seeds a session rather than driving Auth0.
 - Static pages prerendered at build.
 - Early Hints for CSS and fonts.
 - The backup cron.
-- The one-way import cron.
+- The KV import, a replay through the outbox: backup JSONL → SQL, bots dropped,
+  the four solution indexes deduplicated, scores rebuilt, `auth` sub→playerId
+  and sessions into the PlayerDO, editor drafts into the player's profile; every
+  non-bot `user` moves, profile-only anonymous players too. Batched per
+  PuzzleDO, profiles per player, chunked. Checked by counting solutions, players
+  and score totals. The one-way import cron runs it hourly from the backup,
+  keeping `next.skub.app` in sync with the Deno app as the testing period before
+  the switch. It comes only once the app works standalone: basics before data.
+- The cron that creates the next daily's PuzzleDO before release.
 - OTLP tracing.
 - PostHog via `waitUntil`, with the `/ph` proxy kept.
 - Auth0 gets `next.skub.app` as an allowed callback.

@@ -115,6 +115,8 @@ behaviour is the rule, review. An enforcer not built yet names its
       my call.
     - The budget and the steps are provisional until the first port PRs
       calibrate them.
+    - Width is the larger of runtime reach (pages) and code reach (how much code
+      the diff touches); see decision 64.
     - Protects: review keeps pace with generation. I review every change with
       speed and confidence, because no change is produced faster than I can
       reason about it.

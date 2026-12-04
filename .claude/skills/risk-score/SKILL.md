@@ -110,6 +110,15 @@ Never post anything on the PR, and never change files, unless asked.
    the selector, `plugins/**`, lint and fmt config): width 0, depth 0.
 7. Tests alone don't add depth unless e2e assertions changed (behaviour). Unit
    tests for new code are part of that code's depth, not extra.
+8. **Width is the larger of runtime reach and code reach** (decision 64).
+   Runtime reach follows the pages, and is 0 while `web/` has a single page
+   (`src/pages/` holds one page; endpoints under `pages/api/` don't count), so a
+   `full` classification adds nothing then. Code reach is how much code the diff
+   touches: one place 0, a few places or a couple of layers 1, all over (most
+   layers, a repo-wide format or lint sweep) 2. Name both in the factors.
+9. **Test-only plumbing gated off production** (an e2e reset or seeding endpoint
+   that refuses outside previews, with no player-facing behaviour or UI) is
+   depth 1 at most: its worst case is a red e2e run, not a player affected.
 
 ## Steps JSON
 
