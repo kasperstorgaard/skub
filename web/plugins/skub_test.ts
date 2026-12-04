@@ -349,8 +349,19 @@ tester.run("test-unit-imports", rules["test-unit-imports"], {
       code: `import type { Puzzle } from "#/game/types.ts";`,
       filename: "src/game/board_test.ts",
     },
+    {
+      name: "allows bun:sqlite in a src/db test",
+      code: `import { Database } from "bun:sqlite";`,
+      filename: "src/db/sql_test.ts",
+    },
   ],
   invalid: [
+    {
+      name: "reports bun:sqlite outside src/db",
+      code: `import { Database } from "bun:sqlite";`,
+      filename: "src/game/board_test.ts",
+      errors: [{ message: /imports only bun:test/ }],
+    },
     {
       name: "reports a same-named module in another folder",
       code: `import { board } from "#/lib/board.ts";`,

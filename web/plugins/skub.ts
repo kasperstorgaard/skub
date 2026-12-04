@@ -364,6 +364,7 @@ export default {
     /**
      * A unit test imports only bun:test, @std/assert and its own module
      * (foo_test.ts -> foo.ts, matched by full path). Type-only imports are free.
+     * Tests in src/db/ may also import bun:sqlite (decision 16).
      */
     "test-unit-imports": {
       create(context: Context) {
@@ -374,6 +375,8 @@ export default {
             const source = node.source.value;
             if (source === "bun:test" || source === "@std/assert") return;
             if (source.startsWith("@std/assert/")) return;
+            // Exception: db/ scenario tests run on in-memory SQLite (decision 16)
+            if (source === "bun:sqlite" && isDbTest(context.filename)) return;
             if (own.matches(source)) return;
             context.report({
               node: node.source,
@@ -630,6 +633,13 @@ function isAssertCall(node: Node | undefined): boolean {
   return (
     callee.type === "Identifier" &&
     (callee.name === "expect" || callee.name.startsWith("assert"))
+  );
+}
+
+// A scenario test under src/db/
+function isDbTest(filename: string) {
+  return /(^|\/)src\/db\/(.+\/)?[^/]+_test\.ts$/.test(
+    filename.replaceAll("\\", "/"),
   );
 }
 
