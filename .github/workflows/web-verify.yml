@@ -1,7 +1,7 @@
 name: Web verify
 # Verify the new app in web/ on ready PRs; drafts skip.
-# `changes` decides; `web` verifies, `deploy` publishes the branch's preview and
-# `e2e` tests it, all only when web/ or the puzzle corpus changed. `verify-web`
+# `changes` decides; `web` verifies, `deploy` publishes the push's own preview
+# and the branch's preview, `e2e` tests the push's, all only when web/ or the puzzle corpus changed. `verify-web`
 # is the one check to require: it passes when each of them passed or was
 # skipped.
 # Never add a workflow-level paths filter. Production deploys from main through
@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 
-# One run per branch: its preview is shared, so a newer push replaces the run
+# One run per PR: a newer push replaces the run
 concurrency:
   group: web-verify-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -38,7 +38,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           # The puzzle corpus too: web/ bundles it from deno/ at build time
-          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles .github/workflows/web-verify.yml; then
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles .github/workflows/web-verify.yml .github/scripts/preview-slug.sh; then
             echo "web=false" >> "$GITHUB_OUTPUT"
           else
             echo "web=true" >> "$GITHUB_OUTPUT"
@@ -116,34 +116,46 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
-      # cf sets CLOUDFLARE_PREVIEW_BUILD itself, which makes APP_ENV "preview"
-      - name: Deploy preview
+      # cf sets CLOUDFLARE_PREVIEW_BUILD itself, which makes APP_ENV "preview".
+      # Every push gets its own preview, so its Durable Objects start empty and
+      # e2e needs no reset. The branch-named preview stays for humans; its
+      # store carries over between pushes. We never delete previews: at the
+      # limit Cloudflare evicts the least recently deployed one.
+      - name: Deploy previews
         id: deploy
         env:
           BRANCH: ${{ github.head_ref }}
+          SHA: ${{ github.event.pull_request.head.sha }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           COOKIE_SIGNING_KEY: ${{ secrets.COOKIE_SIGNING_KEY }}
         run: |
-          # Lowercase letters, digits and single dashes, at most 40 characters:
-          # the name is a DNS label with "-skub" appended.
-          NAME=$(printf '%s' "$BRANCH" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' \
-            | tr -s '-' | cut -c1-40 | sed -e 's/^-*//' -e 's/-*$//')
-          test -n "$NAME"
+          # Name limits are in preview-slug.sh: 30 + "-" + 7 stays under 40
+          SLUG=$(../.github/scripts/preview-slug.sh "$BRANCH" 30)
+          test -n "$SLUG"
+          RUN_NAME="$SLUG-${SHA:0:7}"
+          BRANCH_NAME=$(../.github/scripts/preview-slug.sh "$BRANCH" 40)
           test -n "$COOKIE_SIGNING_KEY" || { echo "COOKIE_SIGNING_KEY secret is missing"; exit 1; }
 
           SECRETS=$(mktemp)
           trap 'rm -f "$SECRETS"' EXIT
           jq -n --arg key "$COOKIE_SIGNING_KEY" '{COOKIE_SIGNING_KEY: $key}' > "$SECRETS"
 
-          OUT=$(mktemp)
-          bunx cf previews deploy --preview-name "$NAME" --secrets-file "$SECRETS" > "$OUT" \
-            || { cat "$OUT"; exit 1; }
-          cat "$OUT"
+          deploy() {
+            local out
+            out=$(mktemp)
+            bunx cf previews deploy --preview-name "$1" --secrets-file "$SECRETS" > "$out" \
+              || { cat "$out"; exit 1; }
+            cat "$out"
+            # Skip any log lines before the JSON result
+            sed -n '/^{/,$p' "$out" | jq -er '.preview_urls[0]'
+          }
 
-          # Skip any log lines before the JSON result
-          URL=$(sed -n '/^{/,$p' "$OUT" | jq -er '.preview_urls[0]')
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          # The push's preview first: its URL is the one e2e runs against
+          RUN_OUT=$(deploy "$RUN_NAME")
+          printf '%s\n' "$RUN_OUT"
+          echo "url=$(printf '%s\n' "$RUN_OUT" | tail -n 1)" >> "$GITHUB_OUTPUT"
+          deploy "$BRANCH_NAME"
 
       # A fresh preview serves TLS errors and 404s for about a minute; e2e
       # starts only once it answers

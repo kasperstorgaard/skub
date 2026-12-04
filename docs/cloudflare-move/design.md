@@ -201,7 +201,7 @@ and the [spike](spikes/entity-dos.md).
 - **Migrations:** each object kind keeps its schema version in a
   `schema_version` table. DO SQLite refuses `PRAGMA user_version`
   (`SQLITE_AUTH`). `deleteAll()` drops the tables too, so migrations run again
-  after a reset.
+  on the next write.
 - **Backup and restore:** records only: PuzzleDOs by bundled slug, players found
   from the RegistryDO (solution rows and the namespace listing are
   cross-checks), the AuthDO, PlayerDO profile data, the FeedbackDO and the
@@ -607,19 +607,16 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   `nodejs_compat` and secrets all live in `cloudflare.config.ts`, and the
   adapter doesn't read `wrangler.*`. The adapter's auto-added `SESSION` and
   `IMAGES` bindings are turned off.
-- Previews: every branch gets one, with its own store.
-  `cf previews deploy --preview-name <branch>`, at
-  `<branch>-<worker>.skub.workers.dev`. Because the DOs are reached through
-  `exports`, not a named binding, each has its own storage. KV, D1 and R2 are
+- Previews: every push gets one, with its own store, named
+  `<branch-slug>-<short sha>` (`cf previews deploy --preview-name`), at
+  `<name>-<worker>.skub.workers.dev`. e2e runs against it. Because the DOs are
+  reached through `exports`, not a named binding, each preview has its own
+  storage and so starts empty: the app has no reset endpoint and no e2e secret.
+  A second preview named after the branch stays for humans. KV, D1 and R2 are
   shared unless bound separately. Cron triggers and routes target production
   only.
-- Every preview gets its own namespace for each DO class. The e2e reset iterates
-  the known objects (bundled slugs, the RegistryDO's players, and the
-  singletons: HighscoreDO, FeedbackDO, AuthDO, RegistryDO) and calls
-  `deleteAlarm()` then `deleteAll()` on each, behind the e2e secret; it refuses
-  outside a preview. The spike saw `deleteAll()` clear a pending alarm locally
-  only, so the explicit `deleteAlarm()` stays. It is exercised on every preview
-  by the e2e run.
+- Previews are never deleted by us: at the limit (100 per Worker on Free, 500 on
+  Paid) Cloudflare deletes the least recently deployed one.
 - E2E suites are duplicated per app
   ([decision 53](decisions.md#53-e2e-suites-are-duplicated-per-app)). `web/`'s
   copy runs against the preview on `@playwright/test` under Bun with the base
