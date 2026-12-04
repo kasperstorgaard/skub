@@ -6,7 +6,7 @@ import { encodeMoves, getCanonicalMoveKey } from "#/game/strings.ts";
 import type { Move, Puzzle } from "#/game/types.ts";
 
 /** The PuzzleDO's schema; `deleteAll()` drops it, and it runs again. */
-const puzzleMigrations: readonly Migration[] = [
+export const puzzleMigrations: readonly Migration[] = [
   [
     `CREATE TABLE solution (
       id TEXT PRIMARY KEY,

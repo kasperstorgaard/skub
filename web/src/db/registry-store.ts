@@ -1,7 +1,7 @@
 import { migrate, type Exec, type Migration } from "#/db/sql.ts";
 
 /** The RegistryDO's schema; `deleteAll()` drops it, and it runs again. */
-const registryMigrations: readonly Migration[] = [
+export const registryMigrations: readonly Migration[] = [
   [
     // Append-only, so seq (the rowid) is insertion order: the listing cursor.
     `CREATE TABLE player (

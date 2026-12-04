@@ -1,0 +1,406 @@
+import { DurableObject, exports } from "cloudflare:workers";
+
+import * as auth from "#/db/auth-store.ts";
+import { authMigrations } from "#/db/auth-store.ts";
+import * as gameFeedback from "#/db/game-feedback-store.ts";
+import { gameFeedbackMigrations } from "#/db/game-feedback-store.ts";
+import * as highscore from "#/db/highscore-store.ts";
+import { highscoreMigrations } from "#/db/highscore-store.ts";
+import {
+  drain,
+  nextRun,
+  outboxMigration,
+  type Deliver,
+  type OutboxSource,
+} from "#/db/outbox.ts";
+import * as player from "#/db/player-store.ts";
+import { playerMigrations } from "#/db/player-store.ts";
+import * as puzzle from "#/db/puzzle-store.ts";
+import { puzzleMigrations } from "#/db/puzzle-store.ts";
+import * as registry from "#/db/registry-store.ts";
+import { registryMigrations } from "#/db/registry-store.ts";
+import { migrate, type Exec, type Migration } from "#/db/sql.ts";
+import { fromStarFlags } from "#/db/stars.ts";
+
+/** The name of each one-per-app object: `idFromName(singletonName)`. */
+export const singletonName = "main";
+
+/** A delivery call that takes longer is a failed delivery; the outbox retries it. */
+const deliveryTimeoutMs = 5_000;
+
+type ObjectConfig = {
+  migrations: readonly Migration[];
+  /** Kinds with pending rows also get the outbox's bookkeeping table. */
+  hasOutbox: boolean;
+  sources: readonly OutboxSource[];
+  deliver: (ctx: DurableObjectState, table: string, row: Row) => Promise<void>;
+};
+
+type Row = Parameters<Deliver>[1];
+
+/**
+ * Wires a store module to its Durable Object: migrates on write only, answers
+ * reads on unwritten objects with empty, arms and drains the outbox alarm.
+ */
+abstract class StoreObject extends DurableObject {
+  protected readonly exec: Exec = (sql, ...params) =>
+    this.ctx.storage.sql.exec(sql, ...params);
+  readonly #config: ObjectConfig;
+  readonly #migrations: readonly Migration[];
+
+  constructor(
+    ctx: DurableObjectState,
+    env: Cloudflare.Env,
+    config: ObjectConfig,
+  ) {
+    super(ctx, env);
+    this.#config = config;
+    // The outbox step goes first and stays first: versions are positions, so
+    // appending it would collide with a later migration on existing objects.
+    this.#migrations = config.hasOutbox
+      ? [outboxMigration, ...config.migrations]
+      : config.migrations;
+
+    // A read: it creates nothing on an unwritten object.
+    if (this.isMigrated() && config.sources.length > 0) {
+      const at = nextRun(this.exec, config.sources, Date.now());
+      if (at !== null) {
+        void ctx.blockConcurrencyWhile(() => ctx.storage.setAlarm(at));
+      }
+    }
+  }
+
+  protected isMigrated(): boolean {
+    return (
+      this.exec(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'",
+      ).toArray().length > 0
+    );
+  }
+
+  /** Brings an already-written object's tables up to date; false when it was never written. */
+  #current(): boolean {
+    if (!this.isMigrated()) return false;
+    this.ctx.storage.transactionSync(() =>
+      migrate(this.exec, this.#migrations),
+    );
+    return true;
+  }
+
+  /** Reads `fn` when the object was written, else `empty`. */
+  protected read<T>(empty: T, fn: (exec: Exec) => T): T {
+    return this.#current() ? fn(this.exec) : empty;
+  }
+
+  /**
+   * Migrates then runs `fn` in one transaction, then arms the alarm for the
+   * next deliverable row in the same synchronous turn.
+   */
+  protected async write<T>(fn: (exec: Exec) => T): Promise<T> {
+    const result = this.ctx.storage.transactionSync(() => {
+      migrate(this.exec, this.#migrations);
+      return fn(this.exec);
+    });
+    const { sources } = this.#config;
+    const at =
+      sources.length > 0 ? nextRun(this.exec, sources, Date.now()) : null;
+    const armed = at === null ? undefined : this.ctx.storage.setAlarm(at);
+    await armed;
+    return result;
+  }
+
+  /** Deletes when the object was written; an unwritten object stays unwritten. */
+  protected remove(fn: (exec: Exec) => void): void {
+    if (this.#current()) fn(this.exec);
+  }
+
+  async alarm(): Promise<void> {
+    if (!this.isMigrated()) return;
+    const { sources, deliver } = this.#config;
+    const result = await drain(this.exec, {
+      sources,
+      deliver: (table, row) => deliver(this.ctx, table, row),
+      now: Date.now(),
+    });
+    // Log for now; OTEL arrives in step 6.
+    if (result.error) console.error("outbox drain failed:", result.error);
+    // Straight after the drain, no await between; never deleteAlarm.
+    if (result.nextAt !== null) await this.ctx.storage.setAlarm(result.nextAt);
+  }
+}
+
+const noDelivery: ObjectConfig["deliver"] = (_ctx, table) =>
+  Promise.reject(new Error(`no delivery for ${table}`));
+
+export class PuzzleDO extends StoreObject {
+  constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
+    super(ctx, env, {
+      migrations: puzzleMigrations,
+      hasOutbox: true,
+      // Feedback rows are not a source until the feedback flow (step 4).
+      sources: [{ table: "solution", key: "id" }],
+      deliver: deliverSolution,
+    });
+  }
+
+  solve(input: puzzle.SolveInput): Promise<puzzle.SolveResult> {
+    return this.write((exec) => puzzle.solve(exec, input));
+  }
+
+  sendFeedback(input: puzzle.FeedbackInput): Promise<puzzle.FeedbackResult> {
+    return this.write((exec) => puzzle.sendFeedback(exec, input));
+  }
+
+  latestRating(playerId: string) {
+    return this.read(undefined, (exec) => puzzle.latestRating(exec, playerId));
+  }
+}
+
+export class PlayerDO extends StoreObject {
+  constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
+    super(ctx, env, {
+      migrations: playerMigrations,
+      hasOutbox: true,
+      sources: [{ table: "registration", key: "id" }],
+      deliver: deliverRegistration,
+    });
+  }
+
+  getProfile(): player.Profile | null {
+    return this.read(null, player.getProfile);
+  }
+
+  patchProfile(patch: player.ProfilePatch): Promise<void> {
+    return this.write((exec) => player.patchProfile(exec, patch));
+  }
+
+  setName(name: string): Promise<boolean> {
+    return this.write((exec) => player.setName(exec, name));
+  }
+
+  createSession(session: player.Session): Promise<void> {
+    return this.write((exec) => player.createSession(exec, session));
+  }
+
+  getSession(id: string): player.Session | null {
+    return this.read(null, (exec) => player.getSession(exec, id));
+  }
+
+  listSessions(): player.Session[] {
+    return this.read([], player.listSessions);
+  }
+
+  deleteSession(id: string): void {
+    this.remove((exec) => player.deleteSession(exec, id));
+  }
+
+  projectSolve(row: player.SolveProjection): Promise<void> {
+    return this.write((exec) => player.projectSolve(exec, row));
+  }
+
+  readProgress(): player.ProgressRead {
+    return this.read(
+      { progress: {}, score: {}, rated: [] },
+      player.readProgress,
+    );
+  }
+}
+
+export class HighscoreDO extends StoreObject {
+  constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
+    super(ctx, env, {
+      migrations: highscoreMigrations,
+      hasOutbox: false,
+      sources: [],
+      deliver: noDelivery,
+    });
+  }
+
+  projectSolve(row: highscore.HighscoreSolve): Promise<void> {
+    return this.write((exec) => highscore.projectSolve(exec, row));
+  }
+
+  readTop(limit: number): highscore.HighscoreRow[] {
+    return this.read([], (exec) => highscore.readTop(exec, limit));
+  }
+
+  readRank(playerId: string) {
+    return this.read(null, (exec) => highscore.readRank(exec, playerId));
+  }
+}
+
+/** The auth directory: Auth0 subs and imported Deno sessions to player ids. */
+export class AuthDO extends StoreObject {
+  constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
+    super(ctx, env, {
+      migrations: authMigrations,
+      hasOutbox: false,
+      sources: [],
+      deliver: noDelivery,
+    });
+  }
+
+  linkSub(sub: string, playerId: string): Promise<string> {
+    return this.write((exec) => auth.linkSub(exec, sub, playerId));
+  }
+
+  findSub(sub: string): string | undefined {
+    return this.read(undefined, (exec) => auth.findSub(exec, sub));
+  }
+
+  subsOf(playerId: string): string[] {
+    return this.read([], (exec) => auth.subsOf(exec, playerId));
+  }
+
+  linkLegacySession(id: string, playerId: string): Promise<string> {
+    return this.write((exec) => auth.linkLegacySession(exec, id, playerId));
+  }
+
+  findLegacySession(id: string): string | undefined {
+    return this.read(undefined, (exec) => auth.findLegacySession(exec, id));
+  }
+
+  unlinkLegacySession(id: string): void {
+    this.remove((exec) => auth.unlinkLegacySession(exec, id));
+  }
+}
+
+export class RegistryDO extends StoreObject {
+  constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
+    super(ctx, env, {
+      migrations: registryMigrations,
+      hasOutbox: false,
+      sources: [],
+      deliver: noDelivery,
+    });
+  }
+
+  register(input: Parameters<typeof registry.register>[1]): Promise<void> {
+    return this.write((exec) => registry.register(exec, input));
+  }
+
+  listPlayers(input: Parameters<typeof registry.listPlayers>[1]) {
+    return this.read([], (exec) => registry.listPlayers(exec, input));
+  }
+}
+
+export class FeedbackDO extends StoreObject {
+  constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
+    super(ctx, env, {
+      migrations: gameFeedbackMigrations,
+      hasOutbox: true,
+      // No source until the feedback flow (step 4): rows stay pending.
+      sources: [],
+      deliver: noDelivery,
+    });
+  }
+
+  sendGameFeedback(
+    input: gameFeedback.GameFeedbackInput,
+  ): Promise<gameFeedback.GameFeedbackResult> {
+    return this.write((exec) => gameFeedback.sendGameFeedback(exec, input));
+  }
+}
+
+type ObjectClasses = {
+  PuzzleDO: PuzzleDO;
+  PlayerDO: PlayerDO;
+  HighscoreDO: HighscoreDO;
+  RegistryDO: RegistryDO;
+};
+
+/** Peers are reached through `exports` (decision 52), never a named binding. */
+function namespace<K extends keyof ObjectClasses>(
+  name: K,
+): DurableObjectNamespace<ObjectClasses[K]> {
+  // `Cloudflare.Exports` lists only classes the Worker exports, and none are yet.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- remove once worker.ts exports the classes
+  return (
+    exports as unknown as Record<K, DurableObjectNamespace<ObjectClasses[K]>>
+  )[name];
+}
+
+/**
+ * An imported PlayerDO must always be reached by `idFromName`: inside the
+ * object `ctx.id.name` is undefined when the caller used `idFromString`, which
+ * would register a second, non-legacy row.
+ *
+ * `newUniqueId()` ids are 64 hex chars; an imported Deno id is a 36-char UUID, reached by name. */
+function playerStub(playerId: string) {
+  const players = namespace("PlayerDO");
+  const isUniqueId = /^[0-9a-f]{64}$/.test(playerId);
+  return players.get(
+    isUniqueId ? players.idFromString(playerId) : players.idFromName(playerId),
+  );
+}
+
+function singleton<K extends "HighscoreDO" | "RegistryDO">(name: K) {
+  const ns = namespace(name);
+  return ns.get(ns.idFromName(singletonName));
+}
+
+async function withTimeout<T>(call: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error("delivery timed out")),
+      deliveryTimeoutMs,
+    );
+  });
+  try {
+    return await Promise.race([call, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** A solution goes to its player's projection and the all-time ranking. */
+async function deliverSolution(
+  ctx: DurableObjectState,
+  table: string,
+  row: Row,
+): Promise<void> {
+  if (table !== "solution") throw new Error(`no delivery for ${table}`);
+  const slug = ctx.id.name;
+  if (slug === undefined) throw new Error("a PuzzleDO is reached by slug");
+  const playerId = String(row.player_id);
+  const stars = fromStarFlags({
+    solve: Number(row.solve),
+    perfect: Number(row.perfect),
+    first: Number(row.first),
+    flash: Number(row.flash),
+  });
+
+  await Promise.all([
+    withTimeout(
+      playerStub(playerId).projectSolve({
+        id: String(row.id),
+        slug,
+        moveCount: Number(row.move_count),
+        flash: row.flash === 1,
+        stars,
+        at: Number(row.created_at),
+      }),
+    ),
+    withTimeout(
+      singleton("HighscoreDO").projectSolve({ playerId, slug, stars }),
+    ),
+  ]);
+}
+
+/** A new player is appended to the registry once. */
+async function deliverRegistration(
+  ctx: DurableObjectState,
+  table: string,
+): Promise<void> {
+  if (table !== "registration") throw new Error(`no delivery for ${table}`);
+  const legacy = ctx.id.name !== undefined;
+  // The row has no timestamp: the registry's own first-seen wins on a redelivery.
+  await withTimeout(
+    singleton("RegistryDO").register({
+      playerId: ctx.id.name ?? ctx.id.toString(),
+      legacy,
+      at: Date.now(),
+    }),
+  );
+}

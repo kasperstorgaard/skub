@@ -2,7 +2,7 @@ import { migrate, type Exec, type Migration } from "#/db/sql.ts";
 import type { FeedbackSource } from "#/game/feedback.ts";
 
 /** The FeedbackDO's schema; `deleteAll()` drops it, and it runs again. */
-const gameFeedbackMigrations: readonly Migration[] = [
+export const gameFeedbackMigrations: readonly Migration[] = [
   [
     // One row per submission; the email is built from it, so nothing is read back.
     `CREATE TABLE feedback (

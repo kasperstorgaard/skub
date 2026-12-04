@@ -1,7 +1,7 @@
 import { migrate, type Exec, type Migration } from "#/db/sql.ts";
 
 /** The auth directory's schema, one singleton object; `deleteAll()` drops it, and it runs again. */
-const authMigrations: readonly Migration[] = [
+export const authMigrations: readonly Migration[] = [
   [
     // Auth0 sub to player id; never overwritten.
     `CREATE TABLE sub (
