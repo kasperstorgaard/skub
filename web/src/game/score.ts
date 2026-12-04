@@ -53,7 +53,7 @@ export function getSolveScore(
  * How a solution's kinds compare: more is better, Flash ranks below a solve,
  * and on as many stars first wins, as on the highscore.
  */
-function getScoreRank(kinds: ScoreKind[]): number {
+export function getScoreRank(kinds: ScoreKind[]): number {
   return (
     kinds.length -
     (kinds.includes("flash") ? 0.5 : 0) +
