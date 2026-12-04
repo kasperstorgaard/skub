@@ -155,8 +155,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **Done when:** two runs can't see each other's data, and the app carries no
   test-only code.
 - **Cleanup:** none of our own. At the limit (100 per Worker on Free, 500 on
-  Paid) Cloudflare deletes the least recently deployed preview; the branch
-  preview is redeployed on every push, so it is never the oldest.
+  Paid) Cloudflare deletes the least recently deployed preview. Every push
+  redeploys the branch preview, so only an idle PR's can be evicted (after about
+  50 newer pushes on Free); its next push brings it back with an empty store.
 - Through `cf`; there is no Wrangler.
 - **Status:** done in the spike: `cf previews deploy --preview-name`, a fresh
   preview per push. The DO must be reached through `exports`; a named binding

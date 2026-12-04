@@ -201,7 +201,7 @@ and the [spike](spikes/entity-dos.md).
 - **Migrations:** each object kind keeps its schema version in a
   `schema_version` table. DO SQLite refuses `PRAGMA user_version`
   (`SQLITE_AUTH`). `deleteAll()` drops the tables too, so migrations run again
-  after a reset.
+  on the next write.
 - **Backup and restore:** records only: PuzzleDOs by bundled slug, players found
   from the RegistryDO (solution rows and the namespace listing are
   cross-checks), the AuthDO, PlayerDO profile data, the FeedbackDO and the

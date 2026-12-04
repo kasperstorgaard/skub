@@ -38,7 +38,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           # The puzzle corpus too: web/ bundles it from deno/ at build time
-          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles .github/workflows/web-verify.yml; then
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles .github/workflows/web-verify.yml .github/scripts/preview-slug.sh; then
             echo "web=false" >> "$GITHUB_OUTPUT"
           else
             echo "web=true" >> "$GITHUB_OUTPUT"
@@ -119,8 +119,8 @@ jobs:
       # cf sets CLOUDFLARE_PREVIEW_BUILD itself, which makes APP_ENV "preview".
       # Every push gets its own preview, so its Durable Objects start empty and
       # e2e needs no reset. The branch-named preview stays for humans; its
-      # store carries over between pushes. Previews are deleted when the PR
-      # closes (web-preview-cleanup.yml).
+      # store carries over between pushes. We never delete previews: at the
+      # limit Cloudflare evicts the least recently deployed one.
       - name: Deploy previews
         id: deploy
         env:

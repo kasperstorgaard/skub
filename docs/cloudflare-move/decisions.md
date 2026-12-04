@@ -732,8 +732,11 @@ design in [design.md](design.md).
   each preview has its own storage. Per-branch previews are
   `cf previews deploy --preview-name <branch>`, at
   `<branch>-<worker>.skub.workers.dev` until `next.skub.app` and branch naming
-  are settled. e2e needs no reset: each push gets its own preview, so its DOs
-  start empty.
+  are settled.
+- **Revised 2026-12-04:** each push also gets its own preview
+  (`<branch>-<short sha>`), so e2e starts on empty DOs with no reset endpoint;
+  the branch preview stays for humans. We never delete previews; Cloudflare
+  evicts the least recently deployed at its limit.
 - **Alternatives:**
   - A named DO binding: previews share the main Worker's storage. A reset on a
     preview wiped main in the spike.
