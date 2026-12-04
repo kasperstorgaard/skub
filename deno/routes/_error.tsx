@@ -39,6 +39,7 @@ export default define.page(function ErrorPage(props) {
   const trackingId = props.state.trackingId;
   const trackingData = {
     $current_url: props.url.href,
+    $process_person_profile: props.state.cookieChoice === "accepted",
     status,
   };
 
