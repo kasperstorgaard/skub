@@ -81,6 +81,29 @@ test("a legacy session links and is found", () => {
   assertEquals(result, "p1");
 });
 
+test("the first legacy session player stands against a later link", () => {
+  const db = new Database(":memory:");
+  migrateAuth((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  linkLegacySession(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "s1",
+    "p1",
+  );
+  const result = linkLegacySession(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "s1",
+    "p2",
+  );
+
+  assertEquals(result, "p1");
+});
+
 test("a legacy session is gone after unlink", () => {
   const db = new Database(":memory:");
   migrateAuth((sql, ...p) => ({
