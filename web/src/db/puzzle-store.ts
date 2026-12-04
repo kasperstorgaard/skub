@@ -27,8 +27,6 @@ const puzzleMigrations: readonly Migration[] = [
     "CREATE UNIQUE INDEX solution_by_player_path ON solution (player_id, path, flash)",
     // One claim per path; Flash never claims.
     "CREATE UNIQUE INDEX solution_claimed_path ON solution (path) WHERE claimed = 1",
-    "CREATE INDEX solution_by_path ON solution (path) WHERE flash = 0",
-    "CREATE INDEX solution_by_player_rank ON solution (player_id, rank)",
     "CREATE INDEX solution_pending ON solution (pending) WHERE pending = 1",
   ],
 ];
@@ -141,10 +139,10 @@ function insertSolution(
   );
 }
 
-/** No full solve has this path yet. */
+/** No solve has claimed this path yet. */
 function isPathFree(exec: Exec, path: string): boolean {
   const [row] = exec<{ free: number }>(
-    "SELECT NOT EXISTS (SELECT 1 FROM solution WHERE path = ? AND flash = 0) AS free",
+    "SELECT NOT EXISTS (SELECT 1 FROM solution WHERE path = ? AND claimed = 1) AS free",
     path,
   ).toArray();
   return row.free === 1;
@@ -173,7 +171,7 @@ function findSolution(
 function bestStars(exec: Exec, playerId: string): ScoreKind[] {
   const [best] = exec<Record<ScoreKind, number>>(
     `SELECT solve, perfect, first, flash FROM solution
-     WHERE player_id = ? ORDER BY rank DESC, rowid LIMIT 1`,
+     WHERE player_id = ? ORDER BY rank DESC LIMIT 1`,
     playerId,
   ).toArray();
   return fromStarFlags(best);
