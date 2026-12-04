@@ -30,7 +30,7 @@ const playerMigrations: readonly Migration[] = [
       solve INTEGER NOT NULL,
       perfect INTEGER NOT NULL,
       first INTEGER NOT NULL,
-      flash INTEGER NOT NULL,
+      flash INTEGER NOT NULL, -- keeps Flash out of best moves; is the Flash star
       rank INTEGER NOT NULL,
       created_at INTEGER NOT NULL
     )`,

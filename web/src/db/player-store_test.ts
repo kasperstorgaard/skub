@@ -239,6 +239,12 @@ test("registration is pending after the first write", () => {
   migratePlayer((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
   }));
+  setName(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "Ada",
+  );
 
   const result = isRegistrationPending((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
