@@ -615,10 +615,8 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   A second preview named after the branch stays for humans. KV, D1 and R2 are
   shared unless bound separately. Cron triggers and routes target production
   only.
-- `cf` has no preview TTL. A workflow on PR close deletes the branch's previews
-  (`cf previews delete`); at the preview limit Cloudflare deletes the least
-  recently deployed one. A burst of stack syncs on the Free plan (100 previews
-  per Worker) can approach that cap.
+- Previews are never deleted by us: at the limit (100 per Worker on Free, 500 on
+  Paid) Cloudflare deletes the least recently deployed one.
 - E2E suites are duplicated per app
   ([decision 53](decisions.md#53-e2e-suites-are-duplicated-per-app)). `web/`'s
   copy runs against the preview on `@playwright/test` under Bun with the base

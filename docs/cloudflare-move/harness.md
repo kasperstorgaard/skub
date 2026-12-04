@@ -154,10 +154,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **When:** spiked, wired in step 2.
 - **Done when:** two runs can't see each other's data, and the app carries no
   test-only code.
-- **Cleanup:** `cf` has no preview TTL, so a workflow on PR close deletes the
-  branch's previews (`web-preview-cleanup.yml`). Cloudflare also deletes the
-  least recently deployed preview at the limit (100 per Worker on Free, 500 on
-  Paid). A burst of stack syncs on the Free plan can approach that cap.
+- **Cleanup:** none of our own. At the limit (100 per Worker on Free, 500 on
+  Paid) Cloudflare deletes the least recently deployed preview; the branch
+  preview is redeployed on every push, so it is never the oldest.
 - Through `cf`; there is no Wrangler.
 - **Status:** done in the spike: `cf previews deploy --preview-name`, a fresh
   preview per push. The DO must be reached through `exports`; a named binding
