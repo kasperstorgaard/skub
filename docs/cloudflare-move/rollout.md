@@ -216,9 +216,9 @@ The new app boots on workerd (the toolchain and CI are already there from step
 
 ### 3. Store
 
-- The PuzzleDO, PlayerDO, HighscoreDO and auth objects, reached through
-  `exports` (not named bindings), with their schemas, the outbox and the alarm
-  drain
+- The PuzzleDO, PlayerDO, HighscoreDO, FeedbackDO, RegistryDO and AuthDO,
+  reached through `exports` (not named bindings), with their schemas, the outbox
+  and the alarm drain
   ([decision 60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)).
 - Migrations tracked in a `schema_version` table (DO SQLite refuses
   `PRAGMA user_version`).

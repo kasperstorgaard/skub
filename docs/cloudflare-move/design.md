@@ -616,10 +616,10 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
 - Every preview gets its own namespace for each DO class. The e2e reset iterates
   the known objects (bundled slugs, the RegistryDO's players, and the
   singletons: HighscoreDO, FeedbackDO, AuthDO, RegistryDO) and calls
-  `deleteAll()` on each (it clears the alarm too), behind the e2e secret; it
-  refuses outside a preview. The spike saw `deleteAll()` clear a pending alarm
-  locally only, so the explicit `deleteAlarm()` stays. It is exercised on every
-  preview by the e2e run.
+  `deleteAlarm()` then `deleteAll()` on each, behind the e2e secret; it refuses
+  outside a preview. The spike saw `deleteAll()` clear a pending alarm locally
+  only, so the explicit `deleteAlarm()` stays. It is exercised on every preview
+  by the e2e run.
 - E2E suites are duplicated per app
   ([decision 53](decisions.md#53-e2e-suites-are-duplicated-per-app)). `web/`'s
   copy runs against the preview on `@playwright/test` under Bun with the base
