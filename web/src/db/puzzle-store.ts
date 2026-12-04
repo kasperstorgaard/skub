@@ -1,5 +1,6 @@
 import { migrate, type Exec, type Migration } from "#/db/sql.ts";
 import { fromStarFlags, toStarFlags, toStarRank } from "#/db/stars.ts";
+import type { Difficulty, FeedbackSource, Rating } from "#/game/feedback.ts";
 import { getSolveScore, type ScoreKind } from "#/game/score.ts";
 import { encodeMoves, getCanonicalMoveKey } from "#/game/strings.ts";
 import type { Move, Puzzle } from "#/game/types.ts";
@@ -28,6 +29,21 @@ const puzzleMigrations: readonly Migration[] = [
     // One claim per path; Flash never claims.
     "CREATE UNIQUE INDEX solution_claimed_path ON solution (path) WHERE claimed = 1",
     "CREATE INDEX solution_pending ON solution (pending) WHERE pending = 1",
+    // Append-only: one row per submission, as sent.
+    `CREATE TABLE feedback (
+      id TEXT PRIMARY KEY,
+      player_id TEXT NOT NULL,
+      name TEXT,
+      difficulty TEXT,
+      liked INTEGER,
+      message TEXT,
+      reply_to TEXT,
+      source TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      pending INTEGER NOT NULL DEFAULT 1
+    )`,
+    "CREATE INDEX feedback_by_player ON feedback (player_id, created_at)",
+    "CREATE INDEX feedback_pending ON feedback (pending) WHERE pending = 1",
   ],
 ];
 
@@ -175,4 +191,60 @@ function bestStars(exec: Exec, playerId: string): ScoreKind[] {
     playerId,
   ).toArray();
   return fromStarFlags(best);
+}
+
+export type FeedbackInput = Rating & {
+  /** Made by the client, so a redelivered submission is the same one. */
+  id: string;
+  playerId: string;
+  /** Unset when the player chose to stay anonymous. */
+  name?: string;
+  /** A message, a rating, or both. */
+  message?: string;
+  /** Where a reply goes, when the player gave one. */
+  replyTo?: string;
+  source: FeedbackSource;
+  /** Epoch ms. */
+  at: number;
+};
+
+export type FeedbackResult = {
+  /** False when the id was already stored: nothing changed. */
+  isNew: boolean;
+};
+
+/** Stores a submission and flags it for the outbox. Pure on `exec`. */
+export function sendFeedback(exec: Exec, input: FeedbackInput): FeedbackResult {
+  const { id, playerId, name, difficulty, liked, message, replyTo } = input;
+  const inserted = exec(
+    `INSERT INTO feedback
+       (id, player_id, name, difficulty, liked, message, reply_to, source, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT DO NOTHING RETURNING id`,
+    id,
+    playerId,
+    name ?? null,
+    difficulty ?? null,
+    liked === undefined ? null : liked ? 1 : 0,
+    message ?? null,
+    replyTo ?? null,
+    input.source,
+    input.at,
+  ).toArray();
+  return { isNew: inserted.length > 0 };
+}
+
+/** A player's latest rating: the newest submission that rated, whole. */
+export function latestRating(exec: Exec, playerId: string): Rating | undefined {
+  const [row] = exec<{ difficulty: Difficulty | null; liked: number | null }>(
+    `SELECT difficulty, liked FROM feedback
+     WHERE player_id = ? AND (difficulty IS NOT NULL OR liked IS NOT NULL)
+     ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+    playerId,
+  ).toArray();
+  if (!row) return undefined;
+  return {
+    ...(row.difficulty !== null && { difficulty: row.difficulty }),
+    ...(row.liked !== null && { liked: row.liked === 1 }),
+  };
 }
