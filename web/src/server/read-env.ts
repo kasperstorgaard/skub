@@ -8,6 +8,5 @@ export function readEnv() {
     isDev: import.meta.env.DEV,
     appEnv: env.APP_ENV,
     cookieSigningKey: env.COOKIE_SIGNING_KEY,
-    e2eSecret: env.E2E_SECRET,
   });
 }

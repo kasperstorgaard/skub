@@ -732,7 +732,8 @@ design in [design.md](design.md).
   each preview has its own storage. Per-branch previews are
   `cf previews deploy --preview-name <branch>`, at
   `<branch>-<worker>.skub.workers.dev` until `next.skub.app` and branch naming
-  are settled. The e2e reset is `deleteAll()` on each preview's DO.
+  are settled. e2e needs no reset: each push gets its own preview, so its DOs
+  start empty.
 - **Alternatives:**
   - A named DO binding: previews share the main Worker's storage. A reset on a
     preview wiped main in the spike.
@@ -920,9 +921,9 @@ design in [design.md](design.md).
     the player's solves and best stars. **HighscoreDO** (one): the all-time
     ranking, a projection. **FeedbackDO** (one): game-level feedback with no
     puzzle, an inbox. **RegistryDO** (one): an append-only list of players,
-    appended by the PlayerDO's outbox; backup and the preview reset find players
-    from it. The weekly high score is computed from that week's seven daily
-    PuzzleDOs and edge-cached.
+    appended by the PlayerDO's outbox; backup finds players from it. The weekly
+    high score is computed from that week's seven daily PuzzleDOs and
+    edge-cached.
   - Projections are idempotent on the solution id and monotonic, fed by an
     outbox (a flag on the record row plus the alarm). The viewer's own solutions
     are read from the PuzzleDO, so reads after a write never lag.

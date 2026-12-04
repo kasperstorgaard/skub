@@ -112,12 +112,6 @@ abstract class StoreObject extends DurableObject {
     if (this.#current()) fn(this.exec);
   }
 
-  /** Test-only: back to never written. The spike saw `deleteAll` keep a deployed alarm, so clear it first. */
-  async reset(): Promise<void> {
-    await this.ctx.storage.deleteAlarm();
-    await this.ctx.storage.deleteAll();
-  }
-
   async alarm(): Promise<void> {
     if (!this.isMigrated()) return;
     const { sources, deliver } = this.#config;

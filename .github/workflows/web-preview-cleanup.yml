@@ -1,0 +1,63 @@
+name: Web preview cleanup
+# Deletes a closed PR's previews: the branch's and one per pushed commit.
+# `cf` has no preview TTL and no list command, so the per-push names are rebuilt
+# from the PR's commits; a name that was never deployed is skipped. Previews of
+# commits a force-push dropped are left for Cloudflare's limit to reclaim.
+# Not a required check; never add a workflow-level paths filter.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  cleanup:
+    # Secrets are not available to fork PRs, which never deployed previews
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Setup repo
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.23.5
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Delete previews
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          SLUG=$(../.github/scripts/preview-slug.sh "$BRANCH" 30)
+          BRANCH_NAME=$(../.github/scripts/preview-slug.sh "$BRANCH" 40)
+          test -n "$SLUG"
+
+          NAMES=("$BRANCH_NAME")
+          for SHA in $(gh api --paginate "repos/$GH_REPO/pulls/$PR/commits" --jq '.[].sha'); do
+            NAMES+=("$SLUG-${SHA:0:7}")
+          done
+
+          for NAME in "${NAMES[@]}"; do
+            echo "Deleting $NAME"
+            bunx cf previews delete "$NAME" --worker skub --force || echo "Skipped $NAME"
+          done

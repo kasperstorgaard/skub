@@ -28,7 +28,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 | [Unit tests under `bun test`](#unit-tests-under-bun-test)                                        | 0.5, 1   |
 | [Import rules lint](#import-rules-lint)                                                          | 0.5, 1   |
 | [New app CI pipeline](#new-app-ci-pipeline)                                                      | 0.5      |
-| [Per-branch previews and DO reset](#per-branch-previews-and-do-reset)                            | 2        |
+| [Per-push previews](#per-push-previews)                                                          | 2        |
 | [E2E suite on `@playwright/test`](#e2e-suite-on-playwrighttest)                                  | 0.5, 2   |
 | [E2E matrix and accessibility](#e2e-matrix-and-accessibility)                                    | 0.5      |
 | [E2E for uncovered flows, on the Deno app first](#e2e-for-uncovered-flows-on-the-deno-app-first) | 4        |
@@ -73,10 +73,6 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **Status:** done. Edge CPH, DO in AMS: warm GET + 1 DO read p50 40 ms, POST +
   1 DO write p50 37 ms; per-preview storage needs `exports`
   ([spike](spikes/astro-workerd.md#round-trips-deployed-from-denmark-edge-cph-do-in-ams)).
-- **Risk:** a reset makes one call per bundled puzzle (about 350 and growing
-  daily) plus one per player. Cloudflare caps subrequests per request, so the
-  reset fails loudly once the corpus outgrows that cap; it then needs batching
-  across requests.
 
 ## Unit tests under `bun test`
 
@@ -145,23 +141,27 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   of each affected route plus every journey; the graph comes from Bun's import
   scanner.
 
-## Per-branch previews and DO reset
+## Per-push previews
 
-- **What:** one Worker Preview per branch, each with its own DO storage, and a
-  reset endpoint that calls `deleteAlarm()` then `deleteAll()` on every known
-  object (the spike saw `deleteAll()` keep a deployed alarm). Players are listed
-  first, then puzzles reset before players, so no pending solve writes a player
-  back. The reset needs the e2e secret and refuses outside a preview, like
-  `/api/e2e/reset` today.
-- **Why:** e2e starts from clean data on every branch. Today all previews share
-  one database.
-- **When:** spiked, previews wired in step 2, the reset in step 3.
-- **Done when:** two branches' e2e runs can't see each other's data, and the
-  reset refuses on production.
+- **What:** every push deploys its own Worker Preview,
+  `<branch-slug>-<short
+  sha>`, and e2e runs against that one. Its DO
+  namespaces are new, so the store is empty by construction: no reset endpoint,
+  no e2e secret. A second preview named after the branch is deployed too, as the
+  stable URL for humans.
+- **Why:** e2e starts from clean data on every run. Today all previews share one
+  database.
+- **When:** spiked, wired in step 2.
+- **Done when:** two runs can't see each other's data, and the app carries no
+  test-only code.
+- **Cleanup:** `cf` has no preview TTL, so a workflow on PR close deletes the
+  branch's previews (`web-preview-cleanup.yml`). Cloudflare also deletes the
+  least recently deployed preview at the limit (100 per Worker on Free, 500 on
+  Paid). A burst of stack syncs on the Free plan can approach that cap.
 - Through `cf`; there is no Wrangler.
-- **Status:** done in the spike: `cf previews deploy --preview-name`,
-  `deleteAll()` per preview. The DO must be reached through `exports`; a named
-  binding shares main's storage
+- **Status:** done in the spike: `cf previews deploy --preview-name`, a fresh
+  preview per push. The DO must be reached through `exports`; a named binding
+  shares main's storage
   ([spike](spikes/astro-workerd.md#round-trips-deployed-from-denmark-edge-cph-do-in-ams)).
 
 ## E2E suite on `@playwright/test`
@@ -170,7 +170,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   library inside `Deno.test`) ported to `@playwright/test` under
   `bunx --bun playwright test`, with the base URL as config. `deno/` keeps its
   suite as is. The seeding endpoints (`/api/e2e/users`, `/api/e2e/solutions`)
-  and the reset exist on both apps.
+  exist on both apps.
 - **Why:** it is the parity check. It asserts what players see, so the copies
   stay comparable. Tests are copied as they are; an assertion changes only where
   the behaviour deliberately differs, with a line in

@@ -142,12 +142,12 @@ the new app only (see [harness.md](harness.md#offline-e2e)).
 
 Endpoints not already listed under a flow.
 
-| Endpoint                                | Purpose                     | E2E today                   | Keep? | Ported | Passes on next | Notes                                                                         |
-| --------------------------------------- | --------------------------- | --------------------------- | ----- | ------ | -------------- | ----------------------------------------------------------------------------- |
-| `POST /api/e2e/reset`                   | Wipes the branch database   | Used by CI before every run |       |        |                | `deleteAll()` on next. Needs `x-e2e-secret`; refuses outside a branch deploy. |
-| `POST /api/e2e/users`                   | Seeds a test user           | Used by every seeded test   |       |        |                | Needed on next for the e2e suite.                                             |
-| `GET`, `DELETE /api/e2e/users/[userId]` | Reads or clears a test user | `profile_test.ts`           |       |        |                | Needed on next for the e2e suite.                                             |
-| `POST /api/e2e/solutions`               | Seeds a solution            | `solutions_test.ts`         |       |        |                | Needed on next for the e2e suite.                                             |
+| Endpoint                                | Purpose                     | E2E today                   | Keep? | Ported | Passes on next | Notes                                                                 |
+| --------------------------------------- | --------------------------- | --------------------------- | ----- | ------ | -------------- | --------------------------------------------------------------------- |
+| `POST /api/e2e/reset`                   | Wipes the branch database   | Used by CI before every run |       |        |                | Not ported: each push deploys a fresh preview, empty by construction. |
+| `POST /api/e2e/users`                   | Seeds a test user           | Used by every seeded test   |       |        |                | Needed on next for the e2e suite.                                     |
+| `GET`, `DELETE /api/e2e/users/[userId]` | Reads or clears a test user | `profile_test.ts`           |       |        |                | Needed on next for the e2e suite.                                     |
+| `POST /api/e2e/solutions`               | Seeds a solution            | `solutions_test.ts`         |       |        |                | Needed on next for the e2e suite.                                     |
 
 `/api/solve` (removed on next), `/api/store`, `/api/export` and `/api/consent`
 are listed under their flows above.
