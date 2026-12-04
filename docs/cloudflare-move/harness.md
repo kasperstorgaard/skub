@@ -148,10 +148,10 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 ## Per-branch previews and DO reset
 
 - **What:** one Worker Preview per branch, each with its own DO storage, and a
-  reset endpoint that calls `deleteAll()` on every known object (it clears the
-  alarm too, by the 2026-02-24 compat default). Players are listed first, then
-  puzzles reset before players, so no pending solve writes a player back. The
-  reset needs the e2e secret and refuses outside a preview, like
+  reset endpoint that calls `deleteAlarm()` then `deleteAll()` on every known
+  object (the spike saw `deleteAll()` keep a deployed alarm). Players are listed
+  first, then puzzles reset before players, so no pending solve writes a player
+  back. The reset needs the e2e secret and refuses outside a preview, like
   `/api/e2e/reset` today.
 - **Why:** e2e starts from clean data on every branch. Today all previews share
   one database.
