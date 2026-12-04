@@ -1,0 +1,106 @@
+import type { BrowserContext } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+import { withFlashStart } from "#/game/flash.ts";
+import { parsePuzzle } from "#/game/parser.ts";
+import { solveSync } from "#/game/solver.ts";
+import type { Move, SkillLevel } from "#/game/types.ts";
+
+const baseURL = process.env.E2E_BASE_URL;
+if (!baseURL) throw new Error("E2E_BASE_URL is required");
+
+const secret = process.env.E2E_SECRET;
+if (!secret) throw new Error("E2E_SECRET is required");
+
+export type SeedUserInput = {
+  name: string;
+  skillLevel?: SkillLevel | null;
+  theme?: string;
+};
+
+export type SeededUser = {
+  id: string;
+  name: string;
+  skillLevel: SkillLevel | null;
+};
+
+export type SeedSolutionInput = {
+  puzzleSlug: string;
+  userId: string;
+  name: string;
+  moves: Move[];
+  flash?: boolean;
+};
+
+/** A name no other run uses: a preview's store carries over between pushes. */
+export function uniqueName(name: string) {
+  return `${name}-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+/** Seeds a player through the e2e users endpoint; the id is server-made. */
+export async function seedUser(input: SeedUserInput): Promise<SeededUser> {
+  const res = await fetch(`${baseURL}/api/e2e/users`, {
+    method: "POST",
+    headers: seedHeaders(),
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    throw new Error(`Seed user failed: ${res.status} ${await res.text()}`);
+  }
+  return res.json();
+}
+
+/** Seeds a solve for a seeded player; the stars follow the solve's own score. */
+export async function seedSolution(
+  input: SeedSolutionInput,
+): Promise<{ id: string; stars: string[] }> {
+  const res = await fetch(`${baseURL}/api/e2e/solutions`, {
+    method: "POST",
+    headers: seedHeaders(),
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    throw new Error(`Seed solution failed: ${res.status} ${await res.text()}`);
+  }
+  return res.json();
+}
+
+/**
+ * Makes the browser this player: the legacy `user_id` cookie the identity
+ * middleware reads, and the consent choice that hides the banner.
+ */
+export async function addUserCookie(context: BrowserContext, userId: string) {
+  await context.addCookies([
+    { name: "user_id", value: userId, url: baseURL, httpOnly: true },
+    { name: "tracking_id", value: "declined", url: baseURL },
+  ]);
+}
+
+/** The optimal solution of a puzzle. Throws if it doesn't exist. */
+export async function getPuzzleSolution(slug: string): Promise<Move[]> {
+  return solveSync(await readPuzzle(slug));
+}
+
+/**
+ * The optimal solution of the shorter puzzle Flash plays, from the puzzle's
+ * stored Flash start. Throws if the puzzle has none.
+ */
+export async function getFlashPuzzleSolution(slug: string): Promise<Move[]> {
+  const puzzle = await readPuzzle(slug);
+  if (!puzzle.flashStart) throw new Error(`No Flash start: ${slug}`);
+  return solveSync(withFlashStart(puzzle, puzzle.flashStart));
+}
+
+/** Reads the corpus file directly: the app's loader needs the Worker. */
+async function readPuzzle(slug: string) {
+  const file = new URL(`../../deno/static/puzzles/${slug}.md`, import.meta.url);
+  try {
+    return parsePuzzle(await readFile(file, "utf8"));
+  } catch (error) {
+    throw new Error(`Puzzle not found: ${slug}`, { cause: error });
+  }
+}
+
+function seedHeaders() {
+  return { "content-type": "application/json", "x-e2e-secret": secret ?? "" };
+}

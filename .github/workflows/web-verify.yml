@@ -153,6 +153,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           COOKIE_SIGNING_KEY: ${{ secrets.COOKIE_SIGNING_KEY }}
+          E2E_SECRET: ${{ secrets.E2E_SECRET }}
         run: |
           # Name limits are in preview-slug.sh: 30 + "-" + 7 stays under 40
           SLUG=$(../.github/scripts/preview-slug.sh "$BRANCH" 30)
@@ -164,7 +165,9 @@ jobs:
 
           SECRETS=$(mktemp)
           trap 'rm -f "$SECRETS"' EXIT
-          jq -n --arg key "$COOKIE_SIGNING_KEY" '{COOKIE_SIGNING_KEY: $key}' > "$SECRETS"
+          test -n "$E2E_SECRET" || { echo "E2E_SECRET secret is missing"; exit 1; }
+          jq -n --arg key "$COOKIE_SIGNING_KEY" --arg e2e "$E2E_SECRET" \
+            '{COOKIE_SIGNING_KEY: $key, E2E_SECRET: $e2e}' > "$SECRETS"
 
           deploy() {
             local out
@@ -208,6 +211,7 @@ jobs:
         working-directory: web
     env:
       E2E_BASE_URL: ${{ needs.deploy.outputs.url }}
+      E2E_SECRET: ${{ secrets.E2E_SECRET }}
     steps:
       # git for checkout and select-e2e's diff, unzip for setup-bun
       - name: Container tools
