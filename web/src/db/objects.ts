@@ -1,4 +1,4 @@
-import { DurableObject, exports } from "cloudflare:workers";
+import { DurableObject } from "cloudflare:workers";
 
 import * as auth from "#/db/auth-store.ts";
 import { authMigrations } from "#/db/auth-store.ts";
@@ -21,9 +21,7 @@ import * as registry from "#/db/registry-store.ts";
 import { registryMigrations } from "#/db/registry-store.ts";
 import { migrate, type Exec, type Migration } from "#/db/sql.ts";
 import { fromStarFlags } from "#/db/stars.ts";
-
-/** The name of each one-per-app object: `idFromName(singletonName)`. */
-export const singletonName = "main";
+import * as store from "#/db/store.ts";
 
 /** A delivery call that takes longer is a failed delivery; the outbox retries it. */
 const deliveryTimeoutMs = 5_000;
@@ -302,43 +300,6 @@ export class FeedbackDO extends StoreObject {
   }
 }
 
-type ObjectClasses = {
-  PuzzleDO: PuzzleDO;
-  PlayerDO: PlayerDO;
-  HighscoreDO: HighscoreDO;
-  RegistryDO: RegistryDO;
-};
-
-/** Peers are reached through `exports` (decision 52), never a named binding. */
-function namespace<K extends keyof ObjectClasses>(
-  name: K,
-): DurableObjectNamespace<ObjectClasses[K]> {
-  // `Cloudflare.Exports` lists only classes the Worker exports, and none are yet.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- remove once worker.ts exports the classes
-  return (
-    exports as unknown as Record<K, DurableObjectNamespace<ObjectClasses[K]>>
-  )[name];
-}
-
-/**
- * An imported PlayerDO must always be reached by `idFromName`: inside the
- * object `ctx.id.name` is undefined when the caller used `idFromString`, which
- * would register a second, non-legacy row.
- *
- * `newUniqueId()` ids are 64 hex chars; an imported Deno id is a 36-char UUID, reached by name. */
-function playerStub(playerId: string) {
-  const players = namespace("PlayerDO");
-  const isUniqueId = /^[0-9a-f]{64}$/.test(playerId);
-  return players.get(
-    isUniqueId ? players.idFromString(playerId) : players.idFromName(playerId),
-  );
-}
-
-function singleton<K extends "HighscoreDO" | "RegistryDO">(name: K) {
-  const ns = namespace(name);
-  return ns.get(ns.idFromName(singletonName));
-}
-
 async function withTimeout<T>(call: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
@@ -373,7 +334,7 @@ async function deliverSolution(
 
   await Promise.all([
     withTimeout(
-      playerStub(playerId).projectSolve({
+      store.player(playerId).projectSolve({
         id: String(row.id),
         slug,
         moveCount: Number(row.move_count),
@@ -382,9 +343,7 @@ async function deliverSolution(
         at: Number(row.created_at),
       }),
     ),
-    withTimeout(
-      singleton("HighscoreDO").projectSolve({ playerId, slug, stars }),
-    ),
+    withTimeout(store.highscore().projectSolve({ playerId, slug, stars })),
   ]);
 }
 
@@ -397,7 +356,7 @@ async function deliverRegistration(
   const legacy = ctx.id.name !== undefined;
   // The row has no timestamp: the registry's own first-seen wins on a redelivery.
   await withTimeout(
-    singleton("RegistryDO").register({
+    store.registry().register({
       playerId: ctx.id.name ?? ctx.id.toString(),
       legacy,
       at: Date.now(),

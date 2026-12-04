@@ -3,6 +3,12 @@
 
 // Worker bindings, as declared in cloudflare.config.ts.
 declare namespace Cloudflare {
+  // Types `Cloudflare.Exports`; a new object class is exported in worker.ts and declared in cloudflare.config.ts.
+  interface GlobalProps {
+    mainModule: typeof import("./worker.ts");
+    durableNamespaces: Exclude<keyof typeof import("./worker.ts"), "default">;
+  }
+
   interface Env {
     /** "preview" on `cf previews deploy`, "production" on `cf deploy`. */
     APP_ENV: "preview" | "production";
