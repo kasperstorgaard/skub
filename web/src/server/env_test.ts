@@ -72,3 +72,28 @@ test("an empty secret outside development throws", () => {
 test("a missing app env outside development throws", () => {
   assertThrows(() => resolveEnv({ isDev: false, cookieSigningKey: "k" }));
 });
+
+test("preview keeps the e2e secret", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "preview",
+    cookieSigningKey: "k",
+    e2eSecret: "e",
+  });
+  assertEquals(result.e2eSecret, "e");
+});
+
+test("production drops the e2e secret", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "production",
+    cookieSigningKey: "k",
+    e2eSecret: "e",
+  });
+  assertEquals(result.e2eSecret, undefined);
+});
+
+test("development keeps the e2e secret", () => {
+  const result = resolveEnv({ isDev: true, e2eSecret: "e" });
+  assertEquals(result.e2eSecret, "e");
+});
