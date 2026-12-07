@@ -97,6 +97,23 @@ test("derivePlayState: a cursor that isn't a number is ignored", () => {
   assertEquals(result.solved, true);
 });
 
+test("derivePlayState: a negative cursor is ignored", () => {
+  const result = derivePlayState(
+    new URL("https://skub.app/puzzles/x?moves=A1A8&cursor=-1"),
+    {
+      board: {
+        destination: { x: 0, y: 7 },
+        walls: [],
+        pieces: [{ x: 0, y: 0, type: "puck" }],
+        holes: [],
+        portals: [],
+      },
+    },
+  );
+
+  assertEquals(result.solved, true);
+});
+
 test("derivePlayState: a move that doesn't play is an invalid move", () => {
   const result = derivePlayState(
     new URL("https://skub.app/puzzles/x?moves=A1D4"),

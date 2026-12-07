@@ -36,7 +36,7 @@ export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
     const encoded = searchParams.get("moves");
     const all = encoded ? decodeMoves(encoded) : [];
     const cursor = parseInt(searchParams.get("cursor") ?? "", 10);
-    const moves = all.slice(0, Number.isNaN(cursor) ? all.length : cursor);
+    const moves = all.slice(0, cursor >= 0 ? cursor : all.length);
     const board = resolveMoves(start, moves);
 
     return {
@@ -47,6 +47,7 @@ export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
       error: reported,
     };
   } catch {
+    // Derived invalid moves replace a reported ?error=.
     return {
       moves: [],
       board: start,
