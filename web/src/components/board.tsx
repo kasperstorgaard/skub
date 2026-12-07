@@ -29,18 +29,24 @@ type BoardProps = {
   /** The page's URL: every link is this with the next state in its query. */
   href: string;
   solved: boolean;
+  /** Flash is on: every link keeps `?flash=1`. */
+  flash?: boolean;
+  /** A piece circles between portals: no moves until it is undone. */
+  locked?: boolean;
 };
 
 /**
  * The board as the server draws it: every piece a link that selects it, and
  * every guide of the selected piece a link that makes the move.
  */
-export function Board({ board, moves, active, href, solved }: BoardProps) {
+export function Board(props: BoardProps) {
+  const { board, moves, active, href, solved, flash, locked } = props;
+  const link = (target: string) => withFlash(target, flash);
   const state = { moves, active };
   const activePiece = active
     ? board.pieces.find((piece) => isPositionSame(piece, active))
     : undefined;
-  const guides = solved ? [] : getGuides(board, { active });
+  const guides = solved || locked ? [] : getGuides(board, { active });
 
   return (
     <div
@@ -68,7 +74,7 @@ export function Board({ board, moves, active, href, solved }: BoardProps) {
       {guides.map((guide) => (
         <MoveGuide
           {...guide}
-          href={getMovesHref([guide.move], { ...state, href })}
+          href={link(getMovesHref([guide.move], { ...state, href }))}
         />
       ))}
 
@@ -76,13 +82,19 @@ export function Board({ board, moves, active, href, solved }: BoardProps) {
         <BoardPiece
           key={`${piece.type}-${idx}`}
           {...piece}
-          href={getActiveHref(piece, { ...state, href })}
+          href={link(getActiveHref(piece, { ...state, href }))}
           isActive={!!active && isPositionSame(piece, active)}
-          isReadonly={solved}
+          isReadonly={solved || locked}
         />
       ))}
     </div>
   );
+}
+
+function withFlash(href: string, flash?: boolean) {
+  const url = new URL(href);
+  if (flash) url.searchParams.set("flash", "1");
+  return url.href;
 }
 
 function getBoardStyle(activePiece: Piece | undefined) {

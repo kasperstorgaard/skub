@@ -6,6 +6,7 @@ import { Main } from "#/components/main.tsx";
 import { NameDialog } from "#/components/name-dialog.tsx";
 import { PuzzleError } from "#/components/puzzle-error.tsx";
 import { PuzzleName } from "#/components/puzzle-name.tsx";
+import { isLooped, resolveMoves } from "#/game/board.ts";
 import { pickCelebrationAction } from "#/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "#/game/date.ts";
 import { isSolved } from "#/game/progress.ts";
@@ -29,6 +30,7 @@ if (!puzzle || (!isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber())) {
 const { url } = Astro;
 const { id, profile, progress } = Astro.locals.player;
 const play = derivePlayState(url, puzzle);
+const start = play.flash && puzzle.flashStart ? resolveMoves(puzzle.board, puzzle.flashStart) : puzzle.board;
 const name = profile.name ?? null;
 const stars = progress.score[slug!] ?? [];
 const state = getPuzzleState(url, { name, stars }, play);
@@ -82,6 +84,8 @@ const bodyClass = [
         active={active}
         href={url.href}
         solved={play.solved}
+        flash={play.flash}
+        locked={isLooped(start, play.moves)}
       />
     </div>
   </Main>
