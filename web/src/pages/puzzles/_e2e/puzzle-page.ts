@@ -16,6 +16,19 @@ export class PuzzlePage {
       .getByRole("link", { name: /See solutions/i });
   }
 
+  get nameHeading() {
+    return this.page
+      .getByRole("dialog")
+      .getByRole("heading", { name: /Solved/i });
+  }
+
+  /** Saves the solve through the name form, the no-JS way. */
+  async submitName(name: string) {
+    const dialog = this.page.getByRole("dialog");
+    await dialog.getByLabel("Username").fill(name);
+    await dialog.getByRole("button", { name: "Save" }).click();
+  }
+
   async solveByClicking(moves: Move[]) {
     // Each click navigates, so the moves go one after the other.
     /* oxlint-disable no-await-in-loop -- sequential navigations */

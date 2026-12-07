@@ -5,6 +5,8 @@ import type { Move } from "#/game/types.ts";
 
 type Props = {
   slug: string;
+  /** The solve's client-made id, minted when the form is rendered. */
+  id: string;
   moves: Move[];
   /** Flash is on: the solve is posted with `?flash=1`. */
   flash?: boolean;
@@ -12,7 +14,7 @@ type Props = {
   backHref: string;
 };
 
-export function NameDialog({ slug, moves, flash, backHref }: Props) {
+export function NameDialog({ slug, id, moves, flash, backHref }: Props) {
   return (
     <Dialog>
       <div className="flex flex-col gap-fl-2 text-text-2">
@@ -39,6 +41,7 @@ export function NameDialog({ slug, moves, flash, backHref }: Props) {
           />
         </label>
 
+        <input type="hidden" name="id" value={id} />
         <input type="hidden" name="moves" value={JSON.stringify(moves)} />
       </form>
 
