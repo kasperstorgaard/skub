@@ -211,7 +211,6 @@ jobs:
         working-directory: web
     env:
       E2E_BASE_URL: ${{ needs.deploy.outputs.url }}
-      E2E_SECRET: ${{ secrets.E2E_SECRET }}
     steps:
       # git for checkout and select-e2e's diff, unzip for setup-bun
       - name: Container tools
@@ -247,6 +246,7 @@ jobs:
         if: steps.select.outputs.files != ''
         env:
           TEST_FILES: ${{ steps.select.outputs.files }}
+          E2E_SECRET: ${{ secrets.E2E_SECRET }}
         run: |
           read -ra FILES <<< "$TEST_FILES"
           bunx --bun playwright test "${FILES[@]}"

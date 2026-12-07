@@ -612,10 +612,14 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   (`cf previews deploy --preview-name`), at `<name>-<worker>.skub.workers.dev`.
   e2e runs against it. Because the DOs are reached through `exports`, not a
   named binding, each preview has its own storage and so starts empty: the app
-  has no reset endpoint and no e2e secret. A second preview named after the
-  branch stays for humans. Lower PRs of a stack get neither, nor e2e: the tip's
-  e2e covers the whole stack. KV, D1 and R2 are shared unless bound separately.
-  Cron triggers and routes target production only.
+  has no reset endpoint. It does have preview-only seeding endpoints
+  (`POST /api/e2e/users`, `POST /api/e2e/solutions`) behind `E2E_SECRET`,
+  because nothing outside the Worker can write a preview's DOs. They are absent
+  in production: the secret is bound only on previews, `resolveEnv` drops it,
+  and they refuse when it is unset. A second preview named after the branch
+  stays for humans. Lower PRs of a stack get neither, nor e2e: the tip's e2e
+  covers the whole stack. KV, D1 and R2 are shared unless bound separately. Cron
+  triggers and routes target production only.
 - Previews are deleted by CI: the push's after its e2e run, the branch's when
   the PR closes. Free caps Durable Object namespaces account-wide at 100, about
   6 per preview, so that binds before the 100 previews per Worker (500 on Paid),
