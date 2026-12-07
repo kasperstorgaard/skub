@@ -10,7 +10,7 @@ import {
 } from "../../../../e2e/helpers.ts";
 import { PuzzlePage } from "./puzzle-page.ts";
 
-test("a returning player solves a puzzle through portals @nojs-only", async ({
+test("a named player saves a solve through portals without JS @nojs-only", async ({
   page,
   context,
 }) => {
@@ -21,22 +21,6 @@ test("a returning player solves a puzzle through portals @nojs-only", async ({
   await puzzle.goto("ulla");
 
   await puzzle.solveByClicking(moves);
-  await puzzle.saveSolve();
-
-  await expect(puzzle.seeSolutionsLink).toBeVisible();
-});
-
-test("a named player saves a solve without JS @nojs-only", async ({
-  page,
-  context,
-}) => {
-  const user = await seedUser({ name: uniqueName("e2esaver") });
-  await addUserCookie(context, user.id);
-  const moves = await getPuzzleSolution("brian");
-  const puzzle = new PuzzlePage(page);
-  await puzzle.goto("brian");
-  await puzzle.solveByClicking(moves);
-
   await puzzle.saveSolve();
 
   // A reload of the solved board celebrates instead of offering to save again.

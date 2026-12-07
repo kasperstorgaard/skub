@@ -61,10 +61,13 @@ if (Astro.request.method === "POST") {
   if (signed) setProgressCookie(headers, signed, secure);
   else clearProgressCookie(headers);
 
-  // Names are permanent: only a player without one is named.
-  if (!profile.name && action.name && (await playerStore(id).setName(action.name))) {
-    const named = await signProfile(encodeProfile({ ...profile, name: action.name }), secret);
-    if (named) setProfileCookie(headers, named, secure);
+  // Names are permanent: a player without one is named, and a stored name wins.
+  if (!profile.name && action.name) {
+    const named = (await playerStore(id).setName(action.name))
+      ? action.name
+      : (await playerStore(id).getProfile())?.name;
+    const signedProfile = named && (await signProfile(encodeProfile({ ...profile, name: named }), secret));
+    if (signedProfile) setProfileCookie(headers, signedProfile, secure);
   }
   return new Response(null, { status: 303, headers });
 }

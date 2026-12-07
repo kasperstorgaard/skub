@@ -1110,8 +1110,8 @@ design in [design.md](design.md).
 ## 66. Without JS a named player saves from a save state
 
 - **Date:** 2026-12-07
-- **Decision:** a solved board for a named player whose progress cookie has no
-  stars on the puzzle renders a "Save solve" form (name, client id and moves as
+- **Decision:** a solved board for a named player whose progress cookie lacks the
+  star of the variant viewed (`solve`, or `flash` with `?flash=1`) renders a "Save solve" form (name, client id and moves as
   hidden fields, `?flash=1` kept) that posts to the solve POST. Once the solve
   is recorded the stars are in the cookie and a reload celebrates. Without JS a
   second, different path on an already-solved puzzle isn't saved; JS posts it
@@ -1119,5 +1119,6 @@ design in [design.md](design.md).
 - **Alternatives:**
   - Always offer save without JS: a reload of a recorded solve offers it again.
   - Deno's always-name-form: asks a named player for a name they have.
-- **Why:** Kasper chose "save state until recorded". Every recorded solve
-  earns at least one star, so no stars means not recorded.
+- **Why:** Kasper chose "save state until recorded". A recorded solve earns
+  its variant's star (`flash` for Flash, `solve` otherwise), so a missing star
+  means that variant isn't recorded.
