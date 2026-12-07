@@ -43,9 +43,9 @@ export function Board(props: BoardProps) {
   const { board, moves, active, href, solved, flash, locked } = props;
   const link = (target: string) => withFlash(target, flash);
   const state = { moves, active };
-  const activePiece = active
-    ? board.pieces.find((piece) => isPositionSame(piece, active))
-    : undefined;
+  const activePiece = board.pieces.find(
+    (piece) => active && isPositionSame(piece, active),
+  );
   const guides = solved || locked ? [] : getGuides(board, { active });
 
   return (
