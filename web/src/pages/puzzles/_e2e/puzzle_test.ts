@@ -21,7 +21,26 @@ test("a returning player solves a puzzle through portals @nojs-only", async ({
   await puzzle.goto("ulla");
 
   await puzzle.solveByClicking(moves);
+  await puzzle.saveSolve();
 
+  await expect(puzzle.seeSolutionsLink).toBeVisible();
+});
+
+test("a named player saves a solve without JS @nojs-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2esaver") });
+  await addUserCookie(context, user.id);
+  const moves = await getPuzzleSolution("brian");
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("brian");
+  await puzzle.solveByClicking(moves);
+
+  await puzzle.saveSolve();
+
+  // A reload of the solved board celebrates instead of offering to save again.
+  await page.reload();
   await expect(puzzle.seeSolutionsLink).toBeVisible();
 });
 
@@ -35,8 +54,8 @@ test("a new player's solve lands on the solved board @nojs-only", async ({
 
   await puzzle.submitName(uniqueName("e2eleanor"));
 
-  // Not the solutions page: the board stays in the URL, so a reload is the same page.
-  await expect(page).toHaveURL(/\/puzzles\/brian\?moves=/);
+  // The solved board stays in the URL, now celebrating: no name form again.
+  await expect(puzzle.seeSolutionsLink).toBeVisible();
 });
 
 test("a duplicate solve lands on the solved board @nojs-only", async ({

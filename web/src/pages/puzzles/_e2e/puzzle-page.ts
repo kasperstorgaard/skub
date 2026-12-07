@@ -29,6 +29,12 @@ export class PuzzlePage {
     await dialog.getByRole("button", { name: "Save" }).click();
   }
 
+  /** Saves the solve through the save form of a named player, the no-JS way. */
+  async saveSolve() {
+    const dialog = this.page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Save solve" }).click();
+  }
+
   async solveByClicking(moves: Move[]) {
     // Each click navigates, so the moves go one after the other.
     /* oxlint-disable no-await-in-loop -- sequential navigations */

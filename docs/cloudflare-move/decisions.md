@@ -1106,3 +1106,18 @@ design in [design.md](design.md).
 - **Why:** Kasper: "I don't want us to carry kv centric approach into SQL by
   accident, if there are better ways in SQL." An audit sorted each pattern into
   KV-driven, DO-driven and contract-driven; only the KV-driven ones changed.
+
+## 66. Without JS a named player saves from a save state
+
+- **Date:** 2026-12-07
+- **Decision:** a solved board for a named player whose progress cookie has no
+  stars on the puzzle renders a "Save solve" form (name, client id and moves as
+  hidden fields, `?flash=1` kept) that posts to the solve POST. Once the solve
+  is recorded the stars are in the cookie and a reload celebrates. Without JS a
+  second, different path on an already-solved puzzle isn't saved; JS posts it
+  on its own.
+- **Alternatives:**
+  - Always offer save without JS: a reload of a recorded solve offers it again.
+  - Deno's always-name-form: asks a named player for a name they have.
+- **Why:** Kasper chose "save state until recorded". Every recorded solve
+  earns at least one star, so no stars means not recorded.

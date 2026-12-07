@@ -64,18 +64,20 @@ export type PuzzleState =
   | { kind: "error"; message: string }
   | { kind: "hint" }
   | { kind: "name" }
+  | { kind: "save" }
   | { kind: "celebrate"; stars: ScoreKind[] };
 
 type StatePlayer = {
   name: string | null;
-  /** The stars earned on this puzzle. */
+  /** The stars earned on this puzzle: none until a solve is recorded. */
   stars: ScoreKind[];
 };
 
 /**
  * The page's sub-state, one at a time, first match wins: an error; a solved
- * board, as the name form for a player without a name and the celebration for
- * one with; the hint asked for by `?hint=1`; otherwise play. Solved is derived
+ * board, as the name form for a player without a name, the save form for one
+ * with a name whose solve isn't recorded yet (no stars on the puzzle), and the
+ * celebration once it is; the hint asked for by `?hint=1`; otherwise play. Solved is derived
  * from the board, never from a param, so a reload lands on the same state.
  */
 export function getPuzzleState(
@@ -85,9 +87,9 @@ export function getPuzzleState(
 ): PuzzleState {
   if (play.error) return { kind: "error", message: play.error };
   if (play.solved) {
-    return player.name
-      ? { kind: "celebrate", stars: player.stars }
-      : { kind: "name" };
+    if (!player.name) return { kind: "name" };
+    if (player.stars.length === 0) return { kind: "save" };
+    return { kind: "celebrate", stars: player.stars };
   }
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };
   return { kind: "play" };

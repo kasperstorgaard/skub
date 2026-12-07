@@ -311,11 +311,11 @@ test("getPuzzleState: a solved board with a name celebrates with the stars", () 
 test("getPuzzleState: a reloaded solved board celebrates despite ?hint=1", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?hint=1"),
-    { name: "Ada", stars: [] },
+    { name: "Ada", stars: ["solve"] },
     { solved: true, error: null },
   );
 
-  assertEquals(result, { kind: "celebrate", stars: [] });
+  assertEquals(result, { kind: "celebrate", stars: ["solve"] });
 });
 
 test("getPuzzleState: ?hint=1 on an unsolved board is the hint", () => {
@@ -336,4 +336,14 @@ test("getPuzzleState: any other hint value is play", () => {
   );
 
   assertEquals(result, { kind: "play" });
+});
+
+test("getPuzzleState: a solved board with a name and no stars is the save form", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x"),
+    { name: "Ada", stars: [] },
+    { solved: true, error: null },
+  );
+
+  assertEquals(result, { kind: "save" });
 });
