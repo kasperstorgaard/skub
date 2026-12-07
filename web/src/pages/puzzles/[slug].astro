@@ -1,0 +1,102 @@
+---
+import { Board } from "#/components/board.tsx";
+import { CelebrationDialog } from "#/components/celebration-dialog.tsx";
+import { Header } from "#/components/header.tsx";
+import { Main } from "#/components/main.tsx";
+import { NameDialog } from "#/components/name-dialog.tsx";
+import { PuzzleError } from "#/components/puzzle-error.tsx";
+import { PuzzleName } from "#/components/puzzle-name.tsx";
+import { pickCelebrationAction } from "#/game/celebration.ts";
+import { getTodaysPuzzleNumber, isTodaysPuzzle } from "#/game/date.ts";
+import { isSolved } from "#/game/progress.ts";
+import { derivePlayState, getPuzzleState } from "#/game/puzzle-state.ts";
+import { getOnboardingLabel } from "#/game/recommendation.ts";
+import { decodePosition } from "#/game/strings.ts";
+import { getPuzzleArchiveHref, getResetHref } from "#/game/url.ts";
+import Layout from "#/layouts/layout.astro";
+import { getPuzzle } from "#/server/puzzles.ts";
+import { readEnv } from "#/server/read-env.ts";
+
+const { slug } = Astro.params;
+const puzzle = await getPuzzle(slug!);
+
+// Unreleased puzzles 404, except in dev.
+const isDev = readEnv().appEnvironment === "development";
+if (!puzzle || (!isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber())) {
+  return new Response(null, { status: 404 });
+}
+
+const { url } = Astro;
+const { id, profile, progress } = Astro.locals.player;
+const play = derivePlayState(url, puzzle);
+const name = profile.name ?? null;
+const stars = progress.score[slug!] ?? [];
+const state = getPuzzleState(url, { name, stars }, play);
+const activeParam = url.searchParams.get("active");
+const active = activeParam ? decodePosition(activeParam) : undefined;
+
+// No archive date (no number): home, and say so
+const archiveHref = isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle);
+const back = archiveHref
+  ? { href: archiveHref, label: "Go to puzzles" }
+  : { href: "/", label: "Go to home" };
+
+const celebrationAction = pickCelebrationAction(slug!, {
+  userId: id,
+  solvedCount: Object.keys(progress.progress).length + (isSolved(slug!, progress) ? 0 : 1),
+  isRated: progress.rated.includes(slug!),
+});
+
+const startOver = new URL(getResetHref(url.href));
+startOver.searchParams.delete("error");
+
+const bodyClass = [
+  "grow grid grid-cols-[minmax(var(--size-fluid-3),auto)_1fr_minmax(var(--size-fluid-3),auto)]",
+  "sm:grid-cols-[minmax(var(--size-fluid-3),auto)_max-content_minmax(var(--size-fluid-3),auto)]",
+  "grid-rows-[auto_auto_1fr_auto] place-items-[flex-end_center] gap-y-fl-3 max-lg:gap-y-fl-5",
+  // 16 rem is the sidebar, 6rem is a min height on the first row
+  "lg:grid-cols-[1fr_16rem] lg:grid-rows-[minmax(6rem,auto)_auto_1fr_auto] lg:content-center-safe",
+  "print:grid-cols-[1fr_max-content_1fr] print:grid-rows-[auto_1fr] print:gap-0",
+];
+---
+
+<Layout title={`${puzzle.name} · Skub`} bodyClass={bodyClass}>
+  <Main>
+    <Header back={back} />
+
+    <h1 class="text-text-1">
+      <PuzzleName
+        puzzle={puzzle}
+        lead={!puzzle.number && puzzle.onboardingLevel
+          ? getOnboardingLabel(puzzle.onboardingLevel)
+          : undefined}
+      />
+    </h1>
+
+    {state.kind === "error" && <PuzzleError href={startOver.href} />}
+
+    <div class="relative">
+      <Board
+        board={play.board}
+        moves={play.moves}
+        active={active}
+        href={url.href}
+        solved={play.solved}
+      />
+    </div>
+  </Main>
+
+  {state.kind === "name" && <NameDialog slug={slug!} moves={play.moves} backHref={back.href} />}
+
+  {state.kind === "celebrate" && (
+    <CelebrationDialog
+      slug={slug!}
+      href={url.href}
+      back={back}
+      stars={state.stars}
+      isPerfect={play.moves.length === puzzle.minMoves}
+      action={celebrationAction}
+      isRated={progress.rated.includes(slug!)}
+    />
+  )}
+</Layout>

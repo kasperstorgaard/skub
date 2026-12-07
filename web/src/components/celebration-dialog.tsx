@@ -1,0 +1,151 @@
+import { clsx } from "clsx/lite";
+
+import { DialogActions } from "#/components/dialog-actions.tsx";
+import { Dialog } from "#/components/dialog.tsx";
+import { DISMISS } from "#/components/dismiss.ts";
+import { Icon } from "#/components/icon.tsx";
+import { ArrowRight } from "#/components/icons/arrow-right.ts";
+import { ChatCircleDots } from "#/components/icons/chat-circle-dots.ts";
+import { Ranking } from "#/components/icons/ranking.ts";
+import { Stars } from "#/components/stars.tsx";
+import type { CelebrationAction } from "#/game/celebration.ts";
+import type { ScoreKind } from "#/game/score.ts";
+import { getResetHref } from "#/game/url.ts";
+
+type Props = {
+  slug: string;
+  href: string;
+  back: { href: string; label: string };
+  stars: ScoreKind[];
+  isPerfect: boolean;
+  /** The second call to action: picked by the server per player and puzzle. */
+  action: CelebrationAction;
+  /** The player has rated this puzzle. */
+  isRated: boolean;
+};
+
+function getRateHref(href: string, from: "prompted" | "celebration") {
+  const url = new URL(href);
+  url.searchParams.set("dialog", "feedback");
+  url.searchParams.set("from", from);
+  return url.href;
+}
+
+export function CelebrationDialog(props: Props) {
+  const { slug, href, back, stars, isPerfect, action, isRated } = props;
+  // Rate holds the main slot until it's rated; then the link is enough
+  const isRatePrimary = action === "rate" && !isRated;
+  const headline = !isPerfect
+    ? "Solved!"
+    : stars.includes("first")
+      ? "Amazing!"
+      : "Perfect!";
+
+  return (
+    <Dialog>
+      <div className="flex flex-col gap-fl-2">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-fl-2 font-semibold text-text-1">{headline}</h2>
+
+          <Stars
+            kinds={stars}
+            className="shrink-0 text-[calc(var(--text-fl-2)*1.25)]"
+          />
+        </div>
+
+        <p className="text-3 text-text-2">Thanks for playing. What's next?</p>
+      </div>
+
+      <DialogActions
+        dismiss={
+          <Dismiss
+            href={href}
+            back={back}
+            isPerfect={isPerfect}
+            showRate={!isRatePrimary}
+          />
+        }
+      >
+        <a href={`/puzzles/${slug}/solutions`} className="btn">
+          <Icon icon={Ranking} /> See solutions
+        </a>
+
+        <SecondAction
+          href={href}
+          action={action}
+          isRatePrimary={isRatePrimary}
+        />
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+type DismissProps = {
+  href: string;
+  back: Props["back"];
+  isPerfect: boolean;
+  showRate: boolean;
+};
+
+// One way out: another go if it wasn't perfect, otherwise back. Beside it,
+// always, rating, for those who came wanting to say something.
+function Dismiss({ href, back, isPerfect, showRate }: DismissProps) {
+  return (
+    <div className="flex flex-wrap justify-center gap-x-fl-2 gap-y-1">
+      {isPerfect ? (
+        <a href={back.href} className={DISMISS}>
+          {back.label}
+        </a>
+      ) : (
+        <a href={getResetHref(href)} className={DISMISS}>
+          Play it again
+        </a>
+      )}
+
+      {showRate && (
+        <a
+          href={getRateHref(href, "celebration")}
+          // Drawn underline: text-decoration skips the icon, this spans it
+          className={clsx(
+            DISMISS,
+            "inline-flex items-center gap-1 pb-[3px] no-underline",
+            "bg-[linear-gradient(currentColor,currentColor)] bg-no-repeat",
+            "bg-bottom bg-[length:100%_1px] hover:bg-[length:100%_2px]",
+          )}
+        >
+          <Icon icon={ChatCircleDots} /> Rate it
+        </a>
+      )}
+    </div>
+  );
+}
+
+type SecondActionProps = {
+  href: string;
+  action: CelebrationAction;
+  isRatePrimary: boolean;
+};
+
+function SecondAction({ href, action, isRatePrimary }: SecondActionProps) {
+  if (isRatePrimary) {
+    return (
+      <a href={getRateHref(href, "prompted")} className="btn">
+        <Icon icon={ChatCircleDots} /> Rate it
+      </a>
+    );
+  }
+
+  if (action === "build") {
+    return (
+      <a href="/puzzles/new" className="btn">
+        Build your own <Icon icon={ArrowRight} />
+      </a>
+    );
+  }
+
+  return (
+    <a href="/puzzles/recommended" className="btn">
+      Play one more <Icon icon={ArrowRight} />
+    </a>
+  );
+}

@@ -1,0 +1,56 @@
+import { DialogActions } from "#/components/dialog-actions.tsx";
+import { Dialog } from "#/components/dialog.tsx";
+import { DISMISS } from "#/components/dismiss.ts";
+import type { Move } from "#/game/types.ts";
+
+type Props = {
+  slug: string;
+  moves: Move[];
+  /** Where "Not now" goes: the page's back link */
+  backHref: string;
+};
+
+export function NameDialog({ slug, moves, backHref }: Props) {
+  return (
+    <Dialog>
+      <div className="flex flex-col gap-fl-2 text-text-2">
+        <h2 className="text-fl-2 font-semibold text-text-1">Solved!</h2>
+
+        <p>Pick a good name. Other players see it next to your solutions.</p>
+      </div>
+
+      <form
+        id="solution"
+        className="flex flex-col gap-fl-2"
+        action={`/puzzles/${slug}`}
+        method="post"
+      >
+        <label className="flex flex-col">
+          <span className="sr-only">Username</span>
+
+          <input
+            name="name"
+            autocomplete="username"
+            placeholder="fx. Jungleboi87"
+            required
+            className="border border-surface-4 p-2 bg-surface-2 text-2 rounded-1"
+          />
+        </label>
+
+        <input type="hidden" name="moves" value={JSON.stringify(moves)} />
+      </form>
+
+      <DialogActions
+        dismiss={
+          <a href={backHref} className={DISMISS}>
+            Not now
+          </a>
+        }
+      >
+        <button form="solution" className="btn" type="submit">
+          Save
+        </button>
+      </DialogActions>
+    </Dialog>
+  );
+}
