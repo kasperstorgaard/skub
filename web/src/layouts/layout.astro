@@ -1,0 +1,22 @@
+---
+import "#/styles.css";
+import skubCss from "#/styles/themes/skub.css?url";
+
+type Props = { title?: string; bodyClass?: string | string[] };
+
+const { title = "Skub", bodyClass } = Astro.props;
+---
+
+<html lang="en" class="min-h-dvh" data-theme="skub" data-theme-section="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <link rel="stylesheet" href={skubCss} />
+    <link rel="icon" type="image/svg+xml" href="/favicon-light.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
+  </head>
+  <body class:list={bodyClass}>
+    <slot />
+  </body>
+</html>
