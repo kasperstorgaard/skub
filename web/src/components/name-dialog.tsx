@@ -6,11 +6,13 @@ import type { Move } from "#/game/types.ts";
 type Props = {
   slug: string;
   moves: Move[];
+  /** Flash is on: the solve is posted with `?flash=1`. */
+  flash?: boolean;
   /** Where "Not now" goes: the page's back link */
   backHref: string;
 };
 
-export function NameDialog({ slug, moves, backHref }: Props) {
+export function NameDialog({ slug, moves, flash, backHref }: Props) {
   return (
     <Dialog>
       <div className="flex flex-col gap-fl-2 text-text-2">
@@ -22,7 +24,7 @@ export function NameDialog({ slug, moves, backHref }: Props) {
       <form
         id="solution"
         className="flex flex-col gap-fl-2"
-        action={`/puzzles/${slug}`}
+        action={`/puzzles/${slug}${flash ? "?flash=1" : ""}`}
         method="post"
       >
         <label className="flex flex-col">

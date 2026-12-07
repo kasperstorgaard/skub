@@ -18,6 +18,8 @@ type Props = {
   back: { href: string; label: string };
   stars: ScoreKind[];
   isPerfect: boolean;
+  /** A Flash solve: its solutions are their own tab. */
+  flash?: boolean;
   /** The second call to action: picked by the server per player and puzzle. */
   action: CelebrationAction;
   /** The player has rated this puzzle. */
@@ -31,15 +33,16 @@ function getRateHref(href: string, from: "prompted" | "celebration") {
   return url.href;
 }
 
+function getHeadline(isPerfect: boolean, stars: ScoreKind[]) {
+  if (!isPerfect) return "Solved!";
+  return stars.includes("first") ? "Amazing!" : "Perfect!";
+}
+
 export function CelebrationDialog(props: Props) {
-  const { slug, href, back, stars, isPerfect, action, isRated } = props;
+  const { slug, href, back, stars, isPerfect, flash, action, isRated } = props;
   // Rate holds the main slot until it's rated; then the link is enough
   const isRatePrimary = action === "rate" && !isRated;
-  const headline = !isPerfect
-    ? "Solved!"
-    : stars.includes("first")
-      ? "Amazing!"
-      : "Perfect!";
+  const headline = getHeadline(isPerfect, stars);
 
   return (
     <Dialog>
@@ -66,7 +69,10 @@ export function CelebrationDialog(props: Props) {
           />
         }
       >
-        <a href={`/puzzles/${slug}/solutions`} className="btn">
+        <a
+          href={`/puzzles/${slug}/solutions${flash ? "?tab=flash" : ""}`}
+          className="btn"
+        >
           <Icon icon={Ranking} /> See solutions
         </a>
 

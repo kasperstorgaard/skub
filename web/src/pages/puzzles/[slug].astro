@@ -31,6 +31,8 @@ const { url } = Astro;
 const { id, profile, progress } = Astro.locals.player;
 const play = derivePlayState(url, puzzle);
 const start = play.flash && puzzle.flashStart ? resolveMoves(puzzle.board, puzzle.flashStart) : puzzle.board;
+// Flash plays a shorter puzzle: its shortest is the rest after the Flash start.
+const minMoves = puzzle.minMoves - (play.flash ? (puzzle.flashStart?.length ?? 0) : 0);
 const name = profile.name ?? null;
 const stars = progress.score[slug!] ?? [];
 const state = getPuzzleState(url, { name, stars }, play);
@@ -90,7 +92,7 @@ const bodyClass = [
     </div>
   </Main>
 
-  {state.kind === "name" && <NameDialog slug={slug!} moves={play.moves} backHref={back.href} />}
+  {state.kind === "name" && <NameDialog slug={slug!} flash={play.flash} moves={play.moves} backHref={back.href} />}
 
   {state.kind === "celebrate" && (
     <CelebrationDialog
@@ -98,7 +100,8 @@ const bodyClass = [
       href={url.href}
       back={back}
       stars={state.stars}
-      isPerfect={play.moves.length === puzzle.minMoves}
+      isPerfect={play.moves.length === minMoves}
+      flash={play.flash}
       action={celebrationAction}
       isRated={progress.rated.includes(slug!)}
     />
