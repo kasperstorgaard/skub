@@ -31,6 +31,7 @@ import {
 } from "#/server/player.ts";
 import { getPuzzleManifest } from "#/server/puzzles.ts";
 import { readEnv } from "#/server/read-env.ts";
+import { withoutOverridden } from "#/server/set-cookies.ts";
 
 type Keys = Parameters<typeof getProgressCookie>[2];
 
@@ -104,10 +105,14 @@ async function writeCookies(
   }
 }
 
-/** A copy of the response with `out`'s cookies on it; upstream headers may be immutable. */
+/** A copy of the response (its headers may be immutable) with `out`'s cookies the handler left alone. */
 function withCookies(upstream: Response, out: Headers): Response {
   const response = new Response(upstream.body, upstream);
-  for (const cookie of out.getSetCookie()) {
+  const ours = withoutOverridden(
+    out.getSetCookie(),
+    response.headers.getSetCookie(),
+  );
+  for (const cookie of ours) {
     response.headers.append("set-cookie", cookie);
   }
   return response;
