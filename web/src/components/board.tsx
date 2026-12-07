@@ -12,7 +12,7 @@ import type {
   Position,
   Wall,
 } from "#/game/types.ts";
-import { getActiveHref, getMovesHref } from "#/game/url.ts";
+import { type GameState, getActiveHref, getMovesHref } from "#/game/url.ts";
 import {
   getWallShapes,
   WALL_BEND_RADIUS,
@@ -41,7 +41,6 @@ type BoardProps = {
  */
 export function Board(props: BoardProps) {
   const { board, moves, active, href, solved, flash, locked } = props;
-  const link = (target: string) => withFlash(target, flash);
   const state = { moves, active };
   const activePiece = board.pieces.find(
     (piece) => active && isPositionSame(piece, active),
@@ -71,24 +70,33 @@ export function Board(props: BoardProps) {
 
       <BoardWalls walls={board.walls} />
 
-      {guides.map((guide) => (
-        <MoveGuide
-          {...guide}
-          href={link(getMovesHref([guide.move], { ...state, href }))}
-        />
-      ))}
+      <BoardGuides guides={guides} state={state} href={href} flash={flash} />
 
       {board.pieces.map((piece, idx) => (
         <BoardPiece
           key={`${piece.type}-${idx}`}
           {...piece}
-          href={link(getActiveHref(piece, { ...state, href }))}
+          href={withFlash(getActiveHref(piece, { ...state, href }), flash)}
           isActive={!!active && isPositionSame(piece, active)}
           isReadonly={solved || locked}
         />
       ))}
     </div>
   );
+}
+
+type BoardGuidesProps = Pick<BoardProps, "href" | "flash"> & {
+  guides: Guide[];
+  state: GameState;
+};
+
+function BoardGuides({ guides, state, href, flash }: BoardGuidesProps) {
+  return guides.map((guide) => (
+    <MoveGuide
+      {...guide}
+      href={withFlash(getMovesHref([guide.move], { ...state, href }), flash)}
+    />
+  ));
 }
 
 function withFlash(href: string, flash?: boolean) {
