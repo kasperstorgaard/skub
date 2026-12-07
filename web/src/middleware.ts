@@ -1,0 +1,163 @@
+import { defineMiddleware } from "astro:middleware";
+
+import { auth, newPlayerId, player } from "#/db/store.ts";
+import {
+  clearLegacyAuthSession,
+  type ProgressCookie,
+  type Profile,
+  clearProfileCookie,
+  clearProgressCookie,
+  encodeProfile,
+  getLegacyAuthSessionId,
+  getLegacyUserId,
+  getProfileCookie,
+  getProgressCookie,
+  getSessionCookie,
+  setLegacyAuthSessionId,
+  setLegacyUserId,
+  setProfileCookie,
+  setProgressCookie,
+  setSessionCookie,
+  signProfile,
+  signProgress,
+} from "#/server/cookies.ts";
+import { resolveIdentity } from "#/server/identity.ts";
+import {
+  buildProfile,
+  emptyProgress,
+  type Player,
+  isProfileFor,
+  legacyWrites,
+} from "#/server/player.ts";
+import { getPuzzleManifest } from "#/server/puzzles.ts";
+import { readEnv } from "#/server/read-env.ts";
+
+type Keys = Parameters<typeof getProgressCookie>[2];
+
+async function identify(request: Request, secret: string) {
+  const { headers } = request;
+  const profile = await getProfileCookie(request, secret);
+  const authSessionId = getLegacyAuthSessionId(headers);
+  const userId = getLegacyUserId(headers);
+  const identity = await resolveIdentity(
+    {
+      session: await getSessionCookie(headers, secret),
+      profile,
+      authSessionId,
+      userId,
+    },
+    {
+      findLegacySession: (id) => auth().findLegacySession(id),
+      hasSession: async (playerId, id) =>
+        (await player(playerId).getSession(id)) !== null,
+      newPlayerId,
+    },
+  );
+  return { identity, profile, authSessionId, userId };
+}
+
+/** Reads the PlayerDO only for what the cookies lack; a new player has no record. */
+async function rebuild(
+  playerId: string,
+  { source, sessionId }: { source: string; sessionId?: string },
+  cookies: { profile: Profile | null; progress: ProgressCookie | null },
+) {
+  const hasProfile = isProfileFor(cookies.profile, playerId);
+  const missing = !hasProfile || !cookies.progress;
+  const record =
+    source !== "new" && missing
+      ? await Promise.all([
+          player(playerId).getProfile(),
+          player(playerId).readProgress(),
+        ])
+      : null;
+  return {
+    hasProfile,
+    profile: hasProfile
+      ? cookies.profile!
+      : buildProfile(playerId, record?.[0] ?? null, {
+          sessionId,
+          now: Date.now(),
+        }),
+    progress: cookies.progress ?? record?.[1] ?? emptyProgress,
+  };
+}
+
+async function writeCookies(
+  out: Headers,
+  keys: Keys & { secure: boolean },
+  {
+    current,
+    had,
+  }: { current: Player; had: { profile: boolean; progress: boolean } },
+) {
+  const { secret, secure } = keys;
+  if (!had.profile) {
+    const signed = await signProfile(encodeProfile(current.profile), secret);
+    if (signed) setProfileCookie(out, signed, secure);
+    else clearProfileCookie(out);
+  }
+  if (!had.progress) {
+    const signed = await signProgress(current.progress, current.id, keys);
+    if (signed) setProgressCookie(out, signed, secure);
+    else clearProgressCookie(out);
+  }
+}
+
+/** A copy of the response with `out`'s cookies on it; upstream headers may be immutable. */
+function withCookies(upstream: Response, out: Headers): Response {
+  const response = new Response(upstream.body, upstream);
+  for (const cookie of out.getSetCookie()) {
+    response.headers.append("set-cookie", cookie);
+  }
+  return response;
+}
+
+export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
+  const { cookieSigningKey: secret, secure } = readEnv();
+  const manifest = await getPuzzleManifest();
+  const keys = { secret, manifest };
+  const out = new Headers();
+
+  const { identity, profile, authSessionId, userId } = await identify(
+    request,
+    secret,
+  );
+  const { playerId, source } = identity;
+  const progress = await getProgressCookie(request, playerId, keys);
+  const rebuilt = await rebuild(
+    playerId,
+    {
+      source,
+      sessionId: source === "legacy-session" ? authSessionId : undefined,
+    },
+    { profile, progress },
+  );
+  locals.player = {
+    id: playerId,
+    profile: rebuilt.profile,
+    progress: rebuilt.progress,
+  };
+
+  if (source !== "session") {
+    const session = { sessionId: crypto.randomUUID(), playerId };
+    await setSessionCookie(out, session, { secret, secure });
+  }
+  await writeCookies(
+    out,
+    { ...keys, secure },
+    {
+      current: locals.player,
+      had: { profile: rebuilt.hasProfile, progress: progress !== null },
+    },
+  );
+
+  if (identity.staleAuthSession) clearLegacyAuthSession(out);
+  const legacy = legacyWrites(identity, playerId, { authSessionId, userId });
+  if (legacy.authSessionId) {
+    setLegacyAuthSessionId(out, legacy.authSessionId, secure);
+  }
+  if (legacy.userId) setLegacyUserId(out, legacy.userId, secure);
+
+  return withCookies(await next(), out);
+});

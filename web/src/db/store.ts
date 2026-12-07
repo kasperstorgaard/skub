@@ -47,3 +47,8 @@ export function feedback() {
 export function auth() {
   return singleton(exports.AuthDO);
 }
+
+/** A fresh player id; it reaches no object, so a GET mints nothing. */
+export function newPlayerId(): string {
+  return exports.PlayerDO.newUniqueId().toString();
+}

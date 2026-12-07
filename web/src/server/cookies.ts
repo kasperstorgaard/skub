@@ -125,6 +125,11 @@ export function setLegacyAuthSessionId(
   write(headers, COOKIES.legacyAuthSession, { value: sessionId, secure });
 }
 
+/** Clears a stale `auth_session` alone. */
+export function clearLegacyAuthSession(headers: Headers): void {
+  clear(headers, COOKIES.legacyAuthSession);
+}
+
 /** Clears both legacy identity cookies, as logout does. */
 export function clearLegacyCookies(headers: Headers): void {
   clear(headers, COOKIES.legacyUserId);
