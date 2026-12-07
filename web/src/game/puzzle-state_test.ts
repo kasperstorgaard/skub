@@ -305,7 +305,11 @@ test("getPuzzleState: a solved board with a name celebrates with the stars", () 
     { solved: true, flash: false, error: null },
   );
 
-  assertEquals(result, { kind: "celebrate", stars: ["solve", "perfect"] });
+  assertEquals(result, {
+    kind: "celebrate",
+    stars: ["solve", "perfect"],
+    save: false,
+  });
 });
 
 test("getPuzzleState: a reloaded solved board celebrates despite ?hint=1", () => {
@@ -315,7 +319,7 @@ test("getPuzzleState: a reloaded solved board celebrates despite ?hint=1", () =>
     { solved: true, flash: false, error: null },
   );
 
-  assertEquals(result, { kind: "celebrate", stars: ["solve"] });
+  assertEquals(result, { kind: "celebrate", stars: ["solve"], save: false });
 });
 
 test("getPuzzleState: ?hint=1 on an unsolved board is the hint", () => {
@@ -338,24 +342,24 @@ test("getPuzzleState: any other hint value is play", () => {
   assertEquals(result, { kind: "play" });
 });
 
-test("getPuzzleState: a solved board with a name and no stars is the save form", () => {
+test("getPuzzleState: a solved board with a name and no stars celebrates with a save", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
     { name: "Ada", stars: [] },
     { solved: true, flash: false, error: null },
   );
 
-  assertEquals(result, { kind: "save" });
+  assertEquals(result, { kind: "celebrate", stars: [], save: true });
 });
 
-test("getPuzzleState: a Flash-only player's full solve is the save form", () => {
+test("getPuzzleState: a Flash-only player's full solve celebrates with a save", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
     { name: "Ada", stars: ["flash"] },
     { solved: true, flash: false, error: null },
   );
 
-  assertEquals(result, { kind: "save" });
+  assertEquals(result, { kind: "celebrate", stars: ["flash"], save: true });
 });
 
 test("getPuzzleState: a Flash solve with the flash star celebrates", () => {
@@ -365,5 +369,5 @@ test("getPuzzleState: a Flash solve with the flash star celebrates", () => {
     { solved: true, flash: true, error: null },
   );
 
-  assertEquals(result, { kind: "celebrate", stars: ["flash"] });
+  assertEquals(result, { kind: "celebrate", stars: ["flash"], save: false });
 });

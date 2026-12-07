@@ -10,6 +10,7 @@ import { Ranking } from "#/components/icons/ranking.ts";
 import { Stars } from "#/components/stars.tsx";
 import type { CelebrationAction } from "#/game/celebration.ts";
 import type { ScoreKind } from "#/game/score.ts";
+import type { Move } from "#/game/types.ts";
 import { getResetHref } from "#/game/url.ts";
 
 type Props = {
@@ -24,6 +25,8 @@ type Props = {
   action: CelebrationAction;
   /** The player has rated this puzzle. */
   isRated: boolean;
+  /** Set when the solve isn't recorded yet: a form that posts it, in place of the stars. */
+  save?: { id: string; name: string; moves: Move[] };
 };
 
 function getRateHref(href: string, from: "prompted" | "celebration") {
@@ -39,7 +42,8 @@ function getHeadline(isPerfect: boolean, stars: ScoreKind[]) {
 }
 
 export function CelebrationDialog(props: Props) {
-  const { slug, href, back, stars, isPerfect, flash, action, isRated } = props;
+  const { slug, href, back, stars, isPerfect, flash, action, isRated, save } =
+    props;
   // Rate holds the main slot until it's rated; then the link is enough
   const isRatePrimary = action === "rate" && !isRated;
   const headline = getHeadline(isPerfect, stars);
@@ -50,10 +54,7 @@ export function CelebrationDialog(props: Props) {
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-fl-2 font-semibold text-text-1">{headline}</h2>
 
-          <Stars
-            kinds={stars}
-            className="shrink-0 text-[calc(var(--text-fl-2)*1.25)]"
-          />
+          <Outcome slug={slug} flash={flash} stars={stars} save={save} />
         </div>
 
         <p className="text-3 text-text-2">Thanks for playing. What's next?</p>
@@ -153,5 +154,30 @@ function SecondAction({ href, action, isRatePrimary }: SecondActionProps) {
     <a href="/puzzles/recommended" className="btn">
       Play one more <Icon icon={ArrowRight} />
     </a>
+  );
+}
+
+type OutcomeProps = Pick<Props, "slug" | "flash" | "stars" | "save">;
+
+// The stars once the solve is recorded; until then the form that records it.
+function Outcome({ slug, flash, stars, save }: OutcomeProps) {
+  if (!save) {
+    return (
+      <Stars
+        kinds={stars}
+        className="shrink-0 text-[calc(var(--text-fl-2)*1.25)]"
+      />
+    );
+  }
+
+  return (
+    <form action={`/puzzles/${slug}${flash ? "?flash=1" : ""}`} method="post">
+      <input type="hidden" name="name" value={save.name} />
+      <input type="hidden" name="id" value={save.id} />
+      <input type="hidden" name="moves" value={JSON.stringify(save.moves)} />
+      <button className="btn" type="submit">
+        Save solve
+      </button>
+    </form>
   );
 }

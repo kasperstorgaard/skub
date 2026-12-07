@@ -213,6 +213,10 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## Play
 
+- **A first solver names themselves inside the celebration.** After the switch,
+  the name form and the celebration become one outcome view: solving as a new
+  player asks for a name where the stars would be, instead of a separate form.
+
 - **Flash makes a puzzle noticeably easier.** Flash plays a fixed share of the
   opening (`getFlashStartLength`: 1 move from 5, 2 from 8, 3 from 10), and on
   many puzzles that barely helps: the hard part is often later, so a few moves

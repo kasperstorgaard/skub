@@ -6,7 +6,6 @@ import { Main } from "#/components/main.tsx";
 import { NameDialog } from "#/components/name-dialog.tsx";
 import { PuzzleError } from "#/components/puzzle-error.tsx";
 import { PuzzleName } from "#/components/puzzle-name.tsx";
-import { SaveDialog } from "#/components/save-dialog.tsx";
 import { player as playerStore, puzzle as puzzleStore } from "#/db/store.ts";
 import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "#/game/actions/solve.ts";
 import { isLooped, resolveMoves } from "#/game/board.ts";
@@ -136,7 +135,6 @@ const bodyClass = [
 
   {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} moves={play.moves} backHref={back.href} />}
 
-  {state.kind === "save" && <SaveDialog slug={slug!} id={crypto.randomUUID()} name={name!} flash={play.flash} moves={play.moves} backHref={back.href} />}
 
   {state.kind === "celebrate" && (
     <CelebrationDialog
@@ -148,6 +146,7 @@ const bodyClass = [
       flash={play.flash}
       action={celebrationAction}
       isRated={progress.rated.includes(slug!)}
+      save={state.save ? { id: crypto.randomUUID(), name: name!, moves: play.moves } : undefined}
     />
   )}
 </Layout>
