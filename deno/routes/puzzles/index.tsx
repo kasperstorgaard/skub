@@ -1,6 +1,6 @@
 import { useSignal } from "@preact/signals";
 import { clsx } from "clsx/lite";
-import { page } from "fresh";
+import { HttpError, page } from "fresh";
 
 import { ArchiveDays, getMonthName } from "#/components/archive-row.tsx";
 import { DesktopCalendar } from "#/components/desktop-calendar.tsx";
@@ -30,7 +30,12 @@ export const handler = define.handlers({
   async GET(ctx) {
     const bounds = await getArchiveBounds();
     const today = Temporal.Now.plainDateISO();
-    const date = getArchiveDate(ctx.url) ?? today;
+    let date = today;
+    try {
+      date = getArchiveDate(ctx.url) ?? today;
+    } catch {
+      throw new HttpError(400, "Unable to parse archive date");
+    }
     const current = Math.min(
       bounds.to,
       Math.max(bounds.from, getPuzzleNumber(date)),
