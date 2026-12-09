@@ -144,8 +144,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 ## Per-push previews
 
 - **What:** every push to a stack's tip (or a lone PR) deploys its own Worker
-  Preview,
-  `<branch-slug>-<short
+  Preview, `<branch-slug>-<short
   sha>`, and e2e runs against that one. Its DO
   namespaces are new, so the store is empty by construction: no reset endpoint,
   no e2e secret. A second preview named after the branch is deployed too, as the
@@ -160,9 +159,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **Cleanup:** the push's preview lives only for its e2e run: a job deletes it
   afterwards, pass or fail (`cf previews delete <name> --worker skub --force`).
   The branch preview is deleted when the PR closes, and when a PR is stacked on
-  top of its branch (the old tip's). The binding limit is the
-  account-wide 100 Durable Object namespaces on Free, about 6 per preview (one
-  per DO class); eviction at 100 previews per Worker is only a backstop.
+  top of its branch (the old tip's). The binding limit is the account-wide 100
+  Durable Object namespaces on Free, about 6 per preview (one per DO class);
+  eviction at 100 previews per Worker is only a backstop.
 - Through `cf`; there is no Wrangler.
 - **Status:** done in the spike: `cf previews deploy --preview-name`, a fresh
   preview per push. The DO must be reached through `exports`; a named binding
