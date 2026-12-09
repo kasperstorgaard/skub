@@ -1,5 +1,5 @@
 name: Web verify
-# Verify the new app in web/ on ready PRs; drafts skip.
+# Verify the new app in web/ on ready PRs, stacked ones too; drafts skip.
 # `changes` decides; `web` verifies, `deploy` publishes the push's own preview
 # and the branch's preview, `e2e` tests the push's, all only when web/ or the puzzle corpus changed. `verify-web`
 # is the one check to require: it passes when each of them passed or was
@@ -9,7 +9,6 @@ name: Web verify
 
 on:
   pull_request:
-    branches: [main]
     types: [opened, synchronize, ready_for_review]
 
 permissions:
@@ -206,7 +205,7 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
-      # Compares against origin/main, the only base this workflow runs for
+      # Compares against origin/main, so a stacked PR runs the whole stack's tests
       - name: Select tests
         id: select
         # Assigned first: a failure inside echo's $(...) wouldn't fail the step
