@@ -1,0 +1,94 @@
+import { isValidSolution, resolveMoves } from "#/game/board.ts";
+import type { ScoreKind } from "#/game/score.ts";
+import { decodeMoves } from "#/game/strings.ts";
+import type { Board, Move, Puzzle } from "#/game/types.ts";
+
+/** The board a URL describes, derived from the moves in it. */
+export type PlayState = {
+  /** The moves played: those up to the cursor. */
+  moves: Move[];
+  /** The board after them, and the start board when the moves are invalid. */
+  board: Board;
+  solved: boolean;
+  /** Flash is on: the board starts after the puzzle's Flash start. */
+  flash: boolean;
+  /** The moves in the URL don't play, or a write reported `?error=`. */
+  error: string | null;
+};
+
+type PlayPuzzle = Pick<Puzzle, "board" | "flashStart">;
+
+/**
+ * What the URL's moves, cursor and `?flash=1` come to on the puzzle. Moves
+ * that don't decode or play give the start board and an error. Flash only
+ * applies to a puzzle that has a Flash start.
+ */
+export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
+  const { searchParams } = url;
+  const flashStart = searchParams.get("flash") === "1" && puzzle.flashStart;
+  const start = flashStart
+    ? resolveMoves(puzzle.board, flashStart)
+    : puzzle.board;
+  const flash = !!flashStart;
+  const reported = searchParams.get("error") || null;
+
+  try {
+    const encoded = searchParams.get("moves");
+    const all = encoded ? decodeMoves(encoded) : [];
+    const cursor = parseInt(searchParams.get("cursor") ?? "", 10);
+    const moves = all.slice(0, cursor >= 0 ? cursor : all.length);
+    const board = resolveMoves(start, moves);
+
+    return {
+      moves,
+      board,
+      solved: isValidSolution(board),
+      flash,
+      error: reported,
+    };
+  } catch {
+    // Derived invalid moves replace a reported ?error=.
+    return {
+      moves: [],
+      board: start,
+      solved: false,
+      flash,
+      error: "invalid move",
+    };
+  }
+}
+
+/** The one thing a puzzle page shows beside the board. */
+export type PuzzleState =
+  | { kind: "play" }
+  | { kind: "error"; message: string }
+  | { kind: "hint" }
+  | { kind: "name" }
+  | { kind: "celebrate"; stars: ScoreKind[] };
+
+type StatePlayer = {
+  name: string | null;
+  /** The stars earned on this puzzle. */
+  stars: ScoreKind[];
+};
+
+/**
+ * The page's sub-state, one at a time, first match wins: an error; a solved
+ * board, as the name form for a player without a name and the celebration for
+ * one with; the hint asked for by `?hint=1`; otherwise play. Solved is derived
+ * from the board, never from a param, so a reload lands on the same state.
+ */
+export function getPuzzleState(
+  url: URL,
+  player: StatePlayer,
+  play: Pick<PlayState, "solved" | "error">,
+): PuzzleState {
+  if (play.error) return { kind: "error", message: play.error };
+  if (play.solved) {
+    return player.name
+      ? { kind: "celebrate", stars: player.stars }
+      : { kind: "name" };
+  }
+  if (url.searchParams.get("hint") === "1") return { kind: "hint" };
+  return { kind: "play" };
+}
