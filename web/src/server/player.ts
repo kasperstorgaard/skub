@@ -1,0 +1,66 @@
+import type { ProgressCookie, Profile } from "#/server/cookies.ts";
+import type { Identity } from "#/server/identity.ts";
+
+/** What every page may read from `Astro.locals`. */
+export type Player = {
+  id: string;
+  profile: Profile;
+  progress: ProgressCookie;
+};
+
+type PlayerRecord = {
+  name: string | null;
+  skillLevel: Profile["skillLevel"];
+  theme: string;
+  email: string | null;
+};
+
+export const emptyProgress: ProgressCookie = {
+  progress: {},
+  score: {},
+  rated: [],
+};
+
+/** The profile cookie's payload: from the record, or bare when there is none yet. */
+export function buildProfile(
+  playerId: string,
+  record: PlayerRecord | null,
+  { sessionId, now }: { sessionId?: string; now: number },
+): Profile {
+  if (!record) return { id: playerId, skillLevel: null, sessionId };
+  return {
+    id: playerId,
+    sessionId,
+    syncedAt: now,
+    skillLevel: record.skillLevel,
+    theme: record.theme,
+    name: record.name ?? undefined,
+    email: record.email ?? undefined,
+  };
+}
+
+/** Whether the cookie is the player's own; anyone else's is rebuilt. */
+export function isProfileFor(
+  profile: Profile | null,
+  playerId: string,
+): profile is Profile {
+  return profile?.id === playerId;
+}
+
+export type LegacyWrites = { authSessionId?: string; userId?: string };
+
+/**
+ * The legacy cookies to refresh, only for players who arrived with them
+ * (decision 61). Once the signed session is issued they stop.
+ */
+export function legacyWrites(
+  { source }: Pick<Identity, "source">,
+  playerId: string,
+  arrived: { authSessionId?: string; userId?: string },
+): LegacyWrites {
+  if (source === "legacy-user") return { userId: playerId };
+  if (source === "legacy-session") {
+    return { authSessionId: arrived.authSessionId, userId: arrived.userId };
+  }
+  return {};
+}

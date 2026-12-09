@@ -1,0 +1,59 @@
+import { assertEquals } from "@std/assert";
+import { test } from "bun:test";
+
+import { buildProfile, isProfileFor, legacyWrites } from "./player.ts";
+
+test("buildProfile() is bare for a player with no record", () => {
+  const result = buildProfile("p", null, { now: 5 });
+  assertEquals(result, { id: "p", skillLevel: null, sessionId: undefined });
+});
+
+test("buildProfile() copies the record, nulls dropped, stamped with now", () => {
+  const result = buildProfile(
+    "p",
+    { name: "Ada", skillLevel: "expert", theme: "skub", email: null },
+    { sessionId: "a", now: 5 },
+  );
+  assertEquals(result, {
+    id: "p",
+    sessionId: "a",
+    syncedAt: 5,
+    skillLevel: "expert",
+    theme: "skub",
+    name: "Ada",
+    email: undefined,
+  });
+});
+
+test("isProfileFor() rejects another player's profile", () => {
+  const result = isProfileFor({ id: "other", skillLevel: null }, "p");
+  assertEquals(result, false);
+});
+
+test("isProfileFor() accepts the player's own profile", () => {
+  const result = isProfileFor({ id: "p", skillLevel: null }, "p");
+  assertEquals(result, true);
+});
+
+test("legacyWrites() refreshes user_id for a legacy user", () => {
+  const result = legacyWrites({ source: "legacy-user" }, "p", { userId: "p" });
+  assertEquals(result, { userId: "p" });
+});
+
+test("legacyWrites() refreshes what a legacy-session player arrived with", () => {
+  const result = legacyWrites({ source: "legacy-session" }, "p", {
+    authSessionId: "a",
+    userId: "u",
+  });
+  assertEquals(result, { authSessionId: "a", userId: "u" });
+});
+
+test("legacyWrites() writes nothing for a new player", () => {
+  const result = legacyWrites({ source: "new" }, "p", {});
+  assertEquals(result, {});
+});
+
+test("legacyWrites() writes nothing once the session cookie rules", () => {
+  const result = legacyWrites({ source: "session" }, "p", { userId: "u" });
+  assertEquals(result, {});
+});

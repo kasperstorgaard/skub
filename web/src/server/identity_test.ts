@@ -1,0 +1,136 @@
+import { assertEquals } from "@std/assert";
+import { test } from "bun:test";
+
+import { resolveIdentity } from "./identity.ts";
+
+test("resolveIdentity() takes the signed session first", async () => {
+  const result = await resolveIdentity(
+    {
+      session: { sessionId: "s", playerId: "p-session" },
+      profile: null,
+      authSessionId: "a",
+      userId: "u",
+    },
+    {
+      findLegacySession: () => Promise.resolve("p-legacy"),
+      hasSession: () => Promise.resolve(true),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result, {
+    playerId: "p-session",
+    source: "session",
+    staleAuthSession: false,
+  });
+});
+
+test("resolveIdentity() trusts an auth_session its profile vouches for, without a lookup", async () => {
+  const result = await resolveIdentity(
+    {
+      session: null,
+      profile: { id: "p-profile", sessionId: "a", skillLevel: null },
+      authSessionId: "a",
+      userId: "u",
+    },
+    {
+      findLegacySession: () => Promise.reject(new Error("read")),
+      hasSession: () => Promise.reject(new Error("read")),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result.playerId, "p-profile");
+});
+
+test("resolveIdentity() finds an auth_session through the index and its player", async () => {
+  const result = await resolveIdentity(
+    { session: null, profile: null, authSessionId: "a", userId: "u" },
+    {
+      findLegacySession: () => Promise.resolve("p-indexed"),
+      hasSession: (playerId, id) =>
+        Promise.resolve(playerId === "p-indexed" && id === "a"),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result, {
+    playerId: "p-indexed",
+    source: "legacy-session",
+    staleAuthSession: false,
+  });
+});
+
+test("resolveIdentity() lets the session's player win over a stale user_id", async () => {
+  const result = await resolveIdentity(
+    { session: null, profile: null, authSessionId: "a", userId: "u-stale" },
+    {
+      findLegacySession: () => Promise.resolve("p-login"),
+      hasSession: () => Promise.resolve(true),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result.playerId, "p-login");
+});
+
+test("resolveIdentity() drops an index hit the player does not hold", async () => {
+  const result = await resolveIdentity(
+    { session: null, profile: null, authSessionId: "a", userId: "u" },
+    {
+      findLegacySession: () => Promise.resolve("p-indexed"),
+      hasSession: () => Promise.resolve(false),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result, {
+    playerId: "u",
+    source: "legacy-user",
+    staleAuthSession: true,
+  });
+});
+
+test("resolveIdentity() falls through an unindexed auth_session to a new player", async () => {
+  const result = await resolveIdentity(
+    { session: null, profile: null, authSessionId: "a", userId: undefined },
+    {
+      findLegacySession: () => Promise.resolve(undefined),
+      hasSession: () => Promise.resolve(false),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result, {
+    playerId: "p-new",
+    source: "new",
+    staleAuthSession: true,
+  });
+});
+
+test("resolveIdentity() takes user_id as the player id without cookies of a login", async () => {
+  const result = await resolveIdentity(
+    { session: null, profile: null, authSessionId: undefined, userId: "u" },
+    {
+      findLegacySession: () => Promise.reject(new Error("read")),
+      hasSession: () => Promise.reject(new Error("read")),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result, {
+    playerId: "u",
+    source: "legacy-user",
+    staleAuthSession: false,
+  });
+});
+
+test("resolveIdentity() mints a new player id for a visitor with no cookies", async () => {
+  const result = await resolveIdentity(
+    {
+      session: null,
+      profile: null,
+      authSessionId: undefined,
+      userId: undefined,
+    },
+    {
+      findLegacySession: () => Promise.resolve(undefined),
+      hasSession: () => Promise.resolve(false),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result.source, "new");
+});

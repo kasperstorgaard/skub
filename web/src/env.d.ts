@@ -20,3 +20,9 @@ declare namespace Cloudflare {
 }
 
 type Env = Cloudflare.Env;
+
+declare namespace App {
+  interface Locals {
+    player: import("#/server/player.ts").Player;
+  }
+}
