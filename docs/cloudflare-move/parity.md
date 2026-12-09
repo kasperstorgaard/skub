@@ -196,4 +196,7 @@ The two e2e suites are copies. A ported test is copied as it is; an assertion
 changes only where the behaviour deliberately differs, with a line here: the
 test, the assertion, and why.
 
-None yet.
+- `puzzle_test.ts`, the no-JS solve and duplicate-solve tests: the form POST
+  lands on the solved-board URL (`?moves=…`, `?flash=1` kept), not the solutions
+  page. The page derives the name form or celebration from the board and the
+  player on every render (design.md alignment items 1 and 6).

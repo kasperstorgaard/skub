@@ -1,0 +1,247 @@
+import { assertEquals, assertThrows } from "@std/assert";
+import { test } from "bun:test";
+
+import {
+  getSolveErrorHref,
+  getSolveHref,
+  getSolveMoves,
+  parseSolve,
+} from "./solve.ts";
+import type { Board, Move } from "#/game/types.ts";
+
+test("parseSolve reads id, moves and name from the form", () => {
+  const right: Move = [
+    { x: 0, y: 0 },
+    { x: 7, y: 0 },
+  ];
+  const down: Move = [
+    { x: 7, y: 0 },
+    { x: 7, y: 7 },
+  ];
+  const form = new FormData();
+  form.set("id", "abc");
+  form.set("name", "  Ada ");
+  form.set("moves", JSON.stringify([right, down]));
+
+  const result = parseSolve("x", form, new URL("https://skub.app/puzzles/x"));
+
+  assertEquals(result, {
+    slug: "x",
+    id: "abc",
+    name: "Ada",
+    moves: [right, down],
+    flash: false,
+  });
+});
+
+test("parseSolve takes the variant from ?flash=1", () => {
+  const form = new FormData();
+  form.set("id", "abc");
+  form.set("moves", "[]");
+
+  const result = parseSolve(
+    "x",
+    form,
+    new URL("https://skub.app/puzzles/x?flash=1"),
+  );
+
+  assertEquals(result.flash, true);
+});
+
+test("parseSolve leaves the name empty and cuts a long one", () => {
+  const form = new FormData();
+  form.set("id", "abc");
+  form.set("name", "n".repeat(40));
+  form.set("moves", "[]");
+
+  const result = parseSolve("x", form, new URL("https://skub.app/puzzles/x"));
+
+  assertEquals(result.name, "n".repeat(30));
+});
+
+test("parseSolve without a name gives an empty one", () => {
+  const form = new FormData();
+  form.set("id", "abc");
+  form.set("moves", "[]");
+
+  const result = parseSolve("x", form, new URL("https://skub.app/puzzles/x"));
+
+  assertEquals(result.name, "");
+});
+
+test("parseSolve throws without an id", () => {
+  const form = new FormData();
+  form.set("moves", "[]");
+
+  assertThrows(() =>
+    parseSolve("x", form, new URL("https://skub.app/puzzles/x")),
+  );
+});
+
+test("parseSolve throws on malformed moves", () => {
+  const form = new FormData();
+  form.set("id", "abc");
+  form.set("moves", "nope");
+
+  assertThrows(() =>
+    parseSolve("x", form, new URL("https://skub.app/puzzles/x")),
+  );
+});
+
+test("getSolveMoves returns the moves of a solving replay", () => {
+  const board: Board = {
+    destination: { x: 7, y: 7 },
+    walls: [],
+    pieces: [{ x: 0, y: 0, type: "puck" }],
+    holes: [],
+    portals: [],
+  };
+  const right: Move = [
+    { x: 0, y: 0 },
+    { x: 7, y: 0 },
+  ];
+  const down: Move = [
+    { x: 7, y: 0 },
+    { x: 7, y: 7 },
+  ];
+  const result = getSolveMoves(
+    { moves: [right, down], flash: false },
+    { board, flashStart: undefined },
+  );
+
+  assertEquals(result, [right, down]);
+});
+
+test("getSolveMoves rejects moves that don't solve", () => {
+  const board: Board = {
+    destination: { x: 7, y: 7 },
+    walls: [],
+    pieces: [{ x: 0, y: 0, type: "puck" }],
+    holes: [],
+    portals: [],
+  };
+  const right: Move = [
+    { x: 0, y: 0 },
+    { x: 7, y: 0 },
+  ];
+  const result = getSolveMoves(
+    { moves: [right], flash: false },
+    { board, flashStart: undefined },
+  );
+
+  assertEquals(result, null);
+});
+
+test("getSolveMoves rejects moves that don't play", () => {
+  const board: Board = {
+    destination: { x: 7, y: 7 },
+    walls: [],
+    pieces: [{ x: 0, y: 0, type: "puck" }],
+    holes: [],
+    portals: [],
+  };
+  const down: Move = [
+    { x: 7, y: 0 },
+    { x: 7, y: 7 },
+  ];
+  const result = getSolveMoves(
+    { moves: [down], flash: false },
+    { board, flashStart: undefined },
+  );
+
+  assertEquals(result, null);
+});
+
+test("getSolveMoves puts the Flash start first", () => {
+  const board: Board = {
+    destination: { x: 7, y: 7 },
+    walls: [],
+    pieces: [{ x: 0, y: 0, type: "puck" }],
+    holes: [],
+    portals: [],
+  };
+  const right: Move = [
+    { x: 0, y: 0 },
+    { x: 7, y: 0 },
+  ];
+  const down: Move = [
+    { x: 7, y: 0 },
+    { x: 7, y: 7 },
+  ];
+  const result = getSolveMoves(
+    { moves: [down], flash: true },
+    { board, flashStart: [right] },
+  );
+
+  assertEquals(result, [right, down]);
+});
+
+test("getSolveMoves rejects Flash on a puzzle without a Flash start", () => {
+  const board: Board = {
+    destination: { x: 7, y: 7 },
+    walls: [],
+    pieces: [{ x: 0, y: 0, type: "puck" }],
+    holes: [],
+    portals: [],
+  };
+  const right: Move = [
+    { x: 0, y: 0 },
+    { x: 7, y: 0 },
+  ];
+  const down: Move = [
+    { x: 7, y: 0 },
+    { x: 7, y: 7 },
+  ];
+  const result = getSolveMoves(
+    { moves: [right, down], flash: true },
+    { board, flashStart: undefined },
+  );
+
+  assertEquals(result, null);
+});
+
+test("getSolveHref keeps the moves in the URL", () => {
+  const right: Move = [
+    { x: 0, y: 0 },
+    { x: 7, y: 0 },
+  ];
+  const down: Move = [
+    { x: 7, y: 0 },
+    { x: 7, y: 7 },
+  ];
+  const result = getSolveHref({
+    slug: "x",
+    moves: [right, down],
+    flash: false,
+  });
+
+  assertEquals(result, "/puzzles/x?moves=A1H1-H8");
+});
+
+test("getSolveHref keeps Flash", () => {
+  const down: Move = [
+    { x: 7, y: 0 },
+    { x: 7, y: 7 },
+  ];
+  const result = getSolveHref({ slug: "x", moves: [down], flash: true });
+
+  assertEquals(result, "/puzzles/x?moves=H1H8&flash=1");
+});
+
+test("getSolveHref without moves has no query", () => {
+  const result = getSolveHref({ slug: "x", moves: [], flash: false });
+
+  assertEquals(result, "/puzzles/x");
+});
+
+test("getSolveErrorHref reports the error", () => {
+  const result = getSolveErrorHref({ slug: "x", flash: false });
+
+  assertEquals(result, "/puzzles/x?error=invalid+solve");
+});
+
+test("getSolveErrorHref keeps Flash", () => {
+  const result = getSolveErrorHref({ slug: "x", flash: true });
+
+  assertEquals(result, "/puzzles/x?error=invalid+solve&flash=1");
+});
