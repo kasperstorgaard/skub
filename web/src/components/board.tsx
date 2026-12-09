@@ -1,0 +1,353 @@
+import { clsx } from "clsx/lite";
+
+import { Icon } from "#/components/icon.tsx";
+import { X } from "#/components/icons/x.ts";
+import { PortalRings } from "#/components/portal-rings.tsx";
+import { getGrid, isPositionSame } from "#/game/board.ts";
+import { getGuides, type Guide } from "#/game/guides.ts";
+import type {
+  Board as PuzzleBoard,
+  Move,
+  Piece,
+  Position,
+  Wall,
+} from "#/game/types.ts";
+import { type GameState, getActiveHref, getMovesHref } from "#/game/url.ts";
+import {
+  getWallShapes,
+  WALL_BEND_RADIUS,
+  WALL_RADIUS,
+  WALL_WIDTH,
+} from "#/game/wall-runs.ts";
+
+type BoardProps = {
+  /** The board after the moves played. */
+  board: PuzzleBoard;
+  moves: Move[];
+  /** The selected piece: its guides are links. */
+  active?: Position;
+  /** The page's URL: every link is this with the next state in its query. */
+  href: string;
+  solved: boolean;
+  /** Flash is on: every link keeps `?flash=1`. */
+  flash?: boolean;
+  /** A piece circles between portals: no moves until it is undone. */
+  locked?: boolean;
+};
+
+/**
+ * The board as the server draws it: every piece a link that selects it, and
+ * every guide of the selected piece a link that makes the move.
+ */
+export function Board(props: BoardProps) {
+  const { board, moves, active, href, solved, flash, locked } = props;
+  const state = { moves, active };
+  const activePiece = board.pieces.find(
+    (piece) => active && isPositionSame(piece, active),
+  );
+  const guides = solved || locked ? [] : getGuides(board, { active });
+
+  return (
+    <div
+      style={getBoardStyle(activePiece)}
+      className={clsx(
+        "board relative grid gap-(--gap) w-full",
+        "grid-cols-[repeat(8,var(--space-w))] grid-rows-[repeat(8,var(--space-w))]",
+        "print:[--space-w:62px]! print:[--gap:var(--size-2)]!",
+      )}
+    >
+      {getGrid().map((row) => row.map((space) => <BoardSpace {...space} />))}
+
+      {board.holes.map((hole) => (
+        <BoardHole key={`hole-${hole.x}-${hole.y}`} {...hole} />
+      ))}
+
+      {board.portals.map((portal) => (
+        <BoardPortal key={`portal-${portal.x}-${portal.y}`} {...portal} />
+      ))}
+
+      {board.destination && <BoardDestination {...board.destination} />}
+
+      <BoardWalls walls={board.walls} />
+
+      <BoardGuides guides={guides} state={state} href={href} flash={flash} />
+
+      {board.pieces.map((piece, idx) => (
+        <BoardPiece
+          key={`${piece.type}-${idx}`}
+          {...piece}
+          href={withFlash(getActiveHref(piece, { ...state, href }), flash)}
+          isActive={!!active && isPositionSame(piece, active)}
+          isReadonly={solved || locked}
+        />
+      ))}
+    </div>
+  );
+}
+
+type BoardGuidesProps = Pick<BoardProps, "href" | "flash"> & {
+  guides: Guide[];
+  state: GameState;
+};
+
+function BoardGuides({ guides, state, href, flash }: BoardGuidesProps) {
+  return guides.map((guide) => (
+    <MoveGuide
+      {...guide}
+      href={withFlash(getMovesHref([guide.move], { ...state, href }), flash)}
+    />
+  ));
+}
+
+function withFlash(href: string, flash?: boolean) {
+  const url = new URL(href);
+  if (flash) url.searchParams.set("flash", "1");
+  return url.href;
+}
+
+function getBoardStyle(activePiece: Piece | undefined) {
+  return {
+    "--active-bg": activePiece
+      ? activePiece.type === "puck"
+        ? "var(--color-ui-2)"
+        : "var(--color-ui-3)"
+      : null,
+    "--gap": "var(--size-1)",
+    // Walls, and their offsets from a tile edge
+    "--wall-w": `${WALL_WIDTH}px`,
+    "--wall-radius": `${WALL_RADIUS}px`,
+    "--wall-bend": `${WALL_BEND_RADIUS}px`,
+    "--wall-in": "calc(var(--gap) / 2 + var(--wall-w) / 2)",
+    "--wall-tuck":
+      "calc(var(--wall-in) - var(--wall-bend) + var(--wall-radius))",
+    "--wall-bend-out":
+      "calc(var(--gap) / 2 - var(--wall-w) / 2 + var(--wall-bend))",
+    // 39px at 412px. On mobile the board is deliberately narrower than
+    // Main, so swipes start clear of the screen-edge gestures.
+    "--space-w": "clamp(40px - var(--gap), 9.4666vw, 56px)",
+  };
+}
+
+/** Walls as grid items, pulled onto the line mid-gap */
+function BoardWalls({ walls }: { walls: Wall[] }) {
+  const { runs, bends } = getWallShapes(walls);
+
+  return (
+    <>
+      {runs.map((run) => {
+        const isVertical = run.orientation === "vertical";
+
+        return (
+          <div
+            key={`${run.orientation}-${run.x}-${run.y}`}
+            className={clsx(
+              "board-wall rounded-(--wall-radius) bg-ui-4 pointer-events-none",
+              isVertical
+                ? "justify-self-start w-(--wall-w) -ml-(--wall-in)"
+                : "self-start h-(--wall-w) -mt-(--wall-in)",
+              RUN_END_CLASS[run.orientation][0][run.ends[0]],
+              RUN_END_CLASS[run.orientation][1][run.ends[1]],
+            )}
+            style={{
+              gridColumn: isVertical
+                ? `${run.x + 1}`
+                : `${run.x + 1} / span ${run.span}`,
+              gridRow: isVertical
+                ? `${run.y + 1} / span ${run.span}`
+                : `${run.y + 1}`,
+            }}
+          />
+        );
+      })}
+
+      {bends.map((bend) => (
+        <div
+          key={`bend-${bend.x}-${bend.y}`}
+          className={clsx(
+            "board-wall place-self-start size-(--wall-bend) border-ui-4 pointer-events-none",
+            BEND_CLASS[`${bend.horizontal}-${bend.vertical}`],
+          )}
+          style={{ gridColumn: `${bend.x + 1}`, gridRow: `${bend.y + 1}` }}
+        />
+      ))}
+    </>
+  );
+}
+
+// Start and end margins per end kind
+const RUN_END_CLASS = {
+  vertical: [
+    { free: "", joined: "-mt-(--wall-in)", bent: "-mt-(--wall-tuck)" },
+    { free: "", joined: "-mb-(--wall-in)", bent: "-mb-(--wall-tuck)" },
+  ],
+  horizontal: [
+    { free: "", joined: "-ml-(--wall-in)", bent: "-ml-(--wall-tuck)" },
+    { free: "", joined: "-mr-(--wall-in)", bent: "-mr-(--wall-tuck)" },
+  ],
+};
+
+// A bend in the cell below-right of its corner, drawing the outside of the turn
+const BEND_CLASS = {
+  "right-down":
+    "-ml-(--wall-in) -mt-(--wall-in) border-l-(length:--wall-w) border-t-(length:--wall-w) rounded-tl-(--wall-bend)",
+  "left-down":
+    "-ml-(--wall-bend-out) -mt-(--wall-in) border-r-(length:--wall-w) border-t-(length:--wall-w) rounded-tr-(--wall-bend)",
+  "right-up":
+    "-ml-(--wall-in) -mt-(--wall-bend-out) border-l-(length:--wall-w) border-b-(length:--wall-w) rounded-bl-(--wall-bend)",
+  "left-up":
+    "-ml-(--wall-bend-out) -mt-(--wall-bend-out) border-r-(length:--wall-w) border-b-(length:--wall-w) rounded-br-(--wall-bend)",
+};
+
+function BoardSpace({ x, y }: Position) {
+  return (
+    <div
+      className={clsx(
+        "board-space grid col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] aspect-square rounded-1",
+        "border-1 border-stone-9 border-b-1 border-r-1 border-r-stone-7 border-b-stone-7",
+      )}
+      style={{ "--x": x, "--y": y }}
+    />
+  );
+}
+
+function BoardHole({ x, y }: Position) {
+  return (
+    <div
+      className={clsx(
+        "col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] w-full aspect-square",
+        "board-hole rounded-1 bg-hole overflow-hidden pointer-events-none",
+      )}
+      style={{ "--x": x, "--y": y }}
+    >
+      {/* A fine hatch, so the void reads as a surface rather than a gap in the
+          render — the only cue on themes whose ground is already black. */}
+      <div
+        className={clsx(
+          "size-full opacity-8",
+          "bg-[repeating-linear-gradient(45deg,#fff_0_1px,transparent_1px_5px)]",
+        )}
+      />
+    </div>
+  );
+}
+
+function BoardPortal({ x, y }: Position) {
+  return (
+    <div
+      className={clsx(
+        "col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] w-full aspect-square",
+        "board-portal relative overflow-hidden rounded-1 pointer-events-none",
+      )}
+      style={{ "--x": x, "--y": y }}
+    >
+      <PortalRings />
+    </div>
+  );
+}
+
+function BoardDestination({ x, y }: Position) {
+  return (
+    <div
+      className={clsx(
+        "col-[calc(var(--x)+1)] w-full row-[calc(var(--y)+1)]",
+        "board-destination aspect-square flex items-center justify-center pointer-events-none",
+        "border-2 border-ui-1",
+      )}
+      style={{
+        "--x": x,
+        "--y": y,
+      }}
+    >
+      <Icon icon={X} className="text-ui-1 text-[calc(var(--space-w)-4px)]" />
+    </div>
+  );
+}
+
+type MoveGuideProps = Guide & {
+  href: string;
+};
+
+// `to` is the end of the slide's first leg, not where the piece comes to rest —
+// a slide through a portal is drawn only as far as the portal it goes in by.
+function MoveGuide({ move, to, href }: MoveGuideProps) {
+  const [active] = move;
+  const isVertical = active.x === to.x;
+
+  return (
+    <>
+      {/* Guide strip from active to target */}
+      <div
+        className="bg-(--active-bg) opacity-20 pointer-events-none"
+        style={
+          isVertical
+            ? {
+                gridColumnStart: `${active.x + 1}`,
+                gridRowStart: `${Math.min(active.y, to.y) + 1}`,
+                gridRowEnd: `${Math.max(active.y, to.y) + 2}`,
+              }
+            : {
+                gridColumnStart: `${Math.min(active.x, to.x) + 1}`,
+                gridColumnEnd: `${Math.max(active.x, to.x) + 2}`,
+                gridRowStart: `${active.y + 1}`,
+              }
+        }
+      />
+
+      {/* Clickable target position */}
+      <a
+        href={href}
+        className="w-full aspect-square border-2 place-self-center col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] border-(--active-bg)"
+        style={{
+          "--x": to.x,
+          "--y": to.y,
+        }}
+        aria-label={`move to ${move[1].x},${move[1].y}`}
+        tabIndex={-1}
+      />
+    </>
+  );
+}
+
+type BoardPieceProps = Piece & {
+  href: string;
+  isActive?: boolean;
+  isReadonly?: boolean;
+};
+
+function BoardPiece({
+  x,
+  y,
+  type,
+  href,
+  isReadonly,
+  isActive,
+}: BoardPieceProps) {
+  return (
+    <a
+      href={isReadonly ? "#" : href}
+      style={{
+        "--x": x,
+        "--y": y,
+        "--pad": "min(20%,var(--size-2))",
+      }}
+      className={clsx(
+        // position all pieces in the same grid spot, then translate them to their x/y position
+        "grid col-start-1 row-start-1 w-full h-full p-(--pad)",
+        "translate-x-[calc((var(--space-w)+var(--gap))*var(--x))]",
+        "translate-y-[calc((var(--space-w)+var(--gap))*var(--y))]",
+        isReadonly && "pointer-events-none",
+      )}
+      tabIndex={isReadonly ? -1 : 0}
+      aria-label={`${type} at ${x},${y}`}
+      aria-current={isActive ? true : undefined}
+    >
+      <div
+        className={clsx(
+          "w-full h-full",
+          type === "puck" && "board-puck bg-ui-2 rounded-round",
+          type === "blocker" && "board-blocker bg-ui-3 rounded-1",
+        )}
+      />
+    </a>
+  );
+}
