@@ -8,6 +8,12 @@ test("isEntryCss accepts the hashed entry stylesheet", () => {
   assertEquals(result, true);
 });
 
+test("isEntryCss accepts the stylesheet pages share through the layout", () => {
+  const result = isEntryCss("assets/_astro/layout.0ChFwQzr.css");
+
+  assertEquals(result, true);
+});
+
 test("isEntryCss rejects a theme stylesheet", () => {
   const result = isEntryCss("assets/_astro/skub.DUdIhgHj.css");
   assertEquals(result, false);

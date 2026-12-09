@@ -26,6 +26,7 @@
     "@std/http": "npm:@jsr/std__http@1.0.25",
     "@std/yaml": "npm:@jsr/std__yaml@1.0.12",
     "astro": "7.4.13",
+    "clsx": "2.1.1",
     "open-props": "1.7.23",
     "preact": "10.29.8",
     "tailwindcss": "4.2.2",

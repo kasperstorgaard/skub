@@ -6,6 +6,8 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["bun", "@cloudflare/workers-types"],
     "strict": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "skipLibCheck": true,
