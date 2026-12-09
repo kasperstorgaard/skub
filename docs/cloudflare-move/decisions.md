@@ -735,8 +735,12 @@ design in [design.md](design.md).
   are settled.
 - **Revised 2026-12-04:** each push also gets its own preview
   (`<branch>-<short sha>`), so e2e starts on empty DOs with no reset endpoint;
-  the branch preview stays for humans. We never delete previews; Cloudflare
-  evicts the least recently deployed at its limit.
+  the branch preview stays for humans.
+- **Revised 2026-12-09:** CI deletes previews: the push's after its e2e run, the
+  branch's when the PR closes. Each preview holds a Durable Object namespace per
+  class, and Free caps them at 100 per account, which deploys hit after a
+  handful of pushes. Eviction at 100 previews per Worker is only a backstop; a
+  preview a cancelled run leaves behind holds its namespaces until then.
 - **Alternatives:**
   - A named DO binding: previews share the main Worker's storage. A reset on a
     preview wiped main in the spike.
