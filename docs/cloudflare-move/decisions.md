@@ -1112,11 +1112,11 @@ design in [design.md](design.md).
 - **Date:** 2026-12-07
 - **Decision:** the celebration for a named player whose progress cookie lacks
   the star of the variant viewed (`solve`, or `flash` with `?flash=1`) is a
-  variant, not its own sub-state: a "Save solve" form (name, client id and
-  moves as hidden fields, `?flash=1` kept) takes the stars' place and posts to
-  the solve POST. The stars appear after the redirect, and a reload celebrates
-  as usual. Without JS a second, different path on an already-solved puzzle
-  isn't saved; JS posts it on its own. The name form stays its own state
+  variant, not its own sub-state: a "Save solve" form (name, client id and moves
+  as hidden fields, `?flash=1` kept) takes the stars' place and posts to the
+  solve POST. The stars appear after the redirect, and a reload celebrates as
+  usual. Without JS a second, different path on an already-solved puzzle isn't
+  saved; JS posts it on its own. The name form stays its own state
   ([58](#58-flows-stay-as-they-are-during-the-port)).
 - **Alternatives:**
   - A separate save sub-state: a second dialog beside the celebration.
