@@ -607,16 +607,19 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   `nodejs_compat` and secrets all live in `cloudflare.config.ts`, and the
   adapter doesn't read `wrangler.*`. The adapter's auto-added `SESSION` and
   `IMAGES` bindings are turned off.
-- Previews: every push gets one, with its own store, named
-  `<branch-slug>-<short sha>` (`cf previews deploy --preview-name`), at
-  `<name>-<worker>.skub.workers.dev`. e2e runs against it. Because the DOs are
-  reached through `exports`, not a named binding, each preview has its own
-  storage and so starts empty: the app has no reset endpoint and no e2e secret.
-  A second preview named after the branch stays for humans. KV, D1 and R2 are
-  shared unless bound separately. Cron triggers and routes target production
-  only.
-- Previews are never deleted by us: at the limit (100 per Worker on Free, 500 on
-  Paid) Cloudflare deletes the least recently deployed one.
+- Previews: every push to a stack's tip (or a lone PR) gets one, with its own
+  store, named `<branch-slug>-<short sha>`
+  (`cf previews deploy --preview-name`), at `<name>-<worker>.skub.workers.dev`.
+  e2e runs against it. Because the DOs are reached through `exports`, not a
+  named binding, each preview has its own storage and so starts empty: the app
+  has no reset endpoint and no e2e secret. A second preview named after the
+  branch stays for humans. Lower PRs of a stack get neither, nor e2e: the tip's
+  e2e covers the whole stack. KV, D1 and R2 are shared unless bound separately.
+  Cron triggers and routes target production only.
+- Previews are deleted by CI: the push's after its e2e run, the branch's when
+  the PR closes. Free caps Durable Object namespaces account-wide at 100, about
+  6 per preview, so that binds before the 100 previews per Worker (500 on Paid),
+  where Cloudflare deletes the least recently deployed one as a backstop.
 - E2E suites are duplicated per app
   ([decision 53](decisions.md#53-e2e-suites-are-duplicated-per-app)). `web/`'s
   copy runs against the preview on `@playwright/test` under Bun with the base
