@@ -740,7 +740,10 @@ design in [design.md](design.md).
   branch's when the PR closes. Each preview holds a Durable Object namespace per
   class, and Free caps them at 100 per account, which deploys hit after a
   handful of pushes. Eviction at 100 previews per Worker is only a backstop; a
-  preview a cancelled run leaves behind holds its namespaces until then.
+  preview a cancelled run leaves behind holds its namespaces until then. Only a
+  stack's tip (no open PR uses its branch as base; a lone PR is its own tip)
+  gets previews and e2e; lower PRs get unit checks, and the tip's e2e covers the
+  whole stack. A new tip deletes its base's branch preview, the old tip's.
 - **Alternatives:**
   - A named DO binding: previews share the main Worker's storage. A reset on a
     preview wiped main in the spike.
