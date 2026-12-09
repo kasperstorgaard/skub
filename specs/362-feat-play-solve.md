@@ -77,8 +77,11 @@ Scores are rule 13 estimates. Each PR runs the risk-score skill when it opens.
    Adds the parity.md "Deliberate test differences" line for the new landing
    URL, and deletes the reload entry from `TODO.md`. Copies the no-JS solve and
    duplicate-solve tests.
-7. **A new player is named on their first solve.** The name sent with the
-   first solve goes to `setName`. Copies the naming test.
+7. **Solves without JS are saved by name.** The name sent with a solve goes to
+   `setName` and the signed profile cookie when the player has none (names are
+   permanent), so the next render celebrates. A named player's celebration
+   without the viewed variant's star in the progress cookie shows a "Save solve"
+   form in place of the stars until the solve is recorded (decision 66). Copies the naming test.
 8. **Skill is assessed on a new solve.** `game/skill.ts` runs on a new solve,
    and the result is written with `patchProfile` and to the profile cookie.
 9. **Moves play in the browser.** One island root that owns the signals, with

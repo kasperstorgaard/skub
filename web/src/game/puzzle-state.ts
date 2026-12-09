@@ -64,30 +64,33 @@ export type PuzzleState =
   | { kind: "error"; message: string }
   | { kind: "hint" }
   | { kind: "name" }
-  | { kind: "celebrate"; stars: ScoreKind[] };
+  /** `save`: a named player whose solve of the viewed variant isn't recorded. */
+  | { kind: "celebrate"; stars: ScoreKind[]; save: boolean };
 
 type StatePlayer = {
   name: string | null;
-  /** The stars earned on this puzzle. */
+  /** The stars earned on this puzzle: a variant's star is there once its solve is recorded. */
   stars: ScoreKind[];
 };
 
 /**
  * The page's sub-state, one at a time, first match wins: an error; a solved
- * board, as the name form for a player without a name and the celebration for
- * one with; the hint asked for by `?hint=1`; otherwise play. Solved is derived
- * from the board, never from a param, so a reload lands on the same state.
+ * board, as the name form for a player without a name, and the
+ * celebration for one with, which offers to save while the solve isn't
+ * recorded yet (no star for the variant viewed); the hint asked for by
+ * `?hint=1`; otherwise play. Solved is derived from the board, never from a param, so a reload
+ * lands on the same state.
  */
 export function getPuzzleState(
   url: URL,
   player: StatePlayer,
-  play: Pick<PlayState, "solved" | "error">,
+  play: Pick<PlayState, "solved" | "flash" | "error">,
 ): PuzzleState {
   if (play.error) return { kind: "error", message: play.error };
   if (play.solved) {
-    return player.name
-      ? { kind: "celebrate", stars: player.stars }
-      : { kind: "name" };
+    if (!player.name) return { kind: "name" };
+    const save = !player.stars.includes(play.flash ? "flash" : "solve");
+    return { kind: "celebrate", stars: player.stars, save };
   }
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };
   return { kind: "play" };

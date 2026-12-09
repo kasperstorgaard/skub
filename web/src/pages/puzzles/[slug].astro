@@ -6,7 +6,7 @@ import { Main } from "#/components/main.tsx";
 import { NameDialog } from "#/components/name-dialog.tsx";
 import { PuzzleError } from "#/components/puzzle-error.tsx";
 import { PuzzleName } from "#/components/puzzle-name.tsx";
-import { puzzle as puzzleStore } from "#/db/store.ts";
+import { player as playerStore, puzzle as puzzleStore } from "#/db/store.ts";
 import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "#/game/actions/solve.ts";
 import { isLooped, resolveMoves } from "#/game/board.ts";
 import { pickCelebrationAction } from "#/game/celebration.ts";
@@ -17,7 +17,7 @@ import { getOnboardingLabel } from "#/game/recommendation.ts";
 import { decodePosition } from "#/game/strings.ts";
 import { getPuzzleArchiveHref, getResetHref } from "#/game/url.ts";
 import Layout from "#/layouts/layout.astro";
-import { clearProgressCookie, setProgressCookie, signProgress } from "#/server/cookies.ts";
+import { clearProgressCookie, encodeProfile, setProfileCookie, setProgressCookie, signProfile, signProgress } from "#/server/cookies.ts";
 import { getPuzzle, getPuzzleManifest } from "#/server/puzzles.ts";
 import { readEnv } from "#/server/read-env.ts";
 
@@ -59,6 +59,15 @@ if (Astro.request.method === "POST") {
   const signed = await signProgress(next, id, { secret, manifest: await getPuzzleManifest() });
   if (signed) setProgressCookie(headers, signed, secure);
   else clearProgressCookie(headers);
+
+  // Names are permanent: a player without one is named, and a stored name wins.
+  if (!profile.name && action.name) {
+    const named = (await playerStore(id).setName(action.name))
+      ? action.name
+      : (await playerStore(id).getProfile())?.name;
+    const signedProfile = named && (await signProfile(encodeProfile({ ...profile, name: named }), secret));
+    if (signedProfile) setProfileCookie(headers, signedProfile, secure);
+  }
   return new Response(null, { status: 303, headers });
 }
 const play = derivePlayState(url, puzzle);
@@ -126,6 +135,7 @@ const bodyClass = [
 
   {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} moves={play.moves} backHref={back.href} />}
 
+
   {state.kind === "celebrate" && (
     <CelebrationDialog
       slug={slug!}
@@ -136,6 +146,7 @@ const bodyClass = [
       flash={play.flash}
       action={celebrationAction}
       isRated={progress.rated.includes(slug!)}
+      save={state.save ? { id: crypto.randomUUID(), name: name!, moves: play.moves } : undefined}
     />
   )}
 </Layout>
