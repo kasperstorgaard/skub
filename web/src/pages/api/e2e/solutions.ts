@@ -1,0 +1,53 @@
+import type { APIRoute } from "astro";
+
+import { puzzle as puzzleStore } from "#/db/store.ts";
+import type { Move } from "#/game/types.ts";
+import { isE2eAuthorized } from "#/server/e2e-auth.ts";
+import { getPuzzle } from "#/server/puzzles.ts";
+import { readEnv } from "#/server/read-env.ts";
+
+type SeedSolution = {
+  puzzleSlug: string;
+  userId: string;
+  name: string;
+  moves: Move[];
+  flash?: boolean;
+};
+
+/**
+ * Seeds a solve through `PuzzleDO.solve`, so the projections follow from the
+ * outbox. Returns `{ id, stars }`; 409 when the player already has that path.
+ */
+export const POST: APIRoute = async ({ request }) => {
+  if (!isE2eAuthorized(readEnv().e2eSecret, request)) {
+    return new Response("Forbidden", { status: 403 });
+  }
+
+  let body: SeedSolution;
+  try {
+    body = await request.json();
+  } catch {
+    return new Response("Invalid JSON", { status: 400 });
+  }
+  if (!body.puzzleSlug || !body.moves?.length || !body.name || !body.userId) {
+    return new Response("Missing puzzleSlug, userId, name, or moves", {
+      status: 400,
+    });
+  }
+
+  const puzzle = await getPuzzle(body.puzzleSlug);
+  if (!puzzle) return new Response("No such puzzle", { status: 404 });
+
+  const result = await puzzleStore(body.puzzleSlug).solve({
+    id: crypto.randomUUID(),
+    playerId: body.userId,
+    name: body.name,
+    moves: body.moves,
+    flash: body.flash ?? false,
+    at: Date.now(),
+    puzzle,
+  });
+  if (!result.isNew) return new Response("Duplicate solution", { status: 409 });
+
+  return Response.json({ id: result.id, stars: result.stars });
+};

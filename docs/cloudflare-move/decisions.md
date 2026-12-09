@@ -770,7 +770,9 @@ design in [design.md](design.md).
   - The parity report compares the two suites' results flow by flow. **Revised
     by [entry 54](#54-a-month-long-port-puzzles-and-bug-fixes-only):** not
     built; [parity.md](parity.md) and each app's CI results are the record.
-  - The e2e seed and reset endpoints exist on both apps.
+  - The e2e seed and reset endpoints exist on both apps. **Revised:** reset is
+    Deno-only; `web/` previews start empty. Both apps have the seeding endpoints
+    (`POST /api/e2e/users`, `POST /api/e2e/solutions`), preview-only on `web/`.
   - Cleanup deletes `deno/` with its suite; nothing moves.
   - The puzzle corpus and `candidates/` stay the only single-copy items.
 - **Alternatives:** one suite in `deno/` run against both URLs (the earlier

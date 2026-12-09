@@ -146,16 +146,18 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **What:** every push to a stack's tip (or a lone PR) deploys its own Worker
   Preview, `<branch-slug>-<short
   sha>`, and e2e runs against that one. Its DO
-  namespaces are new, so the store is empty by construction: no reset endpoint,
-  no e2e secret. A second preview named after the branch is deployed too, as the
-  stable URL for humans. Lower PRs of a stack get unit checks, lint and build
-  but no preview and no e2e; the tip's e2e covers the whole stack, since it
-  diffs against main. A PR is a tip when no open PR uses its branch as base.
+  namespaces are new, so the store is empty by construction: no reset endpoint.
+  The only test-only code is the seeding endpoints (`POST /api/e2e/users`,
+  `POST /api/e2e/solutions`), behind `E2E_SECRET`, which is bound on previews
+  only. A second preview named after the branch is deployed too, as the stable
+  URL for humans. Lower PRs of a stack get unit checks, lint and build but no
+  preview and no e2e; the tip's e2e covers the whole stack, since it diffs
+  against main. A PR is a tip when no open PR uses its branch as base.
 - **Why:** e2e starts from clean data on every run. Today all previews share one
   database.
 - **When:** spiked, wired in step 2.
-- **Done when:** two runs can't see each other's data, and the app carries no
-  test-only code.
+- **Done when:** two runs can't see each other's data, and the app's only
+  test-only code is those seeding endpoints, absent in production.
 - **Cleanup:** the push's preview lives only for its e2e run: a job deletes it
   afterwards, pass or fail (`cf previews delete <name> --worker skub --force`).
   The branch preview is deleted when the PR closes, and when a PR is stacked on
@@ -173,8 +175,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **What:** `web/`'s own copy of the e2e suite: today's suite (Playwright
   library inside `Deno.test`) ported to `@playwright/test` under
   `bunx --bun playwright test`, with the base URL as config. `deno/` keeps its
-  suite as is. The seeding endpoints (`/api/e2e/users`, `/api/e2e/solutions`)
-  exist on both apps.
+  suite as is. The seeding endpoints (`POST /api/e2e/users`,
+  `POST /api/e2e/solutions`) exist on both apps. `web/` needs no
+  `GET`/`DELETE /api/e2e/users/[userId]`: the store starts empty.
 - **Why:** it is the parity check. It asserts what players see, so the copies
   stay comparable. Tests are copied as they are; an assertion changes only where
   the behaviour deliberately differs, with a line in
