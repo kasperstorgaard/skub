@@ -52,13 +52,14 @@ jobs:
           fi
 
       # Only a stack's tip gets previews: no open PR is based on this branch
+      # Drafts don't count: they skip this workflow, so a draft on top would leave no tip
       - name: Detect stack tip
         id: tip
         env:
           HEAD_REF: ${{ github.head_ref }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          COUNT=$(gh pr list --repo ${{ github.repository }} --base "$HEAD_REF" --state open --json number --jq length)
+          COUNT=$(gh pr list --repo ${{ github.repository }} --base "$HEAD_REF" --state open --json isDraft --jq '[.[] | select(.isDraft | not)] | length')
           if [ "$COUNT" = 0 ]; then
             echo "tip=true" >> "$GITHUB_OUTPUT"
           else
