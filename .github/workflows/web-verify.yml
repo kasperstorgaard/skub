@@ -1,8 +1,9 @@
 name: Web verify
 # Verify the new app in web/ on ready PRs, stacked ones too; drafts skip.
 # `changes` decides; `web` verifies, `deploy` publishes the push's own preview
-# and the branch's preview, `e2e` tests the push's, all only when web/ or the puzzle corpus changed. `verify-web`
-# is the one check to require: it passes when each of them passed or was
+# and the branch's preview, `e2e` tests the push's, `cleanup` deletes the push's
+# preview afterwards, all only when web/ or the puzzle corpus changed.
+# `verify-web` is the one check to require: it passes when each of them passed or was
 # skipped.
 # Never add a workflow-level paths filter. Production deploys from main through
 # Workers Builds, not from here.
@@ -94,6 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       url: ${{ steps.deploy.outputs.url }}
+      name: ${{ steps.deploy.outputs.name }}
     defaults:
       run:
         working-directory: web
@@ -118,8 +120,9 @@ jobs:
       # cf sets CLOUDFLARE_PREVIEW_BUILD itself, which makes APP_ENV "preview".
       # Every push gets its own preview, so its Durable Objects start empty and
       # e2e needs no reset. The branch-named preview stays for humans; its
-      # store carries over between pushes. We never delete previews: at the
-      # limit Cloudflare evicts the least recently deployed one.
+      # store carries over between pushes. The push's preview is deleted after
+      # e2e (`cleanup`), the branch's when the PR closes: Free caps Durable
+      # Object namespaces account-wide.
       - name: Deploy previews
         id: deploy
         env:
@@ -134,6 +137,7 @@ jobs:
           test -n "$SLUG"
           RUN_NAME="$SLUG-${SHA:0:7}"
           BRANCH_NAME=$(../.github/scripts/preview-slug.sh "$BRANCH" 40)
+          echo "name=$RUN_NAME" >> "$GITHUB_OUTPUT"
           test -n "$COOKIE_SIGNING_KEY" || { echo "COOKIE_SIGNING_KEY secret is missing"; exit 1; }
 
           SECRETS=$(mktemp)
@@ -220,6 +224,44 @@ jobs:
         run: |
           read -ra FILES <<< "$TEST_FILES"
           bunx --bun playwright test "${FILES[@]}"
+
+  # Frees the push's preview whatever e2e did; it has no value afterwards
+  cleanup:
+    needs: [deploy, e2e]
+    if: ${{ always() && needs.deploy.outputs.name != '' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Setup repo
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.23.5
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Delete the push's preview
+        env:
+          NAME: ${{ needs.deploy.outputs.name }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # The name is output before the deploy runs, so a failed deploy may
+          # leave nothing to delete
+          out=$(mktemp)
+          bunx cf previews delete "$NAME" --worker skub --force > "$out" 2>&1 \
+            || { cat "$out"; grep -qi "not found" "$out"; }
+          cat "$out"
 
   verify-web:
     needs: [changes, web, deploy, e2e]

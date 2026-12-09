@@ -1,0 +1,50 @@
+name: Web preview cleanup
+# Deletes the PR's branch preview when it closes, merged or not. Previews of
+# branches without web/ changes don't exist: "not found" is fine. No paths
+# filter, like every workflow here.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      # The base branch's checkout: fork or not, no PR code runs with the secrets
+      - name: Setup repo
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.23.5
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Delete the branch preview
+        env:
+          BRANCH: ${{ github.head_ref }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          NAME=$(../.github/scripts/preview-slug.sh "$BRANCH" 40)
+          test -n "$NAME"
+          out=$(mktemp)
+          bunx cf previews delete "$NAME" --worker skub --force > "$out" 2>&1 \
+            || { cat "$out"; grep -qi "not found" "$out"; }
+          cat "$out"

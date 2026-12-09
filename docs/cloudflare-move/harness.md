@@ -154,10 +154,11 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **When:** spiked, wired in step 2.
 - **Done when:** two runs can't see each other's data, and the app carries no
   test-only code.
-- **Cleanup:** none of our own. At the limit (100 per Worker on Free, 500 on
-  Paid) Cloudflare deletes the least recently deployed preview. Every push
-  redeploys the branch preview, so only an idle PR's can be evicted (after about
-  50 newer pushes on Free); its next push brings it back with an empty store.
+- **Cleanup:** the push's preview lives only for its e2e run: a job deletes it
+  afterwards, pass or fail (`cf previews delete <name> --worker skub --force`).
+  The branch preview is deleted when the PR closes. The binding limit is the
+  account-wide 100 Durable Object namespaces on Free, about 6 per preview (one
+  per DO class); eviction at 100 previews per Worker is only a backstop.
 - Through `cf`; there is no Wrangler.
 - **Status:** done in the spike: `cf previews deploy --preview-name`, a fresh
   preview per push. The DO must be reached through `exports`; a named binding

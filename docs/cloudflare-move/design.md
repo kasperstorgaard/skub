@@ -615,8 +615,10 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   A second preview named after the branch stays for humans. KV, D1 and R2 are
   shared unless bound separately. Cron triggers and routes target production
   only.
-- Previews are never deleted by us: at the limit (100 per Worker on Free, 500 on
-  Paid) Cloudflare deletes the least recently deployed one.
+- Previews are deleted by CI: the push's after its e2e run, the branch's when
+  the PR closes. Free caps Durable Object namespaces account-wide at 100, about
+  6 per preview, so that binds before the 100 previews per Worker (500 on Paid),
+  where Cloudflare deletes the least recently deployed one as a backstop.
 - E2E suites are duplicated per app
   ([decision 53](decisions.md#53-e2e-suites-are-duplicated-per-app)). `web/`'s
   copy runs against the preview on `@playwright/test` under Bun with the base
