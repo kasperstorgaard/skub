@@ -1,0 +1,207 @@
+import { assertEquals } from "@std/assert";
+import { test } from "bun:test";
+
+import {
+  clearConsentCookie,
+  clearLegacyCookies,
+  generateTrackingId,
+  getConsentCookie,
+  getHintCount,
+  getLegacyAuthSessionId,
+  getLegacyUserId,
+  isFlashExplained,
+  getSessionCookie,
+  setConsentCookie,
+  setFlashExplained,
+  setHintCookie,
+  setLegacyAuthSessionId,
+  setLegacyUserId,
+  setSessionCookie,
+} from "./cookies.ts";
+
+test("getSessionCookie() reads back a session it set", async () => {
+  const out = new Headers();
+  await setSessionCookie(
+    out,
+    { sessionId: "s1", playerId: "p1" },
+    { secret: "key", secure: true },
+  );
+  const cookie = out.getSetCookie()[0].split(";")[0];
+
+  const result = await getSessionCookie(new Headers({ cookie }), "key");
+
+  assertEquals(result, { sessionId: "s1", playerId: "p1" });
+});
+
+test("getSessionCookie() rejects a session signed with another key", async () => {
+  const out = new Headers();
+  await setSessionCookie(
+    out,
+    { sessionId: "s1", playerId: "p1" },
+    { secret: "other", secure: true },
+  );
+  const cookie = out.getSetCookie()[0].split(";")[0];
+
+  const result = await getSessionCookie(new Headers({ cookie }), "key");
+
+  assertEquals(result, null);
+});
+
+test("getSessionCookie() is null without a cookie", async () => {
+  const result = await getSessionCookie(new Headers(), "key");
+
+  assertEquals(result, null);
+});
+
+test("getSessionCookie() is null for an unsigned value", async () => {
+  const headers = new Headers({ cookie: "session=p1" });
+
+  const result = await getSessionCookie(headers, "key");
+
+  assertEquals(result, null);
+});
+
+test("setSessionCookie() sets a one-year httpOnly cookie", async () => {
+  const out = new Headers();
+
+  await setSessionCookie(
+    out,
+    { sessionId: "s1", playerId: "p1" },
+    { secret: "key", secure: true },
+  );
+
+  const result = out.getSetCookie()[0].split("; ").slice(1).toSorted();
+  assertEquals(result, [
+    "HttpOnly",
+    "Max-Age=31536000",
+    "Path=/",
+    "SameSite=Lax",
+    "Secure",
+  ]);
+});
+
+test("getLegacyUserId() reads the raw user_id", () => {
+  const headers = new Headers({ cookie: "user_id=u1" });
+
+  const result = getLegacyUserId(headers);
+
+  assertEquals(result, "u1");
+});
+
+test("setLegacyUserId() sets the raw user_id for five years", () => {
+  const out = new Headers();
+
+  setLegacyUserId(out, "u1", true);
+
+  assertEquals(out.getSetCookie()[0].includes("Max-Age=157680000"), true);
+});
+
+test("getLegacyAuthSessionId() reads the raw auth_session", () => {
+  const headers = new Headers({ cookie: "auth_session=a1" });
+
+  const result = getLegacyAuthSessionId(headers);
+
+  assertEquals(result, "a1");
+});
+
+test("setLegacyAuthSessionId() sets the raw auth_session", () => {
+  const out = new Headers();
+
+  setLegacyAuthSessionId(out, "a1", true);
+
+  assertEquals(out.getSetCookie()[0].split("; ")[0], "auth_session=a1");
+});
+
+test("clearLegacyCookies() expires both legacy cookies", () => {
+  const out = new Headers();
+
+  clearLegacyCookies(out);
+
+  const result = out.getSetCookie().map((line) => line.split("=")[0]);
+  assertEquals(result, ["user_id", "auth_session"]);
+});
+
+test("setConsentCookie() leaves the cookie readable by the client", () => {
+  const out = new Headers();
+
+  setConsentCookie(out, "declined", true);
+
+  assertEquals(out.getSetCookie()[0].includes("HttpOnly"), false);
+});
+
+test("getConsentCookie() reads the choice", () => {
+  const headers = new Headers({ cookie: "tracking_id=declined" });
+
+  const result = getConsentCookie(headers);
+
+  assertEquals(result, "declined");
+});
+
+test("getConsentCookie() is undefined when unanswered", () => {
+  const result = getConsentCookie(new Headers());
+
+  assertEquals(result, undefined);
+});
+
+test("clearConsentCookie() expires tracking_id", () => {
+  const out = new Headers();
+
+  clearConsentCookie(out);
+
+  assertEquals(out.getSetCookie()[0].startsWith("tracking_id=;"), true);
+});
+
+test("generateTrackingId() makes a UUID", () => {
+  const result = generateTrackingId();
+
+  assertEquals(result.length, 36);
+});
+
+test("getHintCount() is 0 without a cookie", () => {
+  const result = getHintCount(new Headers());
+
+  assertEquals(result, 0);
+});
+
+test("getHintCount() reads the spent hints", () => {
+  const headers = new Headers({ cookie: "hint_count=1" });
+
+  const result = getHintCount(headers);
+
+  assertEquals(result, 1);
+});
+
+test("setHintCookie() scopes the cookie to the puzzle path for a day", () => {
+  const out = new Headers();
+
+  setHintCookie(out, { slug: "karla", count: 1, secure: true });
+
+  const result = out
+    .getSetCookie()[0]
+    .split("; ")
+    .filter((a) => a.startsWith("Max-Age") || a.startsWith("Path"))
+    .toSorted();
+  assertEquals(result, ["Max-Age=86400", "Path=/puzzles/karla"]);
+});
+
+test("isFlashExplained() is true once answered", () => {
+  const headers = new Headers({ cookie: "flash_explained=1" });
+
+  const result = isFlashExplained(headers);
+
+  assertEquals(result, true);
+});
+
+test("isFlashExplained() is false when unanswered", () => {
+  const result = isFlashExplained(new Headers());
+
+  assertEquals(result, false);
+});
+
+test("setFlashExplained() sets flash_explained for a week", () => {
+  const out = new Headers();
+
+  setFlashExplained(out, true);
+
+  assertEquals(out.getSetCookie()[0].includes("Max-Age=604800"), true);
+});
