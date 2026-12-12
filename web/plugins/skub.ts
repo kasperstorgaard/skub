@@ -250,7 +250,7 @@ export default {
       },
     },
 
-    /** Only pages, the middleware and db/ import the store: the rest read what the page hands them. */
+    /** Only pages, the middleware and db/ import the store: the rest read what the page hands them. Doesn't catch `export … from` or dynamic `import()`. */
     "no-store-import": {
       create(context: Context) {
         const file = `/${context.filename.replaceAll("\\", "/")}`;

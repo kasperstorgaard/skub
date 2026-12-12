@@ -73,3 +73,13 @@ test("a new player who solves a puzzle using the keyboard is prompted to save th
 
   await expect(puzzle.nameHeading).toBeVisible();
 });
+
+test("a puzzle shows its title, and an error for moves that don't play", async ({
+  page,
+}) => {
+  const puzzle = new PuzzlePage(page);
+  await puzzle.gotoWithMoves("ulla", "garbage");
+
+  await expect(puzzle.heading).toBeVisible();
+  await expect(puzzle.error).toBeVisible();
+});

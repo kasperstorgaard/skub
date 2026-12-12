@@ -70,7 +70,14 @@ function useHref(initial: string) {
   const href = useSignal(initial);
   useLocation(href);
 
-  return { href, onNavigate: (next: string) => replaceLocation(href, next) };
+  // Playing on leaves a reported ?error= behind
+  const onNavigate = (next: string) => {
+    const url = new URL(next);
+    url.searchParams.delete("error");
+    replaceLocation(href, url.href);
+  };
+
+  return { href, onNavigate };
 }
 
 /** A solve made here has no dialog yet: reloading has the server derive it from the URL. */
@@ -114,7 +121,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         />
       </div>
 
-      {error}
+      {play.error && error}
 
       <div className="relative">
         <BoardView

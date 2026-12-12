@@ -9,6 +9,19 @@ export class PuzzlePage {
     return this.page.goto(`/puzzles/${slug}`);
   }
 
+  gotoWithMoves(slug: string, moves: string) {
+    return this.page.goto(`/puzzles/${slug}?moves=${moves}`);
+  }
+
+  get heading() {
+    return this.page.getByRole("heading", { level: 1 });
+  }
+
+  // Shown when the moves in the URL don't play
+  get error() {
+    return this.page.getByRole("alert");
+  }
+
   // Shown after a named player solves a puzzle
   get seeSolutionsLink() {
     return this.page
