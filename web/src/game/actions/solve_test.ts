@@ -3,11 +3,48 @@ import { test } from "bun:test";
 
 import {
   getSolveErrorHref,
+  getSolveForm,
   getSolveHref,
   getSolveMoves,
+  getSolvePostHref,
   parseSolve,
 } from "./solve.ts";
 import type { Board, Move } from "#/game/types.ts";
+
+test("getSolveForm carries the id", () => {
+  const result = getSolveForm({ id: "abc", name: "Ada", moves: [] });
+
+  assertEquals(result.get("id"), "abc");
+});
+
+test("getSolveForm carries the name", () => {
+  const result = getSolveForm({ id: "abc", name: "Ada", moves: [] });
+
+  assertEquals(result.get("name"), "Ada");
+});
+
+test("getSolveForm carries the moves as JSON", () => {
+  const move: Move = [
+    { x: 0, y: 0 },
+    { x: 7, y: 0 },
+  ];
+
+  const result = getSolveForm({ id: "abc", name: "", moves: [move] });
+
+  assertEquals(result.get("moves"), JSON.stringify([move]));
+});
+
+test("getSolvePostHref posts to the puzzle", () => {
+  const result = getSolvePostHref({ slug: "x", flash: false });
+
+  assertEquals(result, "/puzzles/x");
+});
+
+test("getSolvePostHref keeps the Flash variant", () => {
+  const result = getSolvePostHref({ slug: "x", flash: true });
+
+  assertEquals(result, "/puzzles/x?flash=1");
+});
 
 test("parseSolve reads id, moves and name from the form", () => {
   const right: Move = [

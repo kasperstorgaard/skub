@@ -200,3 +200,4 @@ test, the assertion, and why.
   lands on the solved-board URL (`?moves=…`, `?flash=1` kept), not the solutions
   page. The page derives the name form or celebration from the board and the
   player on every render (design.md alignment items 1 and 6).
+- `puzzle_test.ts`, the JS celebration and duplicate-solve tests: the heading assertion is dropped and the "See solutions" link kept, since the headline varies (Solved!, Perfect!, Amazing!) while the link only shows on a celebration.
