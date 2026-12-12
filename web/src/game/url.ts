@@ -81,6 +81,15 @@ export function decodeState(urlOrHref: URL | string): GameState {
   };
 }
 
+/** `decodeState` for a URL that may be garbage: no state, not a throw. */
+export function decodeStateOrEmpty(urlOrHref: URL | string): GameState {
+  try {
+    return decodeState(urlOrHref);
+  } catch {
+    return { moves: [] };
+  }
+}
+
 type GetMoveOptions = GameState & {
   href: string;
 };

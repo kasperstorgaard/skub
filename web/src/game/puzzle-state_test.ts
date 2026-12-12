@@ -1,7 +1,112 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { derivePlayState, getPuzzleState } from "#/game/puzzle-state.ts";
+import {
+  derivePlayRules,
+  derivePlayState,
+  getPuzzleState,
+} from "#/game/puzzle-state.ts";
+
+test("derivePlayRules: Flash starts from the board after the Flash start", () => {
+  const result = derivePlayRules(
+    {
+      board: {
+        destination: { x: 0, y: 7 },
+        walls: [],
+        pieces: [{ x: 0, y: 0, type: "puck" }],
+        holes: [],
+        portals: [],
+      },
+      flashStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+      minMoves: 5,
+    },
+    { moves: [], flash: true },
+  );
+
+  assertEquals(result.start.pieces, [{ x: 7, y: 0, type: "puck" }]);
+});
+
+test("derivePlayRules: Flash's shortest path leaves out the Flash start", () => {
+  const result = derivePlayRules(
+    {
+      board: {
+        destination: { x: 0, y: 7 },
+        walls: [],
+        pieces: [{ x: 0, y: 0, type: "puck" }],
+        holes: [],
+        portals: [],
+      },
+      flashStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+      minMoves: 5,
+    },
+    { moves: [], flash: true },
+  );
+
+  assertEquals(result.minMoves, 4);
+});
+
+test("derivePlayRules: the shortest path is the puzzle's when Flash is off", () => {
+  const result = derivePlayRules(
+    {
+      board: {
+        destination: { x: 0, y: 7 },
+        walls: [],
+        pieces: [{ x: 0, y: 0, type: "puck" }],
+        holes: [],
+        portals: [],
+      },
+      flashStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+      minMoves: 5,
+    },
+    { moves: [], flash: false },
+  );
+
+  assertEquals(result.minMoves, 5);
+});
+
+test("derivePlayRules: a move into a portal loop locks the board", () => {
+  const result = derivePlayRules(
+    {
+      board: {
+        destination: { x: 0, y: 7 },
+        walls: [],
+        pieces: [{ x: 3, y: 0, type: "puck" }],
+        holes: [],
+        portals: [
+          { x: 5, y: 0 },
+          { x: 1, y: 0 },
+        ],
+      },
+      minMoves: 5,
+    },
+    {
+      moves: [
+        [
+          { x: 3, y: 0 },
+          { x: 5, y: 0 },
+        ],
+      ],
+      flash: false,
+    },
+  );
+
+  assertEquals(result.locked, true);
+});
 
 test("derivePlayState: no moves is the start board, unsolved", () => {
   const result = derivePlayState(new URL("https://skub.app/puzzles/x"), {

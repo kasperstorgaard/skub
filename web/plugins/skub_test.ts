@@ -757,6 +757,47 @@ tester.run("export-matches-filename", rules["export-matches-filename"], {
   ],
 });
 
+tester.run("no-store-import", rules["no-store-import"], {
+  valid: [
+    {
+      name: "allows a page",
+      code: `import { puzzle } from "#/db/store.ts";`,
+      filename: "/x/src/pages/puzzles/[slug].astro",
+    },
+    {
+      name: "allows the middleware",
+      code: `import { player } from "#/db/store.ts";`,
+      filename: "/x/src/middleware.ts",
+    },
+    {
+      name: "allows a type import in an island",
+      code: `import type { puzzle } from "#/db/store.ts";`,
+      filename: "/x/src/islands/puzzle-root.tsx",
+    },
+    {
+      name: "allows other db modules in an island",
+      code: `import { x } from "#/db/stars.ts";`,
+      filename: "/x/src/islands/puzzle-root.tsx",
+    },
+  ],
+  invalid: [
+    {
+      name: "reports an island importing the store",
+      code: `import { puzzle } from "#/db/store.ts";`,
+      filename: "/x/src/islands/puzzle-root.tsx",
+      errors: [
+        { message: /Only pages, the middleware and db\/ import the store/ },
+      ],
+    },
+    {
+      name: "reports a layout importing the store",
+      code: `import { player } from "#/db/store.ts";`,
+      filename: "/x/src/layouts/layout.tsx",
+      errors: [{ message: /import the store/ }],
+    },
+  ],
+});
+
 tester.run("single-export", rules["single-export"], {
   valid: [
     {

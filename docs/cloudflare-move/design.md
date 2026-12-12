@@ -232,7 +232,8 @@ and the [spike](spikes/entity-dos.md).
 - **Island root:** Astro islands don't share signals, so a page whose
   interactive parts share state has one island root that owns the signals and
   renders the board and dialogs as ordinary children. The build check counts
-  island roots per page in the build output.
+  `client:` directives per page in `.astro` sources, transitively over their
+  `.astro` imports.
 - **Moves:** `history.replaceState` plus a signal. A `ClientRouter` swap per
   move would remount the board island, so moves don't navigate.
 - **Prerendering and bundling:** static pages (cookie policy and similar) are

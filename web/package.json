@@ -15,13 +15,15 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test src scripts --coverage && node --test plugins/*_test.ts",
     "check:size": "bun scripts/check-size.ts",
+    "check:islands": "bun scripts/check-island-roots.ts",
     "select-e2e": "bun scripts/select-e2e-tests.ts",
     "e2e": "bunx --bun playwright test",
-    "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test"
+    "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test && bun run check:islands"
   },
   "dependencies": {
     "@astrojs/cloudflare": "15.0.0-beta.6",
     "@astrojs/preact": "6.1.6",
+    "@preact/signals": "2.11.4",
     "@std/front-matter": "npm:@jsr/std__front-matter@1.0.9",
     "@std/http": "npm:@jsr/std__http@1.0.25",
     "@std/yaml": "npm:@jsr/std__yaml@1.0.12",

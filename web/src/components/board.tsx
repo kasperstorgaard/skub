@@ -33,6 +33,8 @@ type BoardProps = {
   flash?: boolean;
   /** A piece circles between portals: no moves until it is undone. */
   locked?: boolean;
+  /** With JS the links play in place: it gets each link's href instead of a navigation. */
+  onNavigate?: (href: string) => void;
 };
 
 /**
@@ -40,7 +42,8 @@ type BoardProps = {
  * every guide of the selected piece a link that makes the move.
  */
 export function Board(props: BoardProps) {
-  const { board, moves, active, href, solved, flash, locked } = props;
+  const { board, moves, active, href, solved, flash, locked, onNavigate } =
+    props;
   const state = { moves, active };
   const activePiece = board.pieces.find(
     (piece) => active && isPositionSame(piece, active),
@@ -70,7 +73,7 @@ export function Board(props: BoardProps) {
 
       <BoardWalls walls={board.walls} />
 
-      <BoardGuides guides={guides} state={state} href={href} flash={flash} />
+      <BoardGuides {...props} guides={guides} state={state} />
 
       {board.pieces.map((piece, idx) => (
         <BoardPiece
@@ -79,22 +82,30 @@ export function Board(props: BoardProps) {
           href={withFlash(getActiveHref(piece, { ...state, href }), flash)}
           isActive={!!active && isPositionSame(piece, active)}
           isReadonly={solved || locked}
+          onNavigate={onNavigate}
         />
       ))}
     </div>
   );
 }
 
-type BoardGuidesProps = Pick<BoardProps, "href" | "flash"> & {
+type BoardGuidesProps = Pick<BoardProps, "href" | "flash" | "onNavigate"> & {
   guides: Guide[];
   state: GameState;
 };
 
-function BoardGuides({ guides, state, href, flash }: BoardGuidesProps) {
+function BoardGuides({
+  guides,
+  state,
+  href,
+  flash,
+  onNavigate,
+}: BoardGuidesProps) {
   return guides.map((guide) => (
     <MoveGuide
       {...guide}
       href={withFlash(getMovesHref([guide.move], { ...state, href }), flash)}
+      onNavigate={onNavigate}
     />
   ));
 }
@@ -265,11 +276,12 @@ function BoardDestination({ x, y }: Position) {
 
 type MoveGuideProps = Guide & {
   href: string;
+  onNavigate?: (href: string) => void;
 };
 
 // `to` is the end of the slide's first leg, not where the piece comes to rest —
 // a slide through a portal is drawn only as far as the portal it goes in by.
-function MoveGuide({ move, to, href }: MoveGuideProps) {
+function MoveGuide({ move, to, href, onNavigate }: MoveGuideProps) {
   const [active] = move;
   const isVertical = active.x === to.x;
 
@@ -296,6 +308,11 @@ function MoveGuide({ move, to, href }: MoveGuideProps) {
       {/* Clickable target position */}
       <a
         href={href}
+        onClick={(event) => {
+          if (!onNavigate) return;
+          event.preventDefault();
+          onNavigate(href);
+        }}
         className="w-full aspect-square border-2 place-self-center col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] border-(--active-bg)"
         style={{
           "--x": to.x,
@@ -312,6 +329,7 @@ type BoardPieceProps = Piece & {
   href: string;
   isActive?: boolean;
   isReadonly?: boolean;
+  onNavigate?: (href: string) => void;
 };
 
 function BoardPiece({
@@ -321,10 +339,20 @@ function BoardPiece({
   href,
   isReadonly,
   isActive,
+  onNavigate,
 }: BoardPieceProps) {
   return (
     <a
       href={isReadonly ? "#" : href}
+      onClick={(event) => {
+        if (!onNavigate) return;
+        event.preventDefault();
+        if (!isReadonly) onNavigate(href);
+      }}
+      // Focus selects, so the arrow keys have a piece to move
+      onFocus={() => {
+        if (!isReadonly) onNavigate?.(href);
+      }}
       style={{
         "--x": x,
         "--y": y,

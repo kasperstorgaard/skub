@@ -6,6 +6,7 @@
     "skub/import-order": "error",
     "skub/no-component-tests": "error",
     "skub/kebab-filenames": "error",
+    "skub/no-store-import": "error",
     "no-restricted-globals": [
       "error",
       {

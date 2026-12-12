@@ -7,8 +7,9 @@ The new Bun + Astro + Cloudflare app (no app code yet). Run everything here from
 ```bash
 bun install --frozen-lockfile
 bun run fmt          # Oxfmt owns all of web/
-bun run check        # fmt:check + lint + typecheck + test
+bun run check        # fmt:check + lint + typecheck + test + check:islands
 bun run test         # bun test src + node --test plugins (RuleTester refuses Bun; never e2e/)
+bun run check:islands # at most one hydrated island per page (a page and the .astro files it imports)
 E2E_BASE_URL=<url> bun run e2e   # Playwright, mobile + desktop-nojs
 ```
 
@@ -45,7 +46,7 @@ Each `src/` folder imports only the layers listed (`import type` is always fine;
 | `islands/` | islands, components, client, lib, game |
 | `pages/`, `layouts/`, `worker.ts`, `middleware.ts` | anything except `pages/` |
 
-`import/no-cycle` is on; complexity limits are Oxlint's defaults. A new rule grandfathers existing violations by file (see `docs/cloudflare-move/harness.md#grandfathering`). Every `oxlint-disable` in `src/` needs `-- <why>`.
+Only `pages/`, `middleware.ts` and `db/` import `db/store.ts` (`skub/no-store-import`). `import/no-cycle` is on; complexity limits are Oxlint's defaults. A new rule grandfathers existing violations by file (see `docs/cloudflare-move/harness.md#grandfathering`). Every `oxlint-disable` in `src/` needs `-- <why>`.
 
 ## E2E
 

@@ -1,5 +1,4 @@
 ---
-import { Board } from "#/components/board.tsx";
 import { CelebrationDialog } from "#/components/celebration-dialog.tsx";
 import { Header } from "#/components/header.tsx";
 import { Main } from "#/components/main.tsx";
@@ -8,15 +7,14 @@ import { PuzzleError } from "#/components/puzzle-error.tsx";
 import { PuzzleName } from "#/components/puzzle-name.tsx";
 import { player as playerStore, puzzle as puzzleStore } from "#/db/store.ts";
 import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "#/game/actions/solve.ts";
-import { isLooped, resolveMoves } from "#/game/board.ts";
 import { pickCelebrationAction } from "#/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "#/game/date.ts";
 import { isSolved, withSolve } from "#/game/progress.ts";
-import { derivePlayState, getPuzzleState } from "#/game/puzzle-state.ts";
+import { derivePlayRules, derivePlayState, getPuzzleState } from "#/game/puzzle-state.ts";
 import { getOnboardingLabel } from "#/game/recommendation.ts";
 import { assessSkillLevel } from "#/game/skill.ts";
-import { decodePosition } from "#/game/strings.ts";
 import { getPuzzleArchiveHref, getResetHref } from "#/game/url.ts";
+import { PuzzleRoot } from "#/islands/puzzle-root.tsx";
 import Layout from "#/layouts/layout.astro";
 import { clearProgressCookie, encodeProfile, setProfileCookie, setProgressCookie, signProfile, signProgress } from "#/server/cookies.ts";
 import { getPuzzle, getPuzzleManifest } from "#/server/puzzles.ts";
@@ -86,14 +84,10 @@ if (Astro.request.method === "POST") {
   return new Response(null, { status: 303, headers });
 }
 const play = derivePlayState(url, puzzle);
-const start = play.flash && puzzle.flashStart ? resolveMoves(puzzle.board, puzzle.flashStart) : puzzle.board;
-// Flash plays a shorter puzzle: its shortest is the rest after the Flash start.
-const minMoves = puzzle.minMoves - (play.flash ? (puzzle.flashStart?.length ?? 0) : 0);
+const { minMoves } = derivePlayRules(puzzle, play);
 const name = profile.name ?? null;
 const stars = progress.score[slug!] ?? [];
 const state = getPuzzleState(url, { name, stars }, play);
-const activeParam = url.searchParams.get("active");
-const active = activeParam ? decodePosition(activeParam) : undefined;
 
 // No archive date (no number): home, and say so
 const archiveHref = isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle);
@@ -124,28 +118,24 @@ const bodyClass = [
   <Main>
     <Header back={back} />
 
-    <h1 class="text-text-1">
-      <PuzzleName
-        puzzle={puzzle}
-        lead={!puzzle.number && puzzle.onboardingLevel
-          ? getOnboardingLabel(puzzle.onboardingLevel)
-          : undefined}
-      />
-    </h1>
+    <PuzzleRoot
+      client:load
+      href={url.href}
+      puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, minMoves: puzzle.minMoves }}
+      hasSolved={isSolved(slug!, progress)}
+      bestMoves={play.flash ? undefined : progress.progress[slug!]}
+    >
+      <h1 slot="title" class="text-text-1">
+        <PuzzleName
+          puzzle={puzzle}
+          lead={!puzzle.number && puzzle.onboardingLevel
+            ? getOnboardingLabel(puzzle.onboardingLevel)
+            : undefined}
+        />
+      </h1>
 
-    {state.kind === "error" && <PuzzleError href={startOver.href} />}
-
-    <div class="relative">
-      <Board
-        board={play.board}
-        moves={play.moves}
-        active={active}
-        href={url.href}
-        solved={play.solved}
-        flash={play.flash}
-        locked={isLooped(start, play.moves)}
-      />
-    </div>
+      {state.kind === "error" && <PuzzleError slot="error" href={startOver.href} />}
+    </PuzzleRoot>
   </Main>
 
   {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} moves={play.moves} backHref={back.href} />}
