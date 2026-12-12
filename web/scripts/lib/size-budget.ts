@@ -3,8 +3,6 @@ import { gzipSync } from "node:zlib";
 export const ENTRY_CSS_BUDGET_KB = 16;
 // One theme file is linked per page, on top of the entry stylesheet.
 export const THEME_CSS_BUDGET_KB = 6;
-// Home budget; the puzzle page gets 40 KB once it exists (see check-size.ts).
-export const JS_BUDGET_KB = 25;
 
 // Set at runtime by components not yet ported (inline style keys in deno/);
 // allowed by design, drop each once its component's source declares it.

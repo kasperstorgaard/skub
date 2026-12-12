@@ -1,31 +1,40 @@
 // oxlint-disable skub/use-hash-alias -- scripts/ is outside the #/ alias
 /**
  * Checks the built client assets stay under their gzipped budgets (CSS: ≤ 16 KB
- * entry, ≤ 6 KB per theme; JS: ≤ 25 KB), and that every `var(--…)` in the CSS
- * and in UI source resolves to a declared custom property. Unresolved vars
- * fail silently in the browser.
+ * entry, ≤ 6 KB per theme), and that every `var(--…)` in the CSS and in UI
+ * source resolves to a declared custom property. Unresolved vars fail
+ * silently in the browser.
  *
- * JS is measured as the total of all built client JS, not per page: pages are
- * SSR and have no island yet, so there is nothing to attribute per page.
- * Per-page measurement (home ≤ 25 KB, puzzle page ≤ 40 KB, lazy solver
- * excluded) arrives with the first island.
+ * JS is measured per page (budgets in lib/page-js.ts): the island's chunk, the
+ * renderer and their static imports, gzipped. Lazy chunks, like the solver
+ * later, are dynamic imports and so never counted; web/ has no solver yet.
  *
  * Usage: bun run build && bun run check:size   (from web/)
  */
 
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 
+import { findAstroImports } from "./lib/island-roots.ts";
+import {
+  collectChunks,
+  findIslandImports,
+  PAGE_JS_BUDGETS_KB,
+  parseClientManifest,
+  RENDERER_ENTRY,
+} from "./lib/page-js.ts";
 import {
   ENTRY_CSS_BUDGET_KB,
   findUnresolvedVars,
   gzippedKb,
   isEntryCss,
-  JS_BUDGET_KB,
   THEME_CSS_BUDGET_KB,
 } from "./lib/size-budget.ts";
 
-const ASSETS_DIR = ".cloudflare/output/v1/workers/default/assets/_astro";
+const OUTPUT_DIR = ".cloudflare/output/v1/workers/default";
+const ASSETS_ROOT = `${OUTPUT_DIR}/assets`;
+const ASSETS_DIR = `${ASSETS_ROOT}/_astro`;
+const SERVER_ENTRY = `${OUTPUT_DIR}/bundle/entry.mjs`;
 const SOURCE_DIR = "src";
 
 function files(dir: string, ext: RegExp): string[] {
@@ -62,15 +71,69 @@ if (!entryCss) {
   process.exit(1);
 }
 
-let jsKb = 0;
-for (const path of files(ASSETS_DIR, /\.js$/)) {
-  jsKb += gzippedKb(readFileSync(path));
+function resolve(from: string, path: string): string {
+  return path.startsWith("#/")
+    ? join(SOURCE_DIR, path.slice(2))
+    : join(dirname(from), path);
 }
-if (jsKb > JS_BUDGET_KB) {
-  overBudget = true;
-  console.error(
-    `Client JS is ${jsKb.toFixed(1)} KB gzipped, over the ${JS_BUDGET_KB} KB budget.`,
+
+// The islands a page hydrates, in itself and the .astro files it reaches
+function islandsOf(page: string): string[] {
+  const seen = new Set<string>();
+  const islands: string[] = [];
+  const visit = (file: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const source = readFileSync(file, "utf8");
+    for (const specifier of findIslandImports(source)) {
+      islands.push(`#/${relative(SOURCE_DIR, resolve(file, specifier))}`);
+    }
+    for (const path of findAstroImports(source)) visit(resolve(file, path));
+  };
+  visit(page);
+  return islands;
+}
+
+const manifest = parseClientManifest(readFileSync(SERVER_ENTRY, "utf8"));
+const pagesDir = join(SOURCE_DIR, "pages");
+const pageFiles = readdirSync(pagesDir, { recursive: true, encoding: "utf8" })
+  .filter((name) => name.endsWith(".astro") && !name.includes("_e2e"))
+  .toSorted();
+const pageJs: string[] = [];
+for (const name of pageFiles) {
+  const entries: string[] = [];
+  const islands = islandsOf(join(pagesDir, name));
+  if (islands.length) {
+    for (const key of [RENDERER_ENTRY, ...islands]) {
+      const asset = manifest.get(key);
+      if (!asset) {
+        console.error(`${name}: no built asset for ${key}.`);
+        process.exit(1);
+      }
+      entries.push(asset);
+    }
+  }
+  const chunks = collectChunks(entries, (asset) =>
+    readFileSync(join(ASSETS_ROOT, asset), "utf8"),
   );
+  let kb = 0;
+  for (const asset of chunks) {
+    kb += gzippedKb(readFileSync(join(ASSETS_ROOT, asset)));
+  }
+  pageJs.push(`${name} ${kb.toFixed(1)} KB`);
+
+  const budget = PAGE_JS_BUDGETS_KB[name];
+  if (budget === undefined && kb > 0) {
+    overBudget = true;
+    console.error(
+      `${name} loads ${kb.toFixed(1)} KB JS but has no budget in lib/page-js.ts.`,
+    );
+  } else if (budget !== undefined && kb > budget) {
+    overBudget = true;
+    console.error(
+      `${name} loads ${kb.toFixed(1)} KB JS gzipped, over the ${budget} KB budget.`,
+    );
+  }
 }
 if (overBudget) process.exit(1);
 
@@ -86,5 +149,5 @@ if (unresolved.length) {
   process.exit(1);
 }
 console.log(
-  `Entry CSS is ${gzippedKb(entryCss).toFixed(1)} KB gzipped, client JS ${jsKb.toFixed(1)} KB; all CSS variables resolve.`,
+  `Entry CSS is ${gzippedKb(entryCss).toFixed(1)} KB gzipped; page JS: ${pageJs.join(", ")}; all CSS variables resolve.`,
 );
