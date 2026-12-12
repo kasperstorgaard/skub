@@ -1068,6 +1068,7 @@ design in [design.md](design.md).
 ## 64. Width is the larger of runtime reach and code reach
 
 - **Date:** 2026-12-02
+- **Wide since:** not yet (`web/` is narrow).
 - **Decision:** rule 13's width is the larger of two reaches:
   - Runtime reach: the pages whose tests the change can break: 0 for one page, 1
     for two or more, 2 when every test is selected. While `web/` is narrow it is
