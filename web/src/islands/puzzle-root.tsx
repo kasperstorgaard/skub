@@ -6,14 +6,26 @@ import { useEffect, useRef } from "preact/hooks";
 import { useArrowKeys } from "#/client/keyboard.ts";
 import { replaceLocation, useLocation } from "#/client/location.ts";
 import { Board as BoardView } from "#/components/board.tsx";
+import { getSolveForm, getSolvePostHref } from "#/game/actions/solve.ts";
 import { getSlides } from "#/game/board.ts";
-import { derivePlayRules, derivePlayState } from "#/game/puzzle-state.ts";
+import {
+  derivePlayRules,
+  derivePlayState,
+  type PlayState,
+} from "#/game/puzzle-state.ts";
+import type { ScoreKind } from "#/game/score.ts";
 import type { Board, Direction, Move, Puzzle } from "#/game/types.ts";
 import { decodeState, getMovesHref } from "#/game/url.ts";
 import { PlayControls } from "#/islands/play-controls.tsx";
 import { ScoreBadge } from "#/islands/score-badge.tsx";
+import { submitForm } from "#/lib/submit-form.ts";
 
 type PuzzleRootProps = {
+  slug: string;
+  /** The player's name, once they have one. */
+  name: string | null;
+  /** The stars earned on this puzzle. */
+  stars: ScoreKind[];
   /** The page's URL: moves are applied to it in place. */
   href: string;
   puzzle: Pick<Puzzle, "board" | "flashStart" | "minMoves">;
@@ -80,13 +92,44 @@ function useHref(initial: string) {
   return { href, onNavigate };
 }
 
-/** A solve made here has no dialog yet: reloading has the server derive it from the URL. */
-function useReloadOnSolve(solved: boolean) {
+/**
+ * A solve made here saves itself, then the page shows the server's answer for
+ * the landing URL: its dialogs come from the URL and the player, as without JS.
+ * Leaving a solved board reloads it, so the server drops the dialog.
+ */
+function useAutosave(
+  { solved, moves, flash }: Pick<PlayState, "solved" | "moves" | "flash">,
+  { slug, name, stars }: Pick<PuzzleRootProps, "slug" | "name" | "stars">,
+) {
   const wasSolved = useRef(solved);
 
   useEffect(() => {
-    if (solved && !wasSolved.current) location.reload();
+    if (solved === wasSolved.current) return;
     wasSolved.current = solved;
+
+    if (!solved) {
+      location.replace(location.href);
+      return;
+    }
+
+    const isSaved = stars.includes(flash ? "flash" : "solve");
+    const save = async () => {
+      // No name, or already saved: nothing to post, the server derives the dialog.
+      if (!name || isSaved) return location.replace(location.href);
+
+      try {
+        const form = getSolveForm({ id: crypto.randomUUID(), name, moves });
+        const result = await submitForm(
+          getSolvePostHref({ slug, flash }),
+          form,
+        );
+        location.replace(result.href);
+      } catch {
+        // Unrecorded, the celebration offers to save it.
+        location.replace(location.href);
+      }
+    };
+    save();
   }, [solved]);
 }
 
@@ -96,7 +139,8 @@ function useReloadOnSolve(solved: boolean) {
  * the links do without JS.
  */
 export function PuzzleRoot(props: PuzzleRootProps) {
-  const { puzzle, hasSolved, bestMoves, title, error } = props;
+  const { slug, name, stars, puzzle, hasSolved, bestMoves, title, error } =
+    props;
   const { href, onNavigate } = useHref(props.href);
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
@@ -107,7 +151,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
     isEnabled: !play.solved && !locked,
     onNavigate,
   });
-  useReloadOnSolve(play.solved);
+  useAutosave(play, { slug, name, stars });
 
   return (
     <>
