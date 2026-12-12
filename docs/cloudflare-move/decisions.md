@@ -1069,10 +1069,11 @@ design in [design.md](design.md).
 
 - **Date:** 2026-12-02
 - **Decision:** rule 13's width is the larger of two reaches:
-  - Runtime reach: the pages whose tests the change can break. While `web/` has
-    a single page, this is 0: every test is one page's smoke test. While it is
-    narrow (one or two flows' pages), it is at most 1. Kasper (2026-12-12):
-    "width is not 2 until we have a wider application".
+  - Runtime reach: the pages whose tests the change can break: 0 for one page, 1
+    for two or more, 2 when every test is selected. While `web/` is narrow it is
+    capped at 1, since every test is only a few pages' tests. `web/` is narrow
+    until Kasper calls it wide, and that date is added here. Kasper
+    (2026-12-12): "width is not 2 until we have a wider application".
   - Code reach: how much code the diff touches. 0 is one place, 1 is a few
     places or a couple of layers, 2 is all over (most layers, or a repo-wide
     format or lint sweep).
