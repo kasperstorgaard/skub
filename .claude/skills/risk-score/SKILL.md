@@ -60,7 +60,7 @@ Never post anything on the PR, and never change files, unless asked.
 - 0: a single place (one page with its sub-states).
 - 1: two or more pages.
 - 2: all over the app: the blast radius selects every test (a shared layout,
-  global CSS, middleware).
+  global CSS, middleware), once `web/` is wide (rule 8).
 
 **Depth** is three steps, each judged on its own; the script takes the highest.
 
@@ -74,14 +74,15 @@ Never post anything on the PR, and never change files, unless asked.
 
 ## Rules for the hard cases
 
-1. **Config classified `full` sets width 2, even for a trivial touch.** Any
-   change to a file `classifyFile` (`web/scripts/lib/blast-radius.ts`, config
-   `web/e2e/blast-radius.config.ts`) classifies `full` (`cloudflare.config.ts`,
-   `astro.config.*`, `package.json`, `bun.lock`, `tsconfig.json`, `public/**`,
-   `.github/workflows/web-verify.yml`, layouts, middleware, CSS,
-   `src/pages/api/**`, `src/pages/auth/**`, ...) is width 2. This is intended:
-   the blast radius selects every test, so only a trivial change fits the budget
-   there. Don't talk yourself down to 0 or 1.
+1. **Once `web/` is wide, config classified `full` sets width 2, even for a
+   trivial touch.** Any change to a file `classifyFile`
+   (`web/scripts/lib/blast-radius.ts`, config `web/e2e/blast-radius.config.ts`)
+   classifies `full` (`cloudflare.config.ts`, `astro.config.*`, `package.json`,
+   `bun.lock`, `tsconfig.json`, `public/**`, `.github/workflows/web-verify.yml`,
+   layouts, middleware, CSS, `src/pages/api/**`, `src/pages/auth/**`, ...) is
+   width 2 once `web/` is a wide app (rule 8). This is intended: the blast
+   radius selects every test, so only a trivial change fits the budget there.
+   Don't talk yourself down to 0 or 1.
 2. **Code no page uses yet takes its width from reach.** If `select-e2e` finds
    no page importing the changed file (no test selected for it), or the import
    graph shows nothing reaches it, ignore its `full` classification for width
@@ -93,16 +94,17 @@ Never post anything on the PR, and never change files, unless asked.
    can see them). It never overrides `full` for files that are wired in by
    config or the runtime: `cloudflare.config.ts`, `astro.config.*`,
    `package.json`, `bun.lock`, workflows, layouts, middleware, `worker.ts`, CSS,
-   `public/**`. A diff with both page-reached code and unused code takes the
-   larger width.
+   `public/**`; those follow rules 1 and 8. A diff with both page-reached code
+   and unused code takes the larger width.
 3. **Page-reached code**: width follows the pages `select-e2e` says are
    affected: one page's tests is 0, tests of two or more pages is 1, every test
-   selected is 2. When `select-e2e` printed "No e2e test files yet", there is no
-   selection to count: use the classification (`full` is 2, `none` is 0) and the
-   reach rule above for `dep` files.
+   selected is 2 once `web/` is wide (rule 8). When `select-e2e` printed "No e2e
+   test files yet", there is no selection to count: use the classification
+   (`full` is 2 once wide, `none` is 0) and the reach rule above for `dep`
+   files.
 4. **CI-only changes** (workflows, scripts with no runtime effect): behaviour,
    ui and server are all 0. Width still follows classification (`web-verify.yml`
-   is `full`, so width 2).
+   is `full`, so width 2 once `web/` is wide; rule 8).
 5. **Code copied from the Deno app with its tests passing** is scored on its
    diff from the original (`deno/`), width and depth alike: if it is a straight
    copy, the steps are 0; score only the differences.
@@ -111,11 +113,13 @@ Never post anything on the PR, and never change files, unless asked.
 7. Tests alone don't add depth unless e2e assertions changed (behaviour). Unit
    tests for new code are part of that code's depth, not extra.
 8. **Width is the larger of runtime reach and code reach** (decision 64).
-   Runtime reach follows the pages, and is 0 while `web/` has a single page
-   (`src/pages/` holds one page; endpoints under `pages/api/` don't count), so a
-   `full` classification adds nothing then. Code reach is how much code the diff
-   touches: one place 0, a few places or a couple of layers 1, all over (most
-   layers, a repo-wide format or lint sweep) 2. Name both in the factors.
+   Runtime reach follows the pages. `web/` is narrow until Kasper calls it wide,
+   and that date goes in decision 64. While narrow, runtime reach is capped at
+   1: count the pages per rule 3 (one page's tests 0, two or more 1), and a
+   `full` classification or every test selected counts as 1, never 2. Code reach
+   is how much code the diff touches: one place 0, a few places or a couple of
+   layers 1, all over (most layers, a repo-wide format or lint sweep) 2. Name
+   both in the factors.
 9. **Test-only plumbing gated off production** (an e2e reset or seeding endpoint
    that refuses outside previews, with no player-facing behaviour or UI) is
    depth 1 at most: its worst case is a red e2e run, not a player affected.

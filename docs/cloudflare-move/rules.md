@@ -94,7 +94,7 @@ behaviour is the rule, review. An enforcer not built yet names its
     - Width: 0 is a single place (one page with its sub-states), 1 is two or
       more pages, 2 is all over the app: the blast radius selects every test (a
       shared layout, global CSS, middleware), so only a trivial one fits the
-      budget.
+      budget. While `web/` is narrow, runtime reach stops at 1 (decision 64).
     - Code no page uses yet takes its width from its reach instead: one module
       is 0, several in one layer is 1, several layers (`web/CLAUDE.md`, Layers)
       is 2. A diff with both takes the larger width.
