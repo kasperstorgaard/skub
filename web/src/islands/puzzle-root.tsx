@@ -95,7 +95,7 @@ function useHref(initial: string) {
 /**
  * A solve made here saves itself, then the page shows the server's answer for
  * the landing URL: its dialogs come from the URL and the player, as without JS.
- * Leaving a solved board drops the dialog it showed.
+ * Leaving a solved board reloads it, so the server drops the dialog.
  */
 function useAutosave(
   { solved, moves, flash }: Pick<PlayState, "solved" | "moves" | "flash">,
@@ -108,7 +108,7 @@ function useAutosave(
     wasSolved.current = solved;
 
     if (!solved) {
-      document.querySelector("dialog[data-modal]")?.remove();
+      location.replace(location.href);
       return;
     }
 
