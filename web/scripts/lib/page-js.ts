@@ -37,7 +37,7 @@ export function parseClientManifest(entry: string): Map<string, string> {
   return map;
 }
 
-/** Sibling chunks a built module imports eagerly (`from"./x.js"`, `import"./x.js"`). */
+/** Sibling chunks a built module imports eagerly (`from"./x.js"`, `import"./x.js"`). A regex over minified output: it relies on the bundler's import shape. */
 export function findStaticImports(js: string): string[] {
   return [
     ...js.matchAll(/(?:\bfrom|\bimport)\s*["']\.\/([^"']+\.js)["']/g),
@@ -57,4 +57,26 @@ export function collectChunks(
   };
   for (const entry of entries) visit(entry);
   return [...seen];
+}
+
+/** The built asset for a source module; throws when the manifest lacks it. */
+export function assetFor(manifest: Map<string, string>, key: string): string {
+  const asset = manifest.get(key);
+  if (!asset)
+    throw new Error(`No built asset for ${key} in the client manifest.`);
+  return asset;
+}
+
+/** Island sources the server bundle hydrates, to cross-check the source scan. */
+export function findBuiltIslands(bundle: string): string[] {
+  const paths = [...bundle.matchAll(/"client:component-path":\s*"([^"]+)"/g)];
+  return [...new Set(paths.map(([, path]) => path))];
+}
+
+/** Built islands the source scan did not find: their pages would measure 0 KB. */
+export function findMissedIslands(
+  built: string[],
+  scanned: string[],
+): string[] {
+  return built.filter((path) => !scanned.includes(path));
 }

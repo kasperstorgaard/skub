@@ -17,8 +17,11 @@ import { dirname, join, relative } from "node:path";
 
 import { findAstroImports } from "./lib/island-roots.ts";
 import {
+  assetFor,
   collectChunks,
+  findBuiltIslands,
   findIslandImports,
+  findMissedIslands,
   PAGE_JS_BUDGETS_KB,
   parseClientManifest,
   RENDERER_ENTRY,
@@ -100,19 +103,16 @@ const pageFiles = readdirSync(pagesDir, { recursive: true, encoding: "utf8" })
   .filter((name) => name.endsWith(".astro") && !name.includes("_e2e"))
   .toSorted();
 const pageJs: string[] = [];
+const scanned: string[] = [];
 for (const name of pageFiles) {
   const entries: string[] = [];
   const islands = islandsOf(join(pagesDir, name));
   if (islands.length) {
     for (const key of [RENDERER_ENTRY, ...islands]) {
-      const asset = manifest.get(key);
-      if (!asset) {
-        console.error(`${name}: no built asset for ${key}.`);
-        process.exit(1);
-      }
-      entries.push(asset);
+      entries.push(assetFor(manifest, key));
     }
   }
+  scanned.push(...islands);
   const chunks = collectChunks(entries, (asset) =>
     readFileSync(join(ASSETS_ROOT, asset), "utf8"),
   );
@@ -134,6 +134,18 @@ for (const name of pageFiles) {
       `${name} loads ${kb.toFixed(1)} KB JS gzipped, over the ${budget} KB budget.`,
     );
   }
+}
+// The server bundle lists every island it hydrates; a scan miss would pass as 0 KB
+let bundle = "";
+for (const path of files(`${OUTPUT_DIR}/bundle`, /\.mjs$/)) {
+  bundle += readFileSync(path, "utf8");
+}
+const missed = findMissedIslands(findBuiltIslands(bundle), scanned);
+if (missed.length) {
+  console.error(
+    `Islands built but not found on any page, so unmeasured: ${missed.join(", ")}`,
+  );
+  overBudget = true;
 }
 if (overBudget) process.exit(1);
 
