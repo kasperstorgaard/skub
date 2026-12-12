@@ -50,4 +50,31 @@ export class PuzzlePage {
     }
     /* oxlint-enable no-await-in-loop */
   }
+
+  async solveByKeyboard(moves: Move[]) {
+    // Each move focuses the piece, which selects it, then slides it with an arrow key.
+    /* oxlint-disable no-await-in-loop -- sequential key presses */
+    for (const [from, to] of moves) {
+      await this.page
+        .getByRole("link", { name: `at ${from.x},${from.y}` })
+        .focus();
+
+      // Wait for the guide to appear before pressing the arrow key
+      await this.page
+        .getByRole("link", { name: `move to ${to.x},${to.y}` })
+        .first()
+        .waitFor();
+
+      const key =
+        to.x > from.x
+          ? "ArrowRight"
+          : to.x < from.x
+            ? "ArrowLeft"
+            : to.y > from.y
+              ? "ArrowDown"
+              : "ArrowUp";
+      await this.page.keyboard.press(key);
+    }
+    /* oxlint-enable no-await-in-loop */
+  }
 }

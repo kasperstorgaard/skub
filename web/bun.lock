@@ -7,6 +7,7 @@
       "dependencies": {
         "@astrojs/cloudflare": "15.0.0-beta.6",
         "@astrojs/preact": "6.1.6",
+        "@preact/signals": "2.11.4",
         "@std/front-matter": "npm:@jsr/std__front-matter@1.0.9",
         "@std/http": "npm:@jsr/std__http@1.0.25",
         "@std/yaml": "npm:@jsr/std__yaml@1.0.12",

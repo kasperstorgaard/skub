@@ -1,4 +1,4 @@
-import { isValidSolution, resolveMoves } from "#/game/board.ts";
+import { isLooped, isValidSolution, resolveMoves } from "#/game/board.ts";
 import type { ScoreKind } from "#/game/score.ts";
 import { decodeMoves } from "#/game/strings.ts";
 import type { Board, Move, Puzzle } from "#/game/types.ts";
@@ -56,6 +56,28 @@ export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
       error: "invalid move",
     };
   }
+}
+
+/**
+ * What play is measured against: the board it starts from, whether a piece
+ * circles between portals (no moves until it is undone), and the shortest path
+ * from that start.
+ */
+export function derivePlayRules(
+  puzzle: Pick<Puzzle, "board" | "flashStart" | "minMoves">,
+  play: Pick<PlayState, "moves" | "flash">,
+) {
+  const flashStart = play.flash ? (puzzle.flashStart ?? []) : [];
+  const start = flashStart.length
+    ? resolveMoves(puzzle.board, flashStart)
+    : puzzle.board;
+
+  return {
+    start,
+    locked: isLooped(start, play.moves),
+    // Flash plays a shorter puzzle: its shortest is the rest after the start.
+    minMoves: puzzle.minMoves - flashStart.length,
+  };
 }
 
 /** The one thing a puzzle page shows beside the board. */
