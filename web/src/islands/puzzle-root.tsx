@@ -9,7 +9,7 @@ import { Board as BoardView } from "#/components/board.tsx";
 import { getSlides } from "#/game/board.ts";
 import { derivePlayRules, derivePlayState } from "#/game/puzzle-state.ts";
 import type { Board, Direction, Move, Puzzle } from "#/game/types.ts";
-import { decodeState, getMovesHref } from "#/game/url.ts";
+import { decodeStateOrEmpty, getMovesHref } from "#/game/url.ts";
 import { PlayControls } from "#/islands/play-controls.tsx";
 import { ScoreBadge } from "#/islands/score-badge.tsx";
 
@@ -38,7 +38,7 @@ function useArrowMoves(
   board: Board,
   { isEnabled, onNavigate }: ArrowMovesOptions,
 ) {
-  const state = decodeState(href.value);
+  const state = decodeStateOrEmpty(href.value);
   const { active } = state;
 
   useArrowKeys({
@@ -101,7 +101,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
   const { locked, minMoves } = derivePlayRules(puzzle, play);
-  const { active } = decodeState(url);
+  const { active } = decodeStateOrEmpty(url);
 
   useArrowMoves(href, play.board, {
     isEnabled: !play.solved && !locked,

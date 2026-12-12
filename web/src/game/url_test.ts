@@ -3,6 +3,7 @@ import { test } from "bun:test";
 
 import {
   decodeState,
+  decodeStateOrEmpty,
   encodeState,
   getActiveHref,
   getDifficulty,
@@ -350,4 +351,10 @@ test("getDifficulty() should return null when empty", () => {
 
 test("getPage() should return the page param", () => {
   assertEquals(getPage("http://example.com/?page=7"), 7);
+});
+
+test("decodeStateOrEmpty: moves that don't decode give no state", () => {
+  const result = decodeStateOrEmpty("https://skub.app/puzzles/x?moves=garbage");
+
+  assertEquals(result, { moves: [] });
 });

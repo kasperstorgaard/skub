@@ -9,7 +9,7 @@ import { ArrowCounterClockwise } from "#/components/icons/arrow-counter-clockwis
 import { KeyHint } from "#/components/key-hint.tsx";
 import { Toolbar } from "#/components/toolbar.tsx";
 import {
-  decodeState,
+  decodeStateOrEmpty,
   getRedoHref,
   getResetHref,
   getUndoHref,
@@ -78,7 +78,7 @@ export function PlayControls({
   onNavigate,
   className,
 }: PlayControlsProps) {
-  const state = decodeState(href.value);
+  const state = decodeStateOrEmpty(href.value);
   const undo = getUndoHref(href.value, state);
   const redo = getRedoHref(href.value, state);
   const reset = getResetHref(href.value);

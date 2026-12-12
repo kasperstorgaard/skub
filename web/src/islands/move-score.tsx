@@ -1,6 +1,6 @@
 import type { Signal } from "@preact/signals";
 
-import { decodeState } from "#/game/url.ts";
+import { decodeStateOrEmpty } from "#/game/url.ts";
 
 type MoveScoreProps = {
   href: Signal<string>;
@@ -21,7 +21,7 @@ export function MoveScore({
   hideMinMoves,
   best,
 }: MoveScoreProps) {
-  const state = decodeState(href.value);
+  const state = decodeStateOrEmpty(href.value);
   const played = Math.min(state.moves.length, state.cursor ?? 0);
   // No moves yet reads as a dash, not a zero.
   const count = moves === undefined ? played || "–" : (moves ?? "–");
