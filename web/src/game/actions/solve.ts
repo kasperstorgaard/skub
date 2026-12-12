@@ -71,6 +71,27 @@ export function getSolveHref({
   return `/puzzles/${slug}${query ? `?${query}` : ""}`;
 }
 
+/** The form a solve posts: the fields `parseSolve` reads. */
+export function getSolveForm({
+  id,
+  name,
+  moves,
+}: Pick<SolveAction, "id" | "name" | "moves">): FormData {
+  const form = new FormData();
+  form.set("id", id);
+  form.set("name", name);
+  form.set("moves", JSON.stringify(moves));
+  return form;
+}
+
+/** Where a solve posts: the puzzle, with the variant. */
+export function getSolvePostHref({
+  slug,
+  flash,
+}: Pick<SolveAction, "slug" | "flash">): string {
+  return `/puzzles/${slug}${flash ? "?flash=1" : ""}`;
+}
+
 /** Where a solve that doesn't replay goes: the puzzle, with the error. */
 export function getSolveErrorHref({
   slug,
