@@ -14,6 +14,7 @@ import { getTodaysPuzzleNumber, isTodaysPuzzle } from "#/game/date.ts";
 import { isSolved, withSolve } from "#/game/progress.ts";
 import { derivePlayState, getPuzzleState } from "#/game/puzzle-state.ts";
 import { getOnboardingLabel } from "#/game/recommendation.ts";
+import { assessSkillLevel } from "#/game/skill.ts";
 import { decodePosition } from "#/game/strings.ts";
 import { getPuzzleArchiveHref, getResetHref } from "#/game/url.ts";
 import Layout from "#/layouts/layout.astro";
@@ -61,11 +62,25 @@ if (Astro.request.method === "POST") {
   else clearProgressCookie(headers);
 
   // Names are permanent: a player without one is named, and a stored name wins.
+  let nextProfile = profile;
   if (!profile.name && action.name) {
     const named = (await playerStore(id).setName(action.name))
       ? action.name
       : (await playerStore(id).getProfile())?.name;
-    const signedProfile = named && (await signProfile(encodeProfile({ ...profile, name: named }), secret));
+    if (named) nextProfile = { ...nextProfile, name: named };
+  }
+
+  // Only a new solve can move the skill level.
+  const skillLevel = result.isNew
+    ? assessSkillLevel(puzzle, moves, { current: profile.skillLevel, flash: action.flash })
+    : profile.skillLevel;
+  if (skillLevel !== profile.skillLevel) {
+    await playerStore(id).patchProfile({ skillLevel });
+    nextProfile = { ...nextProfile, skillLevel };
+  }
+
+  if (nextProfile !== profile) {
+    const signedProfile = await signProfile(encodeProfile(nextProfile), secret);
     if (signedProfile) setProfileCookie(headers, signedProfile, secure);
   }
   return new Response(null, { status: 303, headers });
