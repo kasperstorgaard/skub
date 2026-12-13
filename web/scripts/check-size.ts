@@ -6,8 +6,8 @@
  * silently in the browser.
  *
  * JS is measured per page (budgets in lib/page-js.ts): the island's chunk, the
- * renderer and their static imports, gzipped. Lazy chunks, like the solver
- * later, are dynamic imports and so never counted; web/ has no solver yet.
+ * renderer and their static imports, gzipped. Lazy chunks (the solver Worker, which Vite
+ * emits as its own file) are never counted.
  *
  * Usage: bun run build && bun run check:size   (from web/)
  */
