@@ -120,6 +120,23 @@ test("a puzzle shows its title, and an error for moves that don't play", async (
   await expect(puzzle.error).toBeVisible();
 });
 
+// The image is plain SVG, so it serves with and without JS.
+test("a puzzle page advertises its share image, an SVG of the puzzle", async ({
+  page,
+}) => {
+  await new PuzzlePage(page).goto("karla");
+  /* oxlint-disable skub/e2e-role-locators -- a meta tag has no role */
+  const url =
+    (await page.locator('meta[property="og:image"]').getAttribute("content")) ??
+    "";
+  /* oxlint-enable skub/e2e-role-locators */
+
+  // The page's own origin, so a preview run reads the preview's image.
+  const response = await page.request.get(new URL(url).pathname);
+
+  expect(response.headers()["content-type"]).toContain("image/svg+xml");
+});
+
 // The celebration is server-rendered and the link plain, so it runs with and without JS.
 test("a beginner's first solve offers Play one more, which opens the next onboarding puzzle", async ({
   page,
