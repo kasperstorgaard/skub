@@ -11,7 +11,7 @@ import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { isSolved, withSolve } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
-import { getOnboardingLabel } from "@/game/recommendation.ts";
+import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
 import { assessSkillLevel } from "@/game/skill.ts";
 import { getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
@@ -101,6 +101,17 @@ const celebrationAction = pickCelebrationAction(slug!, {
   isRated: progress.rated.includes(slug!),
 });
 
+// Only the celebration's Play one more needs it: a concrete link, or home.
+let nextHref = "/";
+if (state.kind === "celebrate" && celebrationAction === "play") {
+  try {
+    nextHref = `/puzzles/${(await pickRecommendedPuzzle(profile, progress.progress)).slug}`;
+  } catch (error) {
+    // Play one more goes home rather than failing the celebration
+    console.error("Play next pick failed", error);
+  }
+}
+
 const startOver = new URL(getResetHref(url.href));
 startOver.searchParams.delete("error");
 
@@ -153,6 +164,7 @@ const bodyClass = [
       isPerfect={play.moves.length === minMoves}
       flash={play.flash}
       action={celebrationAction}
+      nextHref={nextHref}
       isRated={progress.rated.includes(slug!)}
       save={state.save ? { id: crypto.randomUUID(), name: name!, moves: play.moves } : undefined}
     />

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { getSolveHref } from "@/game/actions/solve.ts";
 import type { Move } from "@/game/types.ts";
 
 export class PuzzlePage {
@@ -11,6 +12,11 @@ export class PuzzlePage {
 
   gotoWithMoves(slug: string, moves: string) {
     return this.page.goto(`/puzzles/${slug}?moves=${moves}`);
+  }
+
+  /** The solved board, as a recorded solve lands on it. */
+  gotoSolved(slug: string, moves: Move[]) {
+    return this.page.goto(getSolveHref({ slug, moves, flash: false }));
   }
 
   get heading() {
@@ -27,6 +33,13 @@ export class PuzzlePage {
     return this.page
       .getByRole("dialog")
       .getByRole("link", { name: /See solutions/i });
+  }
+
+  // The celebration's second call to action
+  get playOneMoreLink() {
+    return this.page
+      .getByRole("dialog")
+      .getByRole("link", { name: /Play one more/i });
   }
 
   get nameHeading() {
