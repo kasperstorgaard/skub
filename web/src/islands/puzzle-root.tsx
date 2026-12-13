@@ -189,6 +189,7 @@ function useMoveAnimations(
     loop,
     fall,
     onFallDone: () => setFall(null),
+    isHydrated,
     // Only a solve made here ripples; a solved board that arrived stays still.
     ripple: solved && !solvedOnArrival.current,
   };
@@ -264,7 +265,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const animations = useMoveAnimations(start, play);
 
   const { boardRef, swipeRegionRef } = useMoves(href, play.board, {
-    isEnabled: !play.solved && !locked,
+    isEnabled: animations.isHydrated && !play.solved && !locked,
     onNavigate,
   });
   useAutosave(play, { slug, name, stars });
