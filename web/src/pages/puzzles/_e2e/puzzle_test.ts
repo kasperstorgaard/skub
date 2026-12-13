@@ -72,7 +72,7 @@ test("a returning player who solves a puzzle sees the celebration dialog @js-onl
   const puzzle = new PuzzlePage(page);
   await puzzle.goto("karla");
 
-  await puzzle.solveByClicking(moves);
+  await puzzle.solveByKeyboard(moves);
 
   await expect(puzzle.seeSolutionsLink).toBeVisible();
 });
@@ -93,7 +93,7 @@ test("a returning player sees the celebration dialog when submitting a duplicate
   const puzzle = new PuzzlePage(page);
   await puzzle.goto("laerke");
 
-  await puzzle.solveByClicking(moves);
+  await puzzle.solveByKeyboard(moves);
 
   await expect(puzzle.seeSolutionsLink).toBeVisible();
 });

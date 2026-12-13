@@ -48,40 +48,29 @@ export class PuzzlePage {
     await dialog.getByRole("button", { name: "Save solve" }).click();
   }
 
+  /** Without JS: the board has no overlay, and a click waits for its navigation. */
   async solveByClicking(moves: Move[]) {
-    // Each click may navigate, so each waits for the state its move produces.
-    /* oxlint-disable no-await-in-loop -- sequential moves */
-    // On touch screens the swipe overlay covers the board, and a click at a
-    // sliding piece lands where it has left: click the link itself.
-    for (const [from, to] of moves) {
+    /* oxlint-disable no-await-in-loop -- sequential navigations */
+    for (const move of moves) {
       await this.page
-        .getByRole("link", { name: `at ${from.x},${from.y}` })
-        .dispatchEvent("click");
+        .getByRole("link", { name: `at ${move[0].x},${move[0].y}` })
+        .click();
       // Two guides can land on the same cell; either leaves the same board.
-      const guide = this.page
-        .getByRole("link", { name: `move to ${to.x},${to.y}` })
-        .first();
-      await guide.dispatchEvent("click");
       await this.page
-        .getByRole("link", { name: `at ${to.x},${to.y}` })
-        .waitFor();
+        .getByRole("link", { name: `move to ${move[1].x},${move[1].y}` })
+        .first()
+        .click();
     }
     /* oxlint-enable no-await-in-loop */
   }
 
+  /** With JS: keys skip the touch overlay; focus selects the piece in the same tick. */
   async solveByKeyboard(moves: Move[]) {
-    // Each move focuses the piece, which selects it, then slides it with an arrow key.
     /* oxlint-disable no-await-in-loop -- sequential key presses */
     for (const [from, to] of moves) {
       await this.page
         .getByRole("link", { name: `at ${from.x},${from.y}` })
         .focus();
-
-      // Wait for the guide to appear before pressing the arrow key
-      await this.page
-        .getByRole("link", { name: `move to ${to.x},${to.y}` })
-        .first()
-        .waitFor();
 
       const key =
         to.x > from.x
