@@ -174,6 +174,18 @@ test("a Regular board link opened with Flash on stays on the Regular board", asy
   await expect(puzzle.flashSwitch).not.toBeChecked();
 });
 
+test("a player with Flash on lands on the Flash board", async ({
+  page,
+  context,
+}) => {
+  await addFlashCookie(context, "alice");
+  const puzzle = new PuzzlePage(page);
+
+  await puzzle.goto("alice");
+
+  await expect(puzzle.flashSwitch).toBeChecked();
+});
+
 test("turning Flash on lands on the Flash board", async ({ page }) => {
   const puzzle = new PuzzlePage(page);
   await puzzle.goto("alice");
