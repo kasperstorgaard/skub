@@ -33,8 +33,8 @@ const COOKIES = {
   consent: { name: "tracking_id", maxAge: YEAR, httpOnly: false },
   // The Flash dialog was answered; a week away brings it back.
   flashExplained: { name: "flash_explained", maxAge: DAY * 7, httpOnly: true },
-  // Path-scoped to the puzzle.
-  hint: { name: "hint_count", maxAge: DAY, httpOnly: true },
+  // The puzzle's hint is spent; path-scoped to the puzzle.
+  hint: { name: "hint_used", maxAge: DAY, httpOnly: true },
 } as const;
 
 type Cookie = (typeof COOKIES)[keyof typeof COOKIES];
@@ -160,19 +160,18 @@ export function clearConsentCookie(headers: Headers): void {
   clear(headers, COOKIES.consent);
 }
 
-/** Hints spent on the puzzle in the last 24 hours, 0 if none. */
-export function getHintCount(headers: Headers): number {
-  const raw = read(headers, COOKIES.hint);
-  return raw ? parseInt(raw, 10) : 0;
+/** Whether the puzzle's hint was spent in the last 24 hours. */
+export function isHintUsed(headers: Headers): boolean {
+  return read(headers, COOKIES.hint) === "1";
 }
 
-/** Records the hints spent on `slug`, scoped to its path. */
+/** Marks the hint spent on `slug`, scoped to its path. */
 export function setHintCookie(
   headers: Headers,
-  { slug, count, secure }: { slug: string; count: number; secure: boolean },
+  { slug, secure }: { slug: string; secure: boolean },
 ): void {
   write(headers, COOKIES.hint, {
-    value: String(count),
+    value: "1",
     secure,
     path: `/puzzles/${slug}`,
   });

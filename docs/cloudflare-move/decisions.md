@@ -526,9 +526,10 @@ design in [design.md](design.md).
     would block every fetch).
   - The hint dialog computes the hint in the Web Worker, online and offline. The
     hint POST only records the spend; it's offline-capable and queued. The
-    allowance (one per puzzle) is checked from the server-rendered count and is
-    trust-based; an over-allowance spend is dropped on replay. A lower budget
-    applies offline and on low-end devices ("No hint available from here").
+    allowance (one per puzzle) is checked from the server-rendered "hint used"
+    flag and is trust-based; the POST sets the flag and never refuses, so a
+    replay is a no-op. A lower budget applies offline and on low-end devices
+    ("No hint available from here").
   - Without JS there are no hints.
   - The editor solves in the same Web Worker. `POST /api/solve` and the streamed
     solve are removed.

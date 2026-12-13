@@ -376,7 +376,7 @@ test("derivePlayState: an invalid move under Flash starts from the Flash start",
 test("getPuzzleState: an unsolved board is play", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
-    { name: "Ada", stars: [] },
+    { name: "Ada", stars: [], hintUsed: false },
     { solved: false, flash: false, error: null },
   );
 
@@ -386,7 +386,7 @@ test("getPuzzleState: an unsolved board is play", () => {
 test("getPuzzleState: an error beats everything", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?hint=1"),
-    { name: "Ada", stars: [] },
+    { name: "Ada", stars: [], hintUsed: false },
     { solved: true, flash: false, error: "invalid move" },
   );
 
@@ -396,7 +396,7 @@ test("getPuzzleState: an error beats everything", () => {
 test("getPuzzleState: a solved board with no name asks for one", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
-    { name: null, stars: [] },
+    { name: null, stars: [], hintUsed: false },
     { solved: true, flash: false, error: null },
   );
 
@@ -406,7 +406,7 @@ test("getPuzzleState: a solved board with no name asks for one", () => {
 test("getPuzzleState: a solved board with a name celebrates with the stars", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
-    { name: "Ada", stars: ["solve", "perfect"] },
+    { name: "Ada", stars: ["solve", "perfect"], hintUsed: false },
     { solved: true, flash: false, error: null },
   );
 
@@ -420,7 +420,7 @@ test("getPuzzleState: a solved board with a name celebrates with the stars", () 
 test("getPuzzleState: a reloaded solved board celebrates despite ?hint=1", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?hint=1"),
-    { name: "Ada", stars: ["solve"] },
+    { name: "Ada", stars: ["solve"], hintUsed: false },
     { solved: true, flash: false, error: null },
   );
 
@@ -430,17 +430,27 @@ test("getPuzzleState: a reloaded solved board celebrates despite ?hint=1", () =>
 test("getPuzzleState: ?hint=1 on an unsolved board is the hint", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?hint=1"),
-    { name: "Ada", stars: [] },
+    { name: "Ada", stars: [], hintUsed: false },
     { solved: false, flash: false, error: null },
   );
 
-  assertEquals(result, { kind: "hint" });
+  assertEquals(result, { kind: "hint", used: false });
+});
+
+test("getPuzzleState: the hint knows it was spent", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x?hint=1"),
+    { name: "Ada", stars: [], hintUsed: true },
+    { solved: false, flash: false, error: null },
+  );
+
+  assertEquals(result, { kind: "hint", used: true });
 });
 
 test("getPuzzleState: any other hint value is play", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?hint=A1B2"),
-    { name: "Ada", stars: [] },
+    { name: "Ada", stars: [], hintUsed: false },
     { solved: false, flash: false, error: null },
   );
 
@@ -450,7 +460,7 @@ test("getPuzzleState: any other hint value is play", () => {
 test("getPuzzleState: a solved board with a name and no stars celebrates with a save", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
-    { name: "Ada", stars: [] },
+    { name: "Ada", stars: [], hintUsed: false },
     { solved: true, flash: false, error: null },
   );
 
@@ -460,7 +470,7 @@ test("getPuzzleState: a solved board with a name and no stars celebrates with a 
 test("getPuzzleState: a Flash-only player's full solve celebrates with a save", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
-    { name: "Ada", stars: ["flash"] },
+    { name: "Ada", stars: ["flash"], hintUsed: false },
     { solved: true, flash: false, error: null },
   );
 
@@ -470,7 +480,7 @@ test("getPuzzleState: a Flash-only player's full solve celebrates with a save", 
 test("getPuzzleState: a Flash solve with the flash star celebrates", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?flash=1"),
-    { name: "Ada", stars: ["flash"] },
+    { name: "Ada", stars: ["flash"], hintUsed: false },
     { solved: true, flash: true, error: null },
   );
 

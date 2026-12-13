@@ -45,6 +45,8 @@ type PuzzleRootProps = {
   puzzle: Pick<Puzzle, "board" | "flashStart" | "minMoves">;
   /** The player has solved before: the target shows, not a dash. */
   hasSolved: boolean;
+  /** The puzzle's hint is spent (never in dev). */
+  hintUsed: boolean;
   /** The player's best, in place of the shortest. */
   bestMoves?: number;
   /** Server-rendered, slotted in: the puzzle's name. */

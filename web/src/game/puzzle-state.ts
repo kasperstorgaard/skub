@@ -84,7 +84,8 @@ export function derivePlayRules(
 export type PuzzleState =
   | { kind: "play" }
   | { kind: "error"; message: string }
-  | { kind: "hint" }
+  /** `used`: the puzzle's hint is spent (never in dev). */
+  | { kind: "hint"; used: boolean }
   | { kind: "name" }
   /** `save`: a named player whose solve of the viewed variant isn't recorded. */
   | { kind: "celebrate"; stars: ScoreKind[]; save: boolean };
@@ -93,6 +94,8 @@ type StatePlayer = {
   name: string | null;
   /** The stars earned on this puzzle: a variant's star is there once its solve is recorded. */
   stars: ScoreKind[];
+  /** The hint was spent on this puzzle. */
+  hintUsed: boolean;
 };
 
 /**
@@ -114,6 +117,7 @@ export function getPuzzleState(
     const save = !player.stars.includes(play.flash ? "flash" : "solve");
     return { kind: "celebrate", stars: player.stars, save };
   }
-  if (url.searchParams.get("hint") === "1") return { kind: "hint" };
+  if (url.searchParams.get("hint") === "1")
+    return { kind: "hint", used: player.hintUsed };
   return { kind: "play" };
 }
