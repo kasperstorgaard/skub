@@ -1,12 +1,12 @@
 name: Deno verify
-# Verify the Deno app: formatting, linting, unit tests and build on ready PRs;
-# drafts skip. `changes` decides; `deno` does the work only when deno/ changed;
-# `verify` is the required check: it passes when `deno` passed or was skipped.
+# Verify the Deno app: formatting, linting, unit tests and build on ready PRs,
+# stacked ones too; drafts skip. `changes` decides; `deno` does the work only
+# when deno/ changed against the PR's base; `verify` is the required check: it
+# passes when `deno` passed or was skipped.
 # Never add a workflow-level paths filter.
 
 on:
   pull_request:
-    branches: [main]
     types: [opened, synchronize, ready_for_review]
 
 permissions:
