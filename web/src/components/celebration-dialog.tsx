@@ -23,6 +23,8 @@ type Props = {
   flash?: boolean;
   /** The second call to action: picked by the server per player and puzzle. */
   action: CelebrationAction;
+  /** Where Play one more goes: the server's recommended puzzle. */
+  nextHref: string;
   /** The player has rated this puzzle. */
   isRated: boolean;
   /** Set when the solve isn't recorded yet: a form that posts it, in place of the stars. */
@@ -80,6 +82,7 @@ export function CelebrationDialog(props: Props) {
         <SecondAction
           href={href}
           action={action}
+          nextHref={props.nextHref}
           isRatePrimary={isRatePrimary}
         />
       </DialogActions>
@@ -130,10 +133,16 @@ function Dismiss({ href, back, isPerfect, showRate }: DismissProps) {
 type SecondActionProps = {
   href: string;
   action: CelebrationAction;
+  nextHref: string;
   isRatePrimary: boolean;
 };
 
-function SecondAction({ href, action, isRatePrimary }: SecondActionProps) {
+function SecondAction({
+  href,
+  action,
+  nextHref,
+  isRatePrimary,
+}: SecondActionProps) {
   if (isRatePrimary) {
     return (
       <a href={getRateHref(href, "prompted")} className="btn">
@@ -151,7 +160,7 @@ function SecondAction({ href, action, isRatePrimary }: SecondActionProps) {
   }
 
   return (
-    <a href="/puzzles/recommended" className="btn">
+    <a href={nextHref} className="btn">
       Play one more <Icon icon={ArrowRight} />
     </a>
   );

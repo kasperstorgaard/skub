@@ -119,3 +119,28 @@ test("a puzzle shows its title, and an error for moves that don't play", async (
   await expect(puzzle.heading).toBeVisible();
   await expect(puzzle.error).toBeVisible();
 });
+
+// The celebration is server-rendered and the link plain, so it runs with and without JS.
+test("a beginner's first solve offers Play one more, which opens the next onboarding puzzle", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({
+    name: uniqueName("e2enna"),
+    skillLevel: "beginner",
+  });
+  await addUserCookie(context, user.id);
+  const moves = await getPuzzleSolution("lars");
+  await seedSolution({
+    puzzleSlug: "lars",
+    userId: user.id,
+    name: user.name,
+    moves,
+  });
+  const puzzle = new PuzzlePage(page);
+  await puzzle.gotoSolved("lars", moves);
+
+  await puzzle.playOneMoreLink.click();
+
+  await expect(page).toHaveURL(/\/puzzles\/lone$/);
+});

@@ -25,8 +25,7 @@ type RecommendationPool = {
 
 /**
  * Picks the puzzle to recommend to the user — the "what should I play next"
- * answer shared between the home page card and the `/puzzles/recommended`
- * redirect. See {@link pickRecommendedSlug} for the rules.
+ * answer shared between the home page card and the celebration's Play one more. See {@link pickRecommendedSlug} for the rules.
  */
 export async function pickRecommendedPuzzle(
   user: { skillLevel: SkillLevel | null },
