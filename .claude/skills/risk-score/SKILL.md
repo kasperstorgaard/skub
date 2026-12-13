@@ -71,9 +71,11 @@ Never post anything on the PR, and never change files, unless asked.
   is not 2 by being new: a straightforward new handler, component or module is
   1, like a moderate edit to existing code. 2 is for complex work: a new
   mechanism (a first island root, a new write or sync path, a state machine) or
-  a rework of core behaviour. A trivial edit (rename, comment, constant, copy)
-  is 0. An axis the diff doesn't touch is 0. When torn between two steps, take
-  the lower and name the factor that would raise it.
+  a rework of core behaviour. Examples of 1: a read-only handler, a
+  presentational component, a pure module, a port lifted from Deno with small
+  changes. A trivial edit (rename, comment, constant, copy) is 0. An axis the
+  diff doesn't touch is 0. When torn between two steps, take the lower and name
+  the factor that would raise it.
 
 ## Rules for the hard cases
 
@@ -139,8 +141,8 @@ The steps JSON for step 3, exactly this shape:
   ],
   "behaviour": 0,
   "ui": 0,
-  "server": 2,
-  "depthFactors": ["new server/env.ts module"]
+  "server": 1,
+  "depthFactors": ["new server/env.ts module, straightforward (1, not 2)"]
 }
 ```
 

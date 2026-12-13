@@ -103,11 +103,11 @@ behaviour is the rule, review. An enforcer not built yet names its
       rest.
     - Depth: the highest of behaviour, UI complexity and server complexity, each
       0 (trivial), 1 (moderate) or 2 (complex), on a gradual scale: new code is
-      not 2 by being new. Read from the diff: e2e assertions changed, components
-      and islands touched, handler, store or `server/` code touched. One page at
-      full depth passes (8), as does a trivial change all over the app; a
-      moderate one all over the app, or a complex one across several pages,
-      doesn't (16).
+      not 2 by being new (examples in the risk-score skill). Read from the diff:
+      e2e assertions changed, components and islands touched, handler, store or
+      `server/` code touched. One page at full depth passes (8), as does a
+      trivial change all over the app; a moderate one all over the app, or a
+      complex one across several pages, doesn't (16).
     - The PR states its score; a separate scorer (Haiku, high effort) reads the
       diff independently and reports only the steps and the factors behind them.
       A script does the arithmetic, and the higher score counts.
