@@ -81,17 +81,11 @@ export class PuzzlePage {
     return this.page.getByRole("button", { name: /Get a hint|Hint used/ });
   }
 
-  get hintDialog() {
-    const dialog = this.page.getByRole("dialog");
-    return {
-      close: dialog.getByRole("link", { name: "Got it" }),
-    };
-  }
-
   // The board's highlighted target for a move
   hintedMove(move: Move) {
     return this.page.getByRole("link", {
       name: `move to ${move[1].x},${move[1].y}`,
+      exact: true,
     });
   }
 
@@ -120,6 +114,7 @@ export class PuzzlePage {
       // Two guides can land on the same cell; either leaves the same board.
       await this.page.getByRole("link", {
         name: `move to ${move[1].x},${move[1].y}`,
+        exact: true,
       }).first().click();
     }
     return this;
