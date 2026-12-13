@@ -276,7 +276,6 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const { active } = decodeStateOrEmpty(url);
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
-
   const { boardRef, swipeRegionRef } = useMoves(href, play.board, {
     isEnabled: isHydrated && !play.solved && !locked,
     onNavigate,
@@ -310,6 +309,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         <PlayControls
           href={href}
           onNavigate={onNavigate}
+          flash={puzzle.flashStart ? { isOn: play.flash } : undefined}
           className={CONTROLS}
         />
       </div>
