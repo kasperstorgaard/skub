@@ -51,16 +51,17 @@ export class PuzzlePage {
   async solveByClicking(moves: Move[]) {
     // Each click navigates, so the moves go one after the other.
     /* oxlint-disable no-await-in-loop -- sequential navigations */
-    // On touch screens the swipe overlay covers the board and forwards taps
+    // On touch screens the swipe overlay covers the board, and a click at a
+    // sliding piece lands where it has left: click the link itself.
     for (const move of moves) {
       await this.page
         .getByRole("link", { name: `at ${move[0].x},${move[0].y}` })
-        .click({ force: true });
+        .dispatchEvent("click");
       // Two guides can land on the same cell; either leaves the same board.
       await this.page
         .getByRole("link", { name: `move to ${move[1].x},${move[1].y}` })
         .first()
-        .click({ force: true });
+        .dispatchEvent("click");
     }
     /* oxlint-enable no-await-in-loop */
   }
