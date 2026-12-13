@@ -103,11 +103,12 @@ const celebrationAction = pickCelebrationAction(slug!, {
 
 // Only the celebration's Play one more needs it: a concrete link, or home.
 let nextHref = "/";
-if (state.kind === "celebrate" && celebrationAction !== "build") {
+if (state.kind === "celebrate" && celebrationAction === "play") {
   try {
     nextHref = `/puzzles/${(await pickRecommendedPuzzle(profile, progress.progress)).slug}`;
-  } catch {
-    // Nothing to recommend: Play one more goes home
+  } catch (error) {
+    // Play one more goes home rather than failing the celebration
+    console.error("Play next pick failed", error);
   }
 }
 
