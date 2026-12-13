@@ -1,11 +1,10 @@
 name: Repo format
-# Verify formatting of repo-wide files (docs, workflows, skills) on ready PRs;
-# each app formats its own directory in its own workflow. Drafts skip; no-ops
-# when only app directories changed.
+# Verify formatting of repo-wide files (docs, workflows, skills) on ready PRs,
+# stacked ones too; each app formats its own directory in its own workflow.
+# Drafts skip; no-ops when only app directories changed.
 
 on:
   pull_request:
-    branches: [main]
     types: [opened, synchronize, ready_for_review]
 
 permissions:
