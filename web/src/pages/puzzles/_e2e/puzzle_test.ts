@@ -61,3 +61,25 @@ test("a duplicate solve lands on the solved board @nojs-only", async ({
 
   await expect(page).toHaveURL(/\/puzzles\/laerke\?moves=/);
 });
+
+test("a new player who solves a puzzle using the keyboard is prompted to save their solve @js-only", async ({
+  page,
+}) => {
+  const moves = await getPuzzleSolution("jurgen");
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("jurgen");
+
+  await puzzle.solveByKeyboard(moves);
+
+  await expect(puzzle.nameHeading).toBeVisible();
+});
+
+test("a puzzle shows its title, and an error for moves that don't play", async ({
+  page,
+}) => {
+  const puzzle = new PuzzlePage(page);
+  await puzzle.gotoWithMoves("ulla", "garbage");
+
+  await expect(puzzle.heading).toBeVisible();
+  await expect(puzzle.error).toBeVisible();
+});
