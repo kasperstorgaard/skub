@@ -1,10 +1,12 @@
 import { clsx } from "clsx/lite";
 
+import { BoardFallingPiece } from "@/components/board-falling-piece.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { X } from "@/components/icons/x.ts";
 import { PortalRings } from "@/components/portal-rings.tsx";
 import { getGrid, isPositionSame } from "@/game/board.ts";
 import { getGuides, type Guide } from "@/game/guides.ts";
+import type { FallingPiece, TrackedPiece } from "@/game/move-animation.ts";
 import type {
   Board as PuzzleBoard,
   Move,
@@ -19,6 +21,17 @@ import {
   WALL_RADIUS,
   WALL_WIDTH,
 } from "@/game/wall-runs.ts";
+import { getRippleDelay, TILE_DURATION_MS } from "@/lib/board-ripple.ts";
+import {
+  buildPortalKeyframes,
+  buildPortalLoopKeyframes,
+  loopDuration,
+  loopName,
+  type PortalLoop,
+  type PortalWarp,
+  warpDuration,
+  warpName,
+} from "@/lib/replay.ts";
 
 type BoardProps = {
   /** The board after the moves played. */
@@ -26,6 +39,17 @@ type BoardProps = {
   moves: Move[];
   /** The selected piece: its guides are links. */
   active?: Position;
+  /** The pieces on the board, each with the id it started with. */
+  pieces: TrackedPiece[];
+  /** The slide the last move took through a portal: the piece warps. */
+  warp?: PortalWarp | null;
+  /** The circuit a looped piece repeats. */
+  loop?: PortalLoop | null;
+  /** The piece the last move dropped in a hole. */
+  fall?: FallingPiece | null;
+  onFallDone?: () => void;
+  /** The board was just solved: its tiles ripple out from the destination. */
+  ripple?: boolean;
   /** The page's URL: every link is this with the next state in its query. */
   href: string;
   solved: boolean;
@@ -42,8 +66,7 @@ type BoardProps = {
  * every guide of the selected piece a link that makes the move.
  */
 export function Board(props: BoardProps) {
-  const { board, moves, active, href, solved, flash, locked, onNavigate } =
-    props;
+  const { board, moves, ripple, active, solved, locked } = props;
   const state = { moves, active };
   const activePiece = board.pieces.find(
     (piece) => active && isPositionSame(piece, active),
@@ -59,7 +82,14 @@ export function Board(props: BoardProps) {
         "print:[--space-w:62px]! print:[--gap:var(--size-2)]!",
       )}
     >
-      {getGrid().map((row) => row.map((space) => <BoardSpace {...space} />))}
+      {getGrid().map((row) =>
+        row.map((space) => (
+          <BoardSpace
+            {...space}
+            destination={ripple ? board.destination : undefined}
+          />
+        )),
+      )}
 
       {board.holes.map((hole) => (
         <BoardHole key={`hole-${hole.x}-${hole.y}`} {...hole} />
@@ -75,17 +105,69 @@ export function Board(props: BoardProps) {
 
       <BoardGuides {...props} guides={guides} state={state} />
 
-      {board.pieces.map((piece, idx) => (
+      <BoardPieces {...props} state={state} />
+    </div>
+  );
+}
+
+type BoardPiecesProps = Pick<
+  BoardProps,
+  | "pieces"
+  | "warp"
+  | "loop"
+  | "fall"
+  | "onFallDone"
+  | "moves"
+  | "active"
+  | "href"
+  | "flash"
+  | "solved"
+  | "locked"
+  | "onNavigate"
+> & { state: GameState };
+
+function BoardPieces({
+  pieces,
+  warp,
+  loop,
+  fall,
+  onFallDone,
+  moves,
+  active,
+  href,
+  flash,
+  solved,
+  locked,
+  onNavigate,
+  state,
+}: BoardPiecesProps) {
+  return (
+    <>
+      {pieces.map((piece) => (
         <BoardPiece
-          key={`${piece.type}-${idx}`}
+          key={piece.id}
           {...piece}
+          warp={warp?.id === piece.id ? warp : undefined}
+          loop={loop?.id === piece.id ? loop : undefined}
           href={withFlash(getActiveHref(piece, { ...state, href }), flash)}
           isActive={!!active && isPositionSame(piece, active)}
           isReadonly={solved || locked}
           onNavigate={onNavigate}
         />
       ))}
-    </div>
+
+      {warp && <style>{buildPortalKeyframes(warp)}</style>}
+
+      {loop && <style>{buildPortalLoopKeyframes(loop)}</style>}
+
+      {fall && (
+        <BoardFallingPiece
+          key={`fall-${fall.to.x}-${fall.to.y}-${moves.length}`}
+          {...fall}
+          onDone={() => onFallDone?.()}
+        />
+      )}
+    </>
   );
 }
 
@@ -136,6 +218,7 @@ function getBoardStyle(activePiece: Piece | undefined) {
     // 39px at 412px. On mobile the board is deliberately narrower than
     // Main, so swipes start clear of the screen-edge gestures.
     "--space-w": "clamp(40px - var(--gap), 9.4666vw, 56px)",
+    "--tile-ripple-duration": `${TILE_DURATION_MS}ms`,
   };
 }
 
@@ -209,14 +292,27 @@ const BEND_CLASS = {
     "-ml-(--wall-bend-out) -mt-(--wall-bend-out) border-r-(length:--wall-w) border-b-(length:--wall-w) rounded-br-(--wall-bend)",
 };
 
-function BoardSpace({ x, y }: Position) {
+function BoardSpace({
+  x,
+  y,
+  destination,
+}: Position & { destination?: Position }) {
   return (
     <div
       className={clsx(
         "board-space grid col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] aspect-square rounded-1",
         "border-1 border-stone-9 border-b-1 border-r-1 border-r-stone-7 border-b-stone-7",
+        destination && "tile-ripple",
       )}
-      style={{ "--x": x, "--y": y }}
+      style={{
+        "--x": x,
+        "--y": y,
+        ...(destination && {
+          "--ripple-tx": Math.sign(x - destination.x),
+          "--ripple-ty": Math.sign(y - destination.y),
+          "--ripple-delay": `${getRippleDelay({ x, y }, destination)}ms`,
+        }),
+      }}
     />
   );
 }
@@ -326,11 +422,55 @@ function MoveGuide({ move, to, href, onNavigate }: MoveGuideProps) {
 }
 
 type BoardPieceProps = Piece & {
+  warp?: PortalWarp;
+  loop?: PortalLoop;
   href: string;
   isActive?: boolean;
   isReadonly?: boolean;
   onNavigate?: (href: string) => void;
 };
+
+/**
+ * A slide through a portal is not a straight line, so it animates on generated
+ * keyframes; a loop circles until the move is undone.
+ */
+function getPieceAnimations(warp?: PortalWarp, loop?: PortalLoop) {
+  if (warp) {
+    const name = warpName(warp);
+    const duration = `${warpDuration(warp)}ms linear`;
+    return {
+      piece: `${name} ${duration}`,
+      shape: `${name}-squish ${duration}`,
+    };
+  }
+
+  if (loop) {
+    const name = loopName(loop.id);
+    const duration = `${loopDuration(loop)}ms linear infinite`;
+    return {
+      piece: `${name} ${duration}`,
+      shape: `${name}-squish ${duration}`,
+    };
+  }
+
+  return { piece: undefined, shape: undefined };
+}
+
+function BoardPieceShape({
+  type,
+  animation,
+}: Pick<Piece, "type"> & { animation?: string }) {
+  return (
+    <div
+      style={{ animation }}
+      className={clsx(
+        "w-full h-full",
+        type === "puck" && "board-puck bg-ui-2 rounded-round",
+        type === "blocker" && "board-blocker bg-ui-3 rounded-1",
+      )}
+    />
+  );
+}
 
 function BoardPiece({
   x,
@@ -339,8 +479,12 @@ function BoardPiece({
   href,
   isReadonly,
   isActive,
+  warp,
+  loop,
   onNavigate,
 }: BoardPieceProps) {
+  const animation = getPieceAnimations(warp, loop);
+
   return (
     <a
       href={isReadonly ? "#" : href}
@@ -357,25 +501,23 @@ function BoardPiece({
         "--x": x,
         "--y": y,
         "--pad": "min(20%,var(--size-2))",
+        animation: animation.piece,
       }}
       className={clsx(
         // position all pieces in the same grid spot, then translate them to their x/y position
         "grid col-start-1 row-start-1 w-full h-full p-(--pad)",
         "translate-x-[calc((var(--space-w)+var(--gap))*var(--x))]",
         "translate-y-[calc((var(--space-w)+var(--gap))*var(--y))]",
+        // Keyframed pieces drive --x/--y themselves
+        !animation.piece &&
+          "transition-transform duration-(--piece-speed,200ms) ease-out",
         isReadonly && "pointer-events-none",
       )}
       tabIndex={isReadonly ? -1 : 0}
       aria-label={`${type} at ${x},${y}`}
       aria-current={isActive ? true : undefined}
     >
-      <div
-        className={clsx(
-          "w-full h-full",
-          type === "puck" && "board-puck bg-ui-2 rounded-round",
-          type === "blocker" && "board-blocker bg-ui-3 rounded-1",
-        )}
-      />
+      <BoardPieceShape type={type} animation={animation.shape} />
     </a>
   );
 }
