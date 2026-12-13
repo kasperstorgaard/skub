@@ -104,8 +104,8 @@ function writeDrop(id: string, start: number, end: number): string {
 }
 
 /**
- * How long each leg of a portal slide travels, in ms — the same as the default
- * --piece-speed, so a leg moves at the pace of any other slide.
+ * How long each leg of a portal slide travels, in ms: the default
+ * --piece-speed. Fixed, so swipe and key speed don't apply to portal legs.
  */
 export const PORTAL_TRAVEL_MS = 200;
 /** How long the piece is gone for, between going in one portal and out the other. */

@@ -1,4 +1,5 @@
 import { clsx } from "clsx/lite";
+import type { ComponentChildren, Ref } from "preact";
 
 import { BoardFallingPiece } from "@/components/board-falling-piece.tsx";
 import { Icon } from "@/components/icon.tsx";
@@ -34,6 +35,10 @@ import {
 } from "@/lib/replay.ts";
 
 type BoardProps = {
+  /** The board's element, for swipes and the slide speed they set. */
+  boardRef?: Ref<HTMLDivElement>;
+  /** The region that reads swipes on touch screens, once the board is playable. */
+  swipeRegionRef?: Ref<HTMLDivElement>;
   /** The board after the moves played. */
   board: PuzzleBoard;
   moves: Move[];
@@ -74,38 +79,67 @@ export function Board(props: BoardProps) {
   const guides = solved || locked ? [] : getGuides(board, { active });
 
   return (
+    <BoardSwipeRegion region={props.swipeRegionRef}>
+      <div
+        ref={props.boardRef}
+        style={getBoardStyle(activePiece)}
+        className={clsx(
+          "board relative grid gap-(--gap) w-full",
+          "grid-cols-[repeat(8,var(--space-w))] grid-rows-[repeat(8,var(--space-w))]",
+          "print:[--space-w:62px]! print:[--gap:var(--size-2)]!",
+        )}
+      >
+        {getGrid().map((row) =>
+          row.map((space) => (
+            <BoardSpace
+              {...space}
+              destination={ripple ? board.destination : undefined}
+            />
+          )),
+        )}
+
+        {board.holes.map((hole) => (
+          <BoardHole key={`hole-${hole.x}-${hole.y}`} {...hole} />
+        ))}
+
+        {board.portals.map((portal) => (
+          <BoardPortal key={`portal-${portal.x}-${portal.y}`} {...portal} />
+        ))}
+
+        {board.destination && <BoardDestination {...board.destination} />}
+
+        <BoardWalls walls={board.walls} />
+
+        <BoardGuides {...props} guides={guides} state={state} />
+
+        <BoardPieces {...props} state={state} />
+      </div>
+      <script dangerouslySetInnerHTML={{ __html: INERT_UNTIL_HYDRATED }} />
+    </BoardSwipeRegion>
+  );
+}
+
+// With JS the board can't act until the island hydrates; the island lifts this
+const INERT_UNTIL_HYDRATED =
+  "document.currentScript.previousElementSibling.inert=true";
+
+/**
+ * Wraps the board for touch swipes: a pointer-coarse region reaching `fl-4`
+ * past it, without moving it. Taps reach the links inside natively.
+ */
+function BoardSwipeRegion({
+  region,
+  children,
+}: {
+  region?: Ref<HTMLDivElement>;
+  children: ComponentChildren;
+}) {
+  return (
     <div
-      style={getBoardStyle(activePiece)}
-      className={clsx(
-        "board relative grid gap-(--gap) w-full",
-        "grid-cols-[repeat(8,var(--space-w))] grid-rows-[repeat(8,var(--space-w))]",
-        "print:[--space-w:62px]! print:[--gap:var(--size-2)]!",
-      )}
+      ref={region}
+      className={clsx("-m-fl-4 p-fl-4", region && "pointer-coarse:touch-none")}
     >
-      {getGrid().map((row) =>
-        row.map((space) => (
-          <BoardSpace
-            {...space}
-            destination={ripple ? board.destination : undefined}
-          />
-        )),
-      )}
-
-      {board.holes.map((hole) => (
-        <BoardHole key={`hole-${hole.x}-${hole.y}`} {...hole} />
-      ))}
-
-      {board.portals.map((portal) => (
-        <BoardPortal key={`portal-${portal.x}-${portal.y}`} {...portal} />
-      ))}
-
-      {board.destination && <BoardDestination {...board.destination} />}
-
-      <BoardWalls walls={board.walls} />
-
-      <BoardGuides {...props} guides={guides} state={state} />
-
-      <BoardPieces {...props} state={state} />
+      {children}
     </div>
   );
 }

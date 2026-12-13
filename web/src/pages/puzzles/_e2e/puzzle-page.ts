@@ -61,8 +61,8 @@ export class PuzzlePage {
     await dialog.getByRole("button", { name: "Save solve" }).click();
   }
 
+  /** A click waits until the board can act, and for the navigation it starts. */
   async solveByClicking(moves: Move[]) {
-    // Each click navigates, so the moves go one after the other.
     /* oxlint-disable no-await-in-loop -- sequential navigations */
     for (const move of moves) {
       await this.page
@@ -77,19 +77,13 @@ export class PuzzlePage {
     /* oxlint-enable no-await-in-loop */
   }
 
+  /** Clicks select each piece, then an arrow key slides it. */
   async solveByKeyboard(moves: Move[]) {
-    // Each move focuses the piece, which selects it, then slides it with an arrow key.
     /* oxlint-disable no-await-in-loop -- sequential key presses */
     for (const [from, to] of moves) {
       await this.page
         .getByRole("link", { name: `at ${from.x},${from.y}` })
-        .focus();
-
-      // Wait for the guide to appear before pressing the arrow key
-      await this.page
-        .getByRole("link", { name: `move to ${to.x},${to.y}` })
-        .first()
-        .waitFor();
+        .click();
 
       const key =
         to.x > from.x

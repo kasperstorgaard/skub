@@ -1,13 +1,18 @@
 import { type Signal, useSignal } from "@preact/signals";
 import { clsx } from "clsx/lite";
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, RefObject } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { useArrowKeys } from "@/client/keyboard.ts";
 import { replaceLocation, useLocation } from "@/client/location.ts";
+import {
+  calculateMoveSpeed,
+  type SwipeMove,
+  useSwipe,
+} from "@/client/swipe.ts";
 import { Board as BoardView } from "@/components/board.tsx";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
-import { getSlides } from "@/game/board.ts";
+import { getSlides, type Slide } from "@/game/board.ts";
 import {
   type FallingPiece,
   getFallingPiece,
@@ -22,8 +27,8 @@ import {
 } from "@/game/puzzle-state.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import { encodeMoves } from "@/game/strings.ts";
-import type { Board, Direction, Move, Puzzle } from "@/game/types.ts";
-import { decodeStateOrEmpty, getMovesHref } from "@/game/url.ts";
+import type { Board, Direction, Move, Position, Puzzle } from "@/game/types.ts";
+import { decodeStateOrEmpty, getActiveHref, getMovesHref } from "@/game/url.ts";
 import { PlayControls } from "@/islands/play-controls.tsx";
 import { ScoreBadge } from "@/islands/score-badge.tsx";
 import { getBoardRippleDuration } from "@/lib/board-ripple.ts";
@@ -48,36 +53,84 @@ type PuzzleRootProps = {
   error?: ComponentChildren;
 };
 
-type ArrowMovesOptions = {
+type MovesOptions = {
+  /** Hydrated and playable: without JS the links take the taps, nothing covers the board. */
   isEnabled: boolean;
   onNavigate: (href: string) => void;
 };
 
-/** Arrow keys slide the selected piece: the move goes into the URL. */
-function useArrowMoves(
+// Arrow keys carry no speed of their own.
+const KEY_VELOCITY = 1; // px/ms
+
+/** A teleporting slide records the portal it went in by. */
+function getSlideMove(src: Position, slide: Slide): Move {
+  const [firstLeg] = slide.segments;
+
+  return slide.segments.length > 1
+    ? [src, slide.target, firstLeg[firstLeg.length - 1]]
+    : [src, slide.target];
+}
+
+/** The board can act now: lift the inert the page set for JS. */
+function useLiftInert(boardRef: RefObject<HTMLElement>) {
+  useEffect(() => {
+    if (boardRef.current) boardRef.current.inert = false;
+  }, []);
+}
+
+/**
+ * Arrow keys slide the selected piece, a swipe the piece it starts on: the
+ * move goes into the URL. The swipe's speed sets the slide's.
+ */
+function useMoves(
   href: Signal<string>,
   board: Board,
-  { isEnabled, onNavigate }: ArrowMovesOptions,
+  { isEnabled, onNavigate }: MovesOptions,
 ) {
+  const boardRef = useRef<HTMLDivElement>(null);
+  const swipeRegionRef = useRef<HTMLDivElement>(null);
   const state = decodeStateOrEmpty(href.value);
   const { active } = state;
+
+  const play = (
+    src: Position,
+    { direction, velocity, cellSize }: SwipeMove,
+  ) => {
+    const slide = getSlides(src, board)[direction];
+    // No slide: the swipe only selects the piece.
+    if (!slide)
+      return onNavigate(getActiveHref(src, { ...state, href: href.value }));
+
+    boardRef.current?.style.setProperty(
+      "--piece-speed",
+      `${calculateMoveSpeed(src, slide.target, { velocity, cellSize })}ms`,
+    );
+
+    const move = getSlideMove(src, slide);
+    onNavigate(getMovesHref([move], { ...state, href: href.value }));
+  };
 
   useArrowKeys({
     isEnabled,
     onArrowKey: (direction: Direction) => {
-      const slide = active && getSlides(active, board)[direction];
-      if (!active || !slide) return;
+      if (!active) return;
 
-      // A teleporting slide records the portal it went in by.
-      const [firstLeg] = slide.segments;
-      const move: Move =
-        slide.segments.length > 1
-          ? [active, slide.target, firstLeg[firstLeg.length - 1]]
-          : [active, slide.target];
-
-      onNavigate(getMovesHref([move], { ...state, href: href.value }));
+      const cellSize =
+        (boardRef.current?.getBoundingClientRect().width ?? 0) / 8;
+      play(active, { direction, velocity: KEY_VELOCITY, cellSize });
     },
   });
+
+  useSwipe(swipeRegionRef, boardRef, {
+    pieces: board.pieces,
+    onSwipe: play,
+    isEnabled,
+  });
+
+  useLiftInert(boardRef);
+
+  // Touch is the region's only while the board is playable
+  return { boardRef, swipeRegionRef: isEnabled ? swipeRegionRef : undefined };
 }
 
 const CONTROLS = clsx(
@@ -147,6 +200,7 @@ function useMoveAnimations(
     loop,
     fall,
     onFallDone: () => setFall(null),
+    isHydrated,
     // Only a solve made here ripples; a solved board that arrived stays still.
     ripple: solved && !solvedOnArrival.current,
   };
@@ -219,10 +273,10 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const { start, locked, minMoves } = derivePlayRules(puzzle, play);
   const { active } = decodeStateOrEmpty(url);
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
-  const animations = useMoveAnimations(start, play);
+  const { isHydrated, ...animations } = useMoveAnimations(start, play);
 
-  useArrowMoves(href, play.board, {
-    isEnabled: !play.solved && !locked,
+  const { boardRef, swipeRegionRef } = useMoves(href, play.board, {
+    isEnabled: isHydrated && !play.solved && !locked,
     onNavigate,
   });
   useAutosave(play, { slug, name, stars });
@@ -241,6 +295,8 @@ export function PuzzleRoot(props: PuzzleRootProps) {
           board={play.board}
           moves={play.moves}
           {...animations}
+          boardRef={boardRef}
+          swipeRegionRef={swipeRegionRef}
           active={active}
           href={href.value}
           solved={play.solved}
