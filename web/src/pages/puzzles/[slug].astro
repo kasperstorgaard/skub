@@ -120,6 +120,9 @@ const bodyClass = [
 
     <PuzzleRoot
       client:load
+      slug={slug!}
+      name={name}
+      stars={stars}
       href={url.href}
       puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, minMoves: puzzle.minMoves }}
       hasSolved={isSolved(slug!, progress)}

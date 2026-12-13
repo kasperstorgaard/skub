@@ -62,6 +62,42 @@ test("a duplicate solve lands on the solved board @nojs-only", async ({
   await expect(page).toHaveURL(/\/puzzles\/laerke\?moves=/);
 });
 
+test("a returning player who solves a puzzle sees the celebration dialog @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eliza") });
+  await addUserCookie(context, user.id);
+  const moves = await getPuzzleSolution("karla");
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("karla");
+
+  await puzzle.solveByClicking(moves);
+
+  await expect(puzzle.seeSolutionsLink).toBeVisible();
+});
+
+test("a returning player sees the celebration dialog when submitting a duplicate solve @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2ebbe") });
+  await addUserCookie(context, user.id);
+  const moves = await getPuzzleSolution("laerke");
+  await seedSolution({
+    puzzleSlug: "laerke",
+    userId: user.id,
+    name: user.name,
+    moves,
+  });
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("laerke");
+
+  await puzzle.solveByClicking(moves);
+
+  await expect(puzzle.seeSolutionsLink).toBeVisible();
+});
+
 test("a new player who solves a puzzle using the keyboard is prompted to save their solve @js-only", async ({
   page,
 }) => {
