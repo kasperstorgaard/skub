@@ -107,9 +107,10 @@ function useHref(initial: string) {
  */
 function useMoveAnimations(
   start: Board,
-  { moves, solved }: Pick<PlayState, "moves" | "solved">,
+  { moves, solved, flash }: Pick<PlayState, "moves" | "solved" | "flash">,
 ) {
-  const movesKey = encodeMoves(moves);
+  // `start` is rebuilt each render; Flash is what changes it
+  const movesKey = `${flash}:${encodeMoves(moves)}`;
   const solvedOnArrival = useRef(solved);
   const hasMounted = useRef(false);
   const playedCount = useRef(moves.length);
