@@ -131,14 +131,10 @@ test("a beginner's first solve offers Play one more, which opens the next onboar
   });
   await addUserCookie(context, user.id);
   const moves = await getPuzzleSolution("lars");
-  await seedSolution({
-    puzzleSlug: "lars",
-    userId: user.id,
-    name: user.name,
-    moves,
-  });
   const puzzle = new PuzzlePage(page);
   await puzzle.gotoSolved("lars", moves);
+  // Saved through the app: a seeded solve reaches the progress cookie late
+  await puzzle.saveSolve();
 
   await puzzle.playOneMoreLink.click();
 
