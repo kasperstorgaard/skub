@@ -15,8 +15,8 @@ import {
   stripVariant,
   toStoredScoring,
 } from "./candidates.ts";
-import type { Metrics, ScoredBoard } from "#/game/scoring.ts";
-import type { Board, Move } from "#/game/types.ts";
+import type { Metrics, ScoredBoard } from "@/game/scoring.ts";
+import type { Board, Move } from "@/game/types.ts";
 
 const board: Board = {
   holes: [],

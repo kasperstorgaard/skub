@@ -40,10 +40,10 @@ export default {
   meta: { name: "skub" },
   rules: {
     /**
-     * Cross-folder project imports must use the #/ alias.
+     * Cross-folder project imports must use the @/ alias.
      * Same-folder relative imports (./board.ts) are allowed.
      */
-    "use-hash-alias": {
+    "use-at-alias": {
       meta: { fixable: "code" as const },
       create(context: Context) {
         return {
@@ -51,7 +51,7 @@ export default {
             const source = node.source.value;
 
             if (getImportGroup(source) === "third-party") return;
-            if (source.startsWith("#/")) return;
+            if (source.startsWith("@/")) return;
 
             if (source.startsWith("./") && !source.slice(2).includes("/")) {
               return;
@@ -59,7 +59,7 @@ export default {
 
             context.report({
               node: node.source,
-              message: `Use '#/' alias instead of relative path: "${source}"`,
+              message: `Use '@/' alias instead of relative path: "${source}"`,
               fix(fixer) {
                 // Resolve from the file's real folder under src/
                 const file = `/${context.filename.replaceAll("\\", "/")}`;
@@ -68,7 +68,7 @@ export default {
                 const from = posix.dirname(file.slice(marker + 5));
                 const target = posix.join(from, source);
                 if (target.startsWith("..")) return null;
-                return fixer.replaceText(node.source, `"#/${target}"`);
+                return fixer.replaceText(node.source, `"@/${target}"`);
               },
             });
           },
@@ -78,7 +78,7 @@ export default {
 
     /**
      * Two groups separated by exactly one blank line: third-party, then
-     * project (#/ and ./), each sorted alphabetically, no blank lines inside.
+     * project (@/ and ./), each sorted alphabetically, no blank lines inside.
      */
     "import-order": {
       meta: { fixable: "code" as const },
@@ -142,8 +142,8 @@ export default {
                   'import clsx from "clsx/lite";',
                   'import { defineConfig } from "astro/config";',
                   "",
-                  'import { define } from "#/core.ts";',
-                  'import { resolveMoves } from "#/game/board.ts";',
+                  'import { define } from "@/core.ts";',
+                  'import { resolveMoves } from "@/game/board.ts";',
                   "```",
                 ].join("\n"),
                 fix(fixer) {
@@ -651,7 +651,7 @@ function ownModule(filename: string) {
   const alias =
     marker === -1
       ? null
-      : `#/${file.slice(marker + 5).replace(/_test\.tsx?$/, ".ts")}`;
+      : `@/${file.slice(marker + 5).replace(/_test\.tsx?$/, ".ts")}`;
   return {
     name,
     matches: (source: string) => source === `./${name}` || source === alias,
@@ -721,7 +721,7 @@ function toKebab(name: string): string {
 
 function getImportGroup(specifier: string): ImportGroup {
   if (
-    specifier.startsWith("#/") ||
+    specifier.startsWith("@/") ||
     specifier.startsWith("./") ||
     specifier.startsWith("../") ||
     specifier.startsWith("/")

@@ -1,6 +1,6 @@
-import { isSolved, type Progress } from "#/game/progress.ts";
-import type { ScoreProgress } from "#/game/score.ts";
-import type { PuzzleManifestEntry } from "#/game/types.ts";
+import { isSolved, type Progress } from "@/game/progress.ts";
+import type { ScoreProgress } from "@/game/score.ts";
+import type { PuzzleManifestEntry } from "@/game/types.ts";
 
 // TODO: replace perfect % with a player score (e.g. points per solve,
 // bonus for optimal/streak) and add a global highscore leaderboard.

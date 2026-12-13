@@ -1,11 +1,11 @@
-import { migrate, type Exec, type Migration } from "#/db/sql.ts";
-import { toStarFlags, toStarRank } from "#/db/stars.ts";
+import { migrate, type Exec, type Migration } from "@/db/sql.ts";
+import { toStarFlags, toStarRank } from "@/db/stars.ts";
 import {
   emptyUserScore,
   SCORE_POINTS,
   type ScoreKind,
   type UserScore,
-} from "#/game/score.ts";
+} from "@/game/score.ts";
 
 /** The HighscoreDO's schema; `deleteAll()` drops it, and it runs again. */
 export const highscoreMigrations: readonly Migration[] = [

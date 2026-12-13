@@ -16,8 +16,8 @@ import {
   withFirstSolves,
   withScore,
   withSolutionScore,
-} from "#/game/score.ts";
-import type { Move } from "#/game/types.ts";
+} from "@/game/score.ts";
+import type { Move } from "@/game/types.ts";
 
 // A 7-move puzzle: perfect is 7.
 const puzzle = { minMoves: 7 };

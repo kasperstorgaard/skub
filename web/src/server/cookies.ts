@@ -1,6 +1,6 @@
 import { deleteCookie, getCookies, setCookie } from "@std/http/cookie";
 
-import { signValue, verifyValue } from "#/server/signed-cookie.ts";
+import { signValue, verifyValue } from "@/server/signed-cookie.ts";
 
 export {
   clearProfileCookie,
@@ -8,15 +8,15 @@ export {
   getProfileCookie,
   setProfileCookie,
   signProfile,
-} from "#/server/profile-cookie.ts";
-export type { Profile } from "#/server/profile-cookie.ts";
+} from "@/server/profile-cookie.ts";
+export type { Profile } from "@/server/profile-cookie.ts";
 export {
   clearProgressCookie,
   getProgressCookie,
   setProgressCookie,
   signProgress,
-} from "#/server/progress-cookie.ts";
-export type { ProgressCookie } from "#/server/progress-cookie.ts";
+} from "@/server/progress-cookie.ts";
+export type { ProgressCookie } from "@/server/progress-cookie.ts";
 
 const DAY = 60 * 60 * 24;
 const YEAR = DAY * 365;

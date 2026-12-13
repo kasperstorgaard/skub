@@ -1,4 +1,4 @@
-import type { Metrics } from "#/game/scoring.ts";
+import type { Metrics } from "@/game/scoring.ts";
 
 /**
  * Board character — the shorthand a curator would reach for when describing a

@@ -1,8 +1,8 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { pickRecommendedSlug } from "#/game/recommendation.ts";
-import type { Difficulty } from "#/game/types.ts";
+import { pickRecommendedSlug } from "@/game/recommendation.ts";
+import type { Difficulty } from "@/game/types.ts";
 
 // Onboarding puzzles live only in the manifest, the dailies in both lists.
 const manifest = [

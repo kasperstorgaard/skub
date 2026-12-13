@@ -1,7 +1,7 @@
-import { DialogActions } from "#/components/dialog-actions.tsx";
-import { Dialog } from "#/components/dialog.tsx";
-import { DISMISS } from "#/components/dismiss.ts";
-import type { Move } from "#/game/types.ts";
+import { DialogActions } from "@/components/dialog-actions.tsx";
+import { Dialog } from "@/components/dialog.tsx";
+import { DISMISS } from "@/components/dismiss.ts";
+import type { Move } from "@/game/types.ts";
 
 type Props = {
   slug: string;

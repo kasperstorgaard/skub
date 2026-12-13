@@ -1,8 +1,8 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { assessSkillLevel } from "#/game/skill.ts";
-import type { Move } from "#/game/types.ts";
+import { assessSkillLevel } from "@/game/skill.ts";
+import type { Move } from "@/game/types.ts";
 
 const moves = (moves: number): Move[] =>
   Array.from({ length: moves }, (_) => [

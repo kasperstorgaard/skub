@@ -1,4 +1,4 @@
-import { migrate, type Exec, type Migration } from "#/db/sql.ts";
+import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 
 /** The auth directory's schema, one singleton object; `deleteAll()` drops it, and it runs again. */
 export const authMigrations: readonly Migration[] = [

@@ -1,5 +1,5 @@
-import { getMoveSlide, isPositionSame, resolveMoves } from "#/game/board.ts";
-import type { Board, Move, Piece, Position } from "#/game/types.ts";
+import { getMoveSlide, isPositionSame, resolveMoves } from "@/game/board.ts";
+import type { Board, Move, Piece, Position } from "@/game/types.ts";
 
 /**
  * One move of a solution, as it actually travels: which kind of piece made it,

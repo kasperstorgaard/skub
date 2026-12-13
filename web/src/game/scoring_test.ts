@@ -36,7 +36,7 @@ import {
   solveExhaustiveSync,
   type SolverResult,
 } from "./solver.ts";
-import type { Board, Move } from "#/game/types.ts";
+import type { Board, Move } from "@/game/types.ts";
 
 // Real puzzle fixture (static/puzzles/ingrid.md, 7 moves; 26 raw optimal sequences).
 const ingridBoard: Board = {

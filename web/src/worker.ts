@@ -9,7 +9,7 @@ export {
   PlayerDO,
   PuzzleDO,
   RegistryDO,
-} from "#/db/objects.ts";
+} from "@/db/objects.ts";
 
 export default {
   fetch: (request, env, ctx) => handle(request, env, ctx),

@@ -1,4 +1,4 @@
-import type { Position } from "#/game/types.ts";
+import type { Position } from "@/game/types.ts";
 
 // Per-tile animation duration.
 export const TILE_DURATION_MS = 400;

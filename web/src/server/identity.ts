@@ -1,4 +1,4 @@
-import type { Profile, Session } from "#/server/cookies.ts";
+import type { Profile, Session } from "@/server/cookies.ts";
 
 export type IdentityInput = {
   /** The verified signed session cookie. */

@@ -1,9 +1,9 @@
-import { isBoardSame } from "#/game/board.ts";
-import { formatPuzzle } from "#/game/formatter.ts";
-import { parsePuzzle } from "#/game/parser.ts";
-import { CALIBRATION, type Metrics, type ScoredBoard } from "#/game/scoring.ts";
-import { decodeMoves, encodeMoves } from "#/game/strings.ts";
-import type { Difficulty, Move, Puzzle } from "#/game/types.ts";
+import { isBoardSame } from "@/game/board.ts";
+import { formatPuzzle } from "@/game/formatter.ts";
+import { parsePuzzle } from "@/game/parser.ts";
+import { CALIBRATION, type Metrics, type ScoredBoard } from "@/game/scoring.ts";
+import { decodeMoves, encodeMoves } from "@/game/strings.ts";
+import type { Difficulty, Move, Puzzle } from "@/game/types.ts";
 
 /**
  * The candidate store, relative to the project root (cwd). Tracked in git — the

@@ -1,7 +1,7 @@
 import { deleteCookie, getCookies, setCookie } from "@std/http/cookie";
 
-import type { SkillLevel } from "#/game/types.ts";
-import { signValue, verifyValue } from "#/server/signed-cookie.ts";
+import type { SkillLevel } from "@/game/types.ts";
+import { signValue, verifyValue } from "@/server/signed-cookie.ts";
 
 const PROFILE_KEY = "profile";
 // 5 years in seconds, same as user_id

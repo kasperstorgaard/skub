@@ -1,4 +1,4 @@
-import { encodeMove } from "#/game/strings.ts";
+import { encodeMove } from "@/game/strings.ts";
 import type {
   Board,
   Direction,
@@ -6,8 +6,8 @@ import type {
   Piece,
   Position,
   Wall,
-} from "#/game/types.ts";
-import { type CellContent } from "#/game/types.ts";
+} from "@/game/types.ts";
+import { type CellContent } from "@/game/types.ts";
 
 /**
  * The board dimensions.

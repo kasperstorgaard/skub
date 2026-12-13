@@ -1,8 +1,8 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { getPathGroups } from "#/game/paths.ts";
-import type { Move } from "#/game/types.ts";
+import { getPathGroups } from "@/game/paths.ts";
+import type { Move } from "@/game/types.ts";
 
 // An open board, puck top left: down then right, or right then down, or the
 // long way round by the top right corner.

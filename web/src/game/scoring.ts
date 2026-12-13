@@ -8,14 +8,14 @@ import {
   rotateBoard,
   ROWS,
   type Slide,
-} from "#/game/board.ts";
+} from "@/game/board.ts";
 import {
   enumerateSolutions,
   firstSolutionFrom,
   optimalFirstMoves,
   type SolverResult,
-} from "#/game/solver.ts";
-import { encodeMove, getCanonicalMoveKey } from "#/game/strings.ts";
+} from "@/game/solver.ts";
+import { encodeMove, getCanonicalMoveKey } from "@/game/strings.ts";
 import type {
   Board,
   Difficulty,
@@ -23,7 +23,7 @@ import type {
   Move,
   Position,
   Wall,
-} from "#/game/types.ts";
+} from "@/game/types.ts";
 
 /**
  * Puzzle scoring — scores a board from its exhaustive solve.

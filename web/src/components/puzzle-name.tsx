@@ -1,6 +1,6 @@
 import { clsx } from "clsx/lite";
 
-import type { Puzzle } from "#/game/types.ts";
+import type { Puzzle } from "@/game/types.ts";
 
 type Props = {
   puzzle: Pick<Puzzle, "name" | "number">;

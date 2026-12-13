@@ -1,8 +1,8 @@
-import { migrate, type Exec, type Migration } from "#/db/sql.ts";
-import { fromStarFlags, toStarFlags, toStarRank } from "#/db/stars.ts";
-import type { Progress } from "#/game/progress.ts";
-import type { ScoreKind, ScoreProgress } from "#/game/score.ts";
-import type { SkillLevel } from "#/game/types.ts";
+import { migrate, type Exec, type Migration } from "@/db/sql.ts";
+import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
+import type { Progress } from "@/game/progress.ts";
+import type { ScoreKind, ScoreProgress } from "@/game/score.ts";
+import type { SkillLevel } from "@/game/types.ts";
 
 /** The PlayerDO's schema; `deleteAll()` drops it, and it runs again. */
 export const playerMigrations: readonly Migration[] = [

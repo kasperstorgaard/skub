@@ -1,4 +1,4 @@
-// oxlint-disable skub/use-hash-alias -- scripts/ is outside the #/ alias
+// oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 /**
  * Prints the e2e test files affected by this branch, space-separated.
  * Prints nothing when no e2e test is affected. Any failure exits non-zero.

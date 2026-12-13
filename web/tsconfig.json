@@ -13,7 +13,7 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
-    "paths": { "#/*": ["./src/*"] }
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": [".astro/types.d.ts", "src", "e2e", "plugins", "scripts", "*.ts"]
 }

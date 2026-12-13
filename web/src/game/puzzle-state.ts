@@ -1,7 +1,7 @@
-import { isValidSolution, resolveMoves } from "#/game/board.ts";
-import type { ScoreKind } from "#/game/score.ts";
-import { decodeMoves } from "#/game/strings.ts";
-import type { Board, Move, Puzzle } from "#/game/types.ts";
+import { isValidSolution, resolveMoves } from "@/game/board.ts";
+import type { ScoreKind } from "@/game/score.ts";
+import { decodeMoves } from "@/game/strings.ts";
+import type { Board, Move, Puzzle } from "@/game/types.ts";
 
 /** The board a URL describes, derived from the moves in it. */
 export type PlayState = {

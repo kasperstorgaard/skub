@@ -1,17 +1,17 @@
 import { clsx } from "clsx/lite";
 
-import { DialogActions } from "#/components/dialog-actions.tsx";
-import { Dialog } from "#/components/dialog.tsx";
-import { DISMISS } from "#/components/dismiss.ts";
-import { Icon } from "#/components/icon.tsx";
-import { ArrowRight } from "#/components/icons/arrow-right.ts";
-import { ChatCircleDots } from "#/components/icons/chat-circle-dots.ts";
-import { Ranking } from "#/components/icons/ranking.ts";
-import { Stars } from "#/components/stars.tsx";
-import type { CelebrationAction } from "#/game/celebration.ts";
-import type { ScoreKind } from "#/game/score.ts";
-import type { Move } from "#/game/types.ts";
-import { getResetHref } from "#/game/url.ts";
+import { DialogActions } from "@/components/dialog-actions.tsx";
+import { Dialog } from "@/components/dialog.tsx";
+import { DISMISS } from "@/components/dismiss.ts";
+import { Icon } from "@/components/icon.tsx";
+import { ArrowRight } from "@/components/icons/arrow-right.ts";
+import { ChatCircleDots } from "@/components/icons/chat-circle-dots.ts";
+import { Ranking } from "@/components/icons/ranking.ts";
+import { Stars } from "@/components/stars.tsx";
+import type { CelebrationAction } from "@/game/celebration.ts";
+import type { ScoreKind } from "@/game/score.ts";
+import type { Move } from "@/game/types.ts";
+import { getResetHref } from "@/game/url.ts";
 
 type Props = {
   slug: string;

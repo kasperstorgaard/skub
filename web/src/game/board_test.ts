@@ -22,7 +22,7 @@ import {
   rotateBoard,
   validateBoard,
 } from "./board.ts";
-import type { Piece, Position } from "#/game/types.ts";
+import type { Piece, Position } from "@/game/types.ts";
 
 /*
  <irony>Prettiest test in all the land</irony>

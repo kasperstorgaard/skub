@@ -1,6 +1,6 @@
-import { isValidSolution, resolveMoves } from "#/game/board.ts";
-import type { Move, Puzzle } from "#/game/types.ts";
-import { encodeState } from "#/game/url.ts";
+import { isValidSolution, resolveMoves } from "@/game/board.ts";
+import type { Move, Puzzle } from "@/game/types.ts";
+import { encodeState } from "@/game/url.ts";
 
 const NAME_MAX = 30;
 

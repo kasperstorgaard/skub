@@ -1,4 +1,4 @@
-import { migrate, type Exec, type Migration } from "#/db/sql.ts";
+import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 
 /** The RegistryDO's schema; `deleteAll()` drops it, and it runs again. */
 export const registryMigrations: readonly Migration[] = [

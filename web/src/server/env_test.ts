@@ -1,7 +1,7 @@
 import { assertEquals, assertThrows } from "@std/assert";
 import { test } from "bun:test";
 
-import { resolveEnv } from "#/server/env.ts";
+import { resolveEnv } from "@/server/env.ts";
 
 test("development is flagged by isDev", () => {
   const result = resolveEnv({ isDev: true });

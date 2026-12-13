@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { derivePlayState, getPuzzleState } from "#/game/puzzle-state.ts";
+import { derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
 
 test("derivePlayState: no moves is the start board, unsolved", () => {
   const result = derivePlayState(new URL("https://skub.app/puzzles/x"), {

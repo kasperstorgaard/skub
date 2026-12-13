@@ -1,4 +1,4 @@
-import type { Exec, Migration, Row } from "#/db/sql.ts";
+import type { Exec, Migration, Row } from "@/db/sql.ts";
 
 /** Append to a DO's migrations: per-row delivery bookkeeping, apart from the record tables. */
 export const outboxMigration: Migration = [

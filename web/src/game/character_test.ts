@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
 import { boardCharacter, type CharacterContext } from "./character.ts";
-import type { Metrics } from "#/game/scoring.ts";
+import type { Metrics } from "@/game/scoring.ts";
 
 /** An unremarkable board: nothing crosses any trait's threshold. */
 const plainMetrics: Metrics = {

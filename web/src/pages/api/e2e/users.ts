@@ -1,9 +1,9 @@
 import type { APIRoute } from "astro";
 
-import { player } from "#/db/store.ts";
-import type { SkillLevel } from "#/game/types.ts";
-import { isE2eAuthorized } from "#/server/e2e-auth.ts";
-import { readEnv } from "#/server/read-env.ts";
+import { player } from "@/db/store.ts";
+import type { SkillLevel } from "@/game/types.ts";
+import { isE2eAuthorized } from "@/server/e2e-auth.ts";
+import { readEnv } from "@/server/read-env.ts";
 
 type SeedUser = {
   name: string;

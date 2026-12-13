@@ -1,6 +1,6 @@
-import { COLS, GONE, ROWS } from "#/game/board.ts";
-import { CompactSet } from "#/game/compact-set.ts";
-import type { Board, Move, Puzzle } from "#/game/types.ts";
+import { COLS, GONE, ROWS } from "@/game/board.ts";
+import { CompactSet } from "@/game/compact-set.ts";
+import type { Board, Move, Puzzle } from "@/game/types.ts";
 
 /**
  * Default solver limits.

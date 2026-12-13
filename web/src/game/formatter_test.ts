@@ -3,7 +3,7 @@ import { test } from "bun:test";
 
 import { formatPuzzle } from "./formatter.ts";
 import { parsePuzzle } from "./parser.ts";
-import type { Puzzle } from "#/game/types.ts";
+import type { Puzzle } from "@/game/types.ts";
 
 test("formatPuzzle - formats simple puzzle", () => {
   const puzzle: Puzzle = {

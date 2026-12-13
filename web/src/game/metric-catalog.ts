@@ -1,4 +1,4 @@
-import type { Metrics } from "#/game/scoring.ts";
+import type { Metrics } from "@/game/scoring.ts";
 
 /**
  * What each metric in `Metrics` means, how it reduces across a board's routes,

@@ -15,7 +15,7 @@ E2E_BASE_URL=<url> bun run e2e   # Playwright, mobile + desktop-nojs
 - Run `bun run lint --fix` twice: overlapping fixes need a second pass.
 - Always `bunx --bun` for Oxlint, Oxfmt and Playwright; without `--bun` the shebang runs them on whatever Node is installed.
 - Tests import `test` from `bun:test` (plugin tests use `node:test`) and asserts from `@std/assert` (JSR mirror via `.npmrc`).
-- `#/` resolves to `src/` (package.json `imports` + tsconfig `paths`).
+- `@/` resolves to `src/` (tsconfig `paths`, as Astro documents).
 - E2E tags: `@js-only`, `@desktop-only`, `@mobile-only`, `@nojs-only`.
 
 ## Unit tests
@@ -32,7 +32,7 @@ E2E_BASE_URL=<url> bun run e2e   # Playwright, mobile + desktop-nojs
 
 ## Layers
 
-Each `src/` folder imports only the layers listed (`import type` is always fine; lint-enforced, `#/` across folders):
+Each `src/` folder imports only the layers listed (`import type` is always fine; lint-enforced, `@/` across folders):
 
 | Folder | May import |
 | --- | --- |

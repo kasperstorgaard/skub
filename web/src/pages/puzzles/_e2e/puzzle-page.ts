@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import type { Move } from "#/game/types.ts";
+import type { Move } from "@/game/types.ts";
 
 export class PuzzlePage {
   constructor(private readonly page: Page) {}

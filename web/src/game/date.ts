@@ -1,4 +1,4 @@
-import type { Puzzle } from "#/game/types.ts";
+import type { Puzzle } from "@/game/types.ts";
 
 /**
  * The day slot 1 falls on. Hardcoded because the schedule is a fact about this

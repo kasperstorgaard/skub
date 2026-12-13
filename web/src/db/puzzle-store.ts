@@ -1,9 +1,9 @@
-import { migrate, type Exec, type Migration } from "#/db/sql.ts";
-import { fromStarFlags, toStarFlags, toStarRank } from "#/db/stars.ts";
-import type { Difficulty, FeedbackSource, Rating } from "#/game/feedback.ts";
-import { getSolveScore, type ScoreKind } from "#/game/score.ts";
-import { encodeMoves, getCanonicalMoveKey } from "#/game/strings.ts";
-import type { Move, Puzzle } from "#/game/types.ts";
+import { migrate, type Exec, type Migration } from "@/db/sql.ts";
+import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
+import type { Difficulty, FeedbackSource, Rating } from "@/game/feedback.ts";
+import { getSolveScore, type ScoreKind } from "@/game/score.ts";
+import { encodeMoves, getCanonicalMoveKey } from "@/game/strings.ts";
+import type { Move, Puzzle } from "@/game/types.ts";
 
 /** The PuzzleDO's schema; `deleteAll()` drops it, and it runs again. */
 export const puzzleMigrations: readonly Migration[] = [

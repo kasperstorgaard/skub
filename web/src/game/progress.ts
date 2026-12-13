@@ -2,8 +2,8 @@ import {
   decodeScoreKinds,
   encodeScoreKinds,
   type ScoreProgress,
-} from "#/game/score.ts";
-import type { PuzzleManifestEntry } from "#/game/types.ts";
+} from "@/game/score.ts";
+import type { PuzzleManifestEntry } from "@/game/types.ts";
 
 /** A player's best move count per solved puzzle, by slug. */
 export type Progress = Record<string, number>;

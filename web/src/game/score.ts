@@ -1,5 +1,5 @@
-import { getCanonicalMoveKey } from "#/game/strings.ts";
-import type { Move, Puzzle } from "#/game/types.ts";
+import { getCanonicalMoveKey } from "@/game/strings.ts";
+import type { Move, Puzzle } from "@/game/types.ts";
 
 /**
  * What a solution can score, one point per kind, three at most: solve, plus

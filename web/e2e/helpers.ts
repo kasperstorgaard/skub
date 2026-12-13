@@ -1,10 +1,10 @@
 import type { BrowserContext } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
-import { withFlashStart } from "#/game/flash.ts";
-import { parsePuzzle } from "#/game/parser.ts";
-import { solveSync } from "#/game/solver.ts";
-import type { Move, SkillLevel } from "#/game/types.ts";
+import { withFlashStart } from "@/game/flash.ts";
+import { parsePuzzle } from "@/game/parser.ts";
+import { solveSync } from "@/game/solver.ts";
+import type { Move, SkillLevel } from "@/game/types.ts";
 
 const baseURL = process.env.E2E_BASE_URL;
 if (!baseURL) throw new Error("E2E_BASE_URL is required");

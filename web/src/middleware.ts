@@ -1,6 +1,6 @@
 import { defineMiddleware } from "astro:middleware";
 
-import { auth, newPlayerId, player } from "#/db/store.ts";
+import { auth, newPlayerId, player } from "@/db/store.ts";
 import {
   clearLegacyAuthSession,
   type ProgressCookie,
@@ -20,18 +20,18 @@ import {
   setSessionCookie,
   signProfile,
   signProgress,
-} from "#/server/cookies.ts";
-import { resolveIdentity } from "#/server/identity.ts";
+} from "@/server/cookies.ts";
+import { resolveIdentity } from "@/server/identity.ts";
 import {
   buildProfile,
   emptyProgress,
   type Player,
   isProfileFor,
   legacyWrites,
-} from "#/server/player.ts";
-import { getPuzzleManifest } from "#/server/puzzles.ts";
-import { readEnv } from "#/server/read-env.ts";
-import { withoutOverridden } from "#/server/set-cookies.ts";
+} from "@/server/player.ts";
+import { getPuzzleManifest } from "@/server/puzzles.ts";
+import { readEnv } from "@/server/read-env.ts";
+import { withoutOverridden } from "@/server/set-cookies.ts";
 
 type Keys = Parameters<typeof getProgressCookie>[2];
 

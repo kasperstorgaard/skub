@@ -1,4 +1,4 @@
-// oxlint-disable skub/use-hash-alias -- scripts/ is outside the #/ alias
+// oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 import type { BlastRadiusConfig } from "../scripts/lib/blast-radius.ts";
 
 /**

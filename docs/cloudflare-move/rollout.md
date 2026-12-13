@@ -159,7 +159,7 @@ A starting point; the PR settles the details.
   `tsconfig.json`, the Oxlint config with Skub's plugin, the `@playwright/test`
   config (the two-project matrix) and the CI job.
 - Candidate enforcement, a starting point for the PR to settle: `game/` purity
-  and `#/`/import order (Oxlint plugin); no `localStorage` (lint); the DOs only
+  and `@/`/import order (Oxlint plugin); no `localStorage` (lint); the DOs only
   via `exports`; one island root per page (build check); every write answers 303
   (test over all routes); only the high score and solutions pages and the
   middleware read the store (lint on `db/` imports); JS changes presentation,

@@ -1,4 +1,4 @@
-// oxlint-disable skub/use-hash-alias -- scripts/ is outside the #/ alias
+// oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 /**
  * Checks the built client assets stay under their gzipped budgets (CSS: ≤ 16 KB
  * entry, ≤ 6 KB per theme; JS: ≤ 25 KB), and that every `var(--…)` in the CSS

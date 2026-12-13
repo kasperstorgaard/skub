@@ -8,9 +8,9 @@ import {
   getFlashStartLength,
   isStuck,
   withFlashStart,
-} from "#/game/flash.ts";
-import { parsePuzzle } from "#/game/parser.ts";
-import type { Move, Puzzle } from "#/game/types.ts";
+} from "@/game/flash.ts";
+import { parsePuzzle } from "@/game/parser.ts";
+import type { Move, Puzzle } from "@/game/types.ts";
 
 const solution: Move[] = [
   [

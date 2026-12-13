@@ -1,11 +1,11 @@
 import { deleteCookie, getCookies, setCookie } from "@std/http/cookie";
 
-import type { Progress } from "#/game/progress.ts";
-import { decodeProgress, encodeProgress } from "#/game/progress.ts";
-import type { ScoreProgress } from "#/game/score.ts";
-import type { PuzzleManifestEntry } from "#/game/types.ts";
-import { deflate, inflate } from "#/lib/deflate.ts";
-import { signBytes, verifyBytes } from "#/server/signed-cookie.ts";
+import type { Progress } from "@/game/progress.ts";
+import { decodeProgress, encodeProgress } from "@/game/progress.ts";
+import type { ScoreProgress } from "@/game/score.ts";
+import type { PuzzleManifestEntry } from "@/game/types.ts";
+import { deflate, inflate } from "@/lib/deflate.ts";
+import { signBytes, verifyBytes } from "@/server/signed-cookie.ts";
 
 const PROGRESS_KEY = "progress";
 // Bumping it makes every device rebuild its progress from KV once.

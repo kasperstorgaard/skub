@@ -8,7 +8,7 @@ import {
   sendFeedback,
   solve,
 } from "./puzzle-store.ts";
-import type { Move } from "#/game/types.ts";
+import type { Move } from "@/game/types.ts";
 
 test("a solve claims the path and computes its stars", () => {
   const db = new Database(":memory:");
