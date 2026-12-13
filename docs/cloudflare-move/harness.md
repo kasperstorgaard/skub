@@ -236,9 +236,10 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **Done when:** size budgets fail the build when exceeded, and the TTFB and
   solve numbers are recorded for the switch.
 - **Open:** how TTFB from EU is measured.
-- **Interim:** until the first island, the JS check is a total over all client
-  JS (≤ 25 KB gz). It is replaced, not extended, by per-page budgets: the 40 KB
-  puzzle page and the lazy-solver exclusion can't be checked on a total.
+- **JS check:** per page, from the build: the island chunk, the renderer and
+  their static imports. Dynamic imports (the lazy solver) are never counted. The
+  per-page numbers live in one place, `web/scripts/lib/page-js.ts`; the figures
+  above are the targets it enforces.
 - **Status:** spike numbers from Denmark on workers.dev meet both budgets: GET +
   1 DO read p95 67 ms, POST + 1 DO write p95 61 ms
   ([spike](spikes/astro-workerd.md#round-trips-deployed-from-denmark-edge-cph-do-in-ams)).

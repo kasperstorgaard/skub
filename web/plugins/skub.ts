@@ -250,6 +250,28 @@ export default {
       },
     },
 
+    /** Only pages, the middleware and db/ import the store: the rest read what the page hands them. Doesn't catch `export … from` or dynamic `import()`. */
+    "no-store-import": {
+      create(context: Context) {
+        const file = `/${context.filename.replaceAll("\\", "/")}`;
+        const marker = file.lastIndexOf("/src/");
+        if (marker === -1) return {};
+        const rel = file.slice(marker + 5);
+        if (/^(pages|db)\//.test(rel) || rel === "middleware.ts") return {};
+        return {
+          ImportDeclaration(node: Import) {
+            if (node.importKind === "type") return;
+            if (!/(^|\/)db\/store(\.ts)?$/.test(node.source.value)) return;
+            context.report({
+              node,
+              message:
+                "Only pages, the middleware and db/ import the store; islands and components get data as props.",
+            });
+          },
+        };
+      },
+    },
+
     /** game/ stays free of env access: import.meta.env (the built-ins cover the rest). */
     "no-import-meta-env": {
       create(context: Context) {
