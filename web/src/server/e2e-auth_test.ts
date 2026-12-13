@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { isE2eAuthorized } from "#/server/e2e-auth.ts";
+import { isE2eAuthorized } from "@/server/e2e-auth.ts";
 
 test("the matching secret is authorized", () => {
   const request = new Request("https://x.test", {

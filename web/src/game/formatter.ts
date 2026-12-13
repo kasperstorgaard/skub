@@ -1,9 +1,9 @@
 import { stringify as stringifyYaml } from "@std/yaml";
 
-import { COLS, isPositionSame } from "#/game/board.ts";
-import { encodeMoves } from "#/game/strings.ts";
-import type { Board, Position } from "#/game/types.ts";
-import { type Puzzle } from "#/game/types.ts";
+import { COLS, isPositionSame } from "@/game/board.ts";
+import { encodeMoves } from "@/game/strings.ts";
+import type { Board, Position } from "@/game/types.ts";
+import { type Puzzle } from "@/game/types.ts";
 
 // Combining low line character (U+0332)
 const COMBINING_LOW_LINE = "\u0332";

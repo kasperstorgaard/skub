@@ -1,10 +1,10 @@
 import type { APIRoute } from "astro";
 
-import { puzzle as puzzleStore } from "#/db/store.ts";
-import type { Move } from "#/game/types.ts";
-import { isE2eAuthorized } from "#/server/e2e-auth.ts";
-import { getPuzzle } from "#/server/puzzles.ts";
-import { readEnv } from "#/server/read-env.ts";
+import { puzzle as puzzleStore } from "@/db/store.ts";
+import type { Move } from "@/game/types.ts";
+import { isE2eAuthorized } from "@/server/e2e-auth.ts";
+import { getPuzzle } from "@/server/puzzles.ts";
+import { readEnv } from "@/server/read-env.ts";
 
 type SeedSolution = {
   puzzleSlug: string;

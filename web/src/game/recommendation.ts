@@ -4,13 +4,13 @@ import {
   getPuzzle,
   getPuzzleManifest,
   getTodaysPuzzle,
-} from "#/game/loader.ts";
-import type { Progress } from "#/game/progress.ts";
+} from "@/game/loader.ts";
+import type { Progress } from "@/game/progress.ts";
 import type {
   Difficulty,
   PuzzleManifestEntry,
   SkillLevel,
-} from "#/game/types.ts";
+} from "@/game/types.ts";
 
 type RecommendationPool = {
   manifest: Pick<PuzzleManifestEntry, "slug" | "onboardingLevel">[];

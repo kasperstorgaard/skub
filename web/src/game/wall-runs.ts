@@ -1,4 +1,4 @@
-import type { Position, Wall } from "#/game/types.ts";
+import type { Position, Wall } from "@/game/types.ts";
 
 /**
  * Free: nothing else meets it. Bent: it turns a corner into one other wall.

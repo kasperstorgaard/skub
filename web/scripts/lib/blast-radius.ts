@@ -1,4 +1,4 @@
-// oxlint-disable skub/use-hash-alias -- e2e/ is outside the #/ alias
+// oxlint-disable skub/use-at-alias -- e2e/ is outside the @/ alias
 import { globToRegExp } from "@std/path";
 
 import config from "../../e2e/blast-radius.config.ts";

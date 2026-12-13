@@ -1,4 +1,4 @@
-import { getScoreRank, SCORE_KINDS, type ScoreKind } from "#/game/score.ts";
+import { getScoreRank, SCORE_KINDS, type ScoreKind } from "@/game/score.ts";
 
 /** A kind set as one 0/1 column per kind, so SQL never reads bits. */
 export type StarFlags = Record<ScoreKind, 0 | 1>;

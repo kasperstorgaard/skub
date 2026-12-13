@@ -22,11 +22,11 @@ const rules = plugin.rules as unknown as Record<
 // RuleTester refuses to run on Bun: this file runs under node (see the test script)
 const lines = (...l: string[]) => l.join("\n");
 
-tester.run("use-hash-alias", rules["use-hash-alias"], {
+tester.run("use-at-alias", rules["use-at-alias"], {
   valid: [
     {
-      name: "allows #/ imports",
-      code: `import type { Board } from "#/game/types.ts";`,
+      name: "allows @/ imports",
+      code: `import type { Board } from "@/game/types.ts";`,
     },
     {
       name: "allows third-party imports",
@@ -42,38 +42,38 @@ tester.run("use-hash-alias", rules["use-hash-alias"], {
     {
       name: "reports subfolder relative import",
       code: `import type { Board } from "./game/types.ts";`,
-      output: `import type { Board } from "#/lib/game/types.ts";`,
+      output: `import type { Board } from "@/lib/game/types.ts";`,
       filename: "/x/src/lib/a.ts",
       errors: [
         {
-          message: `Use '#/' alias instead of relative path: "./game/types.ts"`,
+          message: `Use '@/' alias instead of relative path: "./game/types.ts"`,
         },
       ],
     },
     {
       name: "reports parent-relative import",
       code: `import type { Direction } from "../game/types.ts";`,
-      output: `import type { Direction } from "#/game/types.ts";`,
+      output: `import type { Direction } from "@/game/types.ts";`,
       filename: "src/client/moves.ts",
       errors: [
         {
-          message: `Use '#/' alias instead of relative path: "../game/types.ts"`,
+          message: `Use '@/' alias instead of relative path: "../game/types.ts"`,
         },
       ],
     },
     {
       name: "fixes from the file's real folder",
       code: `import { b } from "../lib/b.ts";`,
-      output: `import { b } from "#/islands/lib/b.ts";`,
+      output: `import { b } from "@/islands/lib/b.ts";`,
       filename: "/x/src/islands/deep/a.ts",
-      errors: [{ message: /Use '#\/' alias/ }],
+      errors: [{ message: /Use '@\/' alias/ }],
     },
     {
       name: "reports without a fix when the target is outside src/",
       code: `import { b } from "../../e2e/b.ts";`,
       output: null,
       filename: "/x/src/lib/a.ts",
-      errors: [{ message: /Use '#\/' alias/ }],
+      errors: [{ message: /Use '@\/' alias/ }],
     },
   ],
 });
@@ -85,7 +85,7 @@ tester.run("import-order", rules["import-order"], {
       code: lines(
         `import { useCallback } from "preact/hooks";`,
         ``,
-        `import type { Board } from "#/game/types.ts";`,
+        `import type { Board } from "@/game/types.ts";`,
       ),
     },
     {
@@ -98,8 +98,8 @@ tester.run("import-order", rules["import-order"], {
     {
       name: "allows only project imports",
       code: lines(
-        `import type { Board } from "#/game/board.ts";`,
-        `import type { Puzzle } from "#/game/types.ts";`,
+        `import type { Board } from "@/game/board.ts";`,
+        `import type { Puzzle } from "@/game/types.ts";`,
       ),
     },
   ],
@@ -108,12 +108,12 @@ tester.run("import-order", rules["import-order"], {
       name: "reports missing blank line between groups",
       code: lines(
         `import { useCallback } from "preact/hooks";`,
-        `import type { Board } from "#/game/types.ts";`,
+        `import type { Board } from "@/game/types.ts";`,
       ),
       output: lines(
         `import { useCallback } from "preact/hooks";`,
         ``,
-        `import type { Board } from "#/game/types.ts";`,
+        `import type { Board } from "@/game/types.ts";`,
       ),
       errors: [{ message: ORDER_MESSAGE }],
     },
@@ -123,12 +123,12 @@ tester.run("import-order", rules["import-order"], {
         `import { useCallback } from "preact/hooks";`,
         ``,
         ``,
-        `import type { Board } from "#/game/types.ts";`,
+        `import type { Board } from "@/game/types.ts";`,
       ),
       output: lines(
         `import { useCallback } from "preact/hooks";`,
         ``,
-        `import type { Board } from "#/game/types.ts";`,
+        `import type { Board } from "@/game/types.ts";`,
       ),
       errors: [{ message: ORDER_MESSAGE }],
     },
@@ -148,13 +148,13 @@ tester.run("import-order", rules["import-order"], {
     {
       name: "reports project before third-party",
       code: lines(
-        `import type { Board } from "#/game/types.ts";`,
+        `import type { Board } from "@/game/types.ts";`,
         `import { useCallback } from "preact/hooks";`,
       ),
       output: lines(
         `import { useCallback } from "preact/hooks";`,
         ``,
-        `import type { Board } from "#/game/types.ts";`,
+        `import type { Board } from "@/game/types.ts";`,
       ),
       errors: [{ message: ORDER_MESSAGE }],
     },
@@ -173,12 +173,12 @@ tester.run("import-order", rules["import-order"], {
     {
       name: "reports unsorted project imports",
       code: lines(
-        `import type { Puzzle } from "#/game/types.ts";`,
-        `import type { Board } from "#/game/board.ts";`,
+        `import type { Puzzle } from "@/game/types.ts";`,
+        `import type { Board } from "@/game/board.ts";`,
       ),
       output: lines(
-        `import type { Board } from "#/game/board.ts";`,
-        `import type { Puzzle } from "#/game/types.ts";`,
+        `import type { Board } from "@/game/board.ts";`,
+        `import type { Puzzle } from "@/game/types.ts";`,
       ),
       errors: [{ message: ORDER_MESSAGE }],
     },
@@ -341,12 +341,12 @@ tester.run("test-unit-imports", rules["test-unit-imports"], {
     },
     {
       name: "allows the own module by alias",
-      code: `import { board } from "#/game/board.ts";`,
+      code: `import { board } from "@/game/board.ts";`,
       filename: "src/game/board_test.ts",
     },
     {
       name: "allows a type-only import from anything",
-      code: `import type { Puzzle } from "#/game/types.ts";`,
+      code: `import type { Puzzle } from "@/game/types.ts";`,
       filename: "src/game/board_test.ts",
     },
     {
@@ -364,13 +364,13 @@ tester.run("test-unit-imports", rules["test-unit-imports"], {
     },
     {
       name: "reports a same-named module in another folder",
-      code: `import { board } from "#/lib/board.ts";`,
+      code: `import { board } from "@/lib/board.ts";`,
       filename: "src/game/board_test.ts",
       errors: [{ message: /imports only bun:test/ }],
     },
     {
       name: "reports another project module",
-      code: `import { solve } from "#/game/solver.ts";`,
+      code: `import { solve } from "@/game/solver.ts";`,
       filename: "src/game/board_test.ts",
       errors: [{ message: /imports only bun:test/ }],
     },
@@ -805,7 +805,7 @@ tester.run("test-imports-own-module", rules["test-imports-own-module"], {
     },
     {
       name: "allows a test importing its module by alias",
-      code: `import { board } from "#/game/board.ts";`,
+      code: `import { board } from "@/game/board.ts";`,
       filename: "src/game/board_test.ts",
     },
   ],
@@ -824,7 +824,7 @@ tester.run("test-imports-own-module", rules["test-imports-own-module"], {
     },
     {
       name: "reports a same-named module in another folder",
-      code: `import { board } from "#/lib/board.ts";`,
+      code: `import { board } from "@/lib/board.ts";`,
       filename: "src/game/board_test.ts",
       errors: [{ message: /imports its own module/ }],
     },

@@ -1,8 +1,8 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import type { Wall } from "#/game/types.ts";
-import { getBendPath, getWallShapes } from "#/game/wall-runs.ts";
+import type { Wall } from "@/game/types.ts";
+import { getBendPath, getWallShapes } from "@/game/wall-runs.ts";
 
 // A box around the 2×2 cells from C4 to D5
 const box: Wall[] = [

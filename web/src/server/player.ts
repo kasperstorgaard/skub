@@ -1,5 +1,5 @@
-import type { ProgressCookie, Profile } from "#/server/cookies.ts";
-import type { Identity } from "#/server/identity.ts";
+import type { ProgressCookie, Profile } from "@/server/cookies.ts";
+import type { Identity } from "@/server/identity.ts";
 
 /** What every page may read from `Astro.locals`. */
 export type Player = {

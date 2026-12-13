@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
 import { getSolutionSteps, getSolutionStops } from "./solution-path.ts";
-import type { Board } from "#/game/types.ts";
+import type { Board } from "@/game/types.ts";
 
 const empty: Board = {
   destination: { x: 7, y: 7 },

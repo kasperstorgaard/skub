@@ -7,8 +7,8 @@ import {
   getProgress,
   withRated,
   withSolve,
-} from "#/game/progress.ts";
-import type { Move } from "#/game/types.ts";
+} from "@/game/progress.ts";
+import type { Move } from "@/game/types.ts";
 
 // A daily schedule plus the unnumbered onboarding puzzles, like the manifest
 function manifest(dailies: number) {

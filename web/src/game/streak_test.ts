@@ -1,9 +1,9 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { getProgress } from "#/game/progress.ts";
-import { computeUserStats } from "#/game/streak.ts";
-import type { Move } from "#/game/types.ts";
+import { getProgress } from "@/game/progress.ts";
+import { computeUserStats } from "@/game/streak.ts";
+import type { Move } from "@/game/types.ts";
 
 // Helpers — entries are newest-first (index 0 = today)
 function entry(slug: string, minMoves = 3) {

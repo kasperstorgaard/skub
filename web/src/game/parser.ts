@@ -1,9 +1,9 @@
 import { extractYaml } from "@std/front-matter";
 
-import { COLS, ROWS, validateBoard } from "#/game/board.ts";
-import { decodeMoves } from "#/game/strings.ts";
-import type { Board, Piece, Position, Wall } from "#/game/types.ts";
-import { type Puzzle } from "#/game/types.ts";
+import { COLS, ROWS, validateBoard } from "@/game/board.ts";
+import { decodeMoves } from "@/game/strings.ts";
+import type { Board, Piece, Position, Wall } from "@/game/types.ts";
+import { type Puzzle } from "@/game/types.ts";
 
 /**
  * Parses a markdown-based puzzle format into a Board object.

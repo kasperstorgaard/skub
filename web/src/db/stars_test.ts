@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
 import { fromStarFlags, toStarFlags, toStarRank } from "./stars.ts";
-import type { ScoreKind } from "#/game/score.ts";
+import type { ScoreKind } from "@/game/score.ts";
 
 test("toStarFlags() sets a column per kind", () => {
   const result = toStarFlags(["solve", "first"]);

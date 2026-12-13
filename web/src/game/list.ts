@@ -1,5 +1,5 @@
-import type { Difficulty } from "#/game/types.ts";
-import { DIFFICULTIES } from "#/game/types.ts";
+import type { Difficulty } from "@/game/types.ts";
+import { DIFFICULTIES } from "@/game/types.ts";
 
 type SortOptions<TItem extends object> = {
   sortBy: keyof TItem;

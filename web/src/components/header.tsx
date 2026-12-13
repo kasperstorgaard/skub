@@ -1,9 +1,9 @@
 import { clsx } from "clsx/lite";
 
-import { Icon } from "#/components/icon.tsx";
-import { ArrowLeft } from "#/components/icons/arrow-left.ts";
-import { Trophy } from "#/components/icons/trophy.ts";
-import { UserCircle } from "#/components/icons/user-circle.ts";
+import { Icon } from "@/components/icon.tsx";
+import { ArrowLeft } from "@/components/icons/arrow-left.ts";
+import { Trophy } from "@/components/icons/trophy.ts";
+import { UserCircle } from "@/components/icons/user-circle.ts";
 
 type Props = {
   /** label: where back goes, for screen readers and on hover */

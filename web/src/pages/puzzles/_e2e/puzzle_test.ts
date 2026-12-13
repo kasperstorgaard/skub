@@ -1,4 +1,4 @@
-// oxlint-disable skub/use-hash-alias -- e2e/ is outside the #/ alias
+// oxlint-disable skub/use-at-alias -- e2e/ is outside the @/ alias
 import { expect, test } from "@playwright/test";
 
 import {

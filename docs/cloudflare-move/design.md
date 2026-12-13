@@ -547,7 +547,7 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
 - Imports follow the layers table (`no-restricted-imports`), so server-only code
   (env, cookie signing, auth) stays in `server/` and `game/` bundles into the
   service worker.
-- Imports across folders use the `#/` alias, in two sorted groups: third-party,
+- Imports across folders use the `@/` alias, in two sorted groups: third-party,
   then project (`skub/use-hash-alias`, `skub/import-order`).
 - No import cycles (`import/no-cycle`).
 - Complexity stays within the linter's defaults (`complexity`, `max-depth`,

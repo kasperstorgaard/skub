@@ -1,24 +1,24 @@
 import { clsx } from "clsx/lite";
 
-import { Icon } from "#/components/icon.tsx";
-import { X } from "#/components/icons/x.ts";
-import { PortalRings } from "#/components/portal-rings.tsx";
-import { getGrid, isPositionSame } from "#/game/board.ts";
-import { getGuides, type Guide } from "#/game/guides.ts";
+import { Icon } from "@/components/icon.tsx";
+import { X } from "@/components/icons/x.ts";
+import { PortalRings } from "@/components/portal-rings.tsx";
+import { getGrid, isPositionSame } from "@/game/board.ts";
+import { getGuides, type Guide } from "@/game/guides.ts";
 import type {
   Board as PuzzleBoard,
   Move,
   Piece,
   Position,
   Wall,
-} from "#/game/types.ts";
-import { type GameState, getActiveHref, getMovesHref } from "#/game/url.ts";
+} from "@/game/types.ts";
+import { type GameState, getActiveHref, getMovesHref } from "@/game/url.ts";
 import {
   getWallShapes,
   WALL_BEND_RADIUS,
   WALL_RADIUS,
   WALL_WIDTH,
-} from "#/game/wall-runs.ts";
+} from "@/game/wall-runs.ts";
 
 type BoardProps = {
   /** The board after the moves played. */

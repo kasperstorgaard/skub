@@ -7,7 +7,7 @@ import {
   getSolveMoves,
   parseSolve,
 } from "./solve.ts";
-import type { Board, Move } from "#/game/types.ts";
+import type { Board, Move } from "@/game/types.ts";
 
 test("parseSolve reads id, moves and name from the form", () => {
   const right: Move = [

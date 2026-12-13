@@ -1,5 +1,5 @@
-import { migrate, type Exec, type Migration } from "#/db/sql.ts";
-import type { FeedbackSource } from "#/game/feedback.ts";
+import { migrate, type Exec, type Migration } from "@/db/sql.ts";
+import type { FeedbackSource } from "@/game/feedback.ts";
 
 /** The FeedbackDO's schema; `deleteAll()` drops it, and it runs again. */
 export const gameFeedbackMigrations: readonly Migration[] = [

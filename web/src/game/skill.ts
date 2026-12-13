@@ -1,4 +1,4 @@
-import type { Move, Puzzle, SkillLevel } from "#/game/types.ts";
+import type { Move, Puzzle, SkillLevel } from "@/game/types.ts";
 
 /**
  * Returns the skill level earned after a solve. Returns the current level unchanged

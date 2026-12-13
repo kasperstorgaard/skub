@@ -3,7 +3,7 @@ import { test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { resolveTheme, THEMES } from "#/lib/themes.ts";
+import { resolveTheme, THEMES } from "@/lib/themes.ts";
 
 const TOKENS = [
   "brand",

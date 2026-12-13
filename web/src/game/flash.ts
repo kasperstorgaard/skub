@@ -1,6 +1,6 @@
-import { resolveMoves } from "#/game/board.ts";
-import { solveSync } from "#/game/solver.ts";
-import type { Move, Puzzle } from "#/game/types.ts";
+import { resolveMoves } from "@/game/board.ts";
+import { solveSync } from "@/game/solver.ts";
+import type { Move, Puzzle } from "@/game/types.ts";
 
 /**
  * How many moves of an optimal solution Flash plays for you: 3 from 10 moves,

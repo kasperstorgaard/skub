@@ -1,5 +1,5 @@
-import { getCanonicalMoveKey } from "#/game/strings.ts";
-import type { Move } from "#/game/types.ts";
+import { getCanonicalMoveKey } from "@/game/strings.ts";
+import type { Move } from "@/game/types.ts";
 
 /** A path, and the solutions that took it in the order they were found. */
 export type PathGroup<T> = {

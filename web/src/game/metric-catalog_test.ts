@@ -6,7 +6,7 @@ import {
   meanMetrics,
   METRIC_CATALOG,
 } from "./metric-catalog.ts";
-import type { Metrics } from "#/game/scoring.ts";
+import type { Metrics } from "@/game/scoring.ts";
 
 /**
  * Two routes of the same board: the route-scope metrics differ between them,

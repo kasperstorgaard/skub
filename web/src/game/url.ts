@@ -5,9 +5,9 @@ import {
   encodeMove,
   encodeMoves,
   encodePosition,
-} from "#/game/strings.ts";
-import type { Difficulty, Move, Position, Puzzle } from "#/game/types.ts";
-import { DIFFICULTIES } from "#/game/types.ts";
+} from "@/game/strings.ts";
+import type { Difficulty, Move, Position, Puzzle } from "@/game/types.ts";
+import { DIFFICULTIES } from "@/game/types.ts";
 
 /**
  * All state needed to represent the current game

@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { parseRating } from "#/game/feedback.ts";
+import { parseRating } from "@/game/feedback.ts";
 
 test("parseRating — reads difficulty and liked", () => {
   const form = new FormData();

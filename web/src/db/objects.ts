@@ -1,27 +1,27 @@
 import { DurableObject } from "cloudflare:workers";
 
-import * as auth from "#/db/auth-store.ts";
-import { authMigrations } from "#/db/auth-store.ts";
-import * as gameFeedback from "#/db/game-feedback-store.ts";
-import { gameFeedbackMigrations } from "#/db/game-feedback-store.ts";
-import * as highscore from "#/db/highscore-store.ts";
-import { highscoreMigrations } from "#/db/highscore-store.ts";
+import * as auth from "@/db/auth-store.ts";
+import { authMigrations } from "@/db/auth-store.ts";
+import * as gameFeedback from "@/db/game-feedback-store.ts";
+import { gameFeedbackMigrations } from "@/db/game-feedback-store.ts";
+import * as highscore from "@/db/highscore-store.ts";
+import { highscoreMigrations } from "@/db/highscore-store.ts";
 import {
   drain,
   nextRun,
   outboxMigration,
   type Deliver,
   type OutboxSource,
-} from "#/db/outbox.ts";
-import * as player from "#/db/player-store.ts";
-import { playerMigrations } from "#/db/player-store.ts";
-import * as puzzle from "#/db/puzzle-store.ts";
-import { puzzleMigrations } from "#/db/puzzle-store.ts";
-import * as registry from "#/db/registry-store.ts";
-import { registryMigrations } from "#/db/registry-store.ts";
-import { migrate, type Exec, type Migration } from "#/db/sql.ts";
-import { fromStarFlags } from "#/db/stars.ts";
-import * as store from "#/db/store.ts";
+} from "@/db/outbox.ts";
+import * as player from "@/db/player-store.ts";
+import { playerMigrations } from "@/db/player-store.ts";
+import * as puzzle from "@/db/puzzle-store.ts";
+import { puzzleMigrations } from "@/db/puzzle-store.ts";
+import * as registry from "@/db/registry-store.ts";
+import { registryMigrations } from "@/db/registry-store.ts";
+import { migrate, type Exec, type Migration } from "@/db/sql.ts";
+import { fromStarFlags } from "@/db/stars.ts";
+import * as store from "@/db/store.ts";
 
 /** A delivery call that takes longer is a failed delivery; the outbox retries it. */
 const deliveryTimeoutMs = 5_000;

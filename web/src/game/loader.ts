@@ -1,14 +1,14 @@
-import { getTodaysPuzzleNumber, type SlotRange } from "#/game/date.ts";
-import { sortList } from "#/game/list.ts";
-import { parsePuzzle } from "#/game/parser.ts";
-import { boardCanonicalHash } from "#/game/scoring.ts";
+import { getTodaysPuzzleNumber, type SlotRange } from "@/game/date.ts";
+import { sortList } from "@/game/list.ts";
+import { parsePuzzle } from "@/game/parser.ts";
+import { boardCanonicalHash } from "@/game/scoring.ts";
 import type {
   Difficulty,
   PaginatedData,
   PaginationState,
   Puzzle,
   PuzzleManifestEntry,
-} from "#/game/types.ts";
+} from "@/game/types.ts";
 
 /** The puzzle corpus: the manifest, and each puzzle's markdown by slug. */
 export type PuzzleSource = {

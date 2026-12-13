@@ -14,7 +14,7 @@ import {
   getReplaySpeed,
   getResetHref,
   getUndoHref,
-} from "#/game/url.ts";
+} from "@/game/url.ts";
 
 test("encodeState() should add all params", () => {
   const result = encodeState({

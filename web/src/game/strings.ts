@@ -1,4 +1,4 @@
-import type { Move, Position } from "#/game/types.ts";
+import type { Move, Position } from "@/game/types.ts";
 
 const COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 

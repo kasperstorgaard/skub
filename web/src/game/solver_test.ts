@@ -18,7 +18,7 @@ import {
   solveSync,
   UnsolvablePuzzleError,
 } from "./solver.ts";
-import type { Board, Puzzle } from "#/game/types.ts";
+import type { Board, Puzzle } from "@/game/types.ts";
 
 // Real puzzle fixture (static/puzzles/ingrid.md, 7 moves) for exhaustive-solver
 // tests — a realistic board rather than a hand-crafted one.

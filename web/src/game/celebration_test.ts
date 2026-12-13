@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { pickCelebrationAction } from "#/game/celebration.ts";
+import { pickCelebrationAction } from "@/game/celebration.ts";
 
 test("pickCelebrationAction — a player's first solve offers another puzzle", () => {
   assertEquals(

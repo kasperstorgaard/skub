@@ -92,7 +92,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 ## Import rules lint
 
 - **What:** a port of `plugins/lint-imports.ts` to an Oxlint JS plugin. Today it
-  enforces the `#/` alias for cross-folder imports and two sorted import groups
+  enforces the `@/` alias for cross-folder imports and two sorted import groups
   (third-party, then project). It gains one boundary rule: `game/` never imports
   server-only code (DB, env, cookie signing).
 - **Why:** the new app keeps today's import style under Oxlint, and `game/`

@@ -1,7 +1,7 @@
 import { clsx } from "clsx/lite";
 import { useId } from "preact/hooks";
 
-import type { ScoreKind } from "#/game/score.ts";
+import type { ScoreKind } from "@/game/score.ts";
 
 // One rounded star on Phosphor's 256 grid, a slim outline for every kind: the
 // count tells a solution's stars apart, not the shape. A Flash solve's star is
