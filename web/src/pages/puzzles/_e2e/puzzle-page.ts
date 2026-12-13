@@ -49,19 +49,22 @@ export class PuzzlePage {
   }
 
   async solveByClicking(moves: Move[]) {
-    // Each click navigates, so the moves go one after the other.
-    /* oxlint-disable no-await-in-loop -- sequential navigations */
+    // Each click may navigate, so each waits for the state its move produces.
+    /* oxlint-disable no-await-in-loop -- sequential moves */
     // On touch screens the swipe overlay covers the board, and a click at a
     // sliding piece lands where it has left: click the link itself.
-    for (const move of moves) {
+    for (const [from, to] of moves) {
       await this.page
-        .getByRole("link", { name: `at ${move[0].x},${move[0].y}` })
+        .getByRole("link", { name: `at ${from.x},${from.y}` })
         .dispatchEvent("click");
       // Two guides can land on the same cell; either leaves the same board.
+      const guide = this.page
+        .getByRole("link", { name: `move to ${to.x},${to.y}` })
+        .first();
+      await guide.dispatchEvent("click");
       await this.page
-        .getByRole("link", { name: `move to ${move[1].x},${move[1].y}` })
-        .first()
-        .dispatchEvent("click");
+        .getByRole("link", { name: `at ${to.x},${to.y}` })
+        .waitFor();
     }
     /* oxlint-enable no-await-in-loop */
   }
