@@ -30,16 +30,21 @@ Three layers, each with one job:
 
 How each one moves:
 
-- **Flash on:** opening a puzzle without `?variant=flash` while the Flash cookie
-  is set 303s to the same URL with `?variant=flash`. Turning Flash off clears
-  the cookie and drops the param. The cookie is a per-puzzle flag (path-scoped,
-  24 h), added to the typed registry.
+- **Flash on:** opening the bare puzzle URL (no moves, no variant) while the
+  Flash cookie is set 303s to `?variant=flash`. Any URL with moves or a variant
+  is left alone, so a Regular board link keeps its meaning with the cookie on.
+  Turning Flash off clears the cookie and drops the param. The cookie is a
+  per-puzzle flag (path-scoped, 24 h), added to the typed registry.
 - **A hint:** "Get a hint" is a form POST to `/puzzles/[slug]/hint`. It sets the
   "hint used" cookie flag, then 303s to the same board with `?hint=1`, keeping
-  the moves, cursor and variant. Setting a flag is idempotent, so a replayed
-  POST changes nothing (rule 4). Over the allowance online, it answers 400 as on
-  Deno. No limit in dev. On `?hint=1` the dialog runs the Worker and replaces
-  the URL with `hint_move` and `hint_left`. Loading `?hint=1` never posts.
+  the moves, cursor and variant. Setting a flag is idempotent: a repeated or
+  replayed POST gets the same 303 (rule 4), and the dialog then shows "Hint
+  used". Deno's 400 over the allowance goes (a deliberate difference). No limit
+  in dev. On `?hint=1` the dialog runs the Worker on the board in the URL (the
+  Flash board under `?variant=flash`) and replaces the URL with `hint_move` and
+  `hint_left`. Loading `?hint=1` never posts.
+- **The hint cookie becomes a flag,** not a count. Amends design.md (Solver),
+  decision 37 and parity.md.
 - **Hints need JS** (decision 37): the hint button is hidden without JS. A
   `?hint=1` reached without JS shows the dialog saying hints need JavaScript.
 - **Flash works without JS,** as on Deno: the switch and the dialog's answers
@@ -64,8 +69,8 @@ Scores are rule 13 estimates (depth is gradual; width stays at most 1 while
    Worker builds into its own chunk under Astro and the Cloudflare adapter,
    works in `astro dev`, and stays outside the page JS budget. About 8.
 2. **A hint is spent once.** `POST /puzzles/[slug]/hint` and its descriptor in
-   `game/actions/`: the idempotent flag, the 303 keeping the board, 400 over the
-   allowance, 405 for GET. `getPuzzleState` tells "hint available" from "hint
+   `game/actions/`: the idempotent flag, the 303 keeping the board on every
+   request, 405 for GET. `getPuzzleState` tells "hint available" from "hint
    used". About 4.
 3. **A player gets a hint.** The hint button (hidden without JS) and the dialog
    ported from Deno with the smallest diff. The dialog runs the Worker and puts
@@ -79,11 +84,15 @@ Scores are rule 13 estimates (depth is gradual; width stays at most 1 while
    change. About 4.
 5. **Flash stays on for the day.** The Flash cookie, the redirect to
    `?variant=flash`, and the toolbar switch as a form that sets or clears it,
-   working without JS. Ticks and edits the "Solve with Flash" row. About 8.
+   working without JS. An e2e opens a Regular `?moves=` link with the cookie set
+   and lands on the Regular board. Ticks and edits the "Solve with Flash" row.
+   About 8.
 6. **The Flash dialog explains Flash.** `?flash=1` opens the dialog ported from
    Deno; "Try it" and "Not now" are forms that set `flash_explained` (and Flash
-   on, for "Try it") and 303 back. Copies `flash_test.ts`. Edits and ticks the
-   "Turn Flash on" row. About 8.
+   on, for "Try it") and 303. "Try it" lands on the bare puzzle with
+   `?variant=flash` (a Flash board starts fresh); "Not now" goes back to the
+   board in the request. Copies `flash_test.ts`. Edits and ticks the "Turn Flash
+   on" row. About 8.
 7. **Flash offers itself to a stuck player.** The nudge ported from Deno, with
    `isStuck` already in `game/flash.ts`. "Explained" comes from route props.
    About 4.
