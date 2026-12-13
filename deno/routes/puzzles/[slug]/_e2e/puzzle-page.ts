@@ -76,6 +76,19 @@ export class PuzzlePage {
     return this;
   }
 
+  // The lightbulb tool; its name flips to "Hint used" once the allowance is spent
+  get hintButton() {
+    return this.page.getByRole("button", { name: /Get a hint|Hint used/ });
+  }
+
+  // The board's highlighted target for a move
+  hintedMove(move: Move) {
+    return this.page.getByRole("link", {
+      name: `move to ${move[1].x},${move[1].y}`,
+      exact: true,
+    });
+  }
+
   // Whichever dialog a solve opens: the celebration, or the name prompt
   get dialogHeading() {
     return this.page.getByRole("dialog").getByRole("heading");
@@ -101,6 +114,7 @@ export class PuzzlePage {
       // Two guides can land on the same cell; either leaves the same board.
       await this.page.getByRole("link", {
         name: `move to ${move[1].x},${move[1].y}`,
+        exact: true,
       }).first().click();
     }
     return this;
