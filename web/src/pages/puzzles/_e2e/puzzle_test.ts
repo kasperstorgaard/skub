@@ -134,6 +134,7 @@ test("a puzzle page advertises its share image, an SVG of the puzzle", async ({
   // The page's own origin, so a preview run reads the preview's image.
   const response = await page.request.get(new URL(url).pathname);
 
+  expect(response.url()).toMatch(/\/puzzles\/karla\/og-image$/);
   expect(response.headers()["content-type"]).toContain("image/svg+xml");
 });
 
