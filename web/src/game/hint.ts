@@ -19,6 +19,7 @@ export function getNoHintReason(
 /** The solver's answer as a hint; off track once the total passes optimal + 2. */
 export function toHint(
   solution: Move[] | undefined,
+  /** Moves played up to the cursor. */
   played: number,
   minMoves: number,
 ): Hint | undefined {
