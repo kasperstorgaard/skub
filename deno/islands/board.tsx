@@ -71,6 +71,11 @@ type BoardProps = {
   solution?: Signal<EditorSolution | null>;
   /** Whether that solution shows, rather than sitting hidden. */
   showSolution?: Signal<boolean>;
+  /**
+   * Keeps `href` to itself instead of syncing it with the page URL, so more
+   * than one board can share a page (the compare view).
+   */
+  isDetached?: boolean;
   className?: string;
 };
 
@@ -82,6 +87,7 @@ export default function Board(
     isNew = false,
     solution,
     showSolution,
+    isDetached = false,
     className,
   }: BoardProps,
 ) {
@@ -122,8 +128,9 @@ export default function Board(
   const isLocked = loop != null;
 
   const onLocationUpdated = useCallback((url: URL) => {
+    if (isDetached) return;
     href.value = url.href;
-  }, [board]);
+  }, [board, isDetached]);
 
   const { updateLocation } = useRouter({ onLocationUpdated });
 
@@ -132,7 +139,7 @@ export default function Board(
   // Only a solution solved for exactly this board is drawn: one left over from
   // before an edit would point at pieces that have moved.
   const solutionSteps = useMemo(() => {
-    if (mode.value !== "editor") return null;
+    if (mode.value === "solve") return null;
     if (solution?.value?.board !== puzzle.value.board) return null;
 
     return getSolutionSteps(puzzle.value.board, solution.value.moves);
@@ -349,6 +356,7 @@ export default function Board(
             isReplay={mode.value === "replay" && isHydrated}
             wiggle={mode.value === "solve" && wiggle[piece.type]}
             onFocus={(event) => {
+              if (isDetached) return;
               const href = (event.target as HTMLAnchorElement).href;
               updateLocation(href, { replace: true });
               setWiggle((val) => ({ ...val, [piece.type]: false }));

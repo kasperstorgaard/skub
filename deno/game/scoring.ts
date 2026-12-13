@@ -815,7 +815,10 @@ export function searchProfile(result: SolverResult): number {
  * a blocker, then run the optimal path), which every board has and which made
  * the old state-level `isolationGap` flat at 1 everywhere.
  */
-function isPaddedOptimal(route: Move[], optimalKeys: Set<string>): boolean {
+export function isPaddedOptimal(
+  route: Move[],
+  optimalKeys: Set<string>,
+): boolean {
   for (let i = 0; i < route.length; i++) {
     const trimmed = route.slice(0, i).concat(route.slice(i + 1));
     if (optimalKeys.has(getCanonicalMoveKey(trimmed))) return true;
