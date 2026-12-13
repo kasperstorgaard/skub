@@ -204,7 +204,3 @@ test, the assertion, and why.
   assertion is dropped and the "See solutions" link kept, since the headline
   varies (Solved!, Perfect!, Amazing!) while the link only shows on a
   celebration.
-- Touch swipes (no e2e on either side): on Deno a `touch-none` overlay covers
-  the board, so a swipe anywhere on it swallows page scroll. On `web/` a swipe
-  moves a piece only when it starts within a cell of one, and only that touch
-  has its scroll cancelled; everywhere else on the board the page scrolls.

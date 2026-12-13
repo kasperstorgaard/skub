@@ -5,10 +5,14 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { useArrowKeys } from "@/client/keyboard.ts";
 import { replaceLocation, useLocation } from "@/client/location.ts";
-import { getMoveSpeed, type SwipeMove, useSwipe } from "@/client/swipe.ts";
+import {
+  calculateMoveSpeed,
+  type SwipeMove,
+  useSwipe,
+} from "@/client/swipe.ts";
 import { Board as BoardView } from "@/components/board.tsx";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
-import { getSlides } from "@/game/board.ts";
+import { getSlides, type Slide } from "@/game/board.ts";
 import {
   type FallingPiece,
   getFallingPiece,
@@ -57,6 +61,15 @@ type MovesOptions = {
 // Arrow keys carry no speed of their own.
 const KEY_VELOCITY = 1; // px/ms
 
+/** A teleporting slide records the portal it went in by. */
+function getSlideMove(src: Position, slide: Slide): Move {
+  const [firstLeg] = slide.segments;
+
+  return slide.segments.length > 1
+    ? [src, slide.target, firstLeg[firstLeg.length - 1]]
+    : [src, slide.target];
+}
+
 /**
  * Arrow keys slide the selected piece, a swipe the piece it starts on: the
  * move goes into the URL. The swipe's speed sets the slide's.
@@ -67,6 +80,7 @@ function useMoves(
   { isEnabled, onNavigate }: MovesOptions,
 ) {
   const boardRef = useRef<HTMLDivElement>(null);
+  const swipeRegionRef = useRef<HTMLDivElement>(null);
   const state = decodeStateOrEmpty(href.value);
   const { active } = state;
 
@@ -81,16 +95,10 @@ function useMoves(
 
     boardRef.current?.style.setProperty(
       "--piece-speed",
-      `${getMoveSpeed(src, slide.target, { velocity, cellSize })}ms`,
+      `${calculateMoveSpeed(src, slide.target, { velocity, cellSize })}ms`,
     );
 
-    // A teleporting slide records the portal it went in by.
-    const [firstLeg] = slide.segments;
-    const move: Move =
-      slide.segments.length > 1
-        ? [src, slide.target, firstLeg[firstLeg.length - 1]]
-        : [src, slide.target];
-
+    const move = getSlideMove(src, slide);
     onNavigate(getMovesHref([move], { ...state, href: href.value }));
   };
 
@@ -105,9 +113,13 @@ function useMoves(
     },
   });
 
-  useSwipe(boardRef, { pieces: board.pieces, onSwipe: play, isEnabled });
+  useSwipe(swipeRegionRef, boardRef, {
+    pieces: board.pieces,
+    onSwipe: play,
+    isEnabled,
+  });
 
-  return boardRef;
+  return { boardRef, swipeRegionRef };
 }
 
 const CONTROLS = clsx(
@@ -251,7 +263,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const animations = useMoveAnimations(start, play);
 
-  const boardRef = useMoves(href, play.board, {
+  const { boardRef, swipeRegionRef } = useMoves(href, play.board, {
     isEnabled: !play.solved && !locked,
     onNavigate,
   });
@@ -272,6 +284,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
           moves={play.moves}
           {...animations}
           boardRef={boardRef}
+          swipeRegionRef={swipeRegionRef}
           active={active}
           href={href.value}
           solved={play.solved}

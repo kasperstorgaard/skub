@@ -37,6 +37,8 @@ import {
 type BoardProps = {
   /** The board's element, for swipes and the slide speed they set. */
   boardRef?: Ref<HTMLDivElement>;
+  /** The overlay that reads swipes on touch screens. */
+  swipeRegionRef?: Ref<HTMLDivElement>;
   /** The board after the moves played. */
   board: PuzzleBoard;
   moves: Move[];
@@ -110,7 +112,21 @@ export function Board(props: BoardProps) {
       <BoardGuides {...props} guides={guides} state={state} />
 
       <BoardPieces {...props} state={state} />
+
+      {!solved && !locked && <BoardSwipeRegion region={props.swipeRegionRef} />}
     </div>
+  );
+}
+
+/** Swipe region for touch detection, hidden on non-coarse pointer devices */
+function BoardSwipeRegion({ region }: { region?: Ref<HTMLDivElement> }) {
+  if (!region) return null;
+
+  return (
+    <div
+      ref={region}
+      className="hidden pointer-coarse:block absolute -left-fl-4 -right-fl-4 -top-fl-4 -bottom-fl-4 z-1 touch-none"
+    />
   );
 }
 

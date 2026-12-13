@@ -5,36 +5,73 @@ import type { Direction, Piece, Position } from "@/game/types.ts";
 
 export type SwipeMove = {
   direction: Direction;
-  /** px/ms */
   velocity: number;
-  /** px */
   cellSize: number;
 };
 
-export type GesturePoint = { x: number; y: number; time: number };
+type UseSwipeOptions = {
+  pieces: Piece[];
+  onSwipe: (piece: Position, move: SwipeMove) => void;
+  isEnabled?: boolean;
+};
 
-// A touch this close to a piece (in cells) picks it up.
+// Maximum distance (in grid cells) from touch point to match a piece.
 const PROXIMITY_RADIUS = 1;
 
 const MIN_SWIPE_VELOCITY = 0.5; // px/ms
 const MAX_SWIPE_VELOCITY = 3; // px/ms
 const MIN_PIECE_SPEED = 50; // ms
 
-const SWIPE_MIN_MOVES = 3;
-const SWIPE_ESCAPE_VELOCITY = 0.25; // px/ms
-const SWIPE_MAX_REST_TIME = 100; // ms
-
-/** Each direction owns a 90° quadrant; an exact diagonal goes to up or right. */
-export function getSwipeDirection(dx: number, dy: number): Direction {
-  const angle = (Math.atan2(-dy, dx) * (180 / Math.PI) + 360) % 360;
-  if (angle >= 315 || angle < 45) return "right";
-  if (angle < 135) return "up";
-  if (angle < 225) return "left";
+/**
+ * Converts a unit-circle angle to a cardinal direction.
+ *
+ * 0°=right, 90°=up, 180°=left, 270°=down.
+ * Quadrants: 315-45°→right, 45-135°→up, 135-225°→left, 225-315°→down.
+ */
+function angleToDirection(angleDeg: number): Direction {
+  const a = ((angleDeg % 360) + 360) % 360;
+  if (a >= 315 || a < 45) return "right";
+  if (a >= 45 && a < 135) return "up";
+  if (a >= 135 && a < 225) return "left";
   return "down";
 }
 
-/** A swipe is a fast final stretch of a drag, lifted soon after. */
-export function readSwipe(moves: GesturePoint[], end: GesturePoint) {
+// Gesture thresholds.
+const SWIPE_MIN_MOVES = 3;
+const SWIPE_ESCAPE_VELOCITY = 0.25; // px/ms
+const SWIPE_MAX_REST_TIME = 100; // ms
+const TAP_MAX_DELAY = 300; // ms
+const TAP_MOVE_TOLERANCE = 10; // px per step, per axis
+
+export type GesturePoint = { x: number; y: number; time: number };
+
+type GestureTrace = {
+  start: GesturePoint;
+  moves: GesturePoint[];
+  end: GesturePoint;
+  region: { left: number; top: number; width: number; height: number };
+};
+
+/**
+ * Reads a single-pointer trace as a swipe and/or a tap.
+ * Swipe and tap are judged independently.
+ */
+export function readGesture({ start, moves, end, region }: GestureTrace) {
+  const isInRegion = ({ x, y }: GesturePoint) =>
+    x > region.left &&
+    x < region.left + region.width &&
+    y > region.top &&
+    y < region.top + region.height;
+
+  // Every point before the lift must stay inside the region.
+  if (![start, ...moves].every(isInRegion)) {
+    return { swipe: null, isTap: false };
+  }
+
+  return { swipe: readSwipe(moves, end), isTap: isTap(start, moves, end) };
+}
+
+function readSwipe(moves: GesturePoint[], end: GesturePoint) {
   if (moves.length < SWIPE_MIN_MOVES) return null;
 
   const current = moves[moves.length - 1];
@@ -46,25 +83,63 @@ export function readSwipe(moves: GesturePoint[], end: GesturePoint) {
 
   const dx = current.x - previous.x;
   const dy = current.y - previous.y;
-  const velocity = Math.hypot(dx, dy) / (current.time - previous.time);
+  const distance = Math.round(Math.sqrt(dx * dx + dy * dy) * 100) / 100;
+  const velocity = distance / (current.time - previous.time);
   if (velocity < SWIPE_ESCAPE_VELOCITY) return null;
 
-  return { direction: getSwipeDirection(dx, dy), velocity };
+  return { direction: angleToDirection(getAngle(dx, dy)), velocity };
 }
 
-/** The piece nearest a point (in cells) within the proximity radius. */
-export function findNearestPiece<T extends Position>(
-  point: { x: number; y: number },
-  pieces: T[],
-) {
+function isTap(start: GesturePoint, moves: GesturePoint[], end: GesturePoint) {
+  const delay = end.time - start.time;
+  if (delay < 0 || delay > TAP_MAX_DELAY) return false;
+
+  return moves.every((move, i) => {
+    const prev = i === 0 ? start : moves[i - 1];
+    return (
+      Math.abs(move.x - prev.x) <= TAP_MOVE_TOLERANCE &&
+      Math.abs(move.y - prev.y) <= TAP_MOVE_TOLERANCE
+    );
+  });
+}
+
+/** Screen delta to unit-circle degrees (0=right, 90=up). */
+function getAngle(dx: number, dy: number): number {
+  const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+  return 360 - (angle < 0 ? 360 + angle : angle);
+}
+
+type FindNearestPieceOptions<T> = {
+  touchX: number;
+  touchY: number;
+  boardRect: Pick<DOMRect, "left" | "top">;
+  pieces: T[];
+  cellSize: number;
+};
+
+/**
+ * Given a touch point on the board, find the nearest piece within the proximity radius.
+ * Returns the piece's position or null.
+ */
+export function findNearestPiece<T extends Position>({
+  touchX,
+  touchY,
+  boardRect,
+  pieces,
+  cellSize,
+}: FindNearestPieceOptions<T>): T | null {
+  // Convert touch coordinates to grid position (0-7 fractional)
+  const gridX = (touchX - boardRect.left) / cellSize;
+  const gridY = (touchY - boardRect.top) / cellSize;
+
   let closest: T | null = null;
   let closestDist = Infinity;
 
   for (const piece of pieces) {
-    const dist = Math.hypot(
-      point.x - (piece.x + 0.5),
-      point.y - (piece.y + 0.5),
-    );
+    // Piece center is at (piece.x + 0.5, piece.y + 0.5) in grid space
+    const dx = gridX - (piece.x + 0.5);
+    const dy = gridY - (piece.y + 0.5);
+    const dist = Math.sqrt(dx * dx + dy * dy);
 
     if (dist < closestDist && dist <= PROXIMITY_RADIUS) {
       closest = piece;
@@ -75,125 +150,173 @@ export function findNearestPiece<T extends Position>(
   return closest;
 }
 
-/** Slide duration (ms): a faster swipe, a faster slide. */
-export function getMoveSpeed(
+/**
+ * Calculates animation duration (ms) for a piece move based on swipe velocity.
+ * Clamps velocity to [0.5, 3] px/ms range. Returns at least 50ms.
+ */
+export function calculateMoveSpeed(
   src: Position,
   target: Position,
-  { velocity, cellSize }: Pick<SwipeMove, "velocity" | "cellSize">,
-) {
-  const cells = Math.max(
-    Math.abs(src.x - target.x),
-    Math.abs(src.y - target.y),
-  );
-  const clamped = Math.min(
-    Math.max(velocity, MIN_SWIPE_VELOCITY),
+  opts: { velocity: number; cellSize: number },
+): number {
+  const diffX = Math.abs(src.x - target.x);
+  const diffY = Math.abs(src.y - target.y);
+  const distance = Math.max(diffX, diffY) * opts.cellSize;
+
+  const velocity = Math.min(
+    Math.max(opts.velocity, MIN_SWIPE_VELOCITY),
     MAX_SWIPE_VELOCITY,
   );
 
-  return Math.max((cells * cellSize) / clamped, MIN_PIECE_SPEED);
+  return Math.max(distance / velocity, MIN_PIECE_SPEED);
 }
 
-type UseSwipeOptions = {
-  pieces: Piece[];
-  onSwipe: (piece: Position, move: SwipeMove) => void;
-  isEnabled?: boolean;
-};
-
-const toPoint = (touch: Touch, time: number) => ({
-  x: touch.clientX,
-  y: touch.clientY,
-  time,
+const toPoint = (e: PointerEvent) => ({
+  x: e.clientX,
+  y: e.clientY,
+  time: Date.now(),
 });
 
-/** Touch handlers that follow one finger from a piece to a swipe. */
-function getSwipeHandlers(
-  board: HTMLElement,
-  getPieces: () => Piece[],
-  onSwipe: (piece: Position, move: SwipeMove) => void,
-) {
-  let piece: Position | null = null;
-  let cellSize = 0;
+/** Passes a tap on the overlay to the element underneath. */
+function forwardTap(regionEl: HTMLElement, e: PointerEvent) {
+  // Hide the overlay to find the element underneath
+  regionEl.style.pointerEvents = "none";
+  const target = document.elementFromPoint(e.clientX, e.clientY);
+  regionEl.style.pointerEvents = "";
+
+  if (target instanceof HTMLElement) target.click();
+}
+
+type SwipeTracking = {
+  regionEl: HTMLElement;
+  boardEl: HTMLElement;
+  getPieces: () => Piece[];
+  onSwipe: UseSwipeOptions["onSwipe"];
+};
+
+/** Pointer handlers that follow one finger from a piece to a swipe or tap. */
+// oxlint-disable-next-line eslint/max-lines-per-function -- Deno's pointer handlers share one gesture's state
+function getSwipeHandlers({
+  regionEl,
+  boardEl,
+  getPieces,
+  onSwipe,
+}: SwipeTracking) {
+  // Piece found at the last pointerdown, cleared once a gesture uses it
+  let touchedPiece: Position | null = null;
+  let cellSize: number | null = null;
+
+  const pointerIds = new Set<number>();
+  let start: GesturePoint | null = null;
   let moves: GesturePoint[] = [];
 
+  const reset = () => {
+    start = null;
+    moves = [];
+  };
+
   return {
-    touchstart: (e: TouchEvent) => {
-      piece = null;
+    pointerdown: (e: PointerEvent) => {
+      // A pointer whose up we never saw (mouse released outside)
+      if (pointerIds.has(e.pointerId)) pointerIds.clear();
+      pointerIds.add(e.pointerId);
+      // A second pointer drops the gesture
+      if (pointerIds.size > 1) return reset();
+
+      start = toPoint(e);
       moves = [];
-      // A second finger drops the gesture
-      if (e.touches.length > 1) return;
+      touchedPiece = null;
 
-      const rect = board.getBoundingClientRect();
-      cellSize = rect.width / 8;
-      const [touch] = e.touches;
-      piece = findNearestPiece(
-        {
-          x: (touch.clientX - rect.left) / cellSize,
-          y: (touch.clientY - rect.top) / cellSize,
-        },
-        getPieces(),
-      );
-    },
-    touchmove: (e: TouchEvent) => {
-      if (!piece) return;
-      moves.push(toPoint(e.touches[0], e.timeStamp));
-      if (e.cancelable) e.preventDefault();
-    },
-    touchend: (e: TouchEvent) => {
-      if (!piece) return;
+      // Only a touch picks up a piece
+      if (e.pointerType === "mouse") return;
 
-      const end = toPoint(e.changedTouches[0], e.timeStamp);
-      const swipe = readSwipe(moves, end);
-      if (swipe) {
-        // No click on whatever the swipe ended over
-        e.preventDefault();
-        onSwipe(piece, { ...swipe, cellSize });
+      const boardRect = boardEl.getBoundingClientRect();
+      cellSize = boardRect.width / 8;
+
+      touchedPiece = findNearestPiece({
+        touchX: e.clientX,
+        touchY: e.clientY,
+        boardRect,
+        pieces: getPieces(),
+        cellSize,
+      });
+    },
+    pointermove: (e: PointerEvent) => {
+      if (!start || !pointerIds.has(e.pointerId)) return;
+      moves.push(toPoint(e));
+    },
+    pointerup: (e: PointerEvent) => {
+      pointerIds.delete(e.pointerId);
+      if (!start) return;
+
+      const { swipe, isTap: tapped } = readGesture({
+        start,
+        moves,
+        end: toPoint(e),
+        region: regionEl.getBoundingClientRect(),
+      });
+      reset();
+
+      if (swipe && touchedPiece && cellSize) {
+        onSwipe(touchedPiece, { ...swipe, cellSize });
+        touchedPiece = null;
       }
-      piece = null;
+
+      if (tapped) {
+        forwardTap(regionEl, e);
+        touchedPiece = null;
+      }
     },
-    touchcancel: () => {
-      piece = null;
+    pointercancel: (e: PointerEvent) => {
+      pointerIds.delete(e.pointerId);
+      reset();
     },
   };
 }
 
 /**
- * A swipe that starts on or near a piece moves it; elsewhere on the board the
- * page scrolls. Only such a touch has its scrolling cancelled.
+ * Board-level swipe detection with pointer events on the swipe region.
+ * On pointerdown, finds the nearest piece via proximity detection.
+ * On pointerup, reads the trace with readGesture: a swipe calls onSwipe,
+ * a tap is forwarded to the element underneath.
+ *
+ * Mobile only — skips initialization on non-touch devices.
  */
 export function useSwipe(
+  regionRef: RefObject<HTMLElement>,
   boardRef: RefObject<HTMLElement>,
   { pieces, onSwipe, isEnabled }: UseSwipeOptions,
-) {
+): void {
+  // Use refs for values that change frequently to avoid re-binding listeners
   const piecesRef = useRef(pieces);
   piecesRef.current = pieces;
+
   const onSwipeRef = useRef(onSwipe);
   onSwipeRef.current = onSwipe;
 
   useEffect(() => {
-    const board = boardRef.current;
-    if (!board || !isEnabled) return;
+    const regionEl = regionRef.current;
+    const boardEl = boardRef.current;
+    if (!regionEl || !boardEl || !isEnabled) return;
+    if (!("ontouchstart" in window)) return;
 
-    const handlers = getSwipeHandlers(
-      board,
-      () => piecesRef.current,
-      (piece, move) => onSwipeRef.current(piece, move),
-    );
+    const handlers = getSwipeHandlers({
+      regionEl,
+      boardEl,
+      getPieces: () => piecesRef.current,
+      onSwipe: (piece, move) => onSwipeRef.current(piece, move),
+    });
 
-    // touchmove and touchend are non-passive: they cancel the scroll and click
-    board.addEventListener("touchstart", handlers.touchstart, {
-      passive: true,
-    });
-    board.addEventListener("touchmove", handlers.touchmove, { passive: false });
-    board.addEventListener("touchend", handlers.touchend, { passive: false });
-    board.addEventListener("touchcancel", handlers.touchcancel, {
-      passive: true,
-    });
+    regionEl.addEventListener("pointerdown", handlers.pointerdown);
+    regionEl.addEventListener("pointermove", handlers.pointermove);
+    regionEl.addEventListener("pointerup", handlers.pointerup);
+    regionEl.addEventListener("pointercancel", handlers.pointercancel);
 
     return () => {
-      board.removeEventListener("touchstart", handlers.touchstart);
-      board.removeEventListener("touchmove", handlers.touchmove);
-      board.removeEventListener("touchend", handlers.touchend);
-      board.removeEventListener("touchcancel", handlers.touchcancel);
+      regionEl.removeEventListener("pointerdown", handlers.pointerdown);
+      regionEl.removeEventListener("pointermove", handlers.pointermove);
+      regionEl.removeEventListener("pointerup", handlers.pointerup);
+      regionEl.removeEventListener("pointercancel", handlers.pointercancel);
     };
-  }, [boardRef.current, isEnabled]);
+  }, [regionRef.current, boardRef.current, isEnabled]);
 }
