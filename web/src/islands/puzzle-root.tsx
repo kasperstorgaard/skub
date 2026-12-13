@@ -1,7 +1,7 @@
 import { type Signal, useSignal } from "@preact/signals";
 import { clsx } from "clsx/lite";
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { useArrowKeys } from "@/client/keyboard.ts";
 import { replaceLocation, useLocation } from "@/client/location.ts";
@@ -9,15 +9,24 @@ import { Board as BoardView } from "@/components/board.tsx";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides } from "@/game/board.ts";
 import {
+  type FallingPiece,
+  getFallingPiece,
+  getPortalLoop,
+  getPortalWarp,
+  trackPieces,
+} from "@/game/move-animation.ts";
+import {
   derivePlayRules,
   derivePlayState,
   type PlayState,
 } from "@/game/puzzle-state.ts";
 import type { ScoreKind } from "@/game/score.ts";
+import { encodeMoves } from "@/game/strings.ts";
 import type { Board, Direction, Move, Puzzle } from "@/game/types.ts";
 import { decodeStateOrEmpty, getMovesHref } from "@/game/url.ts";
 import { PlayControls } from "@/islands/play-controls.tsx";
 import { ScoreBadge } from "@/islands/score-badge.tsx";
+import { getBoardRippleDuration } from "@/lib/board-ripple.ts";
 import { submitForm } from "@/lib/submit-form.ts";
 
 type PuzzleRootProps = {
@@ -93,12 +102,62 @@ function useHref(initial: string) {
 }
 
 /**
+ * What the board animates for the moves played here. Nothing animates on the
+ * page as it arrived: the board shows where the URL's moves leave it.
+ */
+function useMoveAnimations(
+  start: Board,
+  { moves, solved }: Pick<PlayState, "moves" | "solved">,
+) {
+  const movesKey = encodeMoves(moves);
+  const solvedOnArrival = useRef(solved);
+  const hasMounted = useRef(false);
+  const playedCount = useRef(moves.length);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const [fall, setFall] = useState<FallingPiece | null>(null);
+
+  useEffect(() => {
+    hasMounted.current = true;
+    setIsHydrated(true);
+  }, []);
+
+  // Derived in the render that moves the piece: an effect would run a render
+  // late, after the plain transition has already dragged it straight across.
+  const warp = useMemo(
+    () => (hasMounted.current ? getPortalWarp(start, moves) : null),
+    [movesKey],
+  );
+  const loop = useMemo(
+    () => (isHydrated ? getPortalLoop(start, moves) : null),
+    [movesKey, isHydrated],
+  );
+
+  // A hole removes the piece outright: keep it mounted for a beat to drop away.
+  useEffect(() => {
+    const isNewMove = moves.length > playedCount.current;
+    playedCount.current = moves.length;
+
+    if (isNewMove) setFall(getFallingPiece(start, moves));
+  }, [movesKey]);
+
+  return {
+    pieces: trackPieces(start, moves),
+    warp,
+    loop,
+    fall,
+    onFallDone: () => setFall(null),
+    // Only a solve made here ripples; a solved board that arrived stays still.
+    ripple: solved && !solvedOnArrival.current,
+  };
+}
+
+/**
  * A solve made here saves itself, then the page shows the server's answer for
  * the landing URL: its dialogs come from the URL and the player, as without JS.
  * Leaving a solved board reloads it, so the server drops the dialog.
  */
 function useAutosave(
-  { solved, moves, flash }: Pick<PlayState, "solved" | "moves" | "flash">,
+  { solved, moves, flash, board }: PlayState,
   { slug, name, stars }: Pick<PuzzleRootProps, "slug" | "name" | "stars">,
 ) {
   const wasSolved = useRef(solved);
@@ -112,10 +171,22 @@ function useAutosave(
       return;
     }
 
+    // The landing waits for the slide and the ripple to play out.
+    const rippled = new Promise((resolve) =>
+      setTimeout(
+        resolve,
+        board.destination ? getBoardRippleDuration(board.destination) : 0,
+      ),
+    );
+    const land = async (href: string) => {
+      await rippled;
+      location.replace(href);
+    };
+
     const isSaved = stars.includes(flash ? "flash" : "solve");
     const save = async () => {
       // No name, or already saved: nothing to post, the server derives the dialog.
-      if (!name || isSaved) return location.replace(location.href);
+      if (!name || isSaved) return land(location.href);
 
       try {
         const form = getSolveForm({ id: crypto.randomUUID(), name, moves });
@@ -123,10 +194,10 @@ function useAutosave(
           getSolvePostHref({ slug, flash }),
           form,
         );
-        location.replace(result.href);
+        await land(result.href);
       } catch {
         // Unrecorded, the celebration offers to save it.
-        location.replace(location.href);
+        await land(location.href);
       }
     };
     save();
@@ -144,8 +215,10 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const { href, onNavigate } = useHref(props.href);
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
-  const { locked, minMoves } = derivePlayRules(puzzle, play);
+  const { start, locked, minMoves } = derivePlayRules(puzzle, play);
   const { active } = decodeStateOrEmpty(url);
+  const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
+  const animations = useMoveAnimations(start, play);
 
   useArrowMoves(href, play.board, {
     isEnabled: !play.solved && !locked,
@@ -157,12 +230,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
     <>
       <div className="flex items-end justify-between gap-fl-1 flex-wrap">
         {title}
-        <ScoreBadge
-          minMoves={minMoves}
-          href={href}
-          hideMinMoves={!hasSolved}
-          bestMoves={bestMoves}
-        />
+        <ScoreBadge {...badge} href={href} />
       </div>
 
       {play.error && error}
@@ -171,6 +239,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         <BoardView
           board={play.board}
           moves={play.moves}
+          {...animations}
           active={active}
           href={href.value}
           solved={play.solved}
