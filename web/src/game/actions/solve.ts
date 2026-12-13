@@ -1,6 +1,11 @@
 import { isValidSolution, resolveMoves } from "@/game/board.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
-import { encodeState } from "@/game/url.ts";
+import {
+  encodeState,
+  flashQuery,
+  isFlashVariant,
+  setFlashVariant,
+} from "@/game/url.ts";
 
 const NAME_MAX = 30;
 
@@ -17,7 +22,7 @@ export type SolveAction = {
 
 /**
  * The solve a form post carries: `id`, `moves` (JSON) and optional `name`
- * fields, and the variant from the URL's `?flash=1`. Malformed fields throw.
+ * fields, and the variant from the URL's `?variant=flash`. Malformed fields throw.
  */
 export function parseSolve(
   slug: string,
@@ -35,7 +40,7 @@ export function parseSolve(
     id,
     name,
     moves,
-    flash: url.searchParams.get("flash") === "1",
+    flash: isFlashVariant(url.searchParams),
   };
 }
 
@@ -66,7 +71,7 @@ export function getSolveHref({
   flash,
 }: Pick<SolveAction, "slug" | "moves" | "flash">): string {
   const params = new URLSearchParams(encodeState({ moves }));
-  if (flash) params.set("flash", "1");
+  if (flash) setFlashVariant(params);
   const query = params.toString();
   return `/puzzles/${slug}${query ? `?${query}` : ""}`;
 }
@@ -89,7 +94,7 @@ export function getSolvePostHref({
   slug,
   flash,
 }: Pick<SolveAction, "slug" | "flash">): string {
-  return `/puzzles/${slug}${flash ? "?flash=1" : ""}`;
+  return `/puzzles/${slug}${flashQuery(flash)}`;
 }
 
 /** Where a solve that doesn't replay goes: the puzzle, with the error. */
@@ -98,6 +103,6 @@ export function getSolveErrorHref({
   flash,
 }: Pick<SolveAction, "slug" | "flash">): string {
   const params = new URLSearchParams({ error: "invalid solve" });
-  if (flash) params.set("flash", "1");
+  if (flash) setFlashVariant(params);
   return `/puzzles/${slug}?${params}`;
 }

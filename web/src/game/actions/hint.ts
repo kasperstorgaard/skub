@@ -1,3 +1,5 @@
+import { flashQuery, isFlashVariant, setFlashVariant } from "@/game/url.ts";
+
 /** A hint spend as the request carries it: the board to come back to. */
 export type HintAction = {
   slug: string;
@@ -7,13 +9,13 @@ export type HintAction = {
   flash: boolean;
 };
 
-/** The spend a form post carries: `moves` and `cursor` fields, and `?flash=1`. */
+/** The spend a form post carries: `moves` and `cursor` fields, and `?variant=flash`. */
 export function parseHint(slug: string, form: FormData, url: URL): HintAction {
   return {
     slug,
     moves: form.get("moves")?.toString() || null,
     cursor: form.get("cursor")?.toString() || null,
-    flash: url.searchParams.get("flash") === "1",
+    flash: isFlashVariant(url.searchParams),
   };
 }
 
@@ -33,7 +35,7 @@ export function getHintPostHref({
   slug,
   flash,
 }: Pick<HintAction, "slug" | "flash">): string {
-  return `/puzzles/${slug}/hint${flash ? "?flash=1" : ""}`;
+  return `/puzzles/${slug}/hint${flashQuery(flash)}`;
 }
 
 /** Where a spend lands: the same board, same variant, with the hint open. */
@@ -46,7 +48,7 @@ export function getHintHref({
   const params = new URLSearchParams();
   if (moves) params.set("moves", moves);
   if (cursor) params.set("cursor", cursor);
-  if (flash) params.set("flash", "1");
+  if (flash) setFlashVariant(params);
   params.set("hint", "1");
   return `/puzzles/${slug}?${params}`;
 }

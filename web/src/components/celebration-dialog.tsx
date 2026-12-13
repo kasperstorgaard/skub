@@ -11,7 +11,7 @@ import { Stars } from "@/components/stars.tsx";
 import type { CelebrationAction } from "@/game/celebration.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import type { Move } from "@/game/types.ts";
-import { getResetHref } from "@/game/url.ts";
+import { flashQuery, getResetHref } from "@/game/url.ts";
 
 type Props = {
   slug: string;
@@ -180,7 +180,7 @@ function Outcome({ slug, flash, stars, save }: OutcomeProps) {
   }
 
   return (
-    <form action={`/puzzles/${slug}${flash ? "?flash=1" : ""}`} method="post">
+    <form action={`/puzzles/${slug}${flashQuery(flash)}`} method="post">
       <input type="hidden" name="name" value={save.name} />
       <input type="hidden" name="id" value={save.id} />
       <input type="hidden" name="moves" value={JSON.stringify(save.moves)} />

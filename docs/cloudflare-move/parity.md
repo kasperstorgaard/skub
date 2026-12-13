@@ -46,10 +46,10 @@ new app's preview. The switch needs every row ported or marked not kept.
 
 ## Flash
 
-| Flow                      | Routes                       | No-JS behaviour                          | E2E today       | Keep? | Ported | Passes on next | Notes                                                                                                                                                                                                                                                            |
-| ------------------------- | ---------------------------- | ---------------------------------------- | --------------- | ----- | ------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Turn Flash on, or not now | `POST /puzzles/[slug]/flash` | Form POST 303s back.                     | `flash_test.ts` |       |        |                | Flash dialog, nudge and toolbar switch. Flash state lives in cookies. Port follows the [alignment items](design.md#clientserver-alignment), so the mechanism changes by design: 303 only, no JSON branch; the variant is `?flash=1` in the URL.                  |
-| Solve with Flash          | `POST /puzzles/[slug]`       | As a regular solve; 303 to `?tab=flash`. | `flash_test.ts` |       |        |                | Kept off the high score; saved as Flash. Port follows the [alignment items](design.md#clientserver-alignment), so the mechanism changes by design: the variant is `?flash=1` in the URL and sent with the solve, not read from a cookie. Fixes the variant TODO. |
+| Flow                      | Routes                       | No-JS behaviour                          | E2E today       | Keep? | Ported | Passes on next | Notes                                                                                                                                                                                                                                                                  |
+| ------------------------- | ---------------------------- | ---------------------------------------- | --------------- | ----- | ------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Turn Flash on, or not now | `POST /puzzles/[slug]/flash` | Form POST 303s back.                     | `flash_test.ts` |       |        |                | Flash dialog, nudge and toolbar switch. Flash state lives in cookies. Port follows the [alignment items](design.md#clientserver-alignment), so the mechanism changes by design: 303 only, no JSON branch; the variant is `?variant=flash` in the URL.                  |
+| Solve with Flash          | `POST /puzzles/[slug]`       | As a regular solve; 303 to `?tab=flash`. | `flash_test.ts` |       |        |                | Kept off the high score; saved as Flash. Port follows the [alignment items](design.md#clientserver-alignment), so the mechanism changes by design: the variant is `?variant=flash` in the URL and sent with the solve, not read from a cookie. Fixes the variant TODO. |
 
 ## Solutions
 
@@ -198,9 +198,9 @@ changes only where the behaviour deliberately differs, with a line here: the
 test, the assertion, and why.
 
 - `puzzle_test.ts`, the no-JS solve and duplicate-solve tests: the form POST
-  lands on the solved-board URL (`?moves=…`, `?flash=1` kept), not the solutions
-  page. The page derives the name form or celebration from the board and the
-  player on every render (design.md alignment items 1 and 6).
+  lands on the solved-board URL (`?moves=…`, `?variant=flash` kept), not the
+  solutions page. The page derives the name form or celebration from the board
+  and the player on every render (design.md alignment items 1 and 6).
 - `puzzle_test.ts`, the JS celebration and duplicate-solve tests: the heading
   assertion is dropped and the "See solutions" link kept, since the headline
   varies (Solved!, Perfect!, Amazing!) while the link only shows on a

@@ -298,22 +298,24 @@ The client and server never diverge on what a request means or where it lands
    in place. Offline, the service worker answers 202 Queued instead of the 303,
    the write is queued, and the page stays in place with `submitForm()` still on
    it (see [offline](#writes)). The action descriptor builds the redirect.
-2. **The URL is the only navigational state:** moves, cursor, Flash variant and
-   independent sub-states. The hint is one: the `?hint=1` sub-state (item 6).
-   Client state may mirror the URL: a signal may mirror it. Nothing the server
-   reads may exist only in client state, or in an httpOnly cookie the client has
-   to shadow: whether the hint is spent is server-rendered into props, not
-   mirrored in a signal.
+2. **The URL is the only navigational state:** moves, cursor, the Flash variant
+   (`?variant=flash`) and independent sub-states. The hint is one: the `?hint=1`
+   sub-state (item 6). Client state may mirror the URL: a signal may mirror it.
+   Nothing the server reads may exist only in client state, or in an httpOnly
+   cookie the client has to shadow: whether the hint is spent is server-rendered
+   into props, not mirrored in a signal.
 3. **Requests are self-contained.** A write carries everything the server needs:
-   for a solve, puzzle, moves, name, the Flash variant and a client-made id. The
-   server verifies on its own terms, for example by replaying the moves.
+   for a solve, puzzle, moves, name, the Flash variant (`?variant=flash`) and a
+   client-made id. The server verifies on its own terms, for example by
+   replaying the moves.
    - It never reads a cookie to decide what a request means; write handlers take
      only the parsed request.
    - Cookies hold only identity (the signed session, plus the legacy `user_id`
      and `auth_session` read during the transition), progress, profile, the
-     offline set, consent (`tracking_id`) and the short-lived per-puzzle hint
-     flag, through a typed cookie registry. The Flash variant is `?flash=1`, not
-     a cookie.
+     offline set, consent (`tracking_id`), the short-lived per-puzzle hint flag
+     and the remembered Flash mode, through a typed cookie registry. The Flash
+     variant is `?variant=flash`; the Flash cookie only remembers the mode and
+     never decides what a URL or solve means.
 4. **One pure function per derived view of the URL**, in `game/`, shared by the
    server, the islands and the service worker: `derivePlayState(url, puzzle)`
    for moves, board and solved. Islands never re-derive these themselves.

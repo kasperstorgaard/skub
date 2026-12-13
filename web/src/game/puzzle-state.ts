@@ -2,6 +2,7 @@ import { isLooped, isValidSolution, resolveMoves } from "@/game/board.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import { decodeMoves } from "@/game/strings.ts";
 import type { Board, Move, Puzzle } from "@/game/types.ts";
+import { isFlashVariant } from "@/game/url.ts";
 
 /** The board a URL describes, derived from the moves in it. */
 export type PlayState = {
@@ -19,13 +20,13 @@ export type PlayState = {
 type PlayPuzzle = Pick<Puzzle, "board" | "flashStart">;
 
 /**
- * What the URL's moves, cursor and `?flash=1` come to on the puzzle. Moves
+ * What the URL's moves, cursor and `?variant=flash` come to on the puzzle. Moves
  * that don't decode or play give the start board and an error. Flash only
  * applies to a puzzle that has a Flash start.
  */
 export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
   const { searchParams } = url;
-  const flashStart = searchParams.get("flash") === "1" && puzzle.flashStart;
+  const flashStart = isFlashVariant(searchParams) && puzzle.flashStart;
   const start = flashStart
     ? resolveMoves(puzzle.board, flashStart)
     : puzzle.board;

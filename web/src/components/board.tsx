@@ -15,7 +15,12 @@ import type {
   Position,
   Wall,
 } from "@/game/types.ts";
-import { type GameState, getActiveHref, getMovesHref } from "@/game/url.ts";
+import {
+  type GameState,
+  getActiveHref,
+  getMovesHref,
+  setFlashVariant,
+} from "@/game/url.ts";
 import {
   getWallShapes,
   WALL_BEND_RADIUS,
@@ -58,7 +63,7 @@ type BoardProps = {
   /** The page's URL: every link is this with the next state in its query. */
   href: string;
   solved: boolean;
-  /** Flash is on: every link keeps `?flash=1`. */
+  /** Flash is on: every link keeps `?variant=flash`. */
   flash?: boolean;
   /** A piece circles between portals: no moves until it is undone. */
   locked?: boolean;
@@ -228,7 +233,7 @@ function BoardGuides({
 
 function withFlash(href: string, flash?: boolean) {
   const url = new URL(href);
-  if (flash) url.searchParams.set("flash", "1");
+  if (flash) setFlashVariant(url.searchParams);
   return url.href;
 }
 
