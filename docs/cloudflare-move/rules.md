@@ -102,8 +102,9 @@ behaviour is the rule, review. An enforcer not built yet names its
       from the original, width and depth alike: production already proved the
       rest.
     - Depth: the highest of behaviour, UI complexity and server complexity, each
-      0 (trivial), 1 (moderate) or 2 (new or reworked), read from the diff: e2e
-      assertions changed, components and islands touched, handler, store or
+      0 (trivial), 1 (moderate) or 2 (complex), on a gradual scale: new code is
+      not 2 by being new (examples in the risk-score skill). Read from the diff:
+      e2e assertions changed, components and islands touched, handler, store or
       `server/` code touched. One page at full depth passes (8), as does a
       trivial change all over the app; a moderate one all over the app, or a
       complex one across several pages, doesn't (16).
