@@ -187,6 +187,19 @@ function forwardTap(regionEl: HTMLElement, e: PointerEvent) {
   if (target instanceof HTMLElement) target.click();
 }
 
+/** The piece a touch landed on or near, with the board's cell size. */
+function pickPiece(boardEl: HTMLElement, e: PointerEvent, pieces: Piece[]) {
+  const boardRect = boardEl.getBoundingClientRect();
+  const cellSize = boardRect.width / 8;
+  const touchX = e.clientX;
+  const touchY = e.clientY;
+
+  return {
+    cellSize,
+    piece: findNearestPiece({ touchX, touchY, boardRect, pieces, cellSize }),
+  };
+}
+
 type SwipeTracking = {
   regionEl: HTMLElement;
   boardEl: HTMLElement;
@@ -194,26 +207,55 @@ type SwipeTracking = {
   onSwipe: UseSwipeOptions["onSwipe"];
 };
 
-/** Pointer handlers that follow one finger from a piece to a swipe or tap. */
-// oxlint-disable-next-line eslint/max-lines-per-function -- Deno's pointer handlers share one gesture's state
-function getSwipeHandlers({
-  regionEl,
-  boardEl,
-  getPieces,
-  onSwipe,
-}: SwipeTracking) {
+type Gesture = {
+  start: GesturePoint | null;
+  moves: GesturePoint[];
   // Piece found at the last pointerdown, cleared once a gesture uses it
-  let touchedPiece: Position | null = null;
-  let cellSize: number | null = null;
+  touchedPiece: Position | null;
+  cellSize: number | null;
+};
 
-  const pointerIds = new Set<number>();
-  let start: GesturePoint | null = null;
-  let moves: GesturePoint[] = [];
+function resetGesture(g: Gesture) {
+  g.start = null;
+  g.moves = [];
+}
 
-  const reset = () => {
-    start = null;
-    moves = [];
+/** Reads the finished trace: a swipe moves the touched piece, a tap is passed on. */
+function finishGesture(
+  g: Gesture,
+  { regionEl, onSwipe }: Pick<SwipeTracking, "regionEl" | "onSwipe">,
+  e: PointerEvent,
+) {
+  if (!g.start) return;
+
+  const { swipe, isTap: tapped } = readGesture({
+    start: g.start,
+    moves: g.moves,
+    end: toPoint(e),
+    region: regionEl.getBoundingClientRect(),
+  });
+  resetGesture(g);
+
+  if (swipe && g.touchedPiece && g.cellSize) {
+    onSwipe(g.touchedPiece, { ...swipe, cellSize: g.cellSize });
+    g.touchedPiece = null;
+  }
+
+  if (tapped) {
+    forwardTap(regionEl, e);
+    g.touchedPiece = null;
+  }
+}
+
+/** Pointer handlers that follow one finger from a piece to a swipe or tap. */
+function getSwipeHandlers(tracking: SwipeTracking) {
+  const g: Gesture = {
+    start: null,
+    moves: [],
+    touchedPiece: null,
+    cellSize: null,
   };
+  const pointerIds = new Set<number>();
 
   return {
     pointerdown: (e: PointerEvent) => {
@@ -221,55 +263,34 @@ function getSwipeHandlers({
       if (pointerIds.has(e.pointerId)) pointerIds.clear();
       pointerIds.add(e.pointerId);
       // A second pointer drops the gesture
-      if (pointerIds.size > 1) return reset();
+      if (pointerIds.size > 1) return resetGesture(g);
 
-      start = toPoint(e);
-      moves = [];
-      touchedPiece = null;
+      g.start = toPoint(e);
+      g.moves = [];
+      g.touchedPiece = null;
 
       // Only a touch picks up a piece
       if (e.pointerType === "mouse") return;
 
-      const boardRect = boardEl.getBoundingClientRect();
-      cellSize = boardRect.width / 8;
-
-      touchedPiece = findNearestPiece({
-        touchX: e.clientX,
-        touchY: e.clientY,
-        boardRect,
-        pieces: getPieces(),
-        cellSize,
-      });
+      const { piece, cellSize } = pickPiece(
+        tracking.boardEl,
+        e,
+        tracking.getPieces(),
+      );
+      g.touchedPiece = piece;
+      g.cellSize = cellSize;
     },
     pointermove: (e: PointerEvent) => {
-      if (!start || !pointerIds.has(e.pointerId)) return;
-      moves.push(toPoint(e));
+      if (!g.start || !pointerIds.has(e.pointerId)) return;
+      g.moves.push(toPoint(e));
     },
     pointerup: (e: PointerEvent) => {
       pointerIds.delete(e.pointerId);
-      if (!start) return;
-
-      const { swipe, isTap: tapped } = readGesture({
-        start,
-        moves,
-        end: toPoint(e),
-        region: regionEl.getBoundingClientRect(),
-      });
-      reset();
-
-      if (swipe && touchedPiece && cellSize) {
-        onSwipe(touchedPiece, { ...swipe, cellSize });
-        touchedPiece = null;
-      }
-
-      if (tapped) {
-        forwardTap(regionEl, e);
-        touchedPiece = null;
-      }
+      finishGesture(g, tracking, e);
     },
     pointercancel: (e: PointerEvent) => {
       pointerIds.delete(e.pointerId);
-      reset();
+      resetGesture(g);
     },
   };
 }

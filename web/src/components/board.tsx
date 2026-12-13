@@ -37,10 +37,8 @@ import {
 type BoardProps = {
   /** The board's element, for swipes and the slide speed they set. */
   boardRef?: Ref<HTMLDivElement>;
-  /** The overlay that reads swipes on touch screens. */
+  /** The overlay that reads swipes on touch screens, once the board is playable. */
   swipeRegionRef?: Ref<HTMLDivElement>;
-  /** Without JS the links take the taps: the overlay waits for hydration. */
-  isHydrated?: boolean;
   /** The board after the moves played. */
   board: PuzzleBoard;
   moves: Move[];
@@ -115,9 +113,7 @@ export function Board(props: BoardProps) {
 
       <BoardPieces {...props} state={state} />
 
-      {props.isHydrated && !solved && !locked && (
-        <BoardSwipeRegion region={props.swipeRegionRef} />
-      )}
+      <BoardSwipeRegion region={props.swipeRegionRef} />
     </div>
   );
 }

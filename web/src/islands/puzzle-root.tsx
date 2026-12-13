@@ -54,6 +54,7 @@ type PuzzleRootProps = {
 };
 
 type MovesOptions = {
+  /** Hydrated and playable: without JS the links take the taps, nothing covers the board. */
   isEnabled: boolean;
   onNavigate: (href: string) => void;
 };
@@ -119,7 +120,8 @@ function useMoves(
     isEnabled,
   });
 
-  return { boardRef, swipeRegionRef };
+  // The overlay is there only while the board is playable
+  return { boardRef, swipeRegionRef: isEnabled ? swipeRegionRef : undefined };
 }
 
 const CONTROLS = clsx(
@@ -262,10 +264,10 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const { start, locked, minMoves } = derivePlayRules(puzzle, play);
   const { active } = decodeStateOrEmpty(url);
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
-  const animations = useMoveAnimations(start, play);
+  const { isHydrated, ...animations } = useMoveAnimations(start, play);
 
   const { boardRef, swipeRegionRef } = useMoves(href, play.board, {
-    isEnabled: animations.isHydrated && !play.solved && !locked,
+    isEnabled: isHydrated && !play.solved && !locked,
     onNavigate,
   });
   useAutosave(play, { slug, name, stars });

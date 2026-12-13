@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { expect, test } from "bun:test";
+import { test } from "bun:test";
 
 import {
   calculateMoveSpeed,
@@ -336,7 +336,7 @@ test("calculateMoveSpeed() takes the slide's length over the swipe's speed", () 
     { velocity: 1, cellSize: 50 },
   );
 
-  expect(result).toBe(200);
+  assertEquals(result, 200);
 });
 
 test("calculateMoveSpeed() measures a vertical slide too", () => {
@@ -346,7 +346,7 @@ test("calculateMoveSpeed() measures a vertical slide too", () => {
     { velocity: 1, cellSize: 50 },
   );
 
-  expect(result).toBe(200);
+  assertEquals(result, 200);
 });
 
 test("calculateMoveSpeed() caps a flick at 3 px/ms", () => {
@@ -356,7 +356,7 @@ test("calculateMoveSpeed() caps a flick at 3 px/ms", () => {
     { velocity: 10, cellSize: 50 },
   );
 
-  expect(result).toBe(100);
+  assertEquals(result, 100);
 });
 
 test("calculateMoveSpeed() floors a slow swipe at 0.5 px/ms", () => {
@@ -366,7 +366,7 @@ test("calculateMoveSpeed() floors a slow swipe at 0.5 px/ms", () => {
     { velocity: 0.1, cellSize: 50 },
   );
 
-  expect(result).toBe(200);
+  assertEquals(result, 200);
 });
 
 test("calculateMoveSpeed() is never under 50ms", () => {
@@ -376,5 +376,5 @@ test("calculateMoveSpeed() is never under 50ms", () => {
     { velocity: 3, cellSize: 20 },
   );
 
-  expect(result).toBe(50);
+  assertEquals(result, 50);
 });
