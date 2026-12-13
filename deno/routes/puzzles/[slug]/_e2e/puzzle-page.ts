@@ -76,6 +76,25 @@ export class PuzzlePage {
     return this;
   }
 
+  // The lightbulb tool; its name flips to "Hint used" once the allowance is spent
+  get hintButton() {
+    return this.page.getByRole("button", { name: /Get a hint|Hint used/ });
+  }
+
+  get hintDialog() {
+    const dialog = this.page.getByRole("dialog");
+    return {
+      close: dialog.getByRole("link", { name: "Got it" }),
+    };
+  }
+
+  // The board's highlighted target for a move
+  hintedMove(move: Move) {
+    return this.page.getByRole("link", {
+      name: `move to ${move[1].x},${move[1].y}`,
+    });
+  }
+
   // Whichever dialog a solve opens: the celebration, or the name prompt
   get dialogHeading() {
     return this.page.getByRole("dialog").getByRole("heading");
