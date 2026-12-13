@@ -1,4 +1,5 @@
 import { clsx } from "clsx/lite";
+import type { Ref } from "preact";
 
 import { BoardFallingPiece } from "@/components/board-falling-piece.tsx";
 import { Icon } from "@/components/icon.tsx";
@@ -34,6 +35,8 @@ import {
 } from "@/lib/replay.ts";
 
 type BoardProps = {
+  /** The board's element, for swipes and the slide speed they set. */
+  boardRef?: Ref<HTMLDivElement>;
   /** The board after the moves played. */
   board: PuzzleBoard;
   moves: Move[];
@@ -75,6 +78,7 @@ export function Board(props: BoardProps) {
 
   return (
     <div
+      ref={props.boardRef}
       style={getBoardStyle(activePiece)}
       className={clsx(
         "board relative grid gap-(--gap) w-full",

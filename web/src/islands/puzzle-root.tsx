@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { useArrowKeys } from "@/client/keyboard.ts";
 import { replaceLocation, useLocation } from "@/client/location.ts";
+import { getMoveSpeed, type SwipeMove, useSwipe } from "@/client/swipe.ts";
 import { Board as BoardView } from "@/components/board.tsx";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides } from "@/game/board.ts";
@@ -22,8 +23,8 @@ import {
 } from "@/game/puzzle-state.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import { encodeMoves } from "@/game/strings.ts";
-import type { Board, Direction, Move, Puzzle } from "@/game/types.ts";
-import { decodeStateOrEmpty, getMovesHref } from "@/game/url.ts";
+import type { Board, Direction, Move, Position, Puzzle } from "@/game/types.ts";
+import { decodeStateOrEmpty, getActiveHref, getMovesHref } from "@/game/url.ts";
 import { PlayControls } from "@/islands/play-controls.tsx";
 import { ScoreBadge } from "@/islands/score-badge.tsx";
 import { getBoardRippleDuration } from "@/lib/board-ripple.ts";
@@ -48,36 +49,65 @@ type PuzzleRootProps = {
   error?: ComponentChildren;
 };
 
-type ArrowMovesOptions = {
+type MovesOptions = {
   isEnabled: boolean;
   onNavigate: (href: string) => void;
 };
 
-/** Arrow keys slide the selected piece: the move goes into the URL. */
-function useArrowMoves(
+// Arrow keys carry no speed of their own.
+const KEY_VELOCITY = 1; // px/ms
+
+/**
+ * Arrow keys slide the selected piece, a swipe the piece it starts on: the
+ * move goes into the URL. The swipe's speed sets the slide's.
+ */
+function useMoves(
   href: Signal<string>,
   board: Board,
-  { isEnabled, onNavigate }: ArrowMovesOptions,
+  { isEnabled, onNavigate }: MovesOptions,
 ) {
+  const boardRef = useRef<HTMLDivElement>(null);
   const state = decodeStateOrEmpty(href.value);
   const { active } = state;
+
+  const play = (
+    src: Position,
+    { direction, velocity, cellSize }: SwipeMove,
+  ) => {
+    const slide = getSlides(src, board)[direction];
+    // No slide: the swipe only selects the piece.
+    if (!slide)
+      return onNavigate(getActiveHref(src, { ...state, href: href.value }));
+
+    boardRef.current?.style.setProperty(
+      "--piece-speed",
+      `${getMoveSpeed(src, slide.target, { velocity, cellSize })}ms`,
+    );
+
+    // A teleporting slide records the portal it went in by.
+    const [firstLeg] = slide.segments;
+    const move: Move =
+      slide.segments.length > 1
+        ? [src, slide.target, firstLeg[firstLeg.length - 1]]
+        : [src, slide.target];
+
+    onNavigate(getMovesHref([move], { ...state, href: href.value }));
+  };
 
   useArrowKeys({
     isEnabled,
     onArrowKey: (direction: Direction) => {
-      const slide = active && getSlides(active, board)[direction];
-      if (!active || !slide) return;
+      if (!active) return;
 
-      // A teleporting slide records the portal it went in by.
-      const [firstLeg] = slide.segments;
-      const move: Move =
-        slide.segments.length > 1
-          ? [active, slide.target, firstLeg[firstLeg.length - 1]]
-          : [active, slide.target];
-
-      onNavigate(getMovesHref([move], { ...state, href: href.value }));
+      const cellSize =
+        (boardRef.current?.getBoundingClientRect().width ?? 0) / 8;
+      play(active, { direction, velocity: KEY_VELOCITY, cellSize });
     },
   });
+
+  useSwipe(boardRef, { pieces: board.pieces, onSwipe: play, isEnabled });
+
+  return boardRef;
 }
 
 const CONTROLS = clsx(
@@ -221,7 +251,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const animations = useMoveAnimations(start, play);
 
-  useArrowMoves(href, play.board, {
+  const boardRef = useMoves(href, play.board, {
     isEnabled: !play.solved && !locked,
     onNavigate,
   });
@@ -241,6 +271,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
           board={play.board}
           moves={play.moves}
           {...animations}
+          boardRef={boardRef}
           active={active}
           href={href.value}
           solved={play.solved}
