@@ -40,8 +40,6 @@ function angleToDirection(angleDeg: number): Direction {
 const SWIPE_MIN_MOVES = 3;
 const SWIPE_ESCAPE_VELOCITY = 0.25; // px/ms
 const SWIPE_MAX_REST_TIME = 100; // ms
-const TAP_MAX_DELAY = 300; // ms
-const TAP_MOVE_TOLERANCE = 10; // px per step, per axis
 
 export type GesturePoint = { x: number; y: number; time: number };
 
@@ -53,8 +51,8 @@ type GestureTrace = {
 };
 
 /**
- * Reads a single-pointer trace as a swipe and/or a tap.
- * Swipe and tap are judged independently.
+ * Reads a single-pointer trace as a swipe, or null. A tap is no swipe: the
+ * link under the finger takes it.
  */
 export function readGesture({ start, moves, end, region }: GestureTrace) {
   const isInRegion = ({ x, y }: GesturePoint) =>
@@ -65,10 +63,10 @@ export function readGesture({ start, moves, end, region }: GestureTrace) {
 
   // Every point before the lift must stay inside the region.
   if (![start, ...moves].every(isInRegion)) {
-    return { swipe: null, isTap: false };
+    return null;
   }
 
-  return { swipe: readSwipe(moves, end), isTap: isTap(start, moves, end) };
+  return readSwipe(moves, end);
 }
 
 function readSwipe(moves: GesturePoint[], end: GesturePoint) {
@@ -88,19 +86,6 @@ function readSwipe(moves: GesturePoint[], end: GesturePoint) {
   if (velocity < SWIPE_ESCAPE_VELOCITY) return null;
 
   return { direction: angleToDirection(getAngle(dx, dy)), velocity };
-}
-
-function isTap(start: GesturePoint, moves: GesturePoint[], end: GesturePoint) {
-  const delay = end.time - start.time;
-  if (delay < 0 || delay > TAP_MAX_DELAY) return false;
-
-  return moves.every((move, i) => {
-    const prev = i === 0 ? start : moves[i - 1];
-    return (
-      Math.abs(move.x - prev.x) <= TAP_MOVE_TOLERANCE &&
-      Math.abs(move.y - prev.y) <= TAP_MOVE_TOLERANCE
-    );
-  });
 }
 
 /** Screen delta to unit-circle degrees (0=right, 90=up). */
@@ -177,16 +162,6 @@ const toPoint = (e: PointerEvent) => ({
   time: Date.now(),
 });
 
-/** Passes a tap on the overlay to the element underneath. */
-function forwardTap(regionEl: HTMLElement, e: PointerEvent) {
-  // Hide the overlay to find the element underneath
-  regionEl.style.pointerEvents = "none";
-  const target = document.elementFromPoint(e.clientX, e.clientY);
-  regionEl.style.pointerEvents = "";
-
-  if (target instanceof HTMLElement) target.click();
-}
-
 /** The piece a touch landed on or near, with the board's cell size. */
 function pickPiece(boardEl: HTMLElement, e: PointerEvent, pieces: Piece[]) {
   const boardRect = boardEl.getBoundingClientRect();
@@ -213,14 +188,24 @@ type Gesture = {
   // Piece found at the last pointerdown, cleared once a gesture uses it
   touchedPiece: Position | null;
   cellSize: number | null;
+  // A swipe ending on a link must not click it
+  hasSwiped: boolean;
 };
+
+const newGesture = (): Gesture => ({
+  start: null,
+  moves: [],
+  touchedPiece: null,
+  cellSize: null,
+  hasSwiped: false,
+});
 
 function resetGesture(g: Gesture) {
   g.start = null;
   g.moves = [];
 }
 
-/** Reads the finished trace: a swipe moves the touched piece, a tap is passed on. */
+/** Reads the finished trace: a swipe moves the touched piece. */
 function finishGesture(
   g: Gesture,
   { regionEl, onSwipe }: Pick<SwipeTracking, "regionEl" | "onSwipe">,
@@ -228,7 +213,7 @@ function finishGesture(
 ) {
   if (!g.start) return;
 
-  const { swipe, isTap: tapped } = readGesture({
+  const swipe = readGesture({
     start: g.start,
     moves: g.moves,
     end: toPoint(e),
@@ -239,22 +224,20 @@ function finishGesture(
   if (swipe && g.touchedPiece && g.cellSize) {
     onSwipe(g.touchedPiece, { ...swipe, cellSize: g.cellSize });
     g.touchedPiece = null;
+    g.hasSwiped = true;
   }
+}
 
-  if (tapped) {
-    forwardTap(regionEl, e);
-    g.touchedPiece = null;
-  }
+function swallowSwipeClick(g: Gesture, e: MouseEvent) {
+  if (!g.hasSwiped) return;
+  g.hasSwiped = false;
+  e.preventDefault();
+  e.stopPropagation();
 }
 
 /** Pointer handlers that follow one finger from a piece to a swipe or tap. */
 function getSwipeHandlers(tracking: SwipeTracking) {
-  const g: Gesture = {
-    start: null,
-    moves: [],
-    touchedPiece: null,
-    cellSize: null,
-  };
+  const g = newGesture();
   const pointerIds = new Set<number>();
 
   return {
@@ -266,6 +249,7 @@ function getSwipeHandlers(tracking: SwipeTracking) {
       if (pointerIds.size > 1) return resetGesture(g);
 
       g.start = toPoint(e);
+      g.hasSwiped = false;
       g.moves = [];
       g.touchedPiece = null;
 
@@ -288,6 +272,7 @@ function getSwipeHandlers(tracking: SwipeTracking) {
       pointerIds.delete(e.pointerId);
       finishGesture(g, tracking, e);
     },
+    click: (e: MouseEvent) => swallowSwipeClick(g, e),
     pointercancel: (e: PointerEvent) => {
       pointerIds.delete(e.pointerId);
       resetGesture(g);
@@ -298,8 +283,8 @@ function getSwipeHandlers(tracking: SwipeTracking) {
 /**
  * Board-level swipe detection with pointer events on the swipe region.
  * On pointerdown, finds the nearest piece via proximity detection.
- * On pointerup, reads the trace with readGesture: a swipe calls onSwipe,
- * a tap is forwarded to the element underneath.
+ * On pointerup, reads the trace with readGesture: a swipe calls onSwipe and
+ * swallows the click that follows; a tap reaches the link under it.
  *
  * Mobile only — skips initialization on non-touch devices.
  */
@@ -332,12 +317,14 @@ export function useSwipe(
     regionEl.addEventListener("pointermove", handlers.pointermove);
     regionEl.addEventListener("pointerup", handlers.pointerup);
     regionEl.addEventListener("pointercancel", handlers.pointercancel);
+    regionEl.addEventListener("click", handlers.click, true);
 
     return () => {
       regionEl.removeEventListener("pointerdown", handlers.pointerdown);
       regionEl.removeEventListener("pointermove", handlers.pointermove);
       regionEl.removeEventListener("pointerup", handlers.pointerup);
       regionEl.removeEventListener("pointercancel", handlers.pointercancel);
+      regionEl.removeEventListener("click", handlers.click, true);
     };
   }, [regionRef.current, boardRef.current, isEnabled]);
 }

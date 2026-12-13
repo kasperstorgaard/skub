@@ -1,5 +1,5 @@
 import { clsx } from "clsx/lite";
-import type { Ref } from "preact";
+import type { ComponentChildren, Ref } from "preact";
 
 import { BoardFallingPiece } from "@/components/board-falling-piece.tsx";
 import { Icon } from "@/components/icon.tsx";
@@ -37,7 +37,7 @@ import {
 type BoardProps = {
   /** The board's element, for swipes and the slide speed they set. */
   boardRef?: Ref<HTMLDivElement>;
-  /** The overlay that reads swipes on touch screens, once the board is playable. */
+  /** The region that reads swipes on touch screens, once the board is playable. */
   swipeRegionRef?: Ref<HTMLDivElement>;
   /** The board after the moves played. */
   board: PuzzleBoard;
@@ -79,54 +79,68 @@ export function Board(props: BoardProps) {
   const guides = solved || locked ? [] : getGuides(board, { active });
 
   return (
-    <div
-      ref={props.boardRef}
-      style={getBoardStyle(activePiece)}
-      className={clsx(
-        "board relative grid gap-(--gap) w-full",
-        "grid-cols-[repeat(8,var(--space-w))] grid-rows-[repeat(8,var(--space-w))]",
-        "print:[--space-w:62px]! print:[--gap:var(--size-2)]!",
-      )}
-    >
-      {getGrid().map((row) =>
-        row.map((space) => (
-          <BoardSpace
-            {...space}
-            destination={ripple ? board.destination : undefined}
-          />
-        )),
-      )}
+    <BoardSwipeRegion region={props.swipeRegionRef}>
+      <div
+        ref={props.boardRef}
+        style={getBoardStyle(activePiece)}
+        className={clsx(
+          "board relative grid gap-(--gap) w-full",
+          "grid-cols-[repeat(8,var(--space-w))] grid-rows-[repeat(8,var(--space-w))]",
+          "print:[--space-w:62px]! print:[--gap:var(--size-2)]!",
+        )}
+      >
+        {getGrid().map((row) =>
+          row.map((space) => (
+            <BoardSpace
+              {...space}
+              destination={ripple ? board.destination : undefined}
+            />
+          )),
+        )}
 
-      {board.holes.map((hole) => (
-        <BoardHole key={`hole-${hole.x}-${hole.y}`} {...hole} />
-      ))}
+        {board.holes.map((hole) => (
+          <BoardHole key={`hole-${hole.x}-${hole.y}`} {...hole} />
+        ))}
 
-      {board.portals.map((portal) => (
-        <BoardPortal key={`portal-${portal.x}-${portal.y}`} {...portal} />
-      ))}
+        {board.portals.map((portal) => (
+          <BoardPortal key={`portal-${portal.x}-${portal.y}`} {...portal} />
+        ))}
 
-      {board.destination && <BoardDestination {...board.destination} />}
+        {board.destination && <BoardDestination {...board.destination} />}
 
-      <BoardWalls walls={board.walls} />
+        <BoardWalls walls={board.walls} />
 
-      <BoardGuides {...props} guides={guides} state={state} />
+        <BoardGuides {...props} guides={guides} state={state} />
 
-      <BoardPieces {...props} state={state} />
-
-      <BoardSwipeRegion region={props.swipeRegionRef} />
-    </div>
+        <BoardPieces {...props} state={state} />
+      </div>
+      <script dangerouslySetInnerHTML={{ __html: INERT_UNTIL_HYDRATED }} />
+    </BoardSwipeRegion>
   );
 }
 
-/** Swipe region for touch detection, hidden on non-coarse pointer devices */
-function BoardSwipeRegion({ region }: { region?: Ref<HTMLDivElement> }) {
-  if (!region) return null;
+// With JS the board can't act until the island hydrates; the island lifts this
+const INERT_UNTIL_HYDRATED =
+  "document.currentScript.previousElementSibling.inert=true";
 
+/**
+ * Wraps the board for touch swipes: a pointer-coarse region reaching `fl-4`
+ * past it, without moving it. Taps reach the links inside natively.
+ */
+function BoardSwipeRegion({
+  region,
+  children,
+}: {
+  region?: Ref<HTMLDivElement>;
+  children: ComponentChildren;
+}) {
   return (
     <div
       ref={region}
-      className="hidden pointer-coarse:block absolute -left-fl-4 -right-fl-4 -top-fl-4 -bottom-fl-4 z-1 touch-none"
-    />
+      className={clsx("-m-fl-4 p-fl-4", region && "pointer-coarse:touch-none")}
+    >
+      {children}
+    </div>
   );
 }
 

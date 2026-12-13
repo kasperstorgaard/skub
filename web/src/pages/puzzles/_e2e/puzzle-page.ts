@@ -48,7 +48,7 @@ export class PuzzlePage {
     await dialog.getByRole("button", { name: "Save solve" }).click();
   }
 
-  /** Without JS: the board has no overlay, and a click waits for its navigation. */
+  /** A click waits until the board can act, and for the navigation it starts. */
   async solveByClicking(moves: Move[]) {
     /* oxlint-disable no-await-in-loop -- sequential navigations */
     for (const move of moves) {
@@ -64,13 +64,13 @@ export class PuzzlePage {
     /* oxlint-enable no-await-in-loop */
   }
 
-  /** With JS: keys skip the touch overlay; focus selects the piece in the same tick. */
+  /** Clicks select each piece, then an arrow key slides it. */
   async solveByKeyboard(moves: Move[]) {
     /* oxlint-disable no-await-in-loop -- sequential key presses */
     for (const [from, to] of moves) {
       await this.page
         .getByRole("link", { name: `at ${from.x},${from.y}` })
-        .focus();
+        .click();
 
       const key =
         to.x > from.x

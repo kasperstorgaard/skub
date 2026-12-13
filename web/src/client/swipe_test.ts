@@ -19,10 +19,7 @@ test("readGesture() reads a fast drag to the right as a swipe right", () => {
     region: { left: 0, top: 0, width: 440, height: 440 },
   });
 
-  assertEquals(result, {
-    swipe: { direction: "right", velocity: 2.5 },
-    isTap: false,
-  });
+  assertEquals(result, { direction: "right", velocity: 2.5 });
 });
 
 test("readGesture() reads a fast drag upwards as a swipe up", () => {
@@ -37,7 +34,7 @@ test("readGesture() reads a fast drag upwards as a swipe up", () => {
     region: { left: 0, top: 0, width: 440, height: 440 },
   });
 
-  assertEquals(result.swipe, { direction: "up", velocity: 2.5 });
+  assertEquals(result, { direction: "up", velocity: 2.5 });
 });
 
 test("readGesture() needs at least three moves for a swipe", () => {
@@ -51,7 +48,7 @@ test("readGesture() needs at least three moves for a swipe", () => {
     region: { left: 0, top: 0, width: 440, height: 440 },
   });
 
-  assertEquals(result.swipe, null);
+  assertEquals(result, null);
 });
 
 test("readGesture() still swipes when lifted exactly 100ms after the last move", () => {
@@ -66,7 +63,7 @@ test("readGesture() still swipes when lifted exactly 100ms after the last move",
     region: { left: 0, top: 0, width: 440, height: 440 },
   });
 
-  assertEquals(result.swipe, { direction: "right", velocity: 2.5 });
+  assertEquals(result, { direction: "right", velocity: 2.5 });
 });
 
 test("readGesture() drops the swipe when the finger rests over 100ms before lifting", () => {
@@ -81,7 +78,7 @@ test("readGesture() drops the swipe when the finger rests over 100ms before lift
     region: { left: 0, top: 0, width: 440, height: 440 },
   });
 
-  assertEquals(result.swipe, null);
+  assertEquals(result, null);
 });
 
 test("readGesture() swipes at exactly the escape velocity", () => {
@@ -96,7 +93,7 @@ test("readGesture() swipes at exactly the escape velocity", () => {
     region: { left: 0, top: 0, width: 440, height: 440 },
   });
 
-  assertEquals(result.swipe, { direction: "right", velocity: 0.25 });
+  assertEquals(result, { direction: "right", velocity: 0.25 });
 });
 
 test("readGesture() ignores a final segment slower than the escape velocity", () => {
@@ -111,7 +108,7 @@ test("readGesture() ignores a final segment slower than the escape velocity", ()
     region: { left: 0, top: 0, width: 440, height: 440 },
   });
 
-  assertEquals(result.swipe, null);
+  assertEquals(result, null);
 });
 
 test("readGesture() takes the direction from the final segment, not the whole drag", () => {
@@ -126,7 +123,7 @@ test("readGesture() takes the direction from the final segment, not the whole dr
     region: { left: 0, top: 0, width: 440, height: 440 },
   });
 
-  assertEquals(result.swipe, { direction: "down", velocity: 2.5 });
+  assertEquals(result, { direction: "down", velocity: 2.5 });
 });
 
 test("readGesture() resolves an exact up-right diagonal to up", () => {
@@ -141,7 +138,7 @@ test("readGesture() resolves an exact up-right diagonal to up", () => {
     region: { left: 0, top: 0, width: 440, height: 440 },
   });
 
-  assertEquals(result.swipe?.direction, "up");
+  assertEquals(result?.direction, "up");
 });
 
 test("readGesture() resolves an exact down-right diagonal to right", () => {
@@ -156,7 +153,7 @@ test("readGesture() resolves an exact down-right diagonal to right", () => {
     region: { left: 0, top: 0, width: 440, height: 440 },
   });
 
-  assertEquals(result.swipe?.direction, "right");
+  assertEquals(result?.direction, "right");
 });
 
 test("readGesture() measures velocity against the last move with a different timestamp", () => {
@@ -172,83 +169,7 @@ test("readGesture() measures velocity against the last move with a different tim
     region: { left: 0, top: 0, width: 440, height: 440 },
   });
 
-  assertEquals(result.swipe, { direction: "right", velocity: 2.5 });
-});
-
-test("readGesture() reads a quick touch without movement as a tap", () => {
-  const result = readGesture({
-    start: { x: 100, y: 100, time: 0 },
-    moves: [],
-    end: { x: 100, y: 100, time: 80 },
-    region: { left: 0, top: 0, width: 440, height: 440 },
-  });
-
-  assertEquals(result, { swipe: null, isTap: true });
-});
-
-test("readGesture() still taps when lifted exactly 300ms after touching down", () => {
-  const result = readGesture({
-    start: { x: 100, y: 100, time: 0 },
-    moves: [],
-    end: { x: 100, y: 100, time: 300 },
-    region: { left: 0, top: 0, width: 440, height: 440 },
-  });
-
-  assertEquals(result.isTap, true);
-});
-
-test("readGesture() does not tap when held longer than 300ms", () => {
-  const result = readGesture({
-    start: { x: 100, y: 100, time: 0 },
-    moves: [],
-    end: { x: 100, y: 100, time: 301 },
-    region: { left: 0, top: 0, width: 440, height: 440 },
-  });
-
-  assertEquals(result.isTap, false);
-});
-
-test("readGesture() still taps when each step moves at most 10px", () => {
-  const result = readGesture({
-    start: { x: 100, y: 100, time: 0 },
-    moves: [
-      { x: 110, y: 90, time: 16 },
-      { x: 120, y: 80, time: 32 },
-    ],
-    end: { x: 120, y: 80, time: 60 },
-    region: { left: 0, top: 0, width: 440, height: 440 },
-  });
-
-  assertEquals(result.isTap, true);
-});
-
-test("readGesture() does not tap when one step moves over 10px", () => {
-  const result = readGesture({
-    start: { x: 100, y: 100, time: 0 },
-    moves: [{ x: 111, y: 100, time: 16 }],
-    end: { x: 111, y: 100, time: 60 },
-    region: { left: 0, top: 0, width: 440, height: 440 },
-  });
-
-  assertEquals(result.isTap, false);
-});
-
-test("readGesture() reads a quick small flick as both a swipe and a tap", () => {
-  const result = readGesture({
-    start: { x: 100, y: 100, time: 0 },
-    moves: [
-      { x: 105, y: 100, time: 16 },
-      { x: 110, y: 100, time: 32 },
-      { x: 115, y: 100, time: 48 },
-    ],
-    end: { x: 115, y: 100, time: 60 },
-    region: { left: 0, top: 0, width: 440, height: 440 },
-  });
-
-  assertEquals(result, {
-    swipe: { direction: "right", velocity: 0.3125 },
-    isTap: true,
-  });
+  assertEquals(result, { direction: "right", velocity: 2.5 });
 });
 
 test("readGesture() drops the result when a move leaves the region", () => {
@@ -263,7 +184,7 @@ test("readGesture() drops the result when a move leaves the region", () => {
     region: { left: 0, top: 0, width: 440, height: 440 },
   });
 
-  assertEquals(result, { swipe: null, isTap: false });
+  assertEquals(result, null);
 });
 
 test("findNearestPiece() picks the piece under the touch", () => {

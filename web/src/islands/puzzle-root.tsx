@@ -1,6 +1,6 @@
 import { type Signal, useSignal } from "@preact/signals";
 import { clsx } from "clsx/lite";
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, RefObject } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { useArrowKeys } from "@/client/keyboard.ts";
@@ -71,6 +71,13 @@ function getSlideMove(src: Position, slide: Slide): Move {
     : [src, slide.target];
 }
 
+/** The board can act now: lift the inert the page set for JS. */
+function useLiftInert(boardRef: RefObject<HTMLElement>) {
+  useEffect(() => {
+    if (boardRef.current) boardRef.current.inert = false;
+  }, []);
+}
+
 /**
  * Arrow keys slide the selected piece, a swipe the piece it starts on: the
  * move goes into the URL. The swipe's speed sets the slide's.
@@ -120,7 +127,9 @@ function useMoves(
     isEnabled,
   });
 
-  // The overlay is there only while the board is playable
+  useLiftInert(boardRef);
+
+  // Touch is the region's only while the board is playable
   return { boardRef, swipeRegionRef: isEnabled ? swipeRegionRef : undefined };
 }
 
