@@ -170,6 +170,7 @@ export function getResetHref(href: string) {
   url.searchParams.delete("moves");
   url.searchParams.delete("hint");
   url.searchParams.delete("dialog");
+  url.searchParams.delete("flash");
 
   return url.href;
 }
@@ -205,6 +206,20 @@ export function getFlashHref(href: string) {
   url.pathname = `/puzzles/${slug}/flash`;
   url.search = "";
 
+  return url.href;
+}
+
+/** The same board with the Flash dialog open (`?flash=1`). */
+export function getFlashDialogHref(href: string) {
+  const url = new URL(href);
+  url.searchParams.set("flash", "1");
+  return url.href;
+}
+
+/** The same board with the Flash dialog closed. */
+export function getFlashCloseHref(href: string) {
+  const url = new URL(href);
+  url.searchParams.delete("flash");
   return url.href;
 }
 

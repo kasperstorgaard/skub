@@ -2,7 +2,11 @@ import type { APIRoute } from "astro";
 
 import { getFlashLandingHref, parseFlash } from "@/game/actions/flash.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
-import { clearFlashOn, setFlashOn } from "@/server/cookies.ts";
+import {
+  clearFlashOn,
+  setFlashExplained,
+  setFlashOn,
+} from "@/server/cookies.ts";
 import { getPuzzle } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -20,8 +24,10 @@ export const POST: APIRoute = async ({ params, request }) => {
 
   const action = parseFlash(slug, await request.formData());
   const headers = new Headers({ location: getFlashLandingHref(action) });
+  // Any answer explains Flash; "Not now" switches nothing.
+  setFlashExplained(headers, secure);
   if (action.on) setFlashOn(headers, { slug, secure });
-  else clearFlashOn(headers, slug);
+  else if (!action.notNow) clearFlashOn(headers, slug);
   return new Response(null, { status: 303, headers });
 };
 
