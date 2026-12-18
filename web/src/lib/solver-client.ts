@@ -7,7 +7,11 @@ const DESKTOP_MAX_STATES = 3_000_000;
 const SOLVE_TIMEOUT_MS = 1500;
 
 /** Solves in a Web Worker started per call, so nothing loads until a hint is asked for. */
-export function solveInWorker(board: Board): Promise<Move[]> {
+export function solveInWorker(
+  board: Board,
+  /** Aborting stops the Worker and rejects. */
+  signal?: AbortSignal,
+): Promise<Move[]> {
   const coarse = matchMedia("(pointer: coarse)").matches;
   const request: SolveRequest = {
     board,
@@ -25,8 +29,14 @@ export function solveInWorker(board: Board): Promise<Move[]> {
     }, SOLVE_TIMEOUT_MS);
     const finish = () => {
       clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
       worker.terminate();
     };
+    const onAbort = () => {
+      finish();
+      reject(new Error("Solver aborted"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
 
     worker.addEventListener("message", (e: MessageEvent<SolverEvent>) => {
       if (e.data.type === "solution") {

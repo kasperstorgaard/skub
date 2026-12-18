@@ -90,6 +90,20 @@ export async function addFlashCookie(context: BrowserContext, slug: string) {
   ]);
 }
 
+/** Spends a puzzle's hint: the cookie is scoped to the puzzle's path. */
+export async function addHintCookie(context: BrowserContext, slug: string) {
+  const { hostname, pathname } = new URL(`/puzzles/${slug}`, baseURL);
+  await context.addCookies([
+    {
+      name: "hint_used",
+      value: "1",
+      domain: hostname,
+      path: pathname,
+      httpOnly: true,
+    },
+  ]);
+}
+
 /** Answers the Flash dialog for the whole site, as a week-long cookie does. */
 export async function addFlashExplainedCookie(context: BrowserContext) {
   await context.addCookies([

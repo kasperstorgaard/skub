@@ -24,6 +24,19 @@ export class PuzzlePage {
     return this.page.goto(getSolveHref({ slug, moves, flash: false }));
   }
 
+  /** The lightbulb tool; its name flips to "Hint used" once the hint is spent. */
+  get hintButton() {
+    return this.page.getByRole("button", { name: /Get a hint|Hint used/ });
+  }
+
+  /** The board's highlighted target for a move. */
+  hintedMove(move: Move) {
+    return this.page.getByRole("link", {
+      name: `move to ${move[1].x},${move[1].y}`,
+      exact: true,
+    });
+  }
+
   /** The toolbar's Flash switch, while Flash is off. */
   get flashSwitch() {
     return this.page.getByRole("switch", { name: "Flash" });
