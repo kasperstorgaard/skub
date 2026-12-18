@@ -11,6 +11,7 @@ import {
   useSwipe,
 } from "@/client/swipe.ts";
 import { Board as BoardView } from "@/components/board.tsx";
+import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
 import {
@@ -30,6 +31,7 @@ import { encodeMoves } from "@/game/strings.ts";
 import type { Board, Direction, Move, Position, Puzzle } from "@/game/types.ts";
 import { decodeStateOrEmpty, getActiveHref, getMovesHref } from "@/game/url.ts";
 import { FlashNudge } from "@/islands/flash-nudge.tsx";
+import { HintDialog } from "@/islands/hint-dialog.tsx";
 import { PlayControls } from "@/islands/play-controls.tsx";
 import { ScoreBadge } from "@/islands/score-badge.tsx";
 import { getBoardRippleDuration } from "@/lib/board-ripple.ts";
@@ -48,6 +50,8 @@ type PuzzleRootProps = {
   hasSolved: boolean;
   /** The puzzle's hint is spent (never in dev). */
   hintUsed: boolean;
+  /** Server-rendered: the page is in its hint sub-state. `used`: the hint cookie is set. */
+  hintDialog?: { used: boolean };
   /** The player has a skill level: only they are offered Flash. */
   hasSkillLevel: boolean;
   /** The Flash dialog was answered before. */
@@ -85,6 +89,60 @@ function getFlashTool(
   isExplained: boolean,
 ) {
   return flashStart ? { isOn, isExplained } : undefined;
+}
+
+/** The hint tool: a form post, so it only comes with JS. */
+function getHintTool(
+  { slug, hintUsed }: Pick<PuzzleRootProps, "slug" | "hintUsed">,
+  { play, locked }: { play: PlayState; locked: boolean },
+) {
+  return {
+    action: getHintPostHref({ slug, flash: play.flash }),
+    used: hintUsed,
+    // Nothing to hint from a solved board or a piece circling between portals
+    disabled: locked || play.solved,
+  };
+}
+
+/** Beside the board: the Flash nudge, and the hint dialog while the page and URL ask for it. */
+function Asides({
+  props,
+  href,
+  play,
+  start,
+  minMoves,
+  flash,
+  onNavigate,
+}: {
+  props: PuzzleRootProps;
+  href: Signal<string>;
+  play: PlayState;
+  start: Board;
+  minMoves: number;
+  flash: ReturnType<typeof getFlashTool>;
+  onNavigate: (href: string) => void;
+}) {
+  const nudge = props.hasSkillLevel ? flash : undefined;
+  const isHintOpen =
+    props.hintDialog && new URL(href.value).searchParams.get("hint") === "1";
+
+  return (
+    <>
+      <FlashNudge href={href} minMoves={props.puzzle.minMoves} flash={nudge} />
+
+      {props.hintDialog && isHintOpen && (
+        <HintDialog
+          href={href}
+          used={props.hintDialog.used}
+          action={getHintPostHref({ slug: props.slug, flash: play.flash })}
+          {...{ start, minMoves, onNavigate }}
+          board={play.board}
+          moves={play.moves}
+          hideMinMoves={!props.hasSolved}
+        />
+      )}
+    </>
+  );
 }
 
 /** The board can act now: lift the inert the page set for JS. */
@@ -304,7 +362,6 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const play = derivePlayState(url, puzzle);
   const { start, locked, minMoves } = derivePlayRules(puzzle, play);
   const flash = getFlashTool(puzzle, play.flash, props.flashExplained);
-  const nudge = props.hasSkillLevel ? flash : undefined;
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
   const { boardRef, swipeRegionRef } = useMoves(href, play.board, {
@@ -338,11 +395,12 @@ export function PuzzleRoot(props: PuzzleRootProps) {
           href={href}
           onNavigate={onNavigate}
           flash={flash}
+          hint={getHintTool(props, { play, locked })}
           className={CONTROLS}
         />
       </div>
 
-      <FlashNudge href={href} minMoves={puzzle.minMoves} flash={nudge} />
+      <Asides {...{ props, href, play, start, minMoves, flash, onNavigate }} />
     </>
   );
 }

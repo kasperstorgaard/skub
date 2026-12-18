@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { getNoHintReason, toHint } from "./hint.ts";
+import { getHintView, getNoHintReason, isOffTrack, toHint } from "./hint.ts";
 import type { Move } from "./types.ts";
 
 test("getNoHintReason() is undefined when the puck is still on the board", () => {
@@ -80,6 +80,73 @@ test("toHint() gives the first move and the moves left", () => {
   const result = toHint([move, move, move], 0, 3);
 
   assertEquals(result, { move, remaining: 3, offTrack: false });
+});
+
+test("isOffTrack() is false at optimal plus two", () => {
+  const result = isOffTrack(3, 2, 3);
+
+  assertEquals(result, false);
+});
+
+test("isOffTrack() is true past optimal plus two", () => {
+  const result = isOffTrack(3, 3, 3);
+
+  assertEquals(result, true);
+});
+
+test("getHintView() shows a hint that is in the URL", () => {
+  const result = getHintView({
+    hasHint: true,
+    used: false,
+    noHint: undefined,
+    failed: false,
+  });
+
+  assertEquals(result, "result");
+});
+
+test("getHintView() asks when the hint was not asked for", () => {
+  const result = getHintView({
+    hasHint: false,
+    used: false,
+    noHint: undefined,
+    failed: false,
+  });
+
+  assertEquals(result, "ask");
+});
+
+test("getHintView() says none when nothing can be hinted from here", () => {
+  const result = getHintView({
+    hasHint: false,
+    used: true,
+    noHint: "looped",
+    failed: false,
+  });
+
+  assertEquals(result, "none");
+});
+
+test("getHintView() says error when the solve failed", () => {
+  const result = getHintView({
+    hasHint: false,
+    used: true,
+    noHint: undefined,
+    failed: true,
+  });
+
+  assertEquals(result, "error");
+});
+
+test("getHintView() searches once the hint is asked for", () => {
+  const result = getHintView({
+    hasHint: false,
+    used: true,
+    noHint: undefined,
+    failed: false,
+  });
+
+  assertEquals(result, "searching");
 });
 
 test("toHint() is on track at optimal plus two", () => {

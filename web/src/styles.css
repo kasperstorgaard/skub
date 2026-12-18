@@ -18,6 +18,11 @@
 
 @custom-variant js (&:where([data-js] *));
 
+/* The layout's <noscript> style flips these: no-JS-only UI without data-js */
+.nojs-only {
+  display: none;
+}
+
 /* Tailwind v4 theme configuration */
 @theme {
   /* Colors - Open Props integration */
