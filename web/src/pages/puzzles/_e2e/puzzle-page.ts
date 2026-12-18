@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { getSolveHref } from "@/game/actions/solve.ts";
+import { encodeMoves } from "@/game/strings.ts";
 import type { Move } from "@/game/types.ts";
 
 export class PuzzlePage {
@@ -14,9 +15,18 @@ export class PuzzlePage {
     return this.page.goto(`/puzzles/${slug}?moves=${moves}`);
   }
 
+  gotoWithPlayed(slug: string, moves: Move[]) {
+    return this.gotoWithMoves(slug, encodeMoves(moves));
+  }
+
   /** The solved board, as a recorded solve lands on it. */
   gotoSolved(slug: string, moves: Move[]) {
     return this.page.goto(getSolveHref({ slug, moves, flash: false }));
+  }
+
+  /** The toolbar's Flash switch; checked on the Flash board. */
+  get flashSwitch() {
+    return this.page.getByRole("switch", { name: "Flash" });
   }
 
   get heading() {

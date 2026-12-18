@@ -6,9 +6,11 @@ import { NameDialog } from "@/components/name-dialog.tsx";
 import { PuzzleError } from "@/components/puzzle-error.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { player as playerStore, puzzle as puzzleStore } from "@/db/store.ts";
+import { getFlashLandingHref } from "@/game/actions/flash.ts";
 import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
+import { shouldStartFlash } from "@/game/flash.ts";
 import { isSolved, withSolve } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
@@ -16,7 +18,7 @@ import { assessSkillLevel } from "@/game/skill.ts";
 import { getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
-import { clearProgressCookie, encodeProfile, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
+import { clearProgressCookie, encodeProfile, isFlashOn, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
 import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -82,6 +84,10 @@ if (Astro.request.method === "POST") {
     if (signedProfile) setProfileCookie(headers, signedProfile, secure);
   }
   return new Response(null, { status: 303, headers });
+}
+// Flash left on starts a bare puzzle on the Flash board.
+if (shouldStartFlash(url, { flashOn: isFlashOn(Astro.request.headers), flashStart: puzzle.flashStart })) {
+  return Astro.redirect(getFlashLandingHref({ slug: slug!, on: true }), 303);
 }
 const play = derivePlayState(url, puzzle);
 const { minMoves } = derivePlayRules(puzzle, play);

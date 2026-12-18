@@ -76,6 +76,20 @@ export async function addUserCookie(context: BrowserContext, userId: string) {
   ]);
 }
 
+/** Leaves Flash on for a puzzle: the cookie is scoped to the puzzle's path. */
+export async function addFlashCookie(context: BrowserContext, slug: string) {
+  const { hostname, pathname } = new URL(`/puzzles/${slug}`, baseURL);
+  await context.addCookies([
+    {
+      name: "flash_on",
+      value: "1",
+      domain: hostname,
+      path: pathname,
+      httpOnly: true,
+    },
+  ]);
+}
+
 /** The optimal solution of a puzzle. Throws if it doesn't exist. */
 export async function getPuzzleSolution(slug: string): Promise<Move[]> {
   return solveSync(await readPuzzle(slug));

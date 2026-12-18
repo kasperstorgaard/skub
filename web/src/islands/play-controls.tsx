@@ -2,6 +2,7 @@ import type { Signal } from "@preact/signals";
 import { clsx } from "clsx/lite";
 
 import { useGameShortcuts } from "@/client/keyboard.ts";
+import { FlashSwitch } from "@/components/flash-switch.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowArcLeft } from "@/components/icons/arrow-arc-left.ts";
 import { ArrowArcRight } from "@/components/icons/arrow-arc-right.ts";
@@ -10,6 +11,7 @@ import { KeyHint } from "@/components/key-hint.tsx";
 import { Toolbar } from "@/components/toolbar.tsx";
 import {
   decodeStateOrEmpty,
+  getFlashHref,
   getRedoHref,
   getResetHref,
   getUndoHref,
@@ -19,6 +21,8 @@ type PlayControlsProps = {
   href: Signal<string>;
   /** With JS the links play in place: it gets each link's href instead of a navigation. */
   onNavigate: (href: string) => void;
+  /** The Flash switch, for puzzles that have a Flash start. */
+  flash?: { isOn: boolean };
   className?: string;
 };
 
@@ -58,6 +62,21 @@ function Tool({ href, label, icon, keys, disabled, onNavigate }: ToolProps) {
   );
 }
 
+function FlashTool({ href, isOn }: { href: string; isOn: boolean }) {
+  return (
+    <>
+      <FlashSwitch
+        action={getFlashHref(href)}
+        isOn={isOn}
+        className={clsx(TOOL, "text-text-2")}
+        iconClassName="text-[1.25rem] max-lg:text-[2rem]"
+      />
+      {/* Flash has no key: the hint column stays empty */}
+      <span aria-hidden="true" className="max-lg:hidden" />
+    </>
+  );
+}
+
 // Not a control. Desktop only; touch swipes.
 function ArrowKeysHint() {
   return (
@@ -76,6 +95,7 @@ function ArrowKeysHint() {
 export function PlayControls({
   href,
   onNavigate,
+  flash,
   className,
 }: PlayControlsProps) {
   const state = decodeStateOrEmpty(href.value);
@@ -114,6 +134,7 @@ export function PlayControls({
         keys="⇧U"
         onNavigate={onNavigate}
       />
+      {flash && <FlashTool href={href.value} isOn={flash.isOn} />}
       <ArrowKeysHint />
     </Toolbar>
   );

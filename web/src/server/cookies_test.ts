@@ -3,6 +3,7 @@ import { test } from "bun:test";
 
 import {
   clearConsentCookie,
+  clearFlashOn,
   clearLegacyCookies,
   generateTrackingId,
   getConsentCookie,
@@ -10,9 +11,11 @@ import {
   getLegacyAuthSessionId,
   getLegacyUserId,
   isFlashExplained,
+  isFlashOn,
   getSessionCookie,
   setConsentCookie,
   setFlashExplained,
+  setFlashOn,
   setHintCookie,
   setLegacyAuthSessionId,
   setLegacyUserId,
@@ -204,4 +207,43 @@ test("setFlashExplained() sets flash_explained for a week", () => {
   setFlashExplained(out, true);
 
   assertEquals(out.getSetCookie()[0].includes("Max-Age=604800"), true);
+});
+
+test("isFlashOn() is false without a cookie", () => {
+  const result = isFlashOn(new Headers());
+
+  assertEquals(result, false);
+});
+
+test("isFlashOn() is true once left on", () => {
+  const headers = new Headers({ cookie: "flash_on=1" });
+
+  const result = isFlashOn(headers);
+
+  assertEquals(result, true);
+});
+
+test("setFlashOn() scopes the cookie to the puzzle path for a day", () => {
+  const out = new Headers();
+
+  setFlashOn(out, { slug: "alice", secure: true });
+
+  const result = out
+    .getSetCookie()[0]
+    .split("; ")
+    .filter((a) => a.startsWith("Max-Age") || a.startsWith("Path"))
+    .toSorted();
+  assertEquals(result, ["Max-Age=86400", "Path=/puzzles/alice"]);
+});
+
+test("clearFlashOn() expires the cookie on the puzzle path", () => {
+  const out = new Headers();
+
+  clearFlashOn(out, "alice");
+
+  const result = out
+    .getSetCookie()[0]
+    .split("; ")
+    .filter((a) => a.startsWith("flash_on") || a.startsWith("Path"));
+  assertEquals(result, ["flash_on=", "Path=/puzzles/alice"]);
 });
