@@ -9,8 +9,8 @@ import { decodeStateOrEmpty, getFlashDialogHref } from "@/game/url.ts";
 type FlashNudgeProps = {
   href: Signal<string>;
   minMoves: number;
-  /** The Flash switch's state; none when the puzzle has no Flash . */
-  flash?: { isOn: boolean; isExplained: boolean; hasSkillLevel: boolean };
+  /** The Flash switch's state; none when the puzzle has no Flash. */
+  flash?: { isOn: boolean; isExplained: boolean };
 };
 
 /**
@@ -34,14 +34,7 @@ export function FlashNudge({ href, minMoves, flash }: FlashNudgeProps) {
     if (isStuck(play.current, minMoves)) setIsShown(true);
   }, [href.value]);
 
-  if (
-    !isShown ||
-    !flash ||
-    flash.isOn ||
-    flash.isExplained ||
-    !flash.hasSkillLevel
-  )
-    return null;
+  if (!isShown || !flash || flash.isOn || flash.isExplained) return null;
 
   return (
     <aside className="flex flex-col place-content-center gap-2 p-2 px-3 max-w-2xs mx-auto mt-fl-2 text-text-2 text-pretty animate-fade-in print:hidden">

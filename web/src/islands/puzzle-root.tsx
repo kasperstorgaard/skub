@@ -80,12 +80,11 @@ function getSlideMove(src: Position, slide: Slide): Move {
 
 /** The Flash switch's state, for puzzles that have a Flash start. */
 function getFlashTool(
-  { puzzle, flashExplained, hasSkillLevel }: PuzzleRootProps,
+  { flashStart }: Pick<Puzzle, "flashStart">,
   isOn: boolean,
+  isExplained: boolean,
 ) {
-  return puzzle.flashStart
-    ? { isOn, isExplained: flashExplained, hasSkillLevel }
-    : undefined;
+  return flashStart ? { isOn, isExplained } : undefined;
 }
 
 /** The board can act now: lift the inert the page set for JS. */
@@ -304,8 +303,8 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
   const { start, locked, minMoves } = derivePlayRules(puzzle, play);
-  const { active } = decodeStateOrEmpty(url);
-  const flash = getFlashTool(props, play.flash);
+  const flash = getFlashTool(puzzle, play.flash, props.flashExplained);
+  const nudge = props.hasSkillLevel ? flash : undefined;
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
   const { boardRef, swipeRegionRef } = useMoves(href, play.board, {
@@ -327,7 +326,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
           {...animations}
           boardRef={boardRef}
           swipeRegionRef={swipeRegionRef}
-          active={active}
+          active={decodeStateOrEmpty(url).active}
           href={href.value}
           solved={play.solved}
           flash={play.flash}
@@ -343,7 +342,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         />
       </div>
 
-      <FlashNudge href={href} minMoves={puzzle.minMoves} flash={flash} />
+      <FlashNudge href={href} minMoves={puzzle.minMoves} flash={nudge} />
     </>
   );
 }
