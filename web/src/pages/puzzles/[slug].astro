@@ -148,6 +148,7 @@ const bodyClass = [
       puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, minMoves: puzzle.minMoves }}
       hasSolved={isSolved(slug!, progress)}
       hintUsed={hintUsed}
+      hasSkillLevel={profile.skillLevel !== null}
       flashExplained={flashExplained}
       bestMoves={play.flash ? undefined : progress.progress[slug!]}
     >

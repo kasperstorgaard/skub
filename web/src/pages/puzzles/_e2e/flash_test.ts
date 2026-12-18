@@ -48,6 +48,7 @@ test("Not now closes the Flash dialog and leaves Flash off", async ({
   await puzzle.flashDialog.getByRole("button", { name: "Not now" }).click();
 
   await expect(puzzle.flashDialog).toBeHidden();
+  await expect(puzzle.flashSwitch).toBeVisible();
 });
 
 test("a player who has answered the Flash dialog turns Flash on from the switch", async ({
@@ -100,4 +101,21 @@ test("a player with Flash on lands on the Flash board", async ({
   await puzzle.goto("alice");
 
   await expect(puzzle.flashOnLink).toBeVisible();
+});
+
+// Sixteen moves back and forth: twice the shortest solution, stuck on arrival.
+test("a stuck player is offered Flash @js-only", async ({ page, context }) => {
+  const user = await seedUser({
+    name: uniqueName("e2enudge"),
+    skillLevel: "beginner",
+  });
+  await addUserCookie(context, user.id);
+  const puzzle = new PuzzlePage(page);
+
+  await puzzle.gotoWithMoves(
+    "alice",
+    "G4H4-G4-H4-G4-H4-G4-H4-G4-H4-G4-H4-G4-H4-G4-H4-G4",
+  );
+
+  await expect(puzzle.flashNudgeLink).toBeVisible();
 });

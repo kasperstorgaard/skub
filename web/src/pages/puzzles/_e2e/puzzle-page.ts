@@ -34,6 +34,11 @@ export class PuzzlePage {
     return this.page.getByRole("link", { name: "Flash mode: on" });
   }
 
+  /** The nudge to Flash, shown to a stuck player. */
+  get flashNudgeLink() {
+    return this.page.getByRole("link", { name: "Try Flash mode" });
+  }
+
   /** The Flash dialog, the only dialog on a board that isn't solved. */
   get flashDialog() {
     return this.page.getByRole("dialog");
