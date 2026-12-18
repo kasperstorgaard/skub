@@ -64,8 +64,8 @@ Scores are rule 13 estimates (depth is gradual; width stays at most 1 while
 1. **A hint is worked out in a Web Worker.** The worker client, started lazily
    only when a hint is asked for, never at hydration, with the budget and the
    1.5 s stop. A pure `game/hint.ts` turns the solver's answer into a hint: the
-   first move, the moves left, and the "no hint from here" cases (no piece to
-   move, a portal loop, off track). Unit tests at full coverage. Proves the
+   first move, the moves left, an off-track flag (the hint still shows, as on
+   Deno), and the "no hint from here" cases (no piece to move, a portal loop). Unit tests at full coverage. Proves the
    Worker builds into its own chunk under Astro and the Cloudflare adapter,
    works in `astro dev`, and stays outside the page JS budget. About 8.
 2. **A hint is spent once.** `POST /puzzles/[slug]/hint` and its descriptor in
