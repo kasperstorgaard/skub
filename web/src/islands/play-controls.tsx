@@ -29,7 +29,7 @@ type PlayControlsProps = {
     /** The Flash dialog was answered before, so the switch skips it. */
     isExplained: boolean;
   };
-  /** The hint tool: a form post, so it only comes with JS. */
+  /** The hint tool: a form post, hidden without JS (hints are worked out in the browser). */
   hint?: {
     /** The hint route the form posts to. */
     action: string;
@@ -91,7 +91,7 @@ function HintTool({
 
   return (
     <>
-      <form method="post" action={action} className="contents">
+      <form method="post" action={action} className="contents js-only">
         {moves && <input type="hidden" name="moves" value={moves} />}
         {cursor && <input type="hidden" name="cursor" value={cursor} />}
         <button
@@ -121,7 +121,7 @@ function HintTool({
         </button>
       </form>
       {/* No key yet: the hint column stays empty */}
-      <span aria-hidden="true" className="max-lg:hidden" />
+      <span aria-hidden="true" className="max-lg:hidden js-only" />
     </>
   );
 }

@@ -94,10 +94,9 @@ test("isOffTrack() is true past optimal plus two", () => {
   assertEquals(result, true);
 });
 
-test("getHintView() shows a hint in the URL, even without JS", () => {
+test("getHintView() shows a hint that is in the URL", () => {
   const result = getHintView({
     hasHint: true,
-    hydrated: false,
     used: false,
     noHint: undefined,
     failed: false,
@@ -106,22 +105,9 @@ test("getHintView() shows a hint in the URL, even without JS", () => {
   assertEquals(result, "result");
 });
 
-test("getHintView() says hints need JS before the page hydrates", () => {
-  const result = getHintView({
-    hasHint: false,
-    hydrated: false,
-    used: true,
-    noHint: undefined,
-    failed: false,
-  });
-
-  assertEquals(result, "needs-js");
-});
-
 test("getHintView() asks when the hint was not asked for", () => {
   const result = getHintView({
     hasHint: false,
-    hydrated: true,
     used: false,
     noHint: undefined,
     failed: false,
@@ -133,7 +119,6 @@ test("getHintView() asks when the hint was not asked for", () => {
 test("getHintView() says none when nothing can be hinted from here", () => {
   const result = getHintView({
     hasHint: false,
-    hydrated: true,
     used: true,
     noHint: "looped",
     failed: false,
@@ -145,7 +130,6 @@ test("getHintView() says none when nothing can be hinted from here", () => {
 test("getHintView() says error when the solve failed", () => {
   const result = getHintView({
     hasHint: false,
-    hydrated: true,
     used: true,
     noHint: undefined,
     failed: true,
@@ -157,7 +141,6 @@ test("getHintView() says error when the solve failed", () => {
 test("getHintView() searches once the hint is asked for", () => {
   const result = getHintView({
     hasHint: false,
-    hydrated: true,
     used: true,
     noHint: undefined,
     failed: false,

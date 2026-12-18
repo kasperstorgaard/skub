@@ -55,12 +55,6 @@ const NO_HINT_COPY: Record<NoHintReason, string> = {
   looped: "A piece is circling between portals. Undo to get it out.",
 };
 
-function useHydrated() {
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
-  return hydrated;
-}
-
 /**
  * Runs the solver once the dialog is searching, then puts the hinted move in
  * the URL. Closing the dialog unmounts it, which cancels the Worker.
@@ -280,10 +274,6 @@ function Ask({
 }
 
 const NOTICES = {
-  "needs-js": {
-    title: "Hints need JavaScript",
-    text: "Turn JavaScript on to get a hint.",
-  },
   error: {
     title: "No hint this time",
     text: "Couldn't get a hint right now.",
@@ -331,9 +321,8 @@ export function HintDialog(props: Props) {
   const { href, used, start, moves } = props;
   const { hint } = decodeStateOrEmpty(href.value);
   const noHint = getNoHintReason(start, moves);
-  const hydrated = useHydrated();
-  const failed = useSearch(hydrated && used && !hint && !noHint, props);
-  const view = getHintView({ hasHint: !!hint, hydrated, used, noHint, failed });
+  const failed = useSearch(used && !hint && !noHint, props);
+  const view = getHintView({ hasHint: !!hint, used, noHint, failed });
 
   const closeHref = getHintCloseHref(href.value);
   const close = (event: Event) => {
@@ -341,9 +330,22 @@ export function HintDialog(props: Props) {
     props.onNavigate(closeHref);
   };
 
+  const content = (
+    <Content {...{ view, props, hint, noHint, closeHref, close }} />
+  );
+
   return (
     <Dialog>
-      <Content {...{ view, props, hint, noHint, closeHref, close }} />
+      {hint ? content : <div className="contents js-only">{content}</div>}
+      {!hint && (
+        <div className="contents nojs-only">
+          <Notice
+            {...{ closeHref, close }}
+            title="Hints need JavaScript"
+            text="Turn JavaScript on to get a hint."
+          />
+        </div>
+      )}
     </Dialog>
   );
 }

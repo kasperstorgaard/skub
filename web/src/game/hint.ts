@@ -41,30 +41,22 @@ export function isOffTrack(
   return played + remaining > minMoves + 2;
 }
 
-export type HintView =
-  | "result"
-  | "needs-js"
-  | "ask"
-  | "none"
-  | "error"
-  | "searching";
+export type HintView = "result" | "ask" | "none" | "error" | "searching";
 
 /**
  * What the hint dialog shows, first match wins: a hint already in the URL;
- * without JS, that hints need it; a hint not asked for, the ask; nothing to
+ * a hint not asked for, the ask; nothing to
  * hint from here; a failed solve; otherwise the search.
  */
 export function getHintView(state: {
   /** The URL carries a hinted move. */
   hasHint: boolean;
-  hydrated: boolean;
   /** The hint cookie is set: the hint was asked for. */
   used: boolean;
   noHint: NoHintReason | undefined;
   failed: boolean;
 }): HintView {
   if (state.hasHint) return "result";
-  if (!state.hydrated) return "needs-js";
   if (!state.used) return "ask";
   if (state.noHint) return "none";
   if (state.failed) return "error";

@@ -94,14 +94,8 @@ function getFlashTool(
 /** The hint tool: a form post, so it only comes with JS. */
 function getHintTool(
   { slug, hintUsed }: Pick<PuzzleRootProps, "slug" | "hintUsed">,
-  {
-    play,
-    locked,
-    isHydrated,
-  }: { play: PlayState; locked: boolean; isHydrated: boolean },
+  { play, locked }: { play: PlayState; locked: boolean },
 ) {
-  if (!isHydrated) return undefined;
-
   return {
     action: getHintPostHref({ slug, flash: play.flash }),
     used: hintUsed,
@@ -401,7 +395,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
           href={href}
           onNavigate={onNavigate}
           flash={flash}
-          hint={getHintTool(props, { play, locked, isHydrated })}
+          hint={getHintTool(props, { play, locked })}
           className={CONTROLS}
         />
       </div>

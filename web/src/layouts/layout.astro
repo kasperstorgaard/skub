@@ -18,6 +18,8 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     <meta property="og:description" content={description} />
     {ogImage && <meta property="og:image" content={ogImage} />}
     <link rel="stylesheet" href={skubCss} />
+    {/* noscript, not data-js: data-js would hide every dialog (leftover showModal CSS in styles.css) */}
+    <noscript><style>.js-only{display:none}.nojs-only{display:contents}</style></noscript>
     <link rel="icon" type="image/svg+xml" href="/favicon-light.svg" />
     <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
   </head>
