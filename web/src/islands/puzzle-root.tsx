@@ -29,6 +29,7 @@ import type { ScoreKind } from "@/game/score.ts";
 import { encodeMoves } from "@/game/strings.ts";
 import type { Board, Direction, Move, Position, Puzzle } from "@/game/types.ts";
 import { decodeStateOrEmpty, getActiveHref, getMovesHref } from "@/game/url.ts";
+import { FlashNudge } from "@/islands/flash-nudge.tsx";
 import { PlayControls } from "@/islands/play-controls.tsx";
 import { ScoreBadge } from "@/islands/score-badge.tsx";
 import { getBoardRippleDuration } from "@/lib/board-ripple.ts";
@@ -47,6 +48,8 @@ type PuzzleRootProps = {
   hasSolved: boolean;
   /** The puzzle's hint is spent (never in dev). */
   hintUsed: boolean;
+  /** The player has a skill level: only they are offered Flash. */
+  hasSkillLevel: boolean;
   /** The Flash dialog was answered before. */
   flashExplained: boolean;
   /** The player's best, in place of the shortest. */
@@ -272,6 +275,22 @@ function useAutosave(
   }, [solved]);
 }
 
+/** The puzzle's name, and its score beside it. */
+function TitleRow({
+  title,
+  badge,
+}: {
+  title: ComponentChildren;
+  badge: ComponentChildren;
+}) {
+  return (
+    <div className="flex items-end justify-between gap-fl-1 flex-wrap">
+      {title}
+      {badge}
+    </div>
+  );
+}
+
 /**
  * The one island on a puzzle page, so the board, controls and score share the
  * `href` signal. Moves rewrite the URL in place, so it holds the same state as
@@ -284,7 +303,8 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
   const { start, locked, minMoves } = derivePlayRules(puzzle, play);
-  const { active } = decodeStateOrEmpty(url);
+  const flash = getFlashTool(puzzle, play.flash, props.flashExplained);
+  const nudge = props.hasSkillLevel ? flash : undefined;
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
   const { boardRef, swipeRegionRef } = useMoves(href, play.board, {
@@ -295,10 +315,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
 
   return (
     <>
-      <div className="flex items-end justify-between gap-fl-1 flex-wrap">
-        {title}
-        <ScoreBadge {...badge} href={href} />
-      </div>
+      <TitleRow title={title} badge={<ScoreBadge {...badge} href={href} />} />
 
       {play.error && error}
 
@@ -309,7 +326,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
           {...animations}
           boardRef={boardRef}
           swipeRegionRef={swipeRegionRef}
-          active={active}
+          active={decodeStateOrEmpty(url).active}
           href={href.value}
           solved={play.solved}
           flash={play.flash}
@@ -320,10 +337,12 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         <PlayControls
           href={href}
           onNavigate={onNavigate}
-          flash={getFlashTool(puzzle, play.flash, props.flashExplained)}
+          flash={flash}
           className={CONTROLS}
         />
       </div>
+
+      <FlashNudge href={href} minMoves={puzzle.minMoves} flash={nudge} />
     </>
   );
 }
