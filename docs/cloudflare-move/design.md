@@ -302,8 +302,8 @@ The client and server never diverge on what a request means or where it lands
    independent sub-states. The hint is one: the `?hint=1` sub-state (item 6).
    Client state may mirror the URL: a signal may mirror it. Nothing the server
    reads may exist only in client state, or in an httpOnly cookie the client has
-   to shadow: the hint count is server-rendered into props, not mirrored in a
-   signal.
+   to shadow: whether the hint is spent is server-rendered into props, not
+   mirrored in a signal.
 3. **Requests are self-contained.** A write carries everything the server needs:
    for a solve, puzzle, moves, name, the Flash variant and a client-made id. The
    server verifies on its own terms, for example by replaying the moves.
@@ -312,8 +312,8 @@ The client and server never diverge on what a request means or where it lands
    - Cookies hold only identity (the signed session, plus the legacy `user_id`
      and `auth_session` read during the transition), progress, profile, the
      offline set, consent (`tracking_id`) and the short-lived per-puzzle hint
-     cookie, through a typed cookie registry. The Flash variant is `?flash=1`,
-     not a cookie.
+     flag, through a typed cookie registry. The Flash variant is `?flash=1`, not
+     a cookie.
 4. **One pure function per derived view of the URL**, in `game/`, shared by the
    server, the islands and the service worker: `derivePlayState(url, puzzle)`
    for moves, board and solved. Islands never re-derive these themselves.
@@ -483,11 +483,13 @@ in order, and the dialog shows their local (pending) name.
   ([mission](mission.md)).
 - **Hint:** always computed in the browser, online and offline, from the
   player's current position. The hint POST only records the spend: it sets the
-  hint-count cookie; offline it answers 202 and stays in place, queued like the
-  others.
-- **Allowance:** one hint per puzzle, checked from the server-rendered hint
-  count. It's trust-based, because the solver is public code anyway. On replay,
-  a spend over the allowance is rejected and dropped quietly.
+  per-puzzle "hint used" flag cookie (path-scoped, 24 h) and 303s back to the
+  same board with `?hint=1`; repeating it changes nothing; offline it answers
+  202 and stays in place, queued like the others.
+- **Allowance:** one hint per puzzle, checked from the server-rendered "hint
+  used" flag. It's trust-based, because the solver is public code anyway. The
+  POST never refuses: setting the flag again is a no-op, so a replay is safe.
+  There is no limit in dev.
 - **Language:** TypeScript, no Rust. `game/solver.ts` already packs states into
   typed arrays with a number-based visited set. Phones are limited by speed, not
   memory, and WASM's likely 1.5–2× wouldn't change which positions get a hint

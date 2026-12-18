@@ -6,7 +6,7 @@ import {
   clearLegacyCookies,
   generateTrackingId,
   getConsentCookie,
-  getHintCount,
+  isHintUsed,
   getLegacyAuthSessionId,
   getLegacyUserId,
   isFlashExplained,
@@ -157,24 +157,24 @@ test("generateTrackingId() makes a UUID", () => {
   assertEquals(result.length, 36);
 });
 
-test("getHintCount() is 0 without a cookie", () => {
-  const result = getHintCount(new Headers());
+test("isHintUsed() is false without a cookie", () => {
+  const result = isHintUsed(new Headers());
 
-  assertEquals(result, 0);
+  assertEquals(result, false);
 });
 
-test("getHintCount() reads the spent hints", () => {
-  const headers = new Headers({ cookie: "hint_count=1" });
+test("isHintUsed() is true once spent", () => {
+  const headers = new Headers({ cookie: "hint_used=1" });
 
-  const result = getHintCount(headers);
+  const result = isHintUsed(headers);
 
-  assertEquals(result, 1);
+  assertEquals(result, true);
 });
 
 test("setHintCookie() scopes the cookie to the puzzle path for a day", () => {
   const out = new Headers();
 
-  setHintCookie(out, { slug: "karla", count: 1, secure: true });
+  setHintCookie(out, { slug: "karla", secure: true });
 
   const result = out
     .getSetCookie()[0]
