@@ -79,3 +79,13 @@ test("getFlashLandingHref returns Not now to the bare puzzle when the dialog was
 
   assertEquals(result, "/puzzles/alice");
 });
+
+test("parseFlash keeps Flash off for Not now, though the form carries `on`", () => {
+  const form = new FormData();
+  form.set("flash", "on");
+  form.set("answer", "not-now");
+
+  const result = parseFlash("alice", form);
+
+  assertEquals(result.on, false);
+});

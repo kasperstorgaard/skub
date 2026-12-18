@@ -15,10 +15,12 @@ export type FlashAction = {
  * with the `search` of the board it came from.
  */
 export function parseFlash(slug: string, form: FormData): FlashAction {
+  // The dialog's form carries `flash=on` for "Try it"; "Not now" overrides it.
+  const notNow = form.get("answer") === "not-now";
   return {
     slug,
-    on: form.get("flash") === "on",
-    notNow: form.get("answer") === "not-now",
+    on: form.get("flash") === "on" && !notNow,
+    notNow,
     search: form.get("search")?.toString() ?? "",
   };
 }
