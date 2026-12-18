@@ -486,3 +486,53 @@ test("getPuzzleState: a Flash solve with the flash star celebrates", () => {
 
   assertEquals(result, { kind: "celebrate", stars: ["flash"], save: false });
 });
+
+test("getPuzzleState: ?flash=1 on an unsolved board is the Flash dialog", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x?flash=1"),
+    { name: "Ada", stars: [], hintUsed: false },
+    { solved: false, flash: false, error: null },
+  );
+
+  assertEquals(result, { kind: "flash", on: false });
+});
+
+test("getPuzzleState: the Flash dialog knows Flash is on", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x?variant=flash&flash=1"),
+    { name: "Ada", stars: [], hintUsed: false },
+    { solved: false, flash: true, error: null },
+  );
+
+  assertEquals(result, { kind: "flash", on: true });
+});
+
+test("getPuzzleState: a solved board celebrates despite ?flash=1", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x?flash=1"),
+    { name: "Ada", stars: ["solve"], hintUsed: false },
+    { solved: true, flash: false, error: null },
+  );
+
+  assertEquals(result, { kind: "celebrate", stars: ["solve"], save: false });
+});
+
+test("getPuzzleState: the hint wins over ?flash=1, one sub-state at a time", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x?hint=1&flash=1"),
+    { name: "Ada", stars: [], hintUsed: false },
+    { solved: false, flash: false, error: null },
+  );
+
+  assertEquals(result, { kind: "hint", used: false });
+});
+
+test("getPuzzleState: any other flash value is play", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x?flash=0"),
+    { name: "Ada", stars: [], hintUsed: false },
+    { solved: false, flash: false, error: null },
+  );
+
+  assertEquals(result, { kind: "play" });
+});

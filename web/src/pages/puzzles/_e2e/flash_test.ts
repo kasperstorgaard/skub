@@ -1,0 +1,103 @@
+// oxlint-disable skub/use-at-alias -- e2e/ is outside the @/ alias
+import { expect, test } from "@playwright/test";
+
+import {
+  addFlashCookie,
+  addFlashExplainedCookie,
+  addUserCookie,
+  getFlashPuzzleSolution,
+  getPuzzleSolution,
+  seedUser,
+  uniqueName,
+} from "../../../../e2e/helpers.ts";
+import { PuzzlePage } from "./puzzle-page.ts";
+
+// Forms, links and 303s, so these run with and without JS. Deno's "a Flash
+// solver finds their solve on the Flash tab" waits for the Solutions page.
+test("a player solves a puzzle with Flash", async ({ page, context }) => {
+  const user = await seedUser({ name: uniqueName("e2eflash") });
+  await addUserCookie(context, user.id);
+  const moves = await getFlashPuzzleSolution("alice");
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("alice");
+  await puzzle.turnOnFlash();
+
+  await puzzle.solveByClicking(moves);
+
+  await expect(puzzle.dialogHeading).toBeVisible();
+});
+
+test("turning Flash on from its dialog lands on the Flash board", async ({
+  page,
+}) => {
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("alice");
+
+  await puzzle.turnOnFlash();
+
+  await expect(puzzle.flashOnLink).toBeVisible();
+});
+
+test("Not now closes the Flash dialog and leaves Flash off", async ({
+  page,
+}) => {
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("alice");
+  await puzzle.flashSwitch.click();
+
+  await puzzle.flashDialog.getByRole("button", { name: "Not now" }).click();
+
+  await expect(puzzle.flashDialog).toBeHidden();
+});
+
+test("a player who has answered the Flash dialog turns Flash on from the switch", async ({
+  page,
+  context,
+}) => {
+  await addFlashExplainedCookie(context);
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("alice");
+
+  await puzzle.flashSwitch.click();
+
+  await expect(puzzle.flashOnLink).toBeVisible();
+});
+
+test("the lit Flash tool explains Flash, and Got it closes the dialog", async ({
+  page,
+  context,
+}) => {
+  await addFlashCookie(context, "alice");
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("alice");
+  await puzzle.flashOnLink.click();
+
+  await puzzle.flashDialog.getByRole("link", { name: "Got it" }).click();
+
+  await expect(puzzle.flashDialog).toBeHidden();
+});
+
+test("a Regular board link opened with Flash on stays on the Regular board", async ({
+  page,
+  context,
+}) => {
+  await addFlashCookie(context, "alice");
+  const [firstMove] = await getPuzzleSolution("alice");
+  const puzzle = new PuzzlePage(page);
+
+  await puzzle.gotoWithPlayed("alice", [firstMove]);
+
+  await expect(puzzle.flashSwitch).toBeVisible();
+});
+
+test("a player with Flash on lands on the Flash board", async ({
+  page,
+  context,
+}) => {
+  await addFlashCookie(context, "alice");
+  const puzzle = new PuzzlePage(page);
+
+  await puzzle.goto("alice");
+
+  await expect(puzzle.flashOnLink).toBeVisible();
+});

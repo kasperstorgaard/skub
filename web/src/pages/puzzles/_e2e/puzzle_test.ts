@@ -2,7 +2,6 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  addFlashCookie,
   addUserCookie,
   getPuzzleSolution,
   seedSolution,
@@ -158,39 +157,4 @@ test("a beginner's first solve offers Play one more, which opens the next onboar
   await puzzle.playOneMoreLink.click();
 
   await expect(page).toHaveURL(/\/puzzles\/lone$/);
-});
-
-// A form post and 303s, so it runs with and without JS.
-test("a Regular board link opened with Flash on stays on the Regular board", async ({
-  page,
-  context,
-}) => {
-  await addFlashCookie(context, "alice");
-  const [firstMove] = await getPuzzleSolution("alice");
-  const puzzle = new PuzzlePage(page);
-
-  await puzzle.gotoWithPlayed("alice", [firstMove]);
-
-  await expect(puzzle.flashSwitch).not.toBeChecked();
-});
-
-test("a player with Flash on lands on the Flash board", async ({
-  page,
-  context,
-}) => {
-  await addFlashCookie(context, "alice");
-  const puzzle = new PuzzlePage(page);
-
-  await puzzle.goto("alice");
-
-  await expect(puzzle.flashSwitch).toBeChecked();
-});
-
-test("turning Flash on lands on the Flash board", async ({ page }) => {
-  const puzzle = new PuzzlePage(page);
-  await puzzle.goto("alice");
-
-  await puzzle.flashSwitch.click();
-
-  await expect(puzzle.flashSwitch).toBeChecked();
 });

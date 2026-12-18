@@ -1,5 +1,6 @@
 ---
 import { CelebrationDialog } from "@/components/celebration-dialog.tsx";
+import { FlashDialog } from "@/components/flash-dialog.tsx";
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
 import { NameDialog } from "@/components/name-dialog.tsx";
@@ -15,10 +16,10 @@ import { isSolved, withSolve } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
 import { assessSkillLevel } from "@/game/skill.ts";
-import { getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
+import { getFlashCloseHref, getFlashHref, getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
-import { clearProgressCookie, encodeProfile, isFlashOn, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
+import { clearProgressCookie, encodeProfile, isFlashExplained, isFlashOn, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
 import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -95,6 +96,7 @@ const name = profile.name ?? null;
 const stars = progress.score[slug!] ?? [];
 // No hint limit in dev.
 const hintUsed = !isDev && isHintUsed(Astro.request.headers);
+const flashExplained = isFlashExplained(Astro.request.headers);
 const state = getPuzzleState(url, { name, stars, hintUsed }, play);
 
 // No archive date (no number): home, and say so
@@ -146,6 +148,7 @@ const bodyClass = [
       puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, minMoves: puzzle.minMoves }}
       hasSolved={isSolved(slug!, progress)}
       hintUsed={hintUsed}
+      flashExplained={flashExplained}
       bestMoves={play.flash ? undefined : progress.progress[slug!]}
     >
       <h1 slot="title" class="text-text-1">
@@ -163,6 +166,9 @@ const bodyClass = [
 
   {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} moves={play.moves} backHref={back.href} />}
 
+  {state.kind === "flash" && !!puzzle.flashStart?.length && (
+    <FlashDialog action={getFlashHref(url.href)} search={url.search} isOn={state.on} closeHref={getFlashCloseHref(url.href)} />
+  )}
 
   {state.kind === "celebrate" && (
     <CelebrationDialog

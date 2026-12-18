@@ -7,6 +7,8 @@ import {
   encodeState,
   getActiveHref,
   getDifficulty,
+  getFlashCloseHref,
+  getFlashDialogHref,
   getFlashHref,
   getHintHref,
   getMovesHref,
@@ -357,4 +359,29 @@ test("decodeStateOrEmpty: moves that don't decode give no state", () => {
   const result = decodeStateOrEmpty("https://skub.app/puzzles/x?moves=garbage");
 
   assertEquals(result, { moves: [] });
+});
+
+test("getFlashDialogHref() opens the dialog on the same board", () => {
+  const result = getFlashDialogHref(
+    "https://skub.app/puzzles/alice?moves=abc&variant=flash",
+  );
+
+  assertEquals(
+    result,
+    "https://skub.app/puzzles/alice?moves=abc&variant=flash&flash=1",
+  );
+});
+
+test("getFlashCloseHref() closes the dialog on the same board", () => {
+  const result = getFlashCloseHref(
+    "https://skub.app/puzzles/alice?moves=abc&flash=1",
+  );
+
+  assertEquals(result, "https://skub.app/puzzles/alice?moves=abc");
+});
+
+test("getResetHref() closes the Flash dialog", () => {
+  const result = getResetHref("https://skub.app/puzzles/alice?flash=1");
+
+  assertEquals(result, "https://skub.app/puzzles/alice");
 });

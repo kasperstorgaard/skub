@@ -87,6 +87,8 @@ export type PuzzleState =
   | { kind: "error"; message: string }
   /** `used`: the puzzle's hint is spent (never in dev). */
   | { kind: "hint"; used: boolean }
+  /** `on`: Flash is already on, so the dialog only explains it. */
+  | { kind: "flash"; on: boolean }
   | { kind: "name" }
   /** `save`: a named player whose solve of the viewed variant isn't recorded. */
   | { kind: "celebrate"; stars: ScoreKind[]; save: boolean };
@@ -104,7 +106,7 @@ type StatePlayer = {
  * board, as the name form for a player without a name, and the
  * celebration for one with, which offers to save while the solve isn't
  * recorded yet (no star for the variant viewed); the hint asked for by
- * `?hint=1`; otherwise play. Solved is derived from the board, never from a param, so a reload
+ * `?hint=1`; the Flash dialog asked for by `?flash=1`; otherwise play. Solved is derived from the board, never from a param, so a reload
  * lands on the same state.
  */
 export function getPuzzleState(
@@ -120,5 +122,7 @@ export function getPuzzleState(
   }
   if (url.searchParams.get("hint") === "1")
     return { kind: "hint", used: player.hintUsed };
+  if (url.searchParams.get("flash") === "1")
+    return { kind: "flash", on: play.flash };
   return { kind: "play" };
 }

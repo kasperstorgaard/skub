@@ -47,6 +47,8 @@ type PuzzleRootProps = {
   hasSolved: boolean;
   /** The puzzle's hint is spent (never in dev). */
   hintUsed: boolean;
+  /** The Flash dialog was answered before. */
+  flashExplained: boolean;
   /** The player's best, in place of the shortest. */
   bestMoves?: number;
   /** Server-rendered, slotted in: the puzzle's name. */
@@ -71,6 +73,15 @@ function getSlideMove(src: Position, slide: Slide): Move {
   return slide.segments.length > 1
     ? [src, slide.target, firstLeg[firstLeg.length - 1]]
     : [src, slide.target];
+}
+
+/** The Flash switch's state, for puzzles that have a Flash start. */
+function getFlashTool(
+  { flashStart }: Pick<Puzzle, "flashStart">,
+  isOn: boolean,
+  isExplained: boolean,
+) {
+  return flashStart ? { isOn, isExplained } : undefined;
 }
 
 /** The board can act now: lift the inert the page set for JS. */
@@ -309,7 +320,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         <PlayControls
           href={href}
           onNavigate={onNavigate}
-          flash={puzzle.flashStart ? { isOn: play.flash } : undefined}
+          flash={getFlashTool(puzzle, play.flash, props.flashExplained)}
           className={CONTROLS}
         />
       </div>

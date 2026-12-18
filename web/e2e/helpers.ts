@@ -90,6 +90,18 @@ export async function addFlashCookie(context: BrowserContext, slug: string) {
   ]);
 }
 
+/** Answers the Flash dialog for the whole site, as a week-long cookie does. */
+export async function addFlashExplainedCookie(context: BrowserContext) {
+  await context.addCookies([
+    {
+      name: "flash_explained",
+      value: "1",
+      url: baseURL,
+      httpOnly: true,
+    },
+  ]);
+}
+
 /** The optimal solution of a puzzle. Throws if it doesn't exist. */
 export async function getPuzzleSolution(slug: string): Promise<Move[]> {
   return solveSync(await readPuzzle(slug));

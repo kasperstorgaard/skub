@@ -11,6 +11,7 @@ import { KeyHint } from "@/components/key-hint.tsx";
 import { Toolbar } from "@/components/toolbar.tsx";
 import {
   decodeStateOrEmpty,
+  getFlashDialogHref,
   getFlashHref,
   getRedoHref,
   getResetHref,
@@ -22,7 +23,11 @@ type PlayControlsProps = {
   /** With JS the links play in place: it gets each link's href instead of a navigation. */
   onNavigate: (href: string) => void;
   /** The Flash switch, for puzzles that have a Flash start. */
-  flash?: { isOn: boolean };
+  flash?: {
+    isOn: boolean;
+    /** The Flash dialog was answered before, so the switch skips it. */
+    isExplained: boolean;
+  };
   className?: string;
 };
 
@@ -62,12 +67,22 @@ function Tool({ href, label, icon, keys, disabled, onNavigate }: ToolProps) {
   );
 }
 
-function FlashTool({ href, isOn }: { href: string; isOn: boolean }) {
+function FlashTool({
+  href,
+  isOn,
+  isExplained,
+}: {
+  href: string;
+  isOn: boolean;
+  isExplained: boolean;
+}) {
   return (
     <>
       <FlashSwitch
         action={getFlashHref(href)}
+        dialogHref={getFlashDialogHref(href)}
         isOn={isOn}
+        isExplained={isExplained}
         className={clsx(TOOL, "text-text-2")}
         iconClassName="text-[1.25rem] max-lg:text-[2rem]"
       />
@@ -134,7 +149,7 @@ export function PlayControls({
         keys="⇧U"
         onNavigate={onNavigate}
       />
-      {flash && <FlashTool href={href.value} isOn={flash.isOn} />}
+      {flash && <FlashTool href={href.value} {...flash} />}
       <ArrowKeysHint />
     </Toolbar>
   );

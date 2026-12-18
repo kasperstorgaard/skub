@@ -9,7 +9,12 @@ test("parseFlash turns on for `on`", () => {
 
   const result = parseFlash("alice", form);
 
-  assertEquals(result, { slug: "alice", on: true });
+  assertEquals(result, {
+    slug: "alice",
+    on: true,
+    notNow: false,
+    search: "",
+  });
 });
 
 test("parseFlash turns off for anything else", () => {
@@ -18,7 +23,12 @@ test("parseFlash turns off for anything else", () => {
 
   const result = parseFlash("alice", form);
 
-  assertEquals(result, { slug: "alice", on: false });
+  assertEquals(result, {
+    slug: "alice",
+    on: false,
+    notNow: false,
+    search: "",
+  });
 });
 
 test("getFlashLandingHref lands on a fresh Flash board when turned on", () => {
@@ -29,6 +39,43 @@ test("getFlashLandingHref lands on a fresh Flash board when turned on", () => {
 
 test("getFlashLandingHref lands on the bare puzzle when turned off", () => {
   const result = getFlashLandingHref({ slug: "alice", on: false });
+
+  assertEquals(result, "/puzzles/alice");
+});
+
+test("parseFlash reads Not now with the board it came from", () => {
+  const form = new FormData();
+  form.set("answer", "not-now");
+  form.set("search", "?moves=abc&flash=1");
+
+  const result = parseFlash("alice", form);
+
+  assertEquals(result, {
+    slug: "alice",
+    on: false,
+    notNow: true,
+    search: "?moves=abc&flash=1",
+  });
+});
+
+test("getFlashLandingHref returns Not now to the board without the dialog", () => {
+  const result = getFlashLandingHref({
+    slug: "alice",
+    on: false,
+    notNow: true,
+    search: "?moves=abc&variant=flash&flash=1",
+  });
+
+  assertEquals(result, "/puzzles/alice?moves=abc&variant=flash");
+});
+
+test("getFlashLandingHref returns Not now to the bare puzzle when the dialog was all there was", () => {
+  const result = getFlashLandingHref({
+    slug: "alice",
+    on: false,
+    notNow: true,
+    search: "?flash=1",
+  });
 
   assertEquals(result, "/puzzles/alice");
 });
