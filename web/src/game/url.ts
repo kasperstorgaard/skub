@@ -208,6 +208,21 @@ export function getFlashHref(href: string) {
   return url.href;
 }
 
+/** Whether the URL asks for the Flash variant (`?variant=flash`). */
+export function isFlashVariant(params: URLSearchParams): boolean {
+  return params.get("variant") === "flash";
+}
+
+/** Marks the params as the Flash variant. */
+export function setFlashVariant(params: URLSearchParams): void {
+  params.set("variant", "flash");
+}
+
+/** The query string that keeps the Flash variant, or empty. */
+export function flashQuery(flash?: boolean): string {
+  return flash ? "?variant=flash" : "";
+}
+
 // Reads the `replay_speed` search param from a URL
 export function getReplaySpeed(urlOrHref: URL | string): number | null {
   const url = typeof urlOrHref === "string" ? new URL(urlOrHref) : urlOrHref;

@@ -40,13 +40,13 @@ test("parseHint reads the variant from the URL", () => {
   const result = parseHint(
     "karla",
     new FormData(),
-    new URL("https://skub.app/x?flash=1"),
+    new URL("https://skub.app/x?variant=flash"),
   );
 
   assertEquals(result.flash, true);
 });
 
-test("parseHint is Regular without ?flash=1", () => {
+test("parseHint is Regular without ?variant=flash", () => {
   const result = parseHint(
     "karla",
     new FormData(),
@@ -83,7 +83,7 @@ test("getHintPostHref posts to the puzzle's hint", () => {
 test("getHintPostHref keeps the Flash variant", () => {
   const result = getHintPostHref({ slug: "karla", flash: true });
 
-  assertEquals(result, "/puzzles/karla/hint?flash=1");
+  assertEquals(result, "/puzzles/karla/hint?variant=flash");
 });
 
 test("getHintHref opens the hint on the same board", () => {
@@ -94,7 +94,10 @@ test("getHintHref opens the hint on the same board", () => {
     flash: true,
   });
 
-  assertEquals(result, "/puzzles/karla?moves=A1B2&cursor=1&flash=1&hint=1");
+  assertEquals(
+    result,
+    "/puzzles/karla?moves=A1B2&cursor=1&variant=flash&hint=1",
+  );
 });
 
 test("getHintHref on a fresh board is just the hint", () => {

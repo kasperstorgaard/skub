@@ -43,7 +43,7 @@ test("getSolvePostHref posts to the puzzle", () => {
 test("getSolvePostHref keeps the Flash variant", () => {
   const result = getSolvePostHref({ slug: "x", flash: true });
 
-  assertEquals(result, "/puzzles/x?flash=1");
+  assertEquals(result, "/puzzles/x?variant=flash");
 });
 
 test("parseSolve reads id, moves and name from the form", () => {
@@ -71,7 +71,7 @@ test("parseSolve reads id, moves and name from the form", () => {
   });
 });
 
-test("parseSolve takes the variant from ?flash=1", () => {
+test("parseSolve takes the variant from ?variant=flash", () => {
   const form = new FormData();
   form.set("id", "abc");
   form.set("moves", "[]");
@@ -79,7 +79,7 @@ test("parseSolve takes the variant from ?flash=1", () => {
   const result = parseSolve(
     "x",
     form,
-    new URL("https://skub.app/puzzles/x?flash=1"),
+    new URL("https://skub.app/puzzles/x?variant=flash"),
   );
 
   assertEquals(result.flash, true);
@@ -262,7 +262,7 @@ test("getSolveHref keeps Flash", () => {
   ];
   const result = getSolveHref({ slug: "x", moves: [down], flash: true });
 
-  assertEquals(result, "/puzzles/x?moves=H1H8&flash=1");
+  assertEquals(result, "/puzzles/x?moves=H1H8&variant=flash");
 });
 
 test("getSolveHref without moves has no query", () => {
@@ -280,5 +280,5 @@ test("getSolveErrorHref reports the error", () => {
 test("getSolveErrorHref keeps Flash", () => {
   const result = getSolveErrorHref({ slug: "x", flash: true });
 
-  assertEquals(result, "/puzzles/x?error=invalid+solve&flash=1");
+  assertEquals(result, "/puzzles/x?error=invalid+solve&variant=flash");
 });

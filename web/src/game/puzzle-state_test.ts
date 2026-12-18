@@ -287,9 +287,9 @@ test("derivePlayState: ?error= is reported as the error", () => {
   assertEquals(result.error, "boom");
 });
 
-test("derivePlayState: ?flash=1 starts the board after the Flash start", () => {
+test("derivePlayState: ?variant=flash starts the board after the Flash start", () => {
   const result = derivePlayState(
-    new URL("https://skub.app/puzzles/x?flash=1"),
+    new URL("https://skub.app/puzzles/x?variant=flash"),
     {
       board: {
         destination: { x: 7, y: 7 },
@@ -310,9 +310,9 @@ test("derivePlayState: ?flash=1 starts the board after the Flash start", () => {
   assertEquals(result.board.pieces, [{ x: 0, y: 7, type: "puck" }]);
 });
 
-test("derivePlayState: ?flash=1 turns Flash on", () => {
+test("derivePlayState: ?variant=flash turns Flash on", () => {
   const result = derivePlayState(
-    new URL("https://skub.app/puzzles/x?flash=1"),
+    new URL("https://skub.app/puzzles/x?variant=flash"),
     {
       board: {
         destination: { x: 7, y: 7 },
@@ -333,9 +333,9 @@ test("derivePlayState: ?flash=1 turns Flash on", () => {
   assertEquals(result.flash, true);
 });
 
-test("derivePlayState: ?flash=1 is ignored without a Flash start", () => {
+test("derivePlayState: ?variant=flash is ignored without a Flash start", () => {
   const result = derivePlayState(
-    new URL("https://skub.app/puzzles/x?flash=1"),
+    new URL("https://skub.app/puzzles/x?variant=flash"),
     {
       board: {
         destination: { x: 7, y: 7 },
@@ -352,7 +352,7 @@ test("derivePlayState: ?flash=1 is ignored without a Flash start", () => {
 
 test("derivePlayState: an invalid move under Flash starts from the Flash start", () => {
   const result = derivePlayState(
-    new URL("https://skub.app/puzzles/x?flash=1&moves=A8D4"),
+    new URL("https://skub.app/puzzles/x?variant=flash&moves=A8D4"),
     {
       board: {
         destination: { x: 7, y: 7 },
@@ -479,7 +479,7 @@ test("getPuzzleState: a Flash-only player's full solve celebrates with a save", 
 
 test("getPuzzleState: a Flash solve with the flash star celebrates", () => {
   const result = getPuzzleState(
-    new URL("https://skub.app/puzzles/x?flash=1"),
+    new URL("https://skub.app/puzzles/x?variant=flash"),
     { name: "Ada", stars: ["flash"], hintUsed: false },
     { solved: true, flash: true, error: null },
   );

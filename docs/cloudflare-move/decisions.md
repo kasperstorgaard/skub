@@ -403,8 +403,11 @@ design in [design.md](design.md).
 ## 28. The Flash variant lives in the URL
 
 - **Date:** 2026-11-24
-- **Decision:** the Flash variant is `?flash=1` in the URL and is sent with the
-  solve. The server never reads the Flash cookie to decide what a solve means.
+- **Decision:** the Flash variant is `?variant=flash` in the URL and is sent
+  with the solve. The server never reads the Flash cookie to decide what a URL
+  or a solve means; a Flash cookie may remember the mode, to choose which URL
+  the player is sent to. `?flash=1` is not the variant: it is the independent
+  sub-state that asks for the Flash dialog (alignment 6, decision 59).
 - **Alternatives:** today's Flash cookie as the source of the variant.
 - **Why:** follows from alignment 2 and 3. It fixes the TODO "A solve saves as
   the variant it was played": a back/forward cache restore or a second tab can
@@ -1116,12 +1119,12 @@ design in [design.md](design.md).
 
 - **Date:** 2026-12-07
 - **Decision:** the celebration for a named player whose progress cookie lacks
-  the star of the variant viewed (`solve`, or `flash` with `?flash=1`) is a
-  variant, not its own sub-state: a "Save solve" form (name, client id and moves
-  as hidden fields, `?flash=1` kept) takes the stars' place and posts to the
-  solve POST. The stars appear after the redirect, and a reload celebrates as
-  usual. Without JS a second, different path on an already-solved puzzle isn't
-  saved; JS posts it on its own. The name form stays its own state
+  the star of the variant viewed (`solve`, or `flash` with `?variant=flash`) is
+  a variant, not its own sub-state: a "Save solve" form (name, client id and
+  moves as hidden fields, `?variant=flash` kept) takes the stars' place and
+  posts to the solve POST. The stars appear after the redirect, and a reload
+  celebrates as usual. Without JS a second, different path on an already-solved
+  puzzle isn't saved; JS posts it on its own. The name form stays its own state
   ([58](#58-flows-stay-as-they-are-during-the-port)).
 - **Alternatives:**
   - A separate save sub-state: a second dialog beside the celebration.
