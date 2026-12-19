@@ -320,5 +320,6 @@ PR finishes only part of an item, trim the item to what is left.
 - **Short puzzles get a hard level.** Walk a 7–8 move puzzle's board back,
   moving as few pieces as possible, until the solver confirms 9+ moves, and
   store it as the puzzle's hard start. Released puzzles keep their authored
-  board as medium; old links already redirect (spec #405). Boards the walk
+  board as medium; old links already redirect
+  (`docs/cloudflare-move/levels.md`). Boards the walk
   can't do go to Kasper.

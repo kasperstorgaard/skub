@@ -1147,7 +1147,7 @@ design in [design.md](design.md).
   [26](#26-streak-and-skill-stay) (skill is retired) and
   [28](#28-the-flash-variant-lives-in-the-url) (`?level=` replaces
   `?variant=flash`; the cookie still only picks where the player is sent). The
-  Deno app is unchanged. Details in `specs/405-plan-daily-difficulty.md`.
+  Deno app is unchanged. Details in [levels.md](levels.md).
 - **Alternatives:** ship it after the switch; port Flash and skill only as they
   are.
 - **Why:** Kasper wants difficulty to be a choice made up front rather than an

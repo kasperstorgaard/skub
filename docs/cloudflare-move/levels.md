@@ -1,4 +1,7 @@
-# Pick a level: easy, medium or hard
+# Levels: easy, medium or hard
+
+The plan for replacing Flash and the skill level in `web/`. Each stacked PR
+below gets its own `spec.md` when it's picked up; this doc is the agreed whole.
 
 A product change for `web/` only; the Deno app keeps Flash and skill until the
 switch. It lands **after the port's flows are done** (rollout step 4) and before
