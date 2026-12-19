@@ -193,6 +193,14 @@ export function getHintResultHref(
   return url.href;
 }
 
+/** Whether two URLs describe the same board: same moves, cursor and variant. */
+export function isSameBoard(a: string, b: string) {
+  const [first, second] = [new URL(a).searchParams, new URL(b).searchParams];
+  return ["moves", "cursor", "variant"].every(
+    (key) => first.get(key) === second.get(key),
+  );
+}
+
 /** The same board with the hint dialog closed; a hinted move stays. */
 export function getHintCloseHref(href: string) {
   const url = new URL(href);

@@ -45,8 +45,8 @@ export type HintView = "result" | "ask" | "none" | "error" | "searching";
 
 /**
  * What the hint dialog shows, first match wins: a hint already in the URL;
- * a hint not asked for, the ask; nothing to
- * hint from here; a failed solve; otherwise the search.
+ * nothing to hint from here; a hint not asked for, the ask; a failed solve;
+ * otherwise the search.
  */
 export function getHintView(state: {
   /** The URL carries a hinted move. */
@@ -57,8 +57,8 @@ export function getHintView(state: {
   failed: boolean;
 }): HintView {
   if (state.hasHint) return "result";
-  if (!state.used) return "ask";
   if (state.noHint) return "none";
+  if (!state.used) return "ask";
   if (state.failed) return "error";
   return "searching";
 }

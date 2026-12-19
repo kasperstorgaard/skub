@@ -116,6 +116,17 @@ test("getHintView() asks when the hint was not asked for", () => {
   assertEquals(result, "ask");
 });
 
+test("getHintView() says none before asking when nothing can be hinted", () => {
+  const result = getHintView({
+    hasHint: false,
+    used: false,
+    noHint: "looped",
+    failed: false,
+  });
+
+  assertEquals(result, "none");
+});
+
 test("getHintView() says none when nothing can be hinted from here", () => {
   const result = getHintView({
     hasHint: false,

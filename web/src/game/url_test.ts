@@ -17,6 +17,7 @@ import {
   getRedoHref,
   getReplaySpeed,
   getResetHref,
+  isSameBoard,
   getUndoHref,
 } from "@/game/url.ts";
 
@@ -348,6 +349,24 @@ test("getHintResultHref() puts the hinted move and the moves left in the URL", (
     result,
     "http://example.com/puzzles/my-puzzle?moves=A1A6&hint=1&hint_move=B2B8&hint_left=4",
   );
+});
+
+test("isSameBoard() ignores the hint and dialog params", () => {
+  const result = isSameBoard(
+    "http://example.com/p?moves=A1A6&hint=1",
+    "http://example.com/p?moves=A1A6&hint_move=B2B8&hint_left=2",
+  );
+
+  assertEquals(result, true);
+});
+
+test("isSameBoard() is false once a move was played", () => {
+  const result = isSameBoard(
+    "http://example.com/p?moves=A1A6",
+    "http://example.com/p?moves=A1A6-A6B6",
+  );
+
+  assertEquals(result, false);
 });
 
 test("getHintCloseHref() drops the dialog and keeps the hinted move", () => {

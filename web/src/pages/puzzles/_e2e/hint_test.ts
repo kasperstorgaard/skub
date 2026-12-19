@@ -27,7 +27,7 @@ test("a player who asks for a hint sees the move to make @js-only", async ({
   await expect(puzzle.hintedMove(firstMove)).toBeVisible({ timeout: 15_000 });
 });
 
-// Skipped in dev, where hints have no limit.
+// Needs a non-dev target: dev has no hint limit, so the button stays enabled.
 test("a player who has had their hint can't ask for another @js-only", async ({
   page,
   context,

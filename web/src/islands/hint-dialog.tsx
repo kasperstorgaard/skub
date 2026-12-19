@@ -23,6 +23,7 @@ import {
   decodeStateOrEmpty,
   getHintCloseHref,
   getHintResultHref,
+  isSameBoard,
   getResetHref,
 } from "@/game/url.ts";
 import { solveInWorker } from "@/lib/solver-client.ts";
@@ -73,10 +74,12 @@ function useSearch(
   useEffect(() => {
     if (!searching) return;
 
+    const asked = href.value;
     const controller = new AbortController();
-    const minThink = new Promise((resolve) =>
-      setTimeout(resolve, MIN_THINK_MS),
-    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const minThink = new Promise((resolve) => {
+      timer = setTimeout(resolve, MIN_THINK_MS);
+    });
 
     const search = async () => {
       try {
@@ -84,21 +87,24 @@ function useSearch(
           solveInWorker(board, controller.signal),
           minThink,
         ]);
+        // Closed, or played on, while it was thinking: the hint isn't for this board
+        if (controller.signal.aborted || !isSameBoard(asked, href.value))
+          return;
         const hint = toHint(solution, moves.length, minMoves);
         if (!hint) return setFailed(true);
 
-        const move = hint.move;
-        replaceLocation(
-          href,
-          getHintResultHref(href.value, { move, left: hint.remaining }),
-        );
+        const { move, remaining: left } = hint;
+        replaceLocation(href, getHintResultHref(href.value, { move, left }));
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       }
     };
     search();
 
-    return () => controller.abort();
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [searching]);
 
   return failed;
