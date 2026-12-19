@@ -6,6 +6,7 @@ import { replaceLocation } from "@/client/location.ts";
 import { DialogActions } from "@/components/dialog-actions.tsx";
 import { Dialog } from "@/components/dialog.tsx";
 import { DISMISS } from "@/components/dismiss.ts";
+import { HintFields } from "@/components/hint-fields.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowCounterClockwise } from "@/components/icons/arrow-counter-clockwise.ts";
 import { Lightbulb } from "@/components/icons/lightbulb.ts";
@@ -160,7 +161,11 @@ function Notice({
   );
 }
 
-function Searching(close: CloseProps) {
+function Searching({
+  action,
+  href,
+  ...close
+}: CloseProps & { action: string; href: string }) {
   return (
     <>
       <Body>
@@ -173,6 +178,15 @@ function Searching(close: CloseProps) {
             <span>.</span>
           </span>
         </p>
+        {/* Without JS nothing searches: ask the server, which answers the same */}
+        <noscript>
+          <form method="post" action={action} className="contents">
+            <HintFields href={href} />
+            <button type="submit" className="btn">
+              Show hint
+            </button>
+          </form>
+        </noscript>
       </Body>
       <DialogActions
         dismiss={
@@ -251,20 +265,16 @@ function OnTrack({ left, hideMinMoves, ...close }: ResultProps) {
 /** For a dialog opened without asking: the hint is only spent by posting this form. */
 function Ask({
   action,
-  searchParams,
+  href,
   ...close
-}: CloseProps & { action: string; searchParams: URLSearchParams }) {
-  const moves = searchParams.get("moves");
-  const cursor = searchParams.get("cursor");
-
+}: CloseProps & { action: string; href: string }) {
   return (
     <form method="post" action={action} className="contents">
       <Body>
         <Heading>Want a hint?</Heading>
         <p>You get one hint per puzzle.</p>
       </Body>
-      {moves && <input type="hidden" name="moves" value={moves} />}
-      {cursor && <input type="hidden" name="cursor" value={cursor} />}
+      <HintFields href={href} />
       <DialogActions
         dismiss={
           <CloseLink {...close} className={DISMISS}>
@@ -306,10 +316,11 @@ function Content({ view, props, hint, noHint, ...close }: ContentProps) {
     hideMinMoves,
   };
 
-  if (view === "searching") return <Searching {...close} />;
+  if (view === "searching") {
+    return <Searching {...close} action={props.action} href={href.value} />;
+  }
   if (view === "ask") {
-    const { searchParams } = new URL(href.value);
-    return <Ask {...close} action={props.action} searchParams={searchParams} />;
+    return <Ask {...close} action={props.action} href={href.value} />;
   }
   if (view === "none") {
     const text = noHint ? NO_HINT_COPY[noHint] : "";

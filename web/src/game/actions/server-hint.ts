@@ -19,6 +19,9 @@ import { getHintNoneHref, getHintResultHref } from "@/game/url.ts";
 export const SERVER_HINT_MAX_STATES = 200_000;
 const PIECE_STATES = SERVER_HINT_MAX_STATES * 5;
 
+/** Above this many pieces nothing is solved here: Nis (15) and Ulf (28) find nothing in budget. */
+export const SERVER_HINT_MAX_PIECES = 12;
+
 /** The solution from this board, or nothing when the search gives up or finds none. */
 function solveOrNothing(board: Board, maxStates: number): Move[] | undefined {
   try {
@@ -47,7 +50,10 @@ export function getServerHintHref(
 
   const pieces = play.board.pieces.length;
   const budget = Math.min(maxStates, Math.floor(PIECE_STATES / pieces));
-  const solution = solveOrNothing(play.board, budget);
+  const solution =
+    pieces > SERVER_HINT_MAX_PIECES
+      ? undefined
+      : solveOrNothing(play.board, budget);
   const hint = toHint(solution, play.moves.length, minMoves);
   const landing = hint
     ? getHintResultHref(base.href, { move: hint.move, left: hint.remaining })

@@ -173,3 +173,29 @@ test("getServerHintHref() gives the same landing for the same board", () => {
 
   assertEquals(second, first);
 });
+
+test("getServerHintHref() marks no hint on a board too big to solve here", () => {
+  const result = getServerHintHref(
+    { slug: "p", moves: null, cursor: null, flash: false, client: false },
+    {
+      board: {
+        pieces: [
+          { x: 0, y: 0, type: "puck" },
+          { x: 4, y: 0, type: "blocker" },
+          ...Array.from({ length: 12 }, (_, x) => ({
+            x,
+            y: 5,
+            type: "blocker" as const,
+          })),
+        ],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 3, y: 0 },
+      },
+      minMoves: 1,
+    },
+  );
+
+  assertEquals(result, "/puzzles/p?hint=1&hint_none=1");
+});

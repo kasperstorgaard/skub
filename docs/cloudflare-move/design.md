@@ -502,10 +502,10 @@ in order, and the dialog shows their local (pending) name.
   memory, and WASM's likely 1.5–2× wouldn't change which positions get a hint
   ([solver spike](spikes/solver-budget.md)).
 - **Hint controls without JS:** the button posts the form as with JS. The
-  server's budget is 200k states, scaled down by piece count (about 55 ms and ~6
-  MB at five pieces; a Worker has 128 MB and no usable clock to stop on), so it
-  covers ~77% of start positions and more as play goes on; the rest say "No hint
-  from here".
+  server's budget is 200k states, scaled down by piece count and skipped above
+  12 pieces (Nis, Ulf) (about 55 ms and ~6 MB at five pieces; a Worker has 128
+  MB and no usable clock to stop on), so it covers ~77% of start positions and
+  more as play goes on; the rest say "No hint from here".
 
 Budgets, lower offline and on low-end devices. Positions over the budget say "No
 hint available from here":

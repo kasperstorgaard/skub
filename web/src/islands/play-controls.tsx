@@ -1,9 +1,9 @@
 import type { Signal } from "@preact/signals";
 import { clsx } from "clsx/lite";
-import { useEffect, useState } from "preact/hooks";
 
 import { useGameShortcuts } from "@/client/keyboard.ts";
 import { FlashSwitch } from "@/components/flash-switch.tsx";
+import { HintFields } from "@/components/hint-fields.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowArcLeft } from "@/components/icons/arrow-arc-left.ts";
 import { ArrowArcRight } from "@/components/icons/arrow-arc-right.ts";
@@ -74,29 +74,6 @@ function Tool({ href, label, icon, keys, disabled, onNavigate }: ToolProps) {
         <Icon icon={icon} className="text-[1.25rem] max-lg:text-[2rem]" />
       </a>
       <KeyHint>{keys}</KeyHint>
-    </>
-  );
-}
-
-/** False on the server and until hydrated: what JS adds over the no-JS page. */
-function useIsHydrated() {
-  const [isHydrated, setIsHydrated] = useState(false);
-  useEffect(() => setIsHydrated(true), []);
-  return isHydrated;
-}
-
-/** The board the hint is for, and the `client` field once hydrated: the Worker solves, not the server. */
-function HintFields({ href }: { href: string }) {
-  const { searchParams } = new URL(href);
-  const moves = searchParams.get("moves");
-  const cursor = searchParams.get("cursor");
-  const isHydrated = useIsHydrated();
-
-  return (
-    <>
-      {moves && <input type="hidden" name="moves" value={moves} />}
-      {cursor && <input type="hidden" name="cursor" value={cursor} />}
-      {isHydrated && <input type="hidden" name="client" value="1" />}
     </>
   );
 }
