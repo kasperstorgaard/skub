@@ -269,6 +269,10 @@ conventions. Login seeds a session rather than driving Auth0.
    `static/puzzles/*.md` in `deno/`. Excluded from production builds, so it has
    no preview e2e; it's done when saving and promoting work under `astro dev`.
    The scoring and calibration scripts move with it.
+9. Levels, after flows 1–8: easy, medium and hard replace Flash and the skill
+   level, a deliberate product change before the switch
+   ([decision 67](decisions.md#67-levels-replace-flash-and-skill-before-the-switch),
+   [levels.md](levels.md)).
 
 ### 5. Offline
 
