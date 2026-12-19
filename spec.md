@@ -73,6 +73,11 @@ without them.
   medium. Picking hard offers a checkbox-like "Hard mode" control in the same
   form; the profile page switches it on or off. It lives in the signed profile
   cookie and the PlayerDO profile, so it follows a login.
+- **Nobody starts in hard mode,** existing players included: everyone picks for
+  themselves. The picker states plainly that hard is the full puzzle, the one
+  they have always played, not a new harder mode. For example, hard reads "The
+  full puzzle · 10 moves", and each lower level gives its moves left. These are
+  facts, not grades.
 - **With hard mode on,** the picker is skipped: the bare URL is already the top
   level, so nothing redirects and no cookie is set on a GET. The player can
   still step down from the toolbar, which sets the lock as usual.
