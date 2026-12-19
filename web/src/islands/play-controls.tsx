@@ -1,5 +1,6 @@
 import type { Signal } from "@preact/signals";
 import { clsx } from "clsx/lite";
+import { useEffect, useState } from "preact/hooks";
 
 import { useGameShortcuts } from "@/client/keyboard.ts";
 import { FlashSwitch } from "@/components/flash-switch.tsx";
@@ -29,7 +30,7 @@ type PlayControlsProps = {
     /** The Flash dialog was answered before, so the switch skips it. */
     isExplained: boolean;
   };
-  /** The hint tool: a form post, hidden without JS (hints are worked out in the browser). */
+  /** The hint tool: a form post, which works without JS (the server solves it). */
   hint?: {
     /** The hint route the form posts to. */
     action: string;
@@ -77,23 +78,42 @@ function Tool({ href, label, icon, keys, disabled, onNavigate }: ToolProps) {
   );
 }
 
+/** False on the server and until hydrated: what JS adds over the no-JS page. */
+function useIsHydrated() {
+  const [isHydrated, setIsHydrated] = useState(false);
+  useEffect(() => setIsHydrated(true), []);
+  return isHydrated;
+}
+
+/** The board the hint is for, and the `client` field once hydrated: the Worker solves, not the server. */
+function HintFields({ href }: { href: string }) {
+  const { searchParams } = new URL(href);
+  const moves = searchParams.get("moves");
+  const cursor = searchParams.get("cursor");
+  const isHydrated = useIsHydrated();
+
+  return (
+    <>
+      {moves && <input type="hidden" name="moves" value={moves} />}
+      {cursor && <input type="hidden" name="cursor" value={cursor} />}
+      {isHydrated && <input type="hidden" name="client" value="1" />}
+    </>
+  );
+}
+
 function HintTool({
   href,
   action,
   used,
   disabled,
 }: { href: string } & NonNullable<PlayControlsProps["hint"]>) {
-  const { searchParams } = new URL(href);
-  const moves = searchParams.get("moves");
-  const cursor = searchParams.get("cursor");
   const label = used ? "Hint used" : "Get a hint";
   const off = used || disabled;
 
   return (
     <>
-      <form method="post" action={action} className="contents js-only">
-        {moves && <input type="hidden" name="moves" value={moves} />}
-        {cursor && <input type="hidden" name="cursor" value={cursor} />}
+      <form method="post" action={action} className="contents">
+        <HintFields href={href} />
         <button
           type="submit"
           className={TOOL}
@@ -121,7 +141,7 @@ function HintTool({
         </button>
       </form>
       {/* No key yet: the hint column stays empty */}
-      <span aria-hidden="true" className="max-lg:hidden js-only" />
+      <span aria-hidden="true" className="max-lg:hidden" />
     </>
   );
 }

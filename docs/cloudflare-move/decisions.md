@@ -533,17 +533,26 @@ design in [design.md](design.md).
     flag and is trust-based; the POST sets the flag and never refuses, so a
     replay is a no-op. A lower budget applies offline and on low-end devices
     ("No hint available from here").
-  - Without JS there are no hints.
+  - Without JS the server solves the hint (see the amendment below).
   - The editor solves in the same Web Worker. `POST /api/solve` and the streamed
     solve are removed.
   - Submit and solve stay cheap on the server: replay the moves, stars from the
     static minimum moves.
   - The solver is lazy-loaded, precached for offline, and outside the 40 KB page
     budget.
-- **Alternatives:** a small server solver kept only for no-JS hints: rejected.
+- **Alternatives:** a small server solver kept only for no-JS hints: rejected
+  here, then adopted (amendment below).
 - **Why:** Kasper: "Let's actually go option 2: hints need js". The server
   becomes I/O-only, the Workers memory risk goes, and hints work offline. The
   solver is public code, so a trust-based allowance gives nothing away.
+- **Amended 2026-12-19:** the server solves, but only for no-JS hints, with a
+  small budget (200k states, scaled down by piece count) well under the Worker's
+  memory and CPU limits. The Web Worker stays for JS, online and offline; the
+  island marks its post with `client=1` so the server skips the solve. Hints now
+  work without JS and rule 2's exception is the editor alone. Kasper: "we can
+  have both worker and server side separately". The `POST /api/solve` and the
+  streamed solve stay removed; the memory risk is bounded by the budget rather
+  than gone.
 
 ## 38. Shared tests use `node:test`
 

@@ -1,0 +1,175 @@
+import { assertEquals } from "@std/assert";
+import { test } from "bun:test";
+
+import { getServerHintHref } from "./server-hint.ts";
+
+test("getServerHintHref() lands on the same board with the hinted move", () => {
+  const result = getServerHintHref(
+    { slug: "p", moves: null, cursor: null, flash: false, client: false },
+    {
+      board: {
+        pieces: [
+          { x: 0, y: 0, type: "puck" },
+          { x: 4, y: 0, type: "blocker" },
+        ],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 3, y: 0 },
+      },
+      minMoves: 1,
+    },
+  );
+
+  assertEquals(result, "/puzzles/p?hint=1&hint_move=A1D1&hint_left=1");
+});
+
+test("getServerHintHref() keeps the moves and cursor", () => {
+  const result = getServerHintHref(
+    { slug: "p", moves: "A1A1", cursor: "0", flash: false, client: false },
+    {
+      board: {
+        pieces: [
+          { x: 0, y: 0, type: "puck" },
+          { x: 4, y: 0, type: "blocker" },
+        ],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 3, y: 0 },
+      },
+      minMoves: 1,
+    },
+  );
+
+  assertEquals(
+    result,
+    "/puzzles/p?moves=A1A1&cursor=0&hint=1&hint_move=A1D1&hint_left=1",
+  );
+});
+
+test("getServerHintHref() marks no hint when the budget runs out", () => {
+  const result = getServerHintHref(
+    { slug: "p", moves: null, cursor: null, flash: false, client: false },
+    {
+      board: {
+        pieces: [
+          { x: 0, y: 0, type: "puck" },
+          { x: 4, y: 0, type: "blocker" },
+        ],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 3, y: 0 },
+      },
+      minMoves: 1,
+    },
+    1,
+  );
+
+  assertEquals(result, "/puzzles/p?hint=1&hint_none=1");
+});
+
+test("getServerHintHref() marks no hint when the puck can't reach the goal", () => {
+  const result = getServerHintHref(
+    { slug: "p", moves: null, cursor: null, flash: false, client: false },
+    {
+      board: {
+        pieces: [{ x: 0, y: 0, type: "puck" }],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 3, y: 0 },
+      },
+      minMoves: 1,
+    },
+  );
+
+  assertEquals(result, "/puzzles/p?hint=1&hint_none=1");
+});
+
+test("getServerHintHref() leaves a board with no puck to the dialog", () => {
+  const result = getServerHintHref(
+    { slug: "p", moves: null, cursor: null, flash: false, client: false },
+    {
+      board: {
+        pieces: [{ x: 4, y: 0, type: "blocker" }],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 3, y: 0 },
+      },
+      minMoves: 1,
+    },
+  );
+
+  assertEquals(result, "/puzzles/p?hint=1");
+});
+
+test("getServerHintHref() hints from the Flash board under the variant", () => {
+  const result = getServerHintHref(
+    { slug: "p", moves: null, cursor: null, flash: true, client: false },
+    {
+      board: {
+        pieces: [
+          { x: 0, y: 5, type: "puck" },
+          { x: 4, y: 0, type: "blocker" },
+        ],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 3, y: 0 },
+      },
+      flashStart: [
+        [
+          { x: 0, y: 5 },
+          { x: 0, y: 0 },
+        ],
+      ],
+      minMoves: 2,
+    },
+  );
+
+  assertEquals(
+    result,
+    "/puzzles/p?variant=flash&hint=1&hint_move=A1D1&hint_left=1",
+  );
+});
+
+test("getServerHintHref() gives the same landing for the same board", () => {
+  const first = getServerHintHref(
+    { slug: "p", moves: null, cursor: null, flash: false, client: false },
+    {
+      board: {
+        pieces: [
+          { x: 0, y: 0, type: "puck" },
+          { x: 4, y: 0, type: "blocker" },
+        ],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 3, y: 0 },
+      },
+      minMoves: 1,
+    },
+  );
+
+  const second = getServerHintHref(
+    { slug: "p", moves: null, cursor: null, flash: false, client: false },
+    {
+      board: {
+        pieces: [
+          { x: 0, y: 0, type: "puck" },
+          { x: 4, y: 0, type: "blocker" },
+        ],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 3, y: 0 },
+      },
+      minMoves: 1,
+    },
+  );
+
+  assertEquals(second, first);
+});

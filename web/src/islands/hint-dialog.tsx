@@ -23,6 +23,7 @@ import {
   decodeStateOrEmpty,
   getHintCloseHref,
   getHintResultHref,
+  isHintNone,
   isSameBoard,
   getResetHref,
 } from "@/game/url.ts";
@@ -54,6 +55,7 @@ type Props = {
 const NO_HINT_COPY: Record<NoHintReason, string> = {
   "no-puck": "There's no puck left to move.",
   looped: "A piece is circling between portals. Undo to get it out.",
+  unsolved: "No short way turned up from this position.",
 };
 
 /**
@@ -326,7 +328,9 @@ function Content({ view, props, hint, noHint, ...close }: ContentProps) {
 export function HintDialog(props: Props) {
   const { href, used, start, moves } = props;
   const { hint } = decodeStateOrEmpty(href.value);
-  const noHint = getNoHintReason(start, moves);
+  const noHint =
+    getNoHintReason(start, moves) ??
+    (isHintNone(href.value) ? "unsolved" : undefined);
   const failed = useSearch(used && !hint && !noHint, props);
   const view = getHintView({ hasHint: !!hint, used, noHint, failed });
 
@@ -340,18 +344,5 @@ export function HintDialog(props: Props) {
     <Content {...{ view, props, hint, noHint, closeHref, close }} />
   );
 
-  return (
-    <Dialog>
-      {hint ? content : <div className="contents js-only">{content}</div>}
-      {!hint && (
-        <div className="contents nojs-only">
-          <Notice
-            {...{ closeHref, close }}
-            title="Hints need JavaScript"
-            text="Turn JavaScript on to get a hint."
-          />
-        </div>
-      )}
-    </Dialog>
-  );
+  return <Dialog>{content}</Dialog>;
 }

@@ -11,12 +11,14 @@ import {
   getFlashDialogHref,
   getFlashHref,
   getHintCloseHref,
+  getHintNoneHref,
   getHintResultHref,
   getMovesHref,
   getPage,
   getRedoHref,
   getReplaySpeed,
   getResetHref,
+  isHintNone,
   isSameBoard,
   getUndoHref,
 } from "@/game/url.ts";
@@ -436,4 +438,34 @@ test("getResetHref() closes the Flash dialog", () => {
   const result = getResetHref("https://skub.app/puzzles/alice?flash=1");
 
   assertEquals(result, "https://skub.app/puzzles/alice");
+});
+
+test("getHintNoneHref() marks the board as searched with no hint", () => {
+  const result = getHintNoneHref("http://example.com/p?moves=A1A6&hint=1");
+
+  assertEquals(result, "http://example.com/p?moves=A1A6&hint=1&hint_none=1");
+});
+
+test("isHintNone() is true on a marked URL", () => {
+  const result = isHintNone("http://example.com/p?hint=1&hint_none=1");
+
+  assertEquals(result, true);
+});
+
+test("isHintNone() is false on a bare URL", () => {
+  const result = isHintNone("http://example.com/p?hint=1");
+
+  assertEquals(result, false);
+});
+
+test("getHintCloseHref() drops the no-hint marker", () => {
+  const result = getHintCloseHref("http://example.com/p?hint=1&hint_none=1");
+
+  assertEquals(result, "http://example.com/p");
+});
+
+test("getResetHref() drops the no-hint marker", () => {
+  const result = getResetHref("http://example.com/p?hint=1&hint_none=1");
+
+  assertEquals(result, "http://example.com/p");
 });

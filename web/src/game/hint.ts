@@ -2,7 +2,8 @@ import { isLooped, resolveMoves } from "@/game/board.ts";
 import type { SlideBoard } from "@/game/board.ts";
 import type { Move } from "@/game/types.ts";
 
-export type NoHintReason = "no-puck" | "looped";
+/** `unsolved`: a search found nothing, or ran out of budget. */
+export type NoHintReason = "no-puck" | "looped" | "unsolved";
 
 export type Hint = { move: Move; remaining: number; offTrack: boolean };
 

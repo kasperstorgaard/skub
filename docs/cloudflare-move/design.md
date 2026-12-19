@@ -36,8 +36,7 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   [caching](#caching-and-prefetch)). The one other reader is the middleware,
   when a signed cookie is missing or fails verification and it rebuilds it. Only
   those page files and the middleware import `db/` ([rule 4](rules.md)).
-- **Every flow works without JS**, except the editor and hints
-  ([rule 2](rules.md)).
+- **Every flow works without JS**, except the editor ([rule 2](rules.md)).
 - **Replay safety** is a client-made id plus a unique index: a repeat write has
   no further effect.
 - **Cookies are set by the server.** The offline write queue, in IndexedDB, is
@@ -473,21 +472,27 @@ in order, and the dialog shows their local (pending) name.
 
 ## Solver
 
-- **Runtime:** the solver runs only in the browser, off the main thread: a Web
-  Worker started by the page. The editor solves in the same one, by messages.
-  There is no `POST /api/solve`, no search on the server and no streamed solve.
-  It never runs in the service worker, which can't start workers, and a long
-  solve there would block every fetch. Only the solver's worker entry imports
-  it.
+- **Runtime:** with JS the solver runs in the browser, off the main thread: a
+  Web Worker started by the page. The editor solves in the same one, by
+  messages. There is no `POST /api/solve` and no streamed solve; the one search
+  on the server is the no-JS hint POST (see Hint). It never runs in the service
+  worker, which can't start workers, and a long solve there would block every
+  fetch. Only the solver's worker entry imports it.
 - **Loading:** lazy-loaded when a hint is requested or the editor opens, as its
   own chunk, never in a page's initial JS; precached by the service worker for
   offline use. It doesn't count against the puzzle page's JS budget
   ([mission](mission.md)).
-- **Hint:** always computed in the browser, online and offline, from the
-  player's current position. The hint POST only records the spend: it sets the
-  per-puzzle "hint used" flag cookie (path-scoped, 24 h) and 303s back to the
-  same board with `?hint=1`; repeating it changes nothing; offline it answers
-  202 and stays in place, queued like the others.
+- **Hint:** with JS, computed in the browser, online and offline, from the
+  player's current position. The hint POST then only records the spend: it sets
+  the per-puzzle "hint used" flag cookie (path-scoped, 24 h) and 303s back to
+  the same board with `?hint=1`; repeating it changes nothing; offline it
+  answers 202 and stays in place, queued like the others. The island adds a
+  `client=1` field to the form once hydrated; without it the POST is a no-JS
+  one, and the server also solves, from the board in the request (the Flash
+  board under `?variant=flash`) with the same solver and a small budget. It 303s
+  to `?hint=1&hint_move=…&hint_left=…`, or to `?hint=1&hint_none=1`, which the
+  dialog shows as "No hint from here". The solve depends only on the request, so
+  a replay gets the same 303.
 - **Allowance:** one hint per puzzle, checked from the server-rendered "hint
   used" flag. It's trust-based, because the solver is public code anyway. The
   POST never refuses: setting the flag again is a no-op, so a replay is safe.
@@ -496,8 +501,11 @@ in order, and the dialog shows their local (pending) name.
   typed arrays with a number-based visited set. Phones are limited by speed, not
   memory, and WASM's likely 1.5–2× wouldn't change which positions get a hint
   ([solver spike](spikes/solver-budget.md)).
-- **Hint controls without JS:** there are no hints without JS; the control is
-  hidden under `noscript:` or shows a quiet "Hints need JavaScript".
+- **Hint controls without JS:** the button posts the form as with JS. The
+  server's budget is 200k states, scaled down by piece count (about 55 ms and ~6
+  MB at five pieces; a Worker has 128 MB and no usable clock to stop on), so it
+  covers ~77% of start positions and more as play goes on; the rest say "No hint
+  from here".
 
 Budgets, lower offline and on low-end devices. Positions over the budget say "No
 hint available from here":
@@ -509,8 +517,9 @@ hint available from here":
 | Editor, desktop         | 3M     | ~1.5 s, ~160 MB                                                                         |
 | Editor, phone           | 1M     | ~70 MB                                                                                  |
 
-The page also stops the worker after ~1.5 s, so slow devices give up on time
-rather than state count. The old 7M hint budget is dropped.
+The server's no-JS budget is under Hint controls without JS above. The page also
+stops the worker after ~1.5 s, so slow devices give up on time rather than state
+count. The old 7M hint budget is dropped.
 
 - **Big boards may fail.** The state key is exact only up to 8 pieces: Ulf (28
   pieces) hits the time stop and Nis (15) may get an approximate hint. Accepted

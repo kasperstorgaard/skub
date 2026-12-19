@@ -253,8 +253,9 @@ conventions. Login seeds a session rather than driving Auth0.
 
 1. Play and solve. May amend a rule from step 0.5; later flows follow the
    settled rules and can run in parallel.
-2. Hints and Flash. Hints move to the browser: the solver in a Web Worker, the
-   hint POST records the spend only, and there are no hints without JS.
+2. Hints and Flash. Hints move to the browser: the solver in a Web Worker. With
+   JS the hint POST records the spend only; without JS it solves on the server
+   with a small budget.
 3. Solutions and high score.
 4. Archive and home.
 5. Login and profile.

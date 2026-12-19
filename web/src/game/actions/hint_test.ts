@@ -92,6 +92,7 @@ test("getHintHref opens the hint on the same board", () => {
     moves: "A1B2",
     cursor: "1",
     flash: true,
+    client: false,
   });
 
   assertEquals(
@@ -106,7 +107,27 @@ test("getHintHref on a fresh board is just the hint", () => {
     moves: null,
     cursor: null,
     flash: false,
+    client: false,
   });
 
   assertEquals(result, "/puzzles/karla?hint=1");
+});
+
+test("parseHint reads a client post", () => {
+  const form = new FormData();
+  form.set("client", "1");
+
+  const result = parseHint("karla", form, new URL("https://skub.app/x"));
+
+  assertEquals(result.client, true);
+});
+
+test("parseHint reads a post without the client field as no-JS", () => {
+  const result = parseHint(
+    "karla",
+    new FormData(),
+    new URL("https://skub.app/x"),
+  );
+
+  assertEquals(result.client, false);
 });

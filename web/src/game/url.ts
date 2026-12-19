@@ -176,6 +176,7 @@ export function getResetHref(href: string) {
   url.searchParams.delete("hint");
   url.searchParams.delete("hint_move");
   url.searchParams.delete("hint_left");
+  url.searchParams.delete("hint_none");
   url.searchParams.delete("dialog");
   url.searchParams.delete("flash");
 
@@ -193,6 +194,18 @@ export function getHintResultHref(
   return url.href;
 }
 
+/** The same board marked as searched with no hint found. */
+export function getHintNoneHref(href: string) {
+  const url = new URL(href);
+  url.searchParams.set("hint_none", "1");
+  return url.href;
+}
+
+/** Whether the URL says a search found no hint. */
+export function isHintNone(href: string) {
+  return new URL(href).searchParams.get("hint_none") === "1";
+}
+
 /** Whether two URLs describe the same board: same moves, cursor and variant. */
 export function isSameBoard(a: string, b: string) {
   const [first, second] = [new URL(a).searchParams, new URL(b).searchParams];
@@ -205,6 +218,7 @@ export function isSameBoard(a: string, b: string) {
 export function getHintCloseHref(href: string) {
   const url = new URL(href);
   url.searchParams.delete("hint");
+  url.searchParams.delete("hint_none");
   return url.href;
 }
 

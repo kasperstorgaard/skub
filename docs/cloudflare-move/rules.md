@@ -26,8 +26,7 @@ behaviour is the rule, review. An enforcer not built yet names its
    - Enforced by: build checks on size (step 2), TTFB and solve measured before
      the switch (step 7).
 2. **Works without JS. JS changes presentation, never outcome.** Every flow ends
-   on the same URL and page with or without JS; the editor and hints are the
-   exceptions.
+   on the same URL and page with or without JS; the editor is the exception.
    - Protects: players on slow devices, flaky networks and no-JS browsers.
    - Enforced by: every e2e test runs JS on (mobile) and JS off (desktop).
 3. **Anonymous first.** No signup walls. Login only carries history across
