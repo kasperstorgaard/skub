@@ -12,7 +12,7 @@ Flash is an escape hatch you find once you're stuck: a shorter version of the
 puzzle, offered by a nudge. The auto-detected skill level (`assessSkillLevel`)
 decides "Play next" from a few solves and is hard to reason about. Kasper wants
 difficulty to be an honest choice made up front: three levels, picked before
-playing, with an optional preferred level.
+playing, and a hard mode that always plays the full puzzle.
 
 ## The levels
 
@@ -64,18 +64,18 @@ without them.
 ### Picking a level
 
 - **The picker is a page sub-state** (decision 59). It shows on the bare URL
-  when the player has no lock for this puzzle and no preferred level, and opens
+  when the player has no lock for this puzzle and hard mode is off, and opens
   from the toolbar via `?pick=1`. Each level is a form POST to
   `/puzzles/[slug]/level` that sets the lock and 303s to its `?level=`. Works
   without JS. Opened from the toolbar, it offers only the levels at or below the
   lock.
-- **"Make this my preferred level"** is a checkbox in the same form. The
-  preference lives in the signed profile cookie and the PlayerDO profile, so it
-  follows a login. The profile page shows "Difficulty: Ask every time / Easy /
-  Medium / Hard".
-- **With a preference,** the bare URL 303s to the preferred level (capped at
-  the puzzle's top) and sets the lock on that redirect. Setting a cookie on a
-  GET redirect is idempotent, like the identity cookie; flagged for review.
+- **Hard mode is the only lasting setting.** There is no permanent easy or
+  medium. Picking hard offers a checkbox-like "Hard mode" control in the same
+  form; the profile page switches it on or off. It lives in the signed profile
+  cookie and the PlayerDO profile, so it follows a login.
+- **With hard mode on,** the picker is skipped: the bare URL is already the top
+  level, so nothing redirects and no cookie is set on a GET. The player can
+  still step down from the toolbar, which sets the lock as usual.
 - **Minimal UI:** the toolbar's Flash switch becomes the level label linking to
   the picker. The Flash dialog, the stuck-player nudge, and the `flash_on` and
   `flash_explained` cookies go. A nudge toward an easier level can come back
@@ -87,7 +87,7 @@ without them.
   from hard, and path claims are per level.
 - **Each level has its own high score,** weekly and all-time: a second row of
   links beside week/all time, `/highscore?level=easy|medium|hard`, defaulting to
-  the viewer's preferred level, else hard. Server-rendered, works without JS.
+  hard. Server-rendered, works without JS.
 - Best stars are kept per puzzle per level, in the store and in the progress
   cookie. The encoding is decided in its PR with an eye on cookie size.
 - **History is sorted by moves left,** never deleted (rule 12): a past full
@@ -131,8 +131,9 @@ Rule 13 estimates; each PR runs the risk-score skill when it opens.
 7. **Flash is gone.** The Flash dialog, nudge, switch, `POST
    /puzzles/[slug]/flash`, `flash_on` and `flash_explained`, and their e2e.
    Mostly deletion. About 4.
-8. **A preferred level.** The checkbox, the profile cookie and PlayerDO field,
-   the profile page setting, and the bare-URL redirect by preference. About 8.
+8. **Hard mode.** The checkbox-like control on the hard choice, the profile
+   cookie and PlayerDO field, the profile page switch, and skipping the picker
+   while it's on. About 8.
 9. **Solutions by level.** Level tabs replace the Flash tab. About 4.
 10. **A high score per level.** Per-level totals, weekly and all-time, and the
     level row on `/highscore`. About 8.

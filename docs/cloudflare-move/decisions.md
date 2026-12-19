@@ -1140,7 +1140,7 @@ design in [design.md](design.md).
 - **Decision:** a deliberate break of
   [58](#58-flows-stay-as-they-are-during-the-port): once the port's flows are
   done, `web/` replaces Flash and the skill level with three levels (easy,
-  medium, hard) picked before playing, with an optional preferred level. The
+  medium, hard) picked before playing, and a hard mode that skips the picker. The
   level is `?level=` in the URL; a per-puzzle cookie stops a player from going
   up a level for 24 h. Each level has its own stars cap and high score. Amends
   [26](#26-streak-and-skill-stay) (skill is retired) and
