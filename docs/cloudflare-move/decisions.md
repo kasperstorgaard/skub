@@ -1133,3 +1133,23 @@ design in [design.md](design.md).
 - **Why:** Kasper chose "save until recorded", and then to fold it into the
   celebration. A recorded solve earns its variant's star (`flash` for Flash,
   `solve` otherwise), so a missing star means that variant isn't recorded.
+
+## 67. Levels replace Flash and skill, before the switch
+
+- **Date:** 2026-12-19
+- **Decision:** a deliberate break of
+  [58](#58-flows-stay-as-they-are-during-the-port): once the port's flows are
+  done, `web/` replaces Flash and the skill level with three levels (easy,
+  medium, hard) picked before playing, with an optional preferred level. The
+  level is `?level=` in the URL; a per-puzzle cookie stops a player from going
+  up a level for 24 h. Each level has its own stars cap and high score. Amends
+  [26](#26-streak-and-skill-stay) (skill is retired) and
+  [28](#28-the-flash-variant-lives-in-the-url) (`?level=` replaces
+  `?variant=flash`; the cookie still only picks where the player is sent). The
+  Deno app is unchanged. Details in `specs/` (daily difficulty).
+- **Alternatives:** ship it after the switch; port Flash and skill only as they
+  are.
+- **Why:** Kasper wants difficulty to be a choice made up front rather than an
+  escape hatch, and to "finally put the existing difficulty detected to bed".
+  Flash and skill are ported first so the parity check stays real, then
+  replaced.
