@@ -1142,11 +1142,12 @@ design in [design.md](design.md).
   done, `web/` replaces Flash and the skill level with three levels (easy,
   medium, hard) picked before playing, and a hard mode that skips the picker. The
   level is `?level=` in the URL; a per-puzzle cookie stops a player from going
-  up a level for 24 h. Each level has its own stars cap and high score. Amends
+  up a level for 24 h. Each level earns 1–3 stars and has its own high score. The
+  front-matter `difficulty` label is retired in `web/` too. Amends
   [26](#26-streak-and-skill-stay) (skill is retired) and
   [28](#28-the-flash-variant-lives-in-the-url) (`?level=` replaces
   `?variant=flash`; the cookie still only picks where the player is sent). The
-  Deno app is unchanged. Details in `specs/` (daily difficulty).
+  Deno app is unchanged. Details in `specs/405-plan-daily-difficulty.md`.
 - **Alternatives:** ship it after the switch; port Flash and skill only as they
   are.
 - **Why:** Kasper wants difficulty to be a choice made up front rather than an

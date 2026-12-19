@@ -10,30 +10,32 @@ during the port"), recorded as decision 67.
 
 Flash is an escape hatch you find once you're stuck: a shorter version of the
 puzzle, offered by a nudge. The auto-detected skill level (`assessSkillLevel`)
-decides "Play next" from a few solves and is hard to reason about. Kasper wants
-difficulty to be an honest choice made up front: three levels, picked before
-playing, and a hard mode that always plays the full puzzle.
+and the authored `difficulty` label decide "Play next" and are hard to reason
+about; some "hard" puzzles are easy. Kasper wants difficulty to be an honest
+choice made up front: three levels defined by moves, picked before playing, and
+a hard mode for players who always want the hardest.
 
 ## The levels
 
 A level is how many moves are left to solve:
 
-| Level  | Moves left           | Earns at most                |
-| ------ | -------------------- | ---------------------------- |
-| Hard   | 9 or more (authored) | solve, perfect, first (3)    |
-| Medium | 7–8                  | solve, perfect (2)           |
-| Easy   | 5–6                  | solve (1)                    |
+| Level  | Moves left |
+| ------ | ---------- |
+| Hard   | 9 or more  |
+| Medium | 7–8        |
+| Easy   | 5–6        |
 
-- **The top level is the authored puzzle,** chosen by its `minMoves`: 9+ is
-  hard, 7–8 medium, 6 or fewer easy. A puzzle offers its top level and every
-  level below it. On a short week the daily tops out at medium; that is
-  accepted, not worked around.
-- **Lower levels start further along an optimal solution,** as Flash does:
-  - easy leaves 6 moves (start = `minMoves − 6`);
-  - medium leaves 7 from a 9-move puzzle and 8 from 10 or more (it leaves
-    `min(8, minMoves − 2)`).
-  - A suffix of an optimal solution is itself optimal, so a start never hides a
-    shortcut and needs no second solve.
+- **The authored board sits at the level its `minMoves` falls in** (6 or fewer
+  counts as easy). A puzzle offers that level and every level below it.
+- **Lower levels start further along an optimal solution,** as Flash does: easy
+  leaves 6 moves, medium leaves 7 from a 9-move puzzle and 8 from 10 or more
+  (`min(8, minMoves − 2)`). A suffix of an optimal solution is itself optimal,
+  so these starts never hide a shortcut.
+- **A puzzle below 9 moves has no hard level** until it gets a walked-back hard
+  start (see Non-goals: backward walking is its own project). Short weeks top
+  out at medium meanwhile; that is accepted.
+- **Every level earns 1–3 stars** (solve, perfect, first), as a puzzle does
+  today.
 - **Every puzzle has levels,** dailies and archive alike. The tutorial and the
   onboarding puzzles skip the picker and play as authored.
 
@@ -42,117 +44,139 @@ A level is how many moves are left to solve:
 ### Starts live in front matter
 
 Like `flashStart`: `mediumStart` and `easyStart` hold the start moves, generated
-at promote (web's ported authoring tool) and hand-editable. A one-off script
-backfills the corpus. Deno's parser ignores the new keys and keeps reading
-`flashStart`, which stays until cleanup (rule 12; the Deno app still serves it).
-A build check states that every released puzzle has exactly the starts its
-`minMoves` calls for, so a puzzle promoted through the Deno tool can't ship
-without them.
+at promote (web's ported authoring tool) and hand-editable. Deno's parser
+ignores the new keys and keeps reading `flashStart`, which stays until cleanup.
+A backfill script adds missing starts to the corpus; it is additive and
+idempotent, so it can be rerun after any batch promoted through the Deno tool. A
+build check states that every released puzzle has exactly the starts its
+`minMoves` calls for.
 
 ### The level is in the URL; a cookie stops going up
 
-- **`?level=easy|medium` is the board** and replaces `?variant=flash`. The bare
-  URL (or `?level=hard`, normalised away) is the top level. Rule 4 holds: a
-  shared link says its level, and a solve is scored at the level in its URL.
+- **`?level=hard|medium|easy` is the board,** always explicit on a board URL,
+  and replaces `?variant=flash`. A solve is scored at the level in its URL, and
+  the og-image draws the board at that level.
+- **A URL with moves and no level is an old link:** its moves are on the
+  authored board, so it 303s to the authored board's level with the moves kept.
+  Old shared links and replays keep working even after a puzzle gains a hard
+  start in front of the authored board.
+- **The bare URL** (no level, no moves) shows the picker, or the hard level in
+  hard mode, or 303s to the player's lock for this puzzle.
 - **A per-puzzle lock cookie** (path-scoped, 24 h, the lowest level picked)
-  replaces `flash_on`. Once a level is picked, any URL for that puzzle at a
-  higher level 303s down to the locked level, starting fresh. Going down is
-  always allowed and lowers the lock. The server still never reads a cookie to
-  decide what a URL _means_ (decision 28): the cookie only picks where the
-  player is sent.
+  replaces `flash_on`. A board URL at a higher level 303s down to the lock,
+  starting fresh. URLs carrying moves are left alone, as Flash does today, so
+  a solution or replay link keeps its meaning; the lock is trust-based, like
+  the hint allowance. Going down is always allowed and lowers the lock. The
+  cookie only picks where the player is sent, never what a URL means (decision
+  28).
 
 ### Picking a level
 
-- **The picker is a page sub-state** (decision 59). It shows on the bare URL
-  when the player has no lock for this puzzle and hard mode is off, and opens
-  from the toolbar via `?pick=1`. Each level is a form POST to
-  `/puzzles/[slug]/level` that sets the lock and 303s to its `?level=`. Works
-  without JS. Opened from the toolbar, it offers only the levels at or below the
-  lock.
-- **Hard mode is the only lasting setting.** There is no permanent easy or
-  medium. Picking hard offers a checkbox-like "Hard mode" control in the same
-  form; the profile page switches it on or off. It lives in the signed profile
-  cookie and the PlayerDO profile, so it follows a login.
-- **Nobody starts in hard mode,** existing players included: everyone picks for
-  themselves. The picker states plainly that hard is the full puzzle, the one
-  they have always played, not a new harder mode. For example, hard reads "The
-  full puzzle · 10 moves", and each lower level gives its moves left. These are
-  facts, not grades.
-- **With hard mode on,** the picker is skipped: the bare URL is already the top
-  level, so nothing redirects and no cookie is set on a GET. The player can
-  still step down from the toolbar, which sets the lock as usual.
+- **The picker is a page sub-state** (decision 59), derived on the bare URL
+  when there is no lock and hard mode is off, and opened from the toolbar via
+  `?pick=1`. It only shows with no moves in the URL, so it never competes with
+  the celebration or the name form; an explicit param (`?hint=1`) wins over the
+  derived picker.
+- **Each level is a form POST** to `/puzzles/[slug]/level` that sets the lock
+  and 303s to its `?level=`. Works without JS. From the toolbar it offers only
+  levels at or below the lock.
+- **Copy states facts:** each level shows its moves ("Hard · 10 moves"). No
+  grading, no "the puzzle you always played".
+- **Offline,** the pick can't set a cookie, so the picker's levels are plain
+  links to each `?level=`, unlocked.
 - **Minimal UI:** the toolbar's Flash switch becomes the level label linking to
   the picker. The Flash dialog, the stuck-player nudge, and the `flash_on` and
   `flash_explained` cookies go. A nudge toward an easier level can come back
   later if needed.
 
+### Hard mode
+
+- **The only lasting setting;** there is no permanent easy or medium. A
+  checkbox-like "Hard mode" control sits inside the hard choice's form, so it
+  works without JS. The profile page switches it on or off. It lives in the
+  signed profile cookie and the PlayerDO profile, so it follows a login.
+- **Nobody starts in hard mode,** existing players included: everyone picks.
+- **With hard mode on,** the bare URL goes to the hard level, or the top level
+  the puzzle has. The player can still step down from the toolbar, which sets
+  the lock as usual.
+
 ### Stars and the high score per level
 
-- A solve's stars are capped by its level (table above). `first` comes only
-  from hard, and path claims are per level.
+- Path claims and best stars are per puzzle per level, in the store and in the
+  progress cookie. The cookie encoding is decided in its PR, with an eye on
+  cookie size.
 - **Each level has its own high score,** weekly and all-time: a second row of
   links beside week/all time, `/highscore?level=easy|medium|hard`, defaulting to
   hard. Server-rendered, works without JS.
-- Best stars are kept per puzzle per level, in the store and in the progress
-  cookie. The encoding is decided in its PR with an eye on cookie size.
-- **History is sorted by moves left,** never deleted (rule 12): a past full
-  solve goes to its puzzle's top level, and a past Flash solve goes by the
-  moves left after its Flash start (for example a 10-move puzzle with a 3-move
-  Flash start leaves 7, so medium). Stars are kept as earned, never recomputed
-  (design.md: a star is an event the player saw), so medium's all-time board
-  may hold a few historical firsts. Flash solves keep their Flash start for
-  replay.
+- **History is sorted by moves left,** never deleted (rule 12). A past full
+  solve goes to the level of its authored board (a 7–8 move puzzle's solves
+  land on medium). A past Flash solve goes by the moves left after its Flash
+  start, clamped to easy or medium: never hard, and 4 left counts as easy. Its
+  `flash` star becomes a solve at that level; other stars are kept as earned,
+  never recomputed (design.md). Flash solves keep their Flash start for replay.
 - Solutions get level tabs (`?level=`), replacing `?tab=flash`.
+- The hint stays one per puzzle across levels; hint code is untouched.
 
-### Skill level is retired
+### Skill and the difficulty label are retired
 
 "Play next" and the home card: tutorial if unsolved, then the next unsolved
 onboarding puzzle, then a random unplayed released puzzle of any length (the
-picker handles difficulty), with the existing endgame (`loke`) kept.
-`assessSkillLevel`, the skill field and the profile's skill go. Amends decision
-26.
+picker handles difficulty). The `loke` endgame reads "everything perfected" as a
+perfect at each puzzle's authored level. `assessSkillLevel`, the skill field on
+the player, PlayerDO and import, and every use of the front-matter `difficulty`
+label in `web/` go. The files keep `difficulty` until cleanup, since Deno reads
+it. Amends decision 26.
 
 ## Stack (bottom first)
 
-Rule 13 estimates; each PR runs the risk-score skill when it opens.
+Rule 13 estimates; each PR runs the risk-score skill when it opens and splits
+if it scores over 8. Each PR updates parity.md (Flash rows become "replaced by
+levels"; every assertion that differs from the Deno suite is a deliberate test
+difference), and design.md and rollout.md where it changes what they say.
 
-1. **A puzzle knows its levels.** `game/levels.ts`: top level from `minMoves`,
-   start lengths, start generation (from `game/flash.ts`'s solver call). The
-   parser reads `mediumStart` and `easyStart`, promote writes them, and the
-   build check. About 4–8.
-2. **Every puzzle has its starts.** The backfill script's output on the corpus,
-   data only. About 2.
-3. **Stars follow the level.** `game/score.ts`: kinds capped by level, rank per
-   level. About 4.
-4. **A solve is stored at its level.** The `level` column, per-level path
-   claims and best stars, the import's history mapping (moves left), and the
-   progress cookie's per-level encoding. About 8.
-5. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across
-   the puzzle page, the solve descriptor, celebration and name dialogs, and the
-   e2e helpers. About 8.
-6. **Pick a level before playing.** The picker sub-state, `POST
+1. **A puzzle knows its levels.** `game/levels.ts`: levels from `minMoves`,
+   start lengths, start generation. The parser reads `mediumStart` and
+   `easyStart`. About 4.
+2. **Promote writes the starts.** The authoring tool generates them. About 4.
+3. **Every puzzle has its starts.** The backfill script, its output on the
+   corpus, and the build check. About 4.
+4. **Stars per level.** `game/score.ts`: scoring and rank take a level; the
+   `flash` kind is kept only to read history. About 4.
+5. **A solve is stored at its level.** The `level` column, per-level path
+   claims and best stars. About 8.
+6. **Progress per level.** The progress cookie's per-level encoding and
+   `getProgress`. About 4–8.
+7. **History lands on a level.** The import maps full and Flash solves by moves
+   left. About 4.
+8. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across
+   the puzzle page, the solve descriptor and queued solve, the celebration and
+   name dialogs, the og-image and the e2e helpers; old no-level links 303.
+   About 8.
+9. **Pick a level before playing.** The picker sub-state, `POST
    /puzzles/[slug]/level`, the lock cookie and the redirect down, and the
    toolbar label. About 8.
-7. **Flash is gone.** The Flash dialog, nudge, switch, `POST
-   /puzzles/[slug]/flash`, `flash_on` and `flash_explained`, and their e2e.
-   Mostly deletion. About 4.
-8. **Hard mode.** The checkbox-like control on the hard choice, the profile
-   cookie and PlayerDO field, the profile page switch, and skipping the picker
-   while it's on. About 8.
-9. **Solutions by level.** Level tabs replace the Flash tab. About 4.
-10. **A high score per level.** Per-level totals, weekly and all-time, and the
-    level row on `/highscore`. About 8.
-11. **Play next without skill.** `pickRecommendedSlug` by onboarding solved;
-    skill removed from the player, the home card and the import. About 8.
-
-Each PR updates parity.md: Flash rows become "replaced by levels", and every
-assertion that differs from the Deno suite is a deliberate test difference.
+10. **Flash is gone.** The Flash dialog, nudge, switch, `POST
+    /puzzles/[slug]/flash`, `flash_on` and `flash_explained`, and their e2e.
+    Mostly deletion. About 4.
+11. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
+    field, and skipping the picker. About 8.
+12. **Hard mode on the profile page.** The switch. About 4.
+13. **Solutions by level.** Level tabs replace the Flash tab. About 4.
+14. **High score totals per level.** The store side, weekly and all-time.
+    About 4–8.
+15. **A high score per level.** The level row on `/highscore`. About 4.
+16. **Play next without skill.** `pickRecommendedSlug` by onboarding solved,
+    and the endgame per authored level. About 8.
+17. **Skill and difficulty retired.** Skill off the player, PlayerDO and
+    import; the `difficulty` label out of `web/`. About 4–8.
 
 ## Non-goals
 
 - Any change to the Deno app. It keeps Flash and skill until the switch.
-- Re-authoring puzzles to fill hard on short weeks. That is Kasper's corpus
-  work, not code.
-- A nudge toward an easier level, level analytics (step 6), and anything
-  shown during play beyond the level label.
+- **Backward walking:** giving a short puzzle a hard start by walking its
+  board back until the solver confirms 9+ moves, moving as few pieces as
+  possible, with a human for the ones it can't do. Its own project (TODO.md);
+  this stack makes room for it with explicit level URLs and old-link redirects.
+- A nudge toward an easier level, level analytics (step 6), and anything shown
+  during play beyond the level label.
 - Recomputing past stars.

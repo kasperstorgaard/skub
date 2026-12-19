@@ -314,3 +314,11 @@ PR finishes only part of an item, trim the item to what is left.
   risk scorer ([rule 13](docs/cloudflare-move/rules.md)) and the reviewer, fix
   what they find, push, and watch CI until it's green. Over budget, it stops and
   asks to split.
+
+## Puzzles
+
+- **Short puzzles get a hard level.** Walk a 7–8 move puzzle's board back,
+  moving as few pieces as possible, until the solver confirms 9+ moves, and
+  store it as the puzzle's hard start. Released puzzles keep their authored
+  board as medium; old links already redirect (spec #405). Boards the walk
+  can't do go to Kasper.
