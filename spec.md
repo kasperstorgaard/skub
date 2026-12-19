@@ -177,6 +177,10 @@ difference), and design.md and rollout.md where it changes what they say.
   board back until the solver confirms 9+ moves, moving as few pieces as
   possible, with a human for the ones it can't do. Its own project (TODO.md);
   this stack makes room for it with explicit level URLs and old-link redirects.
+- **Measured difficulty.** Difficulty isn't length: a 10-move puzzle can be
+  easy and an 8-move one hard. Levels are move bands because moves are what the
+  solver can guarantee, and the picker only claims moves. Grading levels by a
+  difficulty score waits for the scoring revamp (TODO.md, Scoring).
 - A nudge toward an easier level, level analytics (step 6), and anything shown
   during play beyond the level label.
 - Recomputing past stars.
