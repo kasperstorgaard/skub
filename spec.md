@@ -32,8 +32,9 @@ A level is how many moves are left to solve:
   (`min(8, minMoves − 2)`). A suffix of an optimal solution is itself optimal,
   so these starts never hide a shortcut.
 - **A puzzle below 9 moves has no hard level** until it gets a walked-back hard
-  start (see Non-goals: backward walking is its own project). Short weeks top
-  out at medium meanwhile; that is accepted.
+  start (see Non-goals: backward walking is its own project). New dailies are
+  authored at 9+ moves, so every new daily has all three levels; a puzzle
+  capped at medium is mostly an archive case.
 - **Every level earns 1–3 stars** (solve, perfect, first), as a puzzle does
   today.
 - **Every puzzle has levels,** dailies and archive alike. The tutorial and the
