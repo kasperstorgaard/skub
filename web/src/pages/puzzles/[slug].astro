@@ -188,3 +188,10 @@ const bodyClass = [
     />
   )}
 </Layout>
+
+<script>
+  import { openAsModal } from "@/lib/modal-dialog";
+
+  // The Name, Flash and Celebration dialogs render outside the island.
+  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
+</script>

@@ -8,5 +8,11 @@ Deno dialog does.
 dialog's exit is its action link or form, which navigates, so page state stays
 the source of truth.
 
+Dialogs a page renders statically (Name, Flash, Celebration) are upgraded by a
+page script, since only island-rendered ones run the component effect.
+
+Known quirk: in Chrome, a second Escape on a modal whose `cancel` was prevented
+closes it anyway.
+
 Non-goal: the `data-js` attribute and the dialog entrance animation, which ship
 separately.
