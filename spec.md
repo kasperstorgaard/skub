@@ -74,12 +74,12 @@ Scores are rule 13 estimates (depth is gradual; width stays at most 1 while
    (`?variant=flash`): six paths, up to five players each, the viewer's own
    path. "See solutions" stops 404ing. Updates parity.md's `?tab=flash` and nudge notes. Copies `solutions_test.ts` and the held Flash-tab scenario.
    About 8.
-5. **A player watches a solution.** (this PR) `GET /puzzles/[slug]/solutions/[id]`
+5. **A player watches a solution.** (#416) `GET /puzzles/[slug]/solutions/[id]`
    with the 303, the replay board (the puzzle page's `Board`, no second board)
    with previous/next steps as links (`?cursor=`, no JS), and the back link.
    One PuzzleDO read by id. The solutions list gets its Watch button. Copies
    #406's replay test and the Watch half of the list test. About 8.
-6. **A replay animates.** The replay animation ported from Deno's board with the
+6. **A replay animates.** (this PR) The replay animation ported from Deno's board with the
    smallest diff. About 8.
 7. ~~A solve refreshes its puzzle's solutions.~~ Dropped: nothing is cached, so
    nothing is cleared.

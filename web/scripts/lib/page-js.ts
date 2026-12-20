@@ -5,6 +5,7 @@
 export const PAGE_JS_BUDGETS_KB: Record<string, number> = {
   "index.astro": 25,
   "puzzles/[slug].astro": 40,
+  "puzzles/[slug]/solutions/[solutionId].astro": 20,
 };
 
 export const RENDERER_ENTRY = "@astrojs/preact/client.js";

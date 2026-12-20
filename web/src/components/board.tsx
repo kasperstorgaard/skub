@@ -20,6 +20,7 @@ import {
   type GameState,
   getActiveHref,
   getMovesHref,
+  getReplaySpeed,
   setFlashVariant,
 } from "@/game/url.ts";
 import {
@@ -32,6 +33,8 @@ import { getRippleDelay, TILE_DURATION_MS } from "@/lib/board-ripple.ts";
 import {
   buildPortalKeyframes,
   buildPortalLoopKeyframes,
+  buildReplayKeyframes,
+  type KeyframeStop,
   loopDuration,
   loopName,
   type PortalLoop,
@@ -59,6 +62,8 @@ type BoardProps = {
   /** The piece the last move dropped in a hole. */
   fall?: FallingPiece | null;
   onFallDone?: () => void;
+  /** The moves play out from the start, one a second, ending on the board shown. */
+  replay?: { stops: KeyframeStop[]; dropped: TrackedPiece[] };
   /** The board was just solved: its tiles ripple out from the destination. */
   ripple?: boolean;
   /** The page's URL: every link is this with the next state in its query. */
@@ -90,7 +95,7 @@ export function Board(props: BoardProps) {
     <BoardSwipeRegion region={props.swipeRegionRef}>
       <div
         ref={props.boardRef}
-        style={getBoardStyle(activePiece)}
+        style={getBoardStyle(activePiece, props)}
         className={clsx(
           "board relative grid gap-(--gap) w-full",
           "grid-cols-[repeat(8,var(--space-w))] grid-rows-[repeat(8,var(--space-w))]",
@@ -158,6 +163,7 @@ type BoardPiecesProps = Pick<
   | "warp"
   | "loop"
   | "fall"
+  | "replay"
   | "onFallDone"
   | "moves"
   | "active"
@@ -173,6 +179,7 @@ function BoardPieces({
   warp,
   loop,
   fall,
+  replay,
   onFallDone,
   moves,
   active,
@@ -194,9 +201,12 @@ function BoardPieces({
           href={withFlash(getActiveHref(piece, { ...state, href }), flash)}
           isActive={!!active && isPositionSame(piece, active)}
           isReadonly={solved || locked}
+          replay={replay && "piece"}
           onNavigate={onNavigate}
         />
       ))}
+
+      {replay && <BoardReplay replay={replay} moves={moves} />}
 
       {warp && <style>{buildPortalKeyframes(warp)}</style>}
 
@@ -209,6 +219,31 @@ function BoardPieces({
           onDone={() => onFallDone?.()}
         />
       )}
+    </>
+  );
+}
+
+/** A swallowed piece is gone from the board shown: it falls at its move. */
+function BoardReplay({
+  replay,
+  moves,
+}: {
+  replay: NonNullable<BoardProps["replay"]>;
+  moves: Move[];
+}) {
+  return (
+    <>
+      {replay.dropped.map((piece) => (
+        <BoardPiece
+          key={piece.id}
+          {...piece}
+          href="#"
+          isReadonly
+          replay="dropped"
+        />
+      ))}
+
+      <style>{buildReplayKeyframes(replay.stops, moves.length)}</style>
     </>
   );
 }
@@ -240,8 +275,20 @@ function withFlash(href: string, flash?: boolean) {
   return url.href;
 }
 
-function getBoardStyle(activePiece: Piece | undefined) {
+function getReplayStyle(moveCount: number, href: string) {
   return {
+    "--replay-len": moveCount,
+    "--replay-speed": `${1 / (getReplaySpeed(href) ?? 1)}s`,
+    "--replay-duration": "calc(var(--replay-len) * var(--replay-speed))",
+  };
+}
+
+function getBoardStyle(
+  activePiece: Piece | undefined,
+  { replay, moves, href }: Pick<BoardProps, "replay" | "moves" | "href">,
+) {
+  return {
+    ...(replay && getReplayStyle(moves.length, href)),
     "--active-bg": activePiece
       ? activePiece.type === "puck"
         ? "var(--color-ui-2)"
@@ -472,6 +519,9 @@ function MoveGuide({ move, to, href, isHint, onNavigate }: MoveGuideProps) {
 }
 
 type BoardPieceProps = Piece & {
+  id: string;
+  /** Plays its move on the replay's keyframes; a dropped piece shrinks into its hole. */
+  replay?: "piece" | "dropped";
   warp?: PortalWarp;
   loop?: PortalLoop;
   href: string;
@@ -484,7 +534,23 @@ type BoardPieceProps = Piece & {
  * A slide through a portal is not a straight line, so it animates on generated
  * keyframes; a loop circles until the move is undone.
  */
-function getPieceAnimations(warp?: PortalWarp, loop?: PortalLoop) {
+function getPieceAnimations({
+  id,
+  replay,
+  warp,
+  loop,
+}: Pick<BoardPieceProps, "id" | "replay" | "warp" | "loop">) {
+  // Kept at its opening keyframe until its move, not painted where it ends up
+  if (replay) {
+    const name = `replay-${id}`;
+    const duration =
+      "var(--replay-duration) var(--replay-easing, ease-in-out) both";
+    return {
+      piece: `${name} ${duration}`,
+      shape: replay === "dropped" ? `${name}-drop ${duration}` : undefined,
+    };
+  }
+
   if (warp) {
     const name = warpName(warp);
     const duration = `${warpDuration(warp)}ms linear`;
@@ -522,21 +588,13 @@ function BoardPieceShape({
   );
 }
 
-function BoardPiece({
-  x,
-  y,
-  type,
-  href,
-  isReadonly,
-  isActive,
-  warp,
-  loop,
-  onNavigate,
-}: BoardPieceProps) {
-  const animation = getPieceAnimations(warp, loop);
+function BoardPiece(props: BoardPieceProps) {
+  const { id, x, y, type, href, isReadonly, isActive, onNavigate } = props;
+  const animation = getPieceAnimations(props);
 
   return (
     <a
+      id={id}
       href={isReadonly ? "#" : href}
       onClick={(event) => {
         if (!onNavigate) return;

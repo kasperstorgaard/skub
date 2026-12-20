@@ -652,6 +652,13 @@
 }
 
 @layer components {
+  /* A replay's moves snap to their cell as each one starts, not slide */
+  @media (prefers-reduced-motion: reduce) {
+    .board {
+      --replay-easing: step-start;
+    }
+  }
+
   /* A star flying in from the top left in a straight line, fading in. Its
      start and delay come as --fly-x / --fly-y / --fly-delay. */
   @media (prefers-reduced-motion: no-preference) {
