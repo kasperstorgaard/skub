@@ -185,8 +185,14 @@ export class PlayerDO extends StoreObject {
   async setName(name: string): Promise<boolean> {
     const isSet = await this.write((exec) => player.setName(exec, name));
     if (isSet) {
+      // A hex id is the player id itself (`store.player` uses `idFromString`).
       const playerId = this.ctx.id.name ?? this.ctx.id.toString();
-      await store.highscore().setPlayerName(playerId, name);
+      try {
+        await store.highscore().setPlayerName(playerId, name);
+      } catch (error) {
+        // Cosmetic: the next solve names the ranking row.
+        console.error("naming the ranking failed:", error);
+      }
     }
     return isSet;
   }
