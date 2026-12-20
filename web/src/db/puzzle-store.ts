@@ -9,7 +9,11 @@ import {
   type PathSummary,
 } from "@/game/path-list.ts";
 import { getSolveScore, type ScoreKind } from "@/game/score.ts";
-import { encodeMoves, getCanonicalMoveKey } from "@/game/strings.ts";
+import {
+  decodeMoves,
+  encodeMoves,
+  getCanonicalMoveKey,
+} from "@/game/strings.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
 /** The PuzzleDO's schema; `deleteAll()` drops it, and it runs again. */
@@ -419,4 +423,39 @@ export function readOwnPaths(
       })
     : [];
   return { found, latest: latest ?? null };
+}
+
+export type StoredSolve = {
+  id: string;
+  playerId: string;
+  name: string;
+  /** The whole solve: a Flash start's moves included. */
+  moves: Move[];
+  flash: boolean;
+  stars: ScoreKind[];
+};
+
+/** One solution by id, or `undefined` when there is none. */
+export function readSolution(exec: Exec, id: string): StoredSolve | undefined {
+  const [row] = exec<
+    {
+      id: string;
+      player_id: string;
+      name: string;
+      moves: string;
+    } & Record<ScoreKind, number>
+  >(
+    `SELECT id, player_id, name, moves, solve, perfect, first, flash
+     FROM solution WHERE id = ?`,
+    id,
+  ).toArray();
+  if (!row) return undefined;
+  return {
+    id: row.id,
+    playerId: row.player_id,
+    name: row.name,
+    moves: decodeMoves(row.moves),
+    flash: row.flash === 1,
+    stars: fromStarFlags(row),
+  };
 }

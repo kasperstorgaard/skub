@@ -8,6 +8,7 @@ import {
   listPathGroups,
   migratePuzzle,
   readOwnPaths,
+  readSolution,
   sendFeedback,
   solve,
 } from "./puzzle-store.ts";
@@ -1560,4 +1561,106 @@ test("a player who has found nothing has no latest path", () => {
   );
 
   assertEquals(result, { found: [], latest: null });
+});
+
+test("a solution is read by id with its moves, flash and stars", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = readSolution(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "s1",
+  );
+
+  assertEquals(result, {
+    id: "s1",
+    playerId: "p1",
+    name: "Ann",
+    moves: [
+      [
+        { x: 0, y: 0 },
+        { x: 0, y: 5 },
+      ],
+    ],
+    flash: false,
+    stars: ["solve", "perfect", "first"],
+  });
+});
+
+test("a Flash solution is read with its whole solve and the Flash flag", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 2 },
+        ],
+        [
+          { x: 0, y: 2 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: true,
+      at: 1,
+      puzzle: { minMoves: 2 },
+    },
+  );
+
+  const result = readSolution(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "s1",
+  );
+
+  assertEquals([result?.flash, result?.moves.length], [true, 2]);
+});
+
+test("an unknown solution id reads as nothing", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  const result = readSolution(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "nope",
+  );
+
+  assertEquals(result, undefined);
 });
