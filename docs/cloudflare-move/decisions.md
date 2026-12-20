@@ -548,11 +548,18 @@ design in [design.md](design.md).
 - **Amended 2026-12-19:** the server solves, but only for no-JS hints, with a
   small budget (200k states, scaled down by piece count) well under the Worker's
   memory and CPU limits. The Web Worker stays for JS, online and offline; the
-  island marks its post with `client=1` so the server skips the solve. Hints now
-  work without JS and rule 2's exception is the editor alone. Kasper: "we can
-  have both worker and server side separately". The `POST /api/solve` and the
-  streamed solve stay removed; the memory risk is bounded by the budget rather
-  than gone.
+  Worker posts the spend only after it finds a hint (with `hint_move` and
+  `hint_left`), and the server never solves that post. Hints now work without JS
+  and rule 2's exception is the editor alone. Kasper: "we can have both worker
+  and server side separately". The `POST /api/solve` and the streamed solve stay
+  removed; the memory risk is bounded by the budget rather than gone.
+- **Amended 2026-12-20:** a hint that can't be found isn't spent. Kasper's call:
+  "No hint from here" no longer costs the player their one hint. The flag is set
+  only with a hint in hand: the server solves first, and with JS the Worker
+  finds the hint before the spend is posted. With JS "Get a hint" opens
+  `?hint=1` in place and posts nothing, so the Worker's answer is the spend (a
+  write that depends only on its request, so rule 4 holds). This replaces "the
+  hint POST only records the spend, before the dialog searches".
 
 ## 38. Shared tests use `node:test`
 

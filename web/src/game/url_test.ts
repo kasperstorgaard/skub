@@ -12,6 +12,7 @@ import {
   getFlashHref,
   getHintCloseHref,
   getHintNoneHref,
+  getHintOpenHref,
   getHintResultHref,
   getMovesHref,
   getPage,
@@ -468,4 +469,10 @@ test("getResetHref() drops the no-hint marker", () => {
   const result = getResetHref("http://example.com/p?hint=1&hint_none=1");
 
   assertEquals(result, "http://example.com/p");
+});
+
+test("getHintOpenHref() opens the hint on the same board", () => {
+  const result = getHintOpenHref("http://example.com/p?moves=A1A6&cursor=1");
+
+  assertEquals(result, "http://example.com/p?moves=A1A6&cursor=1&hint=1");
 });

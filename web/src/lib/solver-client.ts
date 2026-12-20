@@ -1,10 +1,20 @@
 import type { SolveRequest } from "@/game/solver-worker.ts";
-import type { SolverEvent } from "@/game/solver.ts";
+import type { SolverErrorReason, SolverEvent } from "@/game/solver.ts";
 import type { Board, Move } from "@/game/types.ts";
 
 const PHONE_MAX_STATES = 500_000;
 const DESKTOP_MAX_STATES = 3_000_000;
 const SOLVE_TIMEOUT_MS = 1500;
+
+/** A solve that ended without a solution; `reason` tells running out of budget from a crash. */
+export class SolveFailed extends Error {
+  constructor(
+    readonly reason: SolverErrorReason,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 /** Solves in a Web Worker started per call, so nothing loads until a hint is asked for. */
 export function solveInWorker(
@@ -25,7 +35,7 @@ export function solveInWorker(
     );
     const timer = setTimeout(() => {
       worker.terminate();
-      reject(new Error("Solver timed out"));
+      reject(new SolveFailed("budget", "Solver timed out"));
     }, SOLVE_TIMEOUT_MS);
     const finish = () => {
       clearTimeout(timer);
@@ -44,12 +54,12 @@ export function solveInWorker(
         resolve(e.data.moves);
       } else if (e.data.type === "error") {
         finish();
-        reject(new Error(e.data.message));
+        reject(new SolveFailed(e.data.reason, e.data.message));
       }
     });
     worker.addEventListener("error", () => {
       finish();
-      reject(new Error("Solver failed"));
+      reject(new SolveFailed("failed", "Solver failed"));
     });
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage has no origin
     worker.postMessage(request);

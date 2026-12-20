@@ -57,19 +57,19 @@ test("parseHint is Regular without ?variant=flash", () => {
 });
 
 test("getHintForm carries the moves", () => {
-  const result = getHintForm({ moves: "A1B2", cursor: null });
+  const result = getHintForm({ moves: "A1B2", cursor: null, hint: null });
 
   assertEquals(result.get("moves"), "A1B2");
 });
 
 test("getHintForm carries the cursor", () => {
-  const result = getHintForm({ moves: null, cursor: "2" });
+  const result = getHintForm({ moves: null, cursor: "2", hint: null });
 
   assertEquals(result.get("cursor"), "2");
 });
 
 test("getHintForm leaves out what isn't there", () => {
-  const result = getHintForm({ moves: null, cursor: null });
+  const result = getHintForm({ moves: null, cursor: null, hint: null });
 
   assertEquals([...result.keys()], []);
 });
@@ -92,7 +92,7 @@ test("getHintHref opens the hint on the same board", () => {
     moves: "A1B2",
     cursor: "1",
     flash: true,
-    client: false,
+    hint: null,
   });
 
   assertEquals(
@@ -107,27 +107,53 @@ test("getHintHref on a fresh board is just the hint", () => {
     moves: null,
     cursor: null,
     flash: false,
-    client: false,
+    hint: null,
   });
 
   assertEquals(result, "/puzzles/karla?hint=1");
 });
 
-test("parseHint reads a client post", () => {
+test("parseHint reads a posted hint", () => {
   const form = new FormData();
-  form.set("client", "1");
+  form.set("hint_move", "A1D1");
+  form.set("hint_left", "3");
 
   const result = parseHint("karla", form, new URL("https://skub.app/x"));
 
-  assertEquals(result.client, true);
+  assertEquals(result.hint, { move: "A1D1", left: "3" });
 });
 
-test("parseHint reads a post without the client field as no-JS", () => {
+test("parseHint has no hint on a post without a move", () => {
   const result = parseHint(
     "karla",
     new FormData(),
     new URL("https://skub.app/x"),
   );
 
-  assertEquals(result.client, false);
+  assertEquals(result.hint, null);
+});
+
+test("getHintForm carries the hint", () => {
+  const result = getHintForm({
+    moves: null,
+    cursor: null,
+    hint: { move: "A1D1", left: "3" },
+  });
+
+  assertEquals(
+    [result.get("hint_move"), result.get("hint_left")],
+    ["A1D1", "3"],
+  );
+});
+
+test("getHintHref carries a posted hint", () => {
+  const result = getHintHref({
+    slug: "karla",
+    moves: null,
+    cursor: null,
+    flash: false,
+    hint: { move: "A1D1", left: "3" },
+  });
+
+  assertEquals(result, "/puzzles/karla?hint=1&hint_move=A1D1&hint_left=3");
 });

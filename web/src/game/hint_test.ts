@@ -97,7 +97,6 @@ test("isOffTrack() is true past optimal plus two", () => {
 test("getHintView() shows a hint that is in the URL", () => {
   const result = getHintView({
     hasHint: true,
-    used: false,
     noHint: undefined,
     failed: false,
   });
@@ -105,32 +104,9 @@ test("getHintView() shows a hint that is in the URL", () => {
   assertEquals(result, "result");
 });
 
-test("getHintView() asks when the hint was not asked for", () => {
+test("getHintView() says none when nothing can be hinted", () => {
   const result = getHintView({
     hasHint: false,
-    used: false,
-    noHint: undefined,
-    failed: false,
-  });
-
-  assertEquals(result, "ask");
-});
-
-test("getHintView() says none before asking when nothing can be hinted", () => {
-  const result = getHintView({
-    hasHint: false,
-    used: false,
-    noHint: "looped",
-    failed: false,
-  });
-
-  assertEquals(result, "none");
-});
-
-test("getHintView() says none when nothing can be hinted from here", () => {
-  const result = getHintView({
-    hasHint: false,
-    used: true,
     noHint: "looped",
     failed: false,
   });
@@ -141,7 +117,6 @@ test("getHintView() says none when nothing can be hinted from here", () => {
 test("getHintView() says error when the solve failed", () => {
   const result = getHintView({
     hasHint: false,
-    used: true,
     noHint: undefined,
     failed: true,
   });
@@ -149,10 +124,9 @@ test("getHintView() says error when the solve failed", () => {
   assertEquals(result, "error");
 });
 
-test("getHintView() searches once the hint is asked for", () => {
+test("getHintView() searches otherwise", () => {
   const result = getHintView({
     hasHint: false,
-    used: true,
     noHint: undefined,
     failed: false,
   });

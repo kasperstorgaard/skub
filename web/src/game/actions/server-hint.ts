@@ -61,3 +61,22 @@ export function getServerHintHref(
   const { pathname, search } = new URL(landing);
   return pathname + search;
 }
+
+/**
+ * Where a hint post lands, and whether it spends the hint. Only a hint that was
+ * found is spent: one the browser posted, or one solved here. Posting again
+ * lands the same.
+ */
+export function getHintLanding(
+  action: HintAction,
+  puzzle: Pick<Puzzle, "board" | "flashStart" | "minMoves">,
+  maxStates = SERVER_HINT_MAX_STATES,
+): { href: string; spent: boolean } {
+  if (action.hint) return { href: getHintHref(action), spent: true };
+
+  const href = getServerHintHref(action, puzzle, maxStates);
+  return {
+    href,
+    spent: new URL(href, "https://skub.app").searchParams.has("hint_move"),
+  };
+}

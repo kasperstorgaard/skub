@@ -98,7 +98,7 @@ const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.
 const hintUsed = !isDev && hintAsked;
 const flashExplained = isFlashExplained(Astro.request.headers);
-const state = getPuzzleState(url, { name, stars, hintUsed: hintAsked }, play);
+const state = getPuzzleState(url, { name, stars }, play);
 
 // No archive date (no number): home, and say so
 const archiveHref = isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle);
@@ -149,7 +149,6 @@ const bodyClass = [
       puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, minMoves: puzzle.minMoves }}
       hasSolved={isSolved(slug!, progress)}
       hintUsed={hintUsed}
-      hintDialog={state.kind === "hint" ? { used: state.used } : undefined}
       hasSkillLevel={profile.skillLevel !== null}
       flashExplained={flashExplained}
       bestMoves={play.flash ? undefined : progress.progress[slug!]}
