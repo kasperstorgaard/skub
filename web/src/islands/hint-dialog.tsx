@@ -9,26 +9,30 @@ import { DISMISS } from "@/components/dismiss.ts";
 import { HintFields } from "@/components/hint-fields.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowCounterClockwise } from "@/components/icons/arrow-counter-clockwise.ts";
-import { Lightbulb } from "@/components/icons/lightbulb.ts";
+import { getHintForm } from "@/game/actions/hint.ts";
 import type { SlideBoard } from "@/game/board.ts";
 import {
   getHintView,
   type HintView,
   getNoHintReason,
+  isNoHintError,
   isOffTrack,
   type NoHintReason,
   toHint,
 } from "@/game/hint.ts";
+import { encodeMove } from "@/game/strings.ts";
 import type { Board, Move } from "@/game/types.ts";
 import {
   decodeStateOrEmpty,
   getHintCloseHref,
+  getHintNoneHref,
   getHintResultHref,
   isHintNone,
   isSameBoard,
   getResetHref,
 } from "@/game/url.ts";
-import { solveInWorker } from "@/lib/solver-client.ts";
+import { solveInWorker, SolveFailed } from "@/lib/solver-client.ts";
+import { submitForm } from "@/lib/submit-form.ts";
 
 // How long the searching state holds. The solver answers faster, so it's
 // reading time for a state that would otherwise flash past. Coupled to the
@@ -37,10 +41,10 @@ const MIN_THINK_MS = 3000;
 
 type Props = {
   href: Signal<string>;
-  /** The hint cookie is set: the hint was asked for. */
-  used: boolean;
-  /** The Get a hint form's route, for a dialog opened without asking. */
+  /** The hint route: no-JS forms post here, and a found hint is posted to spend it. */
   action: string;
+  /** Set once a hint is found and spent; absent in dev, which has no hint limit. */
+  hintUsed?: Signal<boolean>;
   /** The board the moves start from, and after them: what the solver runs on. */
   start: SlideBoard;
   board: Board;
@@ -59,19 +63,64 @@ const NO_HINT_COPY: Record<NoHintReason, string> = {
   unsolved: "No short way turned up from this position.",
 };
 
+type Found = { move: Move; left: number };
+
+type Outcome =
+  | { type: "hint"; hint: Found }
+  | { type: "none" }
+  | { type: "failed" };
+
+/** Solves in the Worker; running out of budget or time is "none", only a crash is "failed". */
+async function findHint(
+  { board, moves, minMoves }: Pick<Props, "board" | "moves" | "minMoves">,
+  signal: AbortSignal,
+  minThink: Promise<unknown>,
+): Promise<Outcome> {
+  try {
+    const [solution] = await Promise.all([
+      solveInWorker(board, signal),
+      minThink,
+    ]);
+    const hint = toHint(solution, moves.length, minMoves);
+    return hint
+      ? { type: "hint", hint: { move: hint.move, left: hint.remaining } }
+      : { type: "none" };
+  } catch (error) {
+    const gaveUp = error instanceof SolveFailed && isNoHintError(error.reason);
+    return { type: gaveUp ? "none" : "failed" };
+  }
+}
+
+/** Posts the spend with the hint found. Offline or failed, the hint still shows: the spend is only the flag. */
+async function spendHint(action: string, asked: string, hint: Found) {
+  const { searchParams } = new URL(asked);
+  const form = getHintForm({
+    moves: searchParams.get("moves"),
+    cursor: searchParams.get("cursor"),
+    hint: { move: encodeMove(hint.move), left: String(hint.left) },
+  });
+  try {
+    await submitForm(action, form);
+    return true;
+  } catch {
+    // Swallowed: the hint shows regardless; step 5's outbox will queue the spend
+    return false;
+  }
+}
+
 /**
- * Runs the solver once the dialog is searching, then puts the hinted move in
- * the URL. Closing the dialog unmounts it, which cancels the Worker.
+ * Runs the solver once the dialog is searching. A hint found is spent by
+ * posting it, then put in the URL; none found is put in the URL, unspent.
+ * Closing the dialog unmounts it, which cancels the Worker.
  */
 function useSearch(
   searching: boolean,
-  {
-    href,
-    board,
-    moves,
-    minMoves,
-  }: Pick<Props, "href" | "board" | "moves" | "minMoves">,
+  props: Pick<
+    Props,
+    "href" | "action" | "board" | "moves" | "minMoves" | "hintUsed"
+  >,
 ) {
+  const { href, action, hintUsed } = props;
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -83,24 +132,22 @@ function useSearch(
     const minThink = new Promise((resolve) => {
       timer = setTimeout(resolve, MIN_THINK_MS);
     });
+    // Closed, or played on, while it was thinking: the answer isn't for this board
+    const isStale = () =>
+      controller.signal.aborted || !isSameBoard(asked, href.value);
 
     const search = async () => {
-      try {
-        const [solution] = await Promise.all([
-          solveInWorker(board, controller.signal),
-          minThink,
-        ]);
-        // Closed, or played on, while it was thinking: the hint isn't for this board
-        if (controller.signal.aborted || !isSameBoard(asked, href.value))
-          return;
-        const hint = toHint(solution, moves.length, minMoves);
-        if (!hint) return setFailed(true);
+      const outcome = await findHint(props, controller.signal, minThink);
+      if (isStale()) return;
+      if (outcome.type === "failed") return setFailed(true);
+      if (outcome.type === "none")
+        return replaceLocation(href, getHintNoneHref(href.value));
 
-        const { move, remaining: left } = hint;
-        replaceLocation(href, getHintResultHref(href.value, { move, left }));
-      } catch {
-        if (!controller.signal.aborted) setFailed(true);
-      }
+      const { hint } = outcome;
+      if ((await spendHint(action, asked, hint)) && hintUsed)
+        hintUsed.value = true;
+      if (isStale()) return;
+      replaceLocation(href, getHintResultHref(href.value, hint));
     };
     search();
 
@@ -262,35 +309,6 @@ function OnTrack({ left, hideMinMoves, ...close }: ResultProps) {
   );
 }
 
-/** For a dialog opened without asking: the hint is only spent by posting this form. */
-function Ask({
-  action,
-  href,
-  ...close
-}: CloseProps & { action: string; href: string }) {
-  return (
-    <form method="post" action={action} className="contents">
-      <Body>
-        <Heading>Want a hint?</Heading>
-        <p>You get one hint per puzzle.</p>
-      </Body>
-      <HintFields href={href} />
-      <DialogActions
-        dismiss={
-          <CloseLink {...close} className={DISMISS}>
-            Not now
-          </CloseLink>
-        }
-      >
-        <button type="submit" className="btn">
-          <Icon icon={Lightbulb} />
-          Get a hint
-        </button>
-      </DialogActions>
-    </form>
-  );
-}
-
 const NOTICES = {
   error: {
     title: "No hint this time",
@@ -319,9 +337,6 @@ function Content({ view, props, hint, noHint, ...close }: ContentProps) {
   if (view === "searching") {
     return <Searching {...close} action={props.action} href={href.value} />;
   }
-  if (view === "ask") {
-    return <Ask {...close} action={props.action} href={href.value} />;
-  }
   if (view === "none") {
     const text = noHint ? NO_HINT_COPY[noHint] : "";
     return <Notice {...close} title="No hint from here" text={text} />;
@@ -337,13 +352,13 @@ function Content({ view, props, hint, noHint, ...close }: ContentProps) {
 
 /** The hint dialog: asks for the hint, searches, and shows the move the URL carries. */
 export function HintDialog(props: Props) {
-  const { href, used, start, moves } = props;
+  const { href, start, moves } = props;
   const { hint } = decodeStateOrEmpty(href.value);
   const noHint =
     getNoHintReason(start, moves) ??
     (isHintNone(href.value) ? "unsolved" : undefined);
-  const failed = useSearch(used && !hint && !noHint, props);
-  const view = getHintView({ hasHint: !!hint, used, noHint, failed });
+  const failed = useSearch(!hint && !noHint, props);
+  const view = getHintView({ hasHint: !!hint, noHint, failed });
 
   const closeHref = getHintCloseHref(href.value);
   const close = (event: Event) => {

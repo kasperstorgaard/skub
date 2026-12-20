@@ -483,20 +483,25 @@ in order, and the dialog shows their local (pending) name.
   offline use. It doesn't count against the puzzle page's JS budget
   ([mission](mission.md)).
 - **Hint:** with JS, computed in the browser, online and offline, from the
-  player's current position. The hint POST then only records the spend: it sets
-  the per-puzzle "hint used" flag cookie (path-scoped, 24 h) and 303s back to
-  the same board with `?hint=1`; repeating it changes nothing; offline it
-  answers 202 and stays in place, queued like the others. The island adds a
-  `client=1` field to the form once hydrated; without it the POST is a no-JS
-  one, and the server also solves, from the board in the request (the Flash
-  board under `?variant=flash`) with the same solver and a small budget. It 303s
-  to `?hint=1&hint_move=…&hint_left=…`, or to `?hint=1&hint_none=1`, which the
-  dialog shows as "No hint from here". The solve depends only on the request, so
-  a replay gets the same 303.
+  player's current position. "Get a hint" doesn't post: it puts `?hint=1` in the
+  URL in place and the dialog runs the Worker. A hint found is spent by posting
+  the board with `hint_move` and `hint_left` to the hint route, which sets the
+  per-puzzle "hint used" flag cookie (path-scoped, 24 h) and 303s to the board
+  with the hint; the dialog then shows it, whether or not the post got through
+  (offline it answers 202 and stays in place, queued like the others). Without
+  JS the form posts the board alone, and the server solves from it (the Flash
+  board under `?variant=flash`) with the same solver and a small budget. It sets
+  the flag and 303s to `?hint=1&hint_move=…&hint_left=…` when it finds a hint;
+  otherwise to `?hint=1&hint_none=1` with no flag, and the dialog says "No hint
+  from here". The same goes for the Worker: out of budget or time lands on
+  `hint_none=1` and posts nothing; only a crash says "No hint this time". The
+  solve depends only on the request, so a replay gets the same 303.
 - **Allowance:** one hint per puzzle, checked from the server-rendered "hint
-  used" flag. It's trust-based, because the solver is public code anyway. The
-  POST never refuses: setting the flag again is a no-op, so a replay is safe.
-  There is no limit in dev.
+  used" flag. A hint that can't be found isn't spent: the flag is set only with
+  a hint in hand. It's trust-based, because the solver is public code anyway.
+  The POST never refuses: setting the flag again is a no-op, so a replay is
+  safe. A typed `?hint=1` just runs the same search, and spends only if it finds
+  a hint. There is no limit in dev.
 - **Language:** TypeScript, no Rust. `game/solver.ts` already packs states into
   typed arrays with a number-based visited set. Phones are limited by speed, not
   memory, and WASM's likely 1.5–2× wouldn't change which positions get a hint

@@ -85,8 +85,7 @@ export function derivePlayRules(
 export type PuzzleState =
   | { kind: "play" }
   | { kind: "error"; message: string }
-  /** `used`: the hint cookie is set, so the hint was asked for (in dev too). */
-  | { kind: "hint"; used: boolean }
+  | { kind: "hint" }
   /** `on`: Flash is already on, so the dialog only explains it. */
   | { kind: "flash"; on: boolean }
   | { kind: "name" }
@@ -97,8 +96,6 @@ type StatePlayer = {
   name: string | null;
   /** The stars earned on this puzzle: a variant's star is there once its solve is recorded. */
   stars: ScoreKind[];
-  /** The hint cookie is set on this puzzle. */
-  hintUsed: boolean;
 };
 
 /**
@@ -120,8 +117,7 @@ export function getPuzzleState(
     const save = !player.stars.includes(play.flash ? "flash" : "solve");
     return { kind: "celebrate", stars: player.stars, save };
   }
-  if (url.searchParams.get("hint") === "1")
-    return { kind: "hint", used: player.hintUsed };
+  if (url.searchParams.get("hint") === "1") return { kind: "hint" };
   if (url.searchParams.get("flash") === "1")
     return { kind: "flash", on: play.flash };
   return { kind: "play" };

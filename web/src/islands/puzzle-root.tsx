@@ -1,6 +1,6 @@
 import { type Signal, useSignal } from "@preact/signals";
 import { clsx } from "clsx/lite";
-import type { ComponentChildren, RefObject } from "preact";
+import type { ComponentChildren, ComponentProps, RefObject } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { useArrowKeys } from "@/client/keyboard.ts";
@@ -50,8 +50,8 @@ type PuzzleRootProps = {
   hasSolved: boolean;
   /** The puzzle's hint is spent (never in dev). */
   hintUsed: boolean;
-  /** Server-rendered: the page is in its hint sub-state. `used`: the hint cookie is set. */
-  hintDialog?: { used: boolean };
+  /** Dev has no hint limit: nothing marks the hint spent. */
+  hasHintLimit: boolean;
   /** The player has a skill level: only they are offered Flash. */
   hasSkillLevel: boolean;
   /** The Flash dialog was answered before. */
@@ -93,12 +93,12 @@ function getFlashTool(
 
 /** The hint tool: a form post, so it works without JS too. */
 function getHintTool(
-  { slug, hintUsed }: Pick<PuzzleRootProps, "slug" | "hintUsed">,
-  { play, locked }: { play: PlayState; locked: boolean },
+  slug: string,
+  { play, locked, used }: { play: PlayState; locked: boolean; used: boolean },
 ) {
   return {
     action: getHintPostHref({ slug, flash: play.flash }),
-    used: hintUsed,
+    used,
     // Nothing to hint from a solved board or a piece circling between portals
     disabled: locked || play.solved,
   };
@@ -113,6 +113,7 @@ function Asides({
   minMoves,
   flash,
   onNavigate,
+  hintUsed,
 }: {
   props: PuzzleRootProps;
   href: Signal<string>;
@@ -121,19 +122,24 @@ function Asides({
   minMoves: number;
   flash: ReturnType<typeof getFlashTool>;
   onNavigate: (href: string) => void;
+  /** Set once a hint is found and spent. */
+  hintUsed: Signal<boolean>;
 }) {
   const nudge = props.hasSkillLevel ? flash : undefined;
+  // The URL asks for it, in place or from the server; a solved or errored board has its own state
   const isHintOpen =
-    props.hintDialog && new URL(href.value).searchParams.get("hint") === "1";
+    new URL(href.value).searchParams.get("hint") === "1" &&
+    !play.solved &&
+    !play.error;
 
   return (
     <>
       <FlashNudge href={href} minMoves={props.puzzle.minMoves} flash={nudge} />
 
-      {props.hintDialog && isHintOpen && (
+      {isHintOpen && (
         <HintDialog
           href={href}
-          used={props.hintDialog.used}
+          hintUsed={props.hasHintLimit ? hintUsed : undefined}
           action={getHintPostHref({ slug: props.slug, flash: play.flash })}
           {...{ start, minMoves, onNavigate }}
           board={play.board}
@@ -349,6 +355,58 @@ function TitleRow({
   );
 }
 
+type BoardPlayProps = Pick<
+  ComponentProps<typeof BoardView>,
+  "boardRef" | "swipeRegionRef"
+> &
+  Omit<ReturnType<typeof useMoveAnimations>, "isHydrated"> & {
+    locked: boolean;
+    onNavigate: (href: string) => void;
+    play: PlayState;
+    href: Signal<string>;
+    flash: ReturnType<typeof getFlashTool>;
+    hint: ReturnType<typeof getHintTool>;
+  };
+
+/** The board, and the controls beside it. */
+function BoardPlay({
+  play,
+  href,
+  flash,
+  hint,
+  boardRef,
+  swipeRegionRef,
+  locked,
+  onNavigate,
+  ...animations
+}: BoardPlayProps) {
+  return (
+    <div className="relative">
+      <BoardView
+        board={play.board}
+        moves={play.moves}
+        {...animations}
+        boardRef={boardRef}
+        swipeRegionRef={swipeRegionRef}
+        active={decodeStateOrEmpty(href.value).active}
+        href={href.value}
+        solved={play.solved}
+        flash={play.flash}
+        locked={locked}
+        onNavigate={onNavigate}
+      />
+
+      <PlayControls
+        href={href}
+        onNavigate={onNavigate}
+        flash={flash}
+        hint={hint}
+        className={CONTROLS}
+      />
+    </div>
+  );
+}
+
 /**
  * The one island on a puzzle page, so the board, controls and score share the
  * `href` signal. Moves rewrite the URL in place, so it holds the same state as
@@ -364,6 +422,8 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const flash = getFlashTool(puzzle, play.flash, props.flashExplained);
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
+  // Spent in place: the page's flag is stale until it reloads
+  const hintUsed = useSignal(props.hintUsed);
   const { boardRef, swipeRegionRef } = useMoves(href, play.board, {
     isEnabled: isHydrated && !play.solved && !locked,
     onNavigate,
@@ -376,31 +436,15 @@ export function PuzzleRoot(props: PuzzleRootProps) {
 
       {play.error && error}
 
-      <div className="relative">
-        <BoardView
-          board={play.board}
-          moves={play.moves}
-          {...animations}
-          boardRef={boardRef}
-          swipeRegionRef={swipeRegionRef}
-          active={decodeStateOrEmpty(url).active}
-          href={href.value}
-          solved={play.solved}
-          flash={play.flash}
-          locked={locked}
-          onNavigate={onNavigate}
-        />
+      <BoardPlay
+        {...{ play, href, locked, flash, onNavigate, boardRef, swipeRegionRef }}
+        {...animations}
+        hint={getHintTool(slug, { play, locked, used: hintUsed.value })}
+      />
 
-        <PlayControls
-          href={href}
-          onNavigate={onNavigate}
-          flash={flash}
-          hint={getHintTool(props, { play, locked })}
-          className={CONTROLS}
-        />
-      </div>
-
-      <Asides {...{ props, href, play, start, minMoves, flash, onNavigate }} />
+      <Asides
+        {...{ props, href, play, start, minMoves, flash, onNavigate, hintUsed }}
+      />
     </>
   );
 }

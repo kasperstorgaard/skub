@@ -7,18 +7,21 @@ export type HintAction = {
   moves: string | null;
   cursor: string | null;
   flash: boolean;
-  /** The island posted it: the browser works the hint out, not the server. */
-  client: boolean;
+  /** The hinted move and moves left, when the browser's Worker found one: it posts the spend. */
+  hint: { move: string; left: string } | null;
 };
 
-/** The spend a form post carries: `moves` and `cursor` fields, and `?variant=flash`. */
+/** The spend a form post carries: `moves`, `cursor`, `hint_move` and `hint_left` fields, and `?variant=flash`. */
 export function parseHint(slug: string, form: FormData, url: URL): HintAction {
+  const move = form.get("hint_move")?.toString();
+  const left = form.get("hint_left")?.toString();
+
   return {
     slug,
     moves: form.get("moves")?.toString() || null,
     cursor: form.get("cursor")?.toString() || null,
     flash: isFlashVariant(url.searchParams),
-    client: form.get("client") === "1",
+    hint: move && left ? { move, left } : null,
   };
 }
 
@@ -26,10 +29,15 @@ export function parseHint(slug: string, form: FormData, url: URL): HintAction {
 export function getHintForm({
   moves,
   cursor,
-}: Pick<HintAction, "moves" | "cursor">): FormData {
+  hint,
+}: Pick<HintAction, "moves" | "cursor" | "hint">): FormData {
   const form = new FormData();
   if (moves) form.set("moves", moves);
   if (cursor) form.set("cursor", cursor);
+  if (hint) {
+    form.set("hint_move", hint.move);
+    form.set("hint_left", hint.left);
+  }
   return form;
 }
 
@@ -41,17 +49,22 @@ export function getHintPostHref({
   return `/puzzles/${slug}/hint${flashQuery(flash)}`;
 }
 
-/** Where a spend lands: the same board, same variant, with the hint open. */
+/** Where a spend lands: the same board, same variant, with the hint open and its move if posted. */
 export function getHintHref({
   slug,
   moves,
   cursor,
   flash,
+  hint,
 }: HintAction): string {
   const params = new URLSearchParams();
   if (moves) params.set("moves", moves);
   if (cursor) params.set("cursor", cursor);
   if (flash) setFlashVariant(params);
   params.set("hint", "1");
+  if (hint) {
+    params.set("hint_move", hint.move);
+    params.set("hint_left", hint.left);
+  }
   return `/puzzles/${slug}?${params}`;
 }

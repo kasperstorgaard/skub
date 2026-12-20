@@ -1,7 +1,13 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { getHintView, getNoHintReason, isOffTrack, toHint } from "./hint.ts";
+import {
+  getHintView,
+  getNoHintReason,
+  isNoHintError,
+  isOffTrack,
+  toHint,
+} from "./hint.ts";
 import type { Move } from "./types.ts";
 
 test("getNoHintReason() is undefined when the puck is still on the board", () => {
@@ -97,7 +103,6 @@ test("isOffTrack() is true past optimal plus two", () => {
 test("getHintView() shows a hint that is in the URL", () => {
   const result = getHintView({
     hasHint: true,
-    used: false,
     noHint: undefined,
     failed: false,
   });
@@ -105,32 +110,9 @@ test("getHintView() shows a hint that is in the URL", () => {
   assertEquals(result, "result");
 });
 
-test("getHintView() asks when the hint was not asked for", () => {
+test("getHintView() says none when nothing can be hinted", () => {
   const result = getHintView({
     hasHint: false,
-    used: false,
-    noHint: undefined,
-    failed: false,
-  });
-
-  assertEquals(result, "ask");
-});
-
-test("getHintView() says none before asking when nothing can be hinted", () => {
-  const result = getHintView({
-    hasHint: false,
-    used: false,
-    noHint: "looped",
-    failed: false,
-  });
-
-  assertEquals(result, "none");
-});
-
-test("getHintView() says none when nothing can be hinted from here", () => {
-  const result = getHintView({
-    hasHint: false,
-    used: true,
     noHint: "looped",
     failed: false,
   });
@@ -141,7 +123,6 @@ test("getHintView() says none when nothing can be hinted from here", () => {
 test("getHintView() says error when the solve failed", () => {
   const result = getHintView({
     hasHint: false,
-    used: true,
     noHint: undefined,
     failed: true,
   });
@@ -149,10 +130,9 @@ test("getHintView() says error when the solve failed", () => {
   assertEquals(result, "error");
 });
 
-test("getHintView() searches once the hint is asked for", () => {
+test("getHintView() searches otherwise", () => {
   const result = getHintView({
     hasHint: false,
-    used: true,
     noHint: undefined,
     failed: false,
   });
@@ -180,4 +160,28 @@ test("toHint() is off track past optimal plus two", () => {
   const result = toHint([move, move, move], 3, 3);
 
   assertEquals(result?.offTrack, true);
+});
+
+test("isNoHintError() counts running out of budget as no hint", () => {
+  const result = isNoHintError("budget");
+
+  assertEquals(result, true);
+});
+
+test("isNoHintError() counts an unsolvable board as no hint", () => {
+  const result = isNoHintError("unsolvable");
+
+  assertEquals(result, true);
+});
+
+test("isNoHintError() counts a refused board as a fault", () => {
+  const result = isNoHintError("invalid");
+
+  assertEquals(result, false);
+});
+
+test("isNoHintError() counts a crash as a fault", () => {
+  const result = isNoHintError("failed");
+
+  assertEquals(result, false);
 });

@@ -194,6 +194,13 @@ export function getHintResultHref(
   return url.href;
 }
 
+/** The same board with the hint dialog open. */
+export function getHintOpenHref(href: string) {
+  const url = new URL(href);
+  url.searchParams.set("hint", "1");
+  return url.href;
+}
+
 /** The same board marked as searched with no hint found. */
 export function getHintNoneHref(href: string) {
   const url = new URL(href);

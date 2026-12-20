@@ -15,6 +15,7 @@ import {
   decodeStateOrEmpty,
   getFlashDialogHref,
   getFlashHref,
+  getHintOpenHref,
   getRedoHref,
   getResetHref,
   getUndoHref,
@@ -30,7 +31,7 @@ type PlayControlsProps = {
     /** The Flash dialog was answered before, so the switch skips it. */
     isExplained: boolean;
   };
-  /** The hint tool: a form post, which works without JS (the server solves it). */
+  /** The hint tool: a form post, which works without JS (the server solves it); with JS it opens the hint in place. */
   hint?: {
     /** The hint route the form posts to. */
     action: string;
@@ -78,18 +79,43 @@ function Tool({ href, label, icon, keys, disabled, onNavigate }: ToolProps) {
   );
 }
 
+/** A 2px line from bottom-left to top-right: the tool is spent. */
+function StrikeThrough() {
+  return (
+    <span
+      aria-hidden="true"
+      className={clsx(
+        "absolute inset-0 pointer-events-none",
+        "[background:linear-gradient(to_bottom_right,transparent_calc(50%-1px),currentColor_calc(50%-1px)_calc(50%+1px),transparent_calc(50%+1px))]",
+      )}
+    />
+  );
+}
+
 function HintTool({
   href,
   action,
   used,
   disabled,
-}: { href: string } & NonNullable<PlayControlsProps["hint"]>) {
+  onNavigate,
+}: { href: string; onNavigate: (href: string) => void } & NonNullable<
+  PlayControlsProps["hint"]
+>) {
   const label = used ? "Hint used" : "Get a hint";
   const off = used || disabled;
 
   return (
     <>
-      <form method="post" action={action} className="contents">
+      <form
+        method="post"
+        action={action}
+        className="contents"
+        // With JS the dialog's Worker solves, and posts the spend once it finds a hint
+        onSubmit={(event) => {
+          event.preventDefault();
+          onNavigate(getHintOpenHref(href));
+        }}
+      >
         <HintFields href={href} />
         <button
           type="submit"
@@ -104,16 +130,7 @@ function HintTool({
               icon={Lightbulb}
               className="text-[1.25rem] max-lg:text-[2rem]"
             />
-            {used && (
-              <span
-                aria-hidden="true"
-                className={clsx(
-                  "absolute inset-0 pointer-events-none",
-                  // A 2px line from bottom-left to top-right
-                  "[background:linear-gradient(to_bottom_right,transparent_calc(50%-1px),currentColor_calc(50%-1px)_calc(50%+1px),transparent_calc(50%+1px))]",
-                )}
-              />
-            )}
+            {used && <StrikeThrough />}
           </span>
         </button>
       </form>
@@ -199,7 +216,7 @@ export function PlayControls({
         disabled={state.cursor == null || state.cursor === state.moves.length}
         onNavigate={onNavigate}
       />
-      {hint && <HintTool href={href.value} {...hint} />}
+      {hint && <HintTool href={href.value} onNavigate={onNavigate} {...hint} />}
       <Tool
         href={reset}
         label="Start over"

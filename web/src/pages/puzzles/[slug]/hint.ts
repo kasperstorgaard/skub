@@ -1,13 +1,13 @@
 import type { APIRoute } from "astro";
 
-import { getHintHref, parseHint } from "@/game/actions/hint.ts";
-import { getServerHintHref } from "@/game/actions/server-hint.ts";
+import { parseHint } from "@/game/actions/hint.ts";
+import { getHintLanding } from "@/game/actions/server-hint.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { setHintCookie } from "@/server/cookies.ts";
 import { getPuzzle } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
-// Setting the flag again changes nothing, and the solve depends only on the board: a replay gets the same 303.
+// Setting the flag again changes nothing, and the solve depends only on the request: a replay gets the same 303.
 export const POST: APIRoute = async ({ params, request, url }) => {
   const slug = params.slug!;
   const puzzle = await getPuzzle(slug);
@@ -20,12 +20,10 @@ export const POST: APIRoute = async ({ params, request, url }) => {
   }
 
   const action = parseHint(slug, await request.formData(), url);
-  // The browser's Worker works the hint out; without JS it's solved here
-  const location = action.client
-    ? getHintHref(action)
-    : getServerHintHref(action, puzzle);
-  const headers = new Headers({ location });
-  setHintCookie(headers, { slug, secure });
+  // A hint the browser found is spent; without one the server solves, and spends only if it finds one
+  const { href, spent } = getHintLanding(action, puzzle);
+  const headers = new Headers({ location: href });
+  if (spent) setHintCookie(headers, { slug, secure });
   return new Response(null, { status: 303, headers });
 };
 
