@@ -248,3 +248,55 @@ export function latestRating(exec: Exec, playerId: string): Rating | undefined {
     ...(row.liked !== null && { liked: row.liked === 1 }),
   };
 }
+
+/** Which solves a read counts: any, a full solve, or a Flash one. */
+export type SolveVariant = "any" | "full" | "flash";
+
+/** The SQL predicate for each variant, the one place that maps it. */
+const variantPredicate: Record<SolveVariant, string> = {
+  any: "1 = 1",
+  full: "flash = 0",
+  flash: "flash = 1",
+};
+
+export type BestSolve = {
+  playerId: string;
+  name: string;
+  stars: ScoreKind[];
+  claimed: boolean;
+  rank: number;
+  moveCount: number;
+};
+
+/**
+ * Each player's best solve on this puzzle, in the variant: most stars, the
+ * earlier on a tie. One row per player; Flash counts under "any".
+ */
+export function listBestSolves(exec: Exec, variant: SolveVariant): BestSolve[] {
+  const rows = exec<
+    {
+      player_id: string;
+      name: string;
+      claimed: number;
+      rank: number;
+      move_count: number;
+    } & Record<ScoreKind, number>
+  >(
+    `SELECT s.player_id, s.name, s.solve, s.perfect, s.first, s.flash,
+            s.claimed, s.rank, s.move_count
+     FROM solution s
+     WHERE s.id = (
+       SELECT t.id FROM solution t
+       WHERE t.player_id = s.player_id AND ${variantPredicate[variant]}
+       ORDER BY t.rank DESC, t.created_at ASC, t.id ASC LIMIT 1
+     )`,
+  ).toArray();
+  return rows.map((row) => ({
+    playerId: row.player_id,
+    name: row.name,
+    stars: fromStarFlags(row),
+    claimed: row.claimed === 1,
+    rank: row.rank,
+    moveCount: row.move_count,
+  }));
+}
