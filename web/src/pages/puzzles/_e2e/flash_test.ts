@@ -144,9 +144,7 @@ test("the Flash dialog opens as a modal @js-only", async ({ page }) => {
   await puzzle.goto("alice");
   await puzzle.flashSwitch.click();
 
-  const result = await puzzle.flashDialog.evaluate((el) =>
-    el.matches(":modal"),
-  );
-
-  expect(result).toBe(true);
+  await expect
+    .poll(() => puzzle.flashDialog.evaluate((el) => el.matches(":modal")))
+    .toBe(true);
 });
