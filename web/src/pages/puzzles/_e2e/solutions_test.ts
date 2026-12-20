@@ -64,3 +64,18 @@ test("a replay shows who solved the puzzle and in how many moves", async ({
     solutionPage.moveScore(moves.length, moves.length),
   ).toBeVisible();
 });
+
+test("a replay can be watched again", async ({ page }) => {
+  const user = await seedUser({ name: uniqueName("e2eagain") });
+  const solution = await seedSolution({
+    puzzleSlug: "karla",
+    userId: user.id,
+    name: user.name,
+    moves: await getPuzzleSolution("karla"),
+  });
+  const solutionPage = new SolutionPage(page);
+
+  await solutionPage.goto("karla", solution.id);
+
+  await expect(solutionPage.watchAgain).toBeVisible();
+});

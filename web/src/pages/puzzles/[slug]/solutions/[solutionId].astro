@@ -1,20 +1,19 @@
 ---
 import { signal } from "@preact/signals";
 
-import { Board } from "@/components/board.tsx";
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { Stars } from "@/components/stars.tsx";
 import { puzzle as puzzleStore } from "@/db/store.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
-import { trackPieces } from "@/game/move-animation.ts";
 import { derivePlayRules, derivePlayState } from "@/game/puzzle-state.ts";
 import {
   getReplayLandingHref,
   getReplayMoves,
   getSolutionsBackHref,
 } from "@/game/solution-replay.ts";
+import { ReplayRoot } from "@/islands/replay-root.tsx";
 import { ScoreBadge } from "@/islands/score-badge.tsx";
 import Layout from "@/layouts/layout.astro";
 import { getPuzzle } from "@/server/puzzles.ts";
@@ -76,16 +75,14 @@ const { start, minMoves } = derivePlayRules(puzzle, play);
       </div>
     </div>
 
-    <div class="grid gap-fl-2">
-      <Board
-        board={play.board}
-        moves={play.moves}
-        pieces={trackPieces(start, play.moves)}
-        href={url.href}
-        solved={play.solved}
-        flash={play.flash}
-        locked
-      />
-    </div>
+    <ReplayRoot
+      client:load
+      href={url.href}
+      puzzle={{
+        board: puzzle.board,
+        flashStart: puzzle.flashStart,
+        minMoves: puzzle.minMoves,
+      }}
+    />
   </Main>
 </Layout>

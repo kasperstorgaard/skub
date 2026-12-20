@@ -16,4 +16,8 @@ export class SolutionPage {
   moveScore(moves: number, minMoves: number) {
     return this.page.getByLabel(`${moves} moves, shortest ${minMoves}`);
   }
+
+  get watchAgain() {
+    return this.page.getByRole("link", { name: "Watch again" });
+  }
 }
