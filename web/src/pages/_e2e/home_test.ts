@@ -80,5 +80,5 @@ test("the stats show the streak after solving several dailies", async ({
   const home = new HomePage(page);
   await home.goto();
 
-  await expect(home.streak).toHaveText("3");
+  await expect(home.streak).toHaveText(/^3\s*Streak$/);
 });

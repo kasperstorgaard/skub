@@ -19,8 +19,7 @@ export class HomePage {
     return this.page.getByRole("link", { name: /quick puzzle/i });
   }
 
-  /** The streak is the first number the stats show. */
   get streak() {
-    return this.page.getByRole("definition").first();
+    return this.page.getByRole("group", { name: "Streak" });
   }
 }

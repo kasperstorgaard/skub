@@ -30,7 +30,7 @@ export function StatsSummary({ stats, userScore, className }: Props) {
         className,
       )}
     >
-      <dl className="flex flex-col m-0">
+      <dl role="group" aria-label="Streak" className="flex flex-col m-0">
         <dd className="m-0 text-4 font-semibold leading-flat tracking-wide text-brand">
           {stats.currentStreak}
         </dd>
