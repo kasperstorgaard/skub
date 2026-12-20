@@ -455,9 +455,18 @@ in order, and the dialog shows their local (pending) name.
   player's own data. Puzzle and archive pages aren't edge-cached. Warm SSR is
   2–4 ms, so HTMLRewriter isn't needed. They render from bundled data and
   cookies, with no store call.
-- The Worker's Cache API holds the top high score entries with names (the weekly
-  one cached per week), and each puzzle's path groups, for 30–60 s with
-  stale-while-revalidate. The cache helper takes query results only.
+- The Worker's Cache API holds the all-time top 50 and the whole weekly ranking
+  (one entry per week, so the viewer's real rank past 50 still works), and each
+  puzzle's path groups, for 45 s, per colo. The weekly list is about 150 bytes a
+  player, so 1,000 players is roughly 150 KB. A solve shows on the weekly page
+  after at most that TTL (a colo that cached just before it). Keys carry a
+  variant slot (`highscore-week:<week>:<variant>`, `solutions:<slug>:<variant>`).
+  The cache helper takes query results only, and a failing cache falls back to
+  the read. The Cache API has no stale-while-revalidate, so an expired entry is
+  re-read in the request.
+- The Cache API is documented as functional on custom domains; Cloudflare doesn't
+  promise it on `*.workers.dev`, where previews run. The helper degrades to a
+  plain read, so previews test the read and the page, not the cache hit.
 - `/highscore` and the solutions pages add the viewer's own row (from cookies)
   or solutions (a direct PuzzleDO read, never cached).
 - A solve invalidates its puzzle's cached path groups, so the player sees their

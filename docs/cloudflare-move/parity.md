@@ -62,7 +62,7 @@ new app's preview. The switch needs every row ported or marked not kept.
 
 | Flow      | Routes                      | No-JS behaviour  | E2E today                  | Keep? | Ported | Passes on next | Notes                                                                                                                                            |
 | --------- | --------------------------- | ---------------- | -------------------------- | ----- | ------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| This week | `GET /highscore`            | Server-rendered. | `highscore_test.ts` (#406) |       | yes    |                | The heaviest read today. Viewer's own row when outside the top. Top entries edge-cached on next. Panel and FeedbackDialog left out until step 7. |
+| This week | `GET /highscore`            | Server-rendered. | `highscore_test.ts` (#406) |       | yes    |                | The heaviest read today. Viewer's own row when outside the top. The whole week is edge-cached for 45 s. Panel and FeedbackDialog left out until step 7. |
 | All time  | `GET /highscore?period=all` | Server-rendered. | `highscore_test.ts`        |       | yes    |                | Viewer's own row from the cookie, unranked. Panel and FeedbackDialog left out until step 7.                                                      |
 
 ## Archive and home
