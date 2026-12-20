@@ -297,7 +297,6 @@ conventions. Login seeds a session rather than driving Auth0.
 
 ### 6. Platform
 
-- Edge cache for shared DO query results.
 - Static pages prerendered at build.
 - Early Hints for CSS and fonts.
 - The backup cron.

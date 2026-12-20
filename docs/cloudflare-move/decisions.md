@@ -991,7 +991,7 @@ design in [design.md](design.md).
   - **B1/B2, fan-out in the request:** an awaited fan-out is slow for new
     players; `waitUntil` isn't durable.
   - **C, D1 with read replicas:** writes stay single-primary, 10 GB cap, and
-    replicas solve a read problem that isn't one.
+    replicas speed up reads, which are already fast enough uncached.
 - **Why:** Kasper: "the right one for the goal of this app, not just the quick
   solution", "move DOs closer to the user where possible", "multiple DO should
   be fine with the eventual consistency approach we already have", "the 400ms
