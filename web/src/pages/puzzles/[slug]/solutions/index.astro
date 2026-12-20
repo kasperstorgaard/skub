@@ -70,7 +70,7 @@ const { paths, extra } = selectPaths(groups, { id, ...own });
             {isFlash ? "– No Flash solutions yet –" : "– No solutions yet –"}
           </p>
         ) : (
-          <SolutionPaths paths={paths} extra={extra} viewerId={id} />
+          <SolutionPaths paths={paths} extra={extra} viewerId={id} slug={slug!} />
         )
       }
     </div>

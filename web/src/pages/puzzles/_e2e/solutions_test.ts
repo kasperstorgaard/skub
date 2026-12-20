@@ -8,9 +8,9 @@ import {
   seedUser,
   uniqueName,
 } from "../../../../e2e/helpers.ts";
+import { SolutionPage } from "./solution-page.ts";
 import { SolutionsPage } from "./solutions-page.ts";
 
-// Deno's second half, the Watch link, comes with the replay page.
 test("a player's solve is on the solutions page", async ({ page, context }) => {
   const user = await seedUser({ name: uniqueName("e2ellie") });
   await addUserCookie(context, user.id);
@@ -25,4 +25,42 @@ test("a player's solve is on the solutions page", async ({ page, context }) => {
   await solutions.goto("karla");
 
   await expect(solutions.ownSolve(user.name)).toBeVisible();
+});
+
+test("Watch opens a solution's replay", async ({ page, context }) => {
+  const user = await seedUser({ name: uniqueName("e2ewatcher") });
+  await addUserCookie(context, user.id);
+  await seedSolution({
+    puzzleSlug: "karla",
+    userId: user.id,
+    name: user.name,
+    moves: await getPuzzleSolution("karla"),
+  });
+  const solutions = new SolutionsPage(page);
+  await solutions.goto("karla");
+
+  await solutions.watchFirst.click();
+
+  await expect(page).toHaveURL(/\/puzzles\/karla\/solutions\/.+/);
+});
+
+test("a replay shows who solved the puzzle and in how many moves", async ({
+  page,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2ewatch") });
+  const moves = await getPuzzleSolution("karla");
+  const solution = await seedSolution({
+    puzzleSlug: "karla",
+    userId: user.id,
+    name: user.name,
+    moves,
+  });
+  const solutionPage = new SolutionPage(page);
+
+  await solutionPage.goto("karla", solution.id);
+
+  await expect(solutionPage.heading).toContainText(`Solution by ${user.name}`);
+  await expect(
+    solutionPage.moveScore(moves.length, moves.length),
+  ).toBeVisible();
 });

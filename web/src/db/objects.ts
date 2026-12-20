@@ -167,6 +167,10 @@ export class PuzzleDO extends StoreObject {
     );
   }
 
+  readSolution(id: string) {
+    return this.read(undefined, (exec) => puzzle.readSolution(exec, id));
+  }
+
   /** Delivers what's due now; the e2e seeding settles its projections with it. */
   flushOutbox(): Promise<void> {
     return this.alarm();

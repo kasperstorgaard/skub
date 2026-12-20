@@ -1,5 +1,7 @@
 import { clsx } from "clsx/lite";
 
+import { Icon } from "@/components/icon.tsx";
+import { Play } from "@/components/icons/play.ts";
 import { Stars } from "@/components/stars.tsx";
 import type { ListedPath, PathSolution } from "@/game/path-list.ts";
 
@@ -8,14 +10,26 @@ type SolutionPathsProps = {
   /** The viewer's latest path, when it isn't among the shown ones */
   extra: ListedPath<PathSolution> | null;
   viewerId: string;
+  /** The puzzle's slug: Watch links to a solution under it */
+  slug: string;
 };
 
 /** One row per path, a faint line between; the viewer's own path past the rest after a "…". */
-export function SolutionPaths({ paths, extra, viewerId }: SolutionPathsProps) {
+export function SolutionPaths({
+  paths,
+  extra,
+  viewerId,
+  slug,
+}: SolutionPathsProps) {
   return (
     <ol className="grid m-0 p-0 list-none divide-y divide-text-3/10">
       {paths.map((path) => (
-        <PathItem key={path.canonicalKey} path={path} viewerId={viewerId} />
+        <PathItem
+          key={path.canonicalKey}
+          path={path}
+          viewerId={viewerId}
+          slug={slug}
+        />
       ))}
 
       {extra && (
@@ -23,7 +37,7 @@ export function SolutionPaths({ paths, extra, viewerId }: SolutionPathsProps) {
           <li className="p-0 py-fl-2 text-text-3" aria-hidden="true">
             …
           </li>
-          <PathItem path={extra} viewerId={viewerId} />
+          <PathItem path={extra} viewerId={viewerId} slug={slug} />
         </>
       )}
     </ol>
@@ -33,14 +47,15 @@ export function SolutionPaths({ paths, extra, viewerId }: SolutionPathsProps) {
 type PathItemProps = {
   path: ListedPath<PathSolution>;
   viewerId: string;
+  slug: string;
 };
 
-/** One path: its moves, the player who claimed it, then the ones who found it after. */
-function PathItem({ path, viewerId }: PathItemProps) {
+/** One path: its moves, the player who claimed it, the ones who found it after, then Watch. */
+function PathItem({ path, viewerId, slug }: PathItemProps) {
   const { claimer, others, more, you } = path;
 
   return (
-    <li className="grid grid-cols-[2rem_1fr] items-baseline gap-x-fl-1 p-0 py-fl-2 first:pt-0 last:pb-0">
+    <li className="grid grid-cols-[2rem_1fr_auto] items-baseline gap-x-fl-1 p-0 py-fl-2 first:pt-0 last:pb-0">
       <span
         className="text-4 tabular-nums text-text-3"
         title={`${path.moves} moves`}
@@ -59,28 +74,48 @@ function PathItem({ path, viewerId }: PathItemProps) {
         </span>
 
         {(others.length > 0 || you) && (
-          <ul className="m-0 p-0 list-none text-1 text-text-3">
-            {others.map((solution) => (
-              <li key={solution.id} className="flex items-center gap-2 p-0">
-                <Name
-                  name={solution.name}
-                  isViewer={solution.playerId === viewerId}
-                  muted
-                />
-                <Stars kinds={solution.stars} className="shrink-0" />
-              </li>
-            ))}
-            {you && (
-              <li className="flex items-center gap-2 p-0">
-                <span className="text-brand">you</span>
-                <Stars kinds={you} className="shrink-0" />
-              </li>
-            )}
-          </ul>
+          <Followers others={others} you={you} viewerId={viewerId} />
         )}
         {more > 0 && <span className="text-1 text-text-3">+ {more} more</span>}
       </div>
+
+      <a
+        href={`/puzzles/${slug}/solutions/${claimer.id}`}
+        className="flex items-center justify-center self-start aspect-square p-1.5 bg-transparent border-2 border-link rounded-2 text-text-1"
+        aria-label={`Watch ${claimer.name}'s ${path.moves} moves`}
+        title="Watch"
+      >
+        <Icon icon={Play} className="text-[1.25rem]" />
+      </a>
     </li>
+  );
+}
+
+type FollowersProps = Pick<ListedPath<PathSolution>, "others" | "you"> & {
+  viewerId: string;
+};
+
+/** The players who found a path after its claimer, one a line with their stars. */
+function Followers({ others, you, viewerId }: FollowersProps) {
+  return (
+    <ul className="m-0 p-0 list-none text-1 text-text-3">
+      {others.map((solution) => (
+        <li key={solution.id} className="flex items-center gap-2 p-0">
+          <Name
+            name={solution.name}
+            isViewer={solution.playerId === viewerId}
+            muted
+          />
+          <Stars kinds={solution.stars} className="shrink-0" />
+        </li>
+      ))}
+      {you && (
+        <li className="flex items-center gap-2 p-0">
+          <span className="text-brand">you</span>
+          <Stars kinds={you} className="shrink-0" />
+        </li>
+      )}
+    </ul>
   );
 }
 

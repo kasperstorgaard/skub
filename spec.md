@@ -69,14 +69,16 @@ Scores are rule 13 estimates (depth is gradual; width stays at most 1 while
    `highscore_test.ts` and #406's weekly test; ticks both rows. About 8.
 3. ~~Shared high score reads are edge-cached.~~ Dropped: shared reads aren't
    edge-cached (closed #412).
-4. **A player sees a puzzle's solutions.** (this PR) The shared and viewer PuzzleDO reads
+4. **A player sees a puzzle's solutions.** (#415) The shared and viewer PuzzleDO reads
    and the pure path selection, then `GET /puzzles/[slug]/solutions`
    (`?variant=flash`): six paths, up to five players each, the viewer's own
    path. "See solutions" stops 404ing. Updates parity.md's `?tab=flash` and nudge notes. Copies `solutions_test.ts` and the held Flash-tab scenario.
    About 8.
-5. **A player watches a solution.** `GET /puzzles/[slug]/solutions/[id]` with
-   the 303, the replay board with steps as links (no JS), and the back link.
-   Copies #406's replay test. About 8.
+5. **A player watches a solution.** (this PR) `GET /puzzles/[slug]/solutions/[id]`
+   with the 303, the replay board (the puzzle page's `Board`, no second board)
+   with previous/next steps as links (`?cursor=`, no JS), and the back link.
+   One PuzzleDO read by id. The solutions list gets its Watch button. Copies
+   #406's replay test and the Watch half of the list test. About 8.
 6. **A replay animates.** The replay animation ported from Deno's board with the
    smallest diff. About 8.
 7. ~~A solve refreshes its puzzle's solutions.~~ Dropped: nothing is cached, so
