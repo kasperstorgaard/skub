@@ -10,7 +10,6 @@ import {
 } from "../../../../e2e/helpers.ts";
 import { PuzzlePage } from "./puzzle-page.ts";
 
-// Hints are worked out in the browser, so there are none without JS.
 test("a player who asks for a hint sees the move to make @js-only", async ({
   page,
   context,
@@ -25,6 +24,22 @@ test("a player who asks for a hint sees the move to make @js-only", async ({
 
   // The answer holds for a few seconds before it shows
   await expect(puzzle.hintedMove(firstMove)).toBeVisible({ timeout: 15_000 });
+});
+
+// The server solves it: the Worker needs JS.
+test("a player without JS who asks for a hint sees the move to make @nojs-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2ehnj") });
+  await addUserCookie(context, user.id);
+  const [firstMove] = await getPuzzleSolution("karla");
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("karla");
+
+  await puzzle.hintButton.click();
+
+  await expect(puzzle.hintedMove(firstMove)).toBeVisible();
 });
 
 // Needs a non-dev target: dev has no hint limit, so the button stays enabled.

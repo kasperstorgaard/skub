@@ -3,6 +3,7 @@ import { clsx } from "clsx/lite";
 
 import { useGameShortcuts } from "@/client/keyboard.ts";
 import { FlashSwitch } from "@/components/flash-switch.tsx";
+import { HintFields } from "@/components/hint-fields.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowArcLeft } from "@/components/icons/arrow-arc-left.ts";
 import { ArrowArcRight } from "@/components/icons/arrow-arc-right.ts";
@@ -29,7 +30,7 @@ type PlayControlsProps = {
     /** The Flash dialog was answered before, so the switch skips it. */
     isExplained: boolean;
   };
-  /** The hint tool: a form post, hidden without JS (hints are worked out in the browser). */
+  /** The hint tool: a form post, which works without JS (the server solves it). */
   hint?: {
     /** The hint route the form posts to. */
     action: string;
@@ -83,17 +84,13 @@ function HintTool({
   used,
   disabled,
 }: { href: string } & NonNullable<PlayControlsProps["hint"]>) {
-  const { searchParams } = new URL(href);
-  const moves = searchParams.get("moves");
-  const cursor = searchParams.get("cursor");
   const label = used ? "Hint used" : "Get a hint";
   const off = used || disabled;
 
   return (
     <>
-      <form method="post" action={action} className="contents js-only">
-        {moves && <input type="hidden" name="moves" value={moves} />}
-        {cursor && <input type="hidden" name="cursor" value={cursor} />}
+      <form method="post" action={action} className="contents">
+        <HintFields href={href} />
         <button
           type="submit"
           className={TOOL}
@@ -121,7 +118,7 @@ function HintTool({
         </button>
       </form>
       {/* No key yet: the hint column stays empty */}
-      <span aria-hidden="true" className="max-lg:hidden js-only" />
+      <span aria-hidden="true" className="max-lg:hidden" />
     </>
   );
 }

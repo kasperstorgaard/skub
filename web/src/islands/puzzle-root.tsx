@@ -91,7 +91,7 @@ function getFlashTool(
   return flashStart ? { isOn, isExplained } : undefined;
 }
 
-/** The hint tool: a form post, so it only comes with JS. */
+/** The hint tool: a form post, so it works without JS too. */
 function getHintTool(
   { slug, hintUsed }: Pick<PuzzleRootProps, "slug" | "hintUsed">,
   { play, locked }: { play: PlayState; locked: boolean },

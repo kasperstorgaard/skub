@@ -7,6 +7,8 @@ export type HintAction = {
   moves: string | null;
   cursor: string | null;
   flash: boolean;
+  /** The island posted it: the browser works the hint out, not the server. */
+  client: boolean;
 };
 
 /** The spend a form post carries: `moves` and `cursor` fields, and `?variant=flash`. */
@@ -16,6 +18,7 @@ export function parseHint(slug: string, form: FormData, url: URL): HintAction {
     moves: form.get("moves")?.toString() || null,
     cursor: form.get("cursor")?.toString() || null,
     flash: isFlashVariant(url.searchParams),
+    client: form.get("client") === "1",
   };
 }
 

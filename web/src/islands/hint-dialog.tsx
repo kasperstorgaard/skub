@@ -6,6 +6,7 @@ import { replaceLocation } from "@/client/location.ts";
 import { DialogActions } from "@/components/dialog-actions.tsx";
 import { Dialog } from "@/components/dialog.tsx";
 import { DISMISS } from "@/components/dismiss.ts";
+import { HintFields } from "@/components/hint-fields.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowCounterClockwise } from "@/components/icons/arrow-counter-clockwise.ts";
 import { Lightbulb } from "@/components/icons/lightbulb.ts";
@@ -23,6 +24,7 @@ import {
   decodeStateOrEmpty,
   getHintCloseHref,
   getHintResultHref,
+  isHintNone,
   isSameBoard,
   getResetHref,
 } from "@/game/url.ts";
@@ -54,6 +56,7 @@ type Props = {
 const NO_HINT_COPY: Record<NoHintReason, string> = {
   "no-puck": "There's no puck left to move.",
   looped: "A piece is circling between portals. Undo to get it out.",
+  unsolved: "No short way turned up from this position.",
 };
 
 /**
@@ -158,7 +161,11 @@ function Notice({
   );
 }
 
-function Searching(close: CloseProps) {
+function Searching({
+  action,
+  href,
+  ...close
+}: CloseProps & { action: string; href: string }) {
   return (
     <>
       <Body>
@@ -171,6 +178,15 @@ function Searching(close: CloseProps) {
             <span>.</span>
           </span>
         </p>
+        {/* Without JS nothing searches: ask the server, which answers the same */}
+        <noscript>
+          <form method="post" action={action} className="contents">
+            <HintFields href={href} />
+            <button type="submit" className="btn">
+              Show hint
+            </button>
+          </form>
+        </noscript>
       </Body>
       <DialogActions
         dismiss={
@@ -249,20 +265,16 @@ function OnTrack({ left, hideMinMoves, ...close }: ResultProps) {
 /** For a dialog opened without asking: the hint is only spent by posting this form. */
 function Ask({
   action,
-  searchParams,
+  href,
   ...close
-}: CloseProps & { action: string; searchParams: URLSearchParams }) {
-  const moves = searchParams.get("moves");
-  const cursor = searchParams.get("cursor");
-
+}: CloseProps & { action: string; href: string }) {
   return (
     <form method="post" action={action} className="contents">
       <Body>
         <Heading>Want a hint?</Heading>
         <p>You get one hint per puzzle.</p>
       </Body>
-      {moves && <input type="hidden" name="moves" value={moves} />}
-      {cursor && <input type="hidden" name="cursor" value={cursor} />}
+      <HintFields href={href} />
       <DialogActions
         dismiss={
           <CloseLink {...close} className={DISMISS}>
@@ -304,10 +316,11 @@ function Content({ view, props, hint, noHint, ...close }: ContentProps) {
     hideMinMoves,
   };
 
-  if (view === "searching") return <Searching {...close} />;
+  if (view === "searching") {
+    return <Searching {...close} action={props.action} href={href.value} />;
+  }
   if (view === "ask") {
-    const { searchParams } = new URL(href.value);
-    return <Ask {...close} action={props.action} searchParams={searchParams} />;
+    return <Ask {...close} action={props.action} href={href.value} />;
   }
   if (view === "none") {
     const text = noHint ? NO_HINT_COPY[noHint] : "";
@@ -326,7 +339,9 @@ function Content({ view, props, hint, noHint, ...close }: ContentProps) {
 export function HintDialog(props: Props) {
   const { href, used, start, moves } = props;
   const { hint } = decodeStateOrEmpty(href.value);
-  const noHint = getNoHintReason(start, moves);
+  const noHint =
+    getNoHintReason(start, moves) ??
+    (isHintNone(href.value) ? "unsolved" : undefined);
   const failed = useSearch(used && !hint && !noHint, props);
   const view = getHintView({ hasHint: !!hint, used, noHint, failed });
 
@@ -340,18 +355,5 @@ export function HintDialog(props: Props) {
     <Content {...{ view, props, hint, noHint, closeHref, close }} />
   );
 
-  return (
-    <Dialog>
-      {hint ? content : <div className="contents js-only">{content}</div>}
-      {!hint && (
-        <div className="contents nojs-only">
-          <Notice
-            {...{ closeHref, close }}
-            title="Hints need JavaScript"
-            text="Turn JavaScript on to get a hint."
-          />
-        </div>
-      )}
-    </Dialog>
-  );
+  return <Dialog>{content}</Dialog>;
 }
