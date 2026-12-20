@@ -132,15 +132,21 @@ export async function getFlashPuzzleSolution(slug: string): Promise<Move[]> {
   return solveSync(withFlashStart(puzzle, puzzle.flashStart));
 }
 
-let latestSlug: Promise<string> | undefined;
+let releasedSlugs: Promise<string[]> | undefined;
 
 /** The slug of the newest puzzle released today or before, a day of this week. */
-export function getLatestPuzzleSlug(): Promise<string> {
-  latestSlug ??= findLatestPuzzleSlug();
-  return latestSlug;
+export async function getLatestPuzzleSlug(): Promise<string> {
+  const [latest] = await getReleasedPuzzleSlugs();
+  return latest;
 }
 
-async function findLatestPuzzleSlug(): Promise<string> {
+/** Released slugs, newest first: the order a streak walks them. */
+export function getReleasedPuzzleSlugs(): Promise<string[]> {
+  releasedSlugs ??= findReleasedPuzzleSlugs();
+  return releasedSlugs;
+}
+
+async function findReleasedPuzzleSlugs(): Promise<string[]> {
   const dir = new URL("../../deno/static/puzzles/", import.meta.url);
   const today = getTodaysPuzzleNumber();
   const released = (
@@ -149,9 +155,12 @@ async function findLatestPuzzleSlug(): Promise<string> {
         parsePuzzle(await readFile(new URL(file, dir), "utf8")),
       ),
     )
-  ).filter(({ number }) => number !== undefined && number <= today);
-  const [latest] = released.toSorted((a, b) => b.number! - a.number!);
-  return latest.slug;
+  ).filter(
+    ({ number, hidden }) => number !== undefined && number <= today && !hidden,
+  );
+  return released
+    .toSorted((a, b) => b.number! - a.number!)
+    .map(({ slug }) => slug);
 }
 
 /** Reads the corpus file directly: the app's loader needs the Worker. */

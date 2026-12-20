@@ -1,13 +1,77 @@
 ---
+import { Header } from "@/components/header.tsx";
+import { Icon } from "@/components/icon.tsx";
+import { ArrowRight } from "@/components/icons/arrow-right.ts";
+import { Main } from "@/components/main.tsx";
+import { PuzzleCard } from "@/components/puzzle-card.tsx";
+import { StatsSummary } from "@/components/stats-summary.tsx";
+import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
+import { getProgressScore } from "@/game/score.ts";
+import { computeUserStats } from "@/game/streak.ts";
 import Layout from "@/layouts/layout.astro";
-import { getTodaysPuzzle } from "@/server/puzzles.ts";
+import { getAvailableEntries, getTodaysPuzzle } from "@/server/puzzles.ts";
 
-const puzzle = await getTodaysPuzzle();
+const { profile, progress } = Astro.locals.player;
+
+const [dailyPuzzle, recommendedPuzzle, entries] = await Promise.all([
+  getTodaysPuzzle(),
+  pickRecommendedPuzzle(profile, progress.progress),
+  getAvailableEntries(),
+]);
+if (!dailyPuzzle) return new Response("Unable to get daily puzzle", { status: 500 });
+
+const stats = computeUserStats(entries, progress.progress, progress.score);
+const userScore = getProgressScore(progress.score);
+const letters = [..."Skub"];
+
+// A new player's recommendation is the tutorial, which has no page until it's ported.
+const showRecommended = profile.skillLevel !== null;
+const { onboardingLevel } = recommendedPuzzle;
 ---
 
 <Layout>
-  <main>
-    <h1>Skub</h1>
-    {puzzle && <a href={`/puzzles/${puzzle.slug}`}>{puzzle.name}</a>}
-  </main>
+  <Main className="max-lg:row-span-full items-stretch place-content-stretch">
+    <Header />
+
+    <div class="flex flex-col">
+      <h1 class="text-8 leading-tight text-brand flex items-baseline gap-fl-1">
+        <span class="wordmark" data-text="Skub">
+          <span>
+            {letters.map((letter, index) => (
+              <span class="wordmark-letter" style={{ "--delay": `${0.5 + (index * 0.5) / (letters.length - 1)}s` }}>
+                {letter}
+              </span>
+            ))}
+          </span>
+        </span>
+        <span class="text-1 text-text-3">[ˈsgɔb]</span>
+      </h1>
+
+      <p class="text-text-2">Slide the puck to the target.<br />Fewest moves wins.</p>
+    </div>
+
+    <div class="grid content-start gap-fl-2">
+      <ul class="grid grid-cols-[repeat(2,1fr)] gap-fl-4 list-none pl-0">
+        <li class="list-none pl-0 min-w-0">
+          <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} />
+        </li>
+
+        {showRecommended && (
+          <li class="list-none pl-0 min-w-0">
+            <PuzzleCard
+              puzzle={recommendedPuzzle}
+              tagline={onboardingLevel ? getOnboardingLabel(onboardingLevel) : "Random puzzle"}
+              score={onboardingLevel ? undefined : progress.score[recommendedPuzzle.slug]}
+            />
+          </li>
+        )}
+      </ul>
+
+      <a href="/puzzles" class="btn place-self-start" data-size="lg">
+        All puzzles <Icon icon={ArrowRight} />
+      </a>
+    </div>
+
+    {stats.totalSolves > 0 && <StatsSummary stats={stats} userScore={userScore} />}
+  </Main>
 </Layout>
