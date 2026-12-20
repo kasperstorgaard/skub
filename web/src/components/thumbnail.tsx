@@ -21,11 +21,21 @@ export type ThumbnailColors = {
   portalAlt: string; // portal ground behind the rings
 };
 
+const CSS_VAR_COLORS: ThumbnailColors = {
+  ui1: "var(--color-ui-1)",
+  ui2: "var(--color-ui-2)",
+  ui3: "var(--color-ui-3)",
+  ui4: "var(--color-ui-4)",
+  hole: "var(--color-hole)",
+  portal: "var(--color-portal)",
+  portalAlt: "var(--color-portal-alt)",
+};
+
 export type BoardSvgProps = SVGAttributes<SVGSVGElement> & {
   board: Board;
   width?: number;
   height?: number;
-  colors: ThumbnailColors;
+  colors?: ThumbnailColors;
   background?: string;
 };
 
@@ -36,7 +46,7 @@ export function Thumbnail({
   board,
   width = 400,
   height = 400,
-  colors,
+  colors = CSS_VAR_COLORS,
   background,
   ...rest
 }: BoardSvgProps) {
