@@ -1,8 +1,7 @@
-// deno-lint-ignore-file skub-imports/use-hash-alias
-import { SolutionPage } from "../[solutionId]/_e2e/solution-page.ts";
 import { SolutionsPage } from "./solutions-page.ts";
 import { expect, setup } from "#/e2e/base.ts";
 import { solvePuzzle } from "#/e2e/helpers.ts";
+import { SolutionPage } from "#/routes/puzzles/[slug]/solutions/[solutionId]/_e2e/solution-page.ts";
 
 const moves = await solvePuzzle("karla");
 
