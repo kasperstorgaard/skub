@@ -306,11 +306,14 @@ function useAutosave(
       return;
     }
 
-    // The landing waits for the slide and the ripple to play out.
+    // The landing waits for the slide and the ripple to play out, unless motion is reduced.
+    const isReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const rippled = new Promise((resolve) =>
       setTimeout(
         resolve,
-        board.destination ? getBoardRippleDuration(board.destination) : 0,
+        board.destination && !isReduced
+          ? getBoardRippleDuration(board.destination)
+          : 0,
       ),
     );
     const land = async (href: string) => {
