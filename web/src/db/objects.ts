@@ -152,6 +152,10 @@ export class PuzzleDO extends StoreObject {
   latestRating(playerId: string) {
     return this.read(undefined, (exec) => puzzle.latestRating(exec, playerId));
   }
+
+  listBestSolves(variant: puzzle.SolveVariant) {
+    return this.read([], (exec) => puzzle.listBestSolves(exec, variant));
+  }
 }
 
 export class PlayerDO extends StoreObject {

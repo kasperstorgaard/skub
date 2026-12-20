@@ -4,6 +4,7 @@ import { test } from "bun:test";
 
 import {
   latestRating,
+  listBestSolves,
   migratePuzzle,
   sendFeedback,
   solve,
@@ -603,4 +604,227 @@ test("a message-only submission is not a rating", () => {
   );
 
   assertEquals(result, undefined);
+});
+
+test("a player with several solves is listed once, with their best", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 3 },
+        ],
+        [
+          { x: 0, y: 3 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = listBestSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "any",
+  );
+
+  assertEquals(result, [
+    {
+      playerId: "p1",
+      name: "Ann",
+      stars: ["solve", "perfect", "first"],
+      claimed: true,
+      rank: 13,
+      moveCount: 1,
+    },
+  ]);
+});
+
+test("a Flash solve is listed under any and flash, not full", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: true,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = [
+    listBestSolves(
+      (sql, ...p) => ({
+        toArray: () => db.query<never, typeof p>(sql).all(...p),
+      }),
+      "any",
+    ).map((row) => row.stars),
+    listBestSolves(
+      (sql, ...p) => ({
+        toArray: () => db.query<never, typeof p>(sql).all(...p),
+      }),
+      "flash",
+    ).map((row) => row.stars),
+    listBestSolves(
+      (sql, ...p) => ({
+        toArray: () => db.query<never, typeof p>(sql).all(...p),
+      }),
+      "full",
+    ).map((row) => row.stars),
+  ];
+
+  assertEquals(result, [[["flash"]], [["flash"]], []]);
+});
+
+test("a full solve outranks the same player's Flash solve under any", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  const moves = [
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: 5 },
+    ],
+  ] satisfies Move[];
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves,
+      flash: true,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p1",
+      name: "Ann",
+      moves,
+      flash: false,
+      at: 2,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = listBestSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "any",
+  ).map((row) => row.stars);
+
+  assertEquals(result, [["solve", "perfect", "first"]]);
+});
+
+test("a player on a path another claimed is listed without first", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  const moves = [
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: 5 },
+    ],
+  ] satisfies Move[];
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves,
+      flash: false,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p2",
+      name: "Bo",
+      moves,
+      flash: false,
+      at: 2,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = listBestSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "any",
+  ).map(({ name, claimed, stars }) => ({
+    name,
+    claimed,
+    stars,
+  }));
+
+  assertEquals(result, [
+    { name: "Ann", claimed: true, stars: ["solve", "perfect", "first"] },
+    { name: "Bo", claimed: false, stars: ["solve", "perfect"] },
+  ]);
 });
