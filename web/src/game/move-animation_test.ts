@@ -3,9 +3,9 @@ import { test } from "bun:test";
 
 import {
   getFallingPiece,
-  getReplay,
   getPortalLoop,
   getPortalWarp,
+  getReplay,
   trackPieces,
 } from "./move-animation.ts";
 

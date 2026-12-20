@@ -65,7 +65,7 @@ test("a replay shows who solved the puzzle and in how many moves", async ({
   ).toBeVisible();
 });
 
-test("a replay can be watched again", async ({ page }) => {
+test("a replay's Watch again links to the replay itself", async ({ page }) => {
   const user = await seedUser({ name: uniqueName("e2eagain") });
   const solution = await seedSolution({
     puzzleSlug: "karla",
@@ -77,5 +77,8 @@ test("a replay can be watched again", async ({ page }) => {
 
   await solutionPage.goto("karla", solution.id);
 
-  await expect(solutionPage.watchAgain).toBeVisible();
+  await expect(solutionPage.watchAgain).toHaveAttribute(
+    "href",
+    new RegExp(`/puzzles/karla/solutions/${solution.id}\\?moves=`),
+  );
 });
