@@ -1,12 +1,23 @@
 import { clsx } from "clsx/lite";
 import type { DialogHTMLAttributes } from "preact";
+import { useLayoutEffect, useRef } from "preact/hooks";
 
 type Props = DialogHTMLAttributes<HTMLDialogElement>;
 
-// Always open: without JS it shows non-modal, as styles.css centres it.
+// Server-rendered open: without JS it shows non-modal, as styles.css centres it.
+// On mount it upgrades to modal; the way out is its action, so Escape is ignored.
 export function Dialog({ className, children, ...rest }: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useLayoutEffect(() => {
+    ref.current?.close();
+    ref.current?.showModal();
+  }, []);
+
   return (
     <dialog
+      ref={ref}
+      onCancel={(e) => e.preventDefault()}
       data-modal
       open
       className={clsx(
