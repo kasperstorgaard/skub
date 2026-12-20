@@ -365,6 +365,25 @@
 }
 
 @layer base {
+  /* Reduced motion: everything snaps. Important, so it beats inline styles and
+     utilities (the earliest layer wins among important declarations). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01s !important;
+      scroll-behavior: auto !important;
+    }
+
+    /* A replay keeps its per-move timing; its easing snaps each move */
+    [data-replay],
+    [data-replay] > * {
+      animation-duration: var(--replay-duration) !important;
+    }
+  }
+
   /* The canvas past body's edge (overscroll, a page taller than the window)
      takes the theme's surface, not normalize's own */
   html {
