@@ -1,0 +1,117 @@
+import { assertEquals } from "@std/assert";
+import { test } from "bun:test";
+
+import { selectPaths } from "./path-list.ts";
+
+test("the list shows the first six paths", () => {
+  const groups = ["a", "b", "c", "d", "e", "f", "g"].map((canonicalKey) => ({
+    canonicalKey,
+    moves: 3,
+    count: 1,
+    solutions: [{ playerId: "p1" }],
+  }));
+
+  const result = selectPaths(groups, { id: "px", keys: [], latest: null });
+
+  assertEquals(
+    result.paths.map((path) => path.canonicalKey),
+    ["a", "b", "c", "d", "e", "f"],
+  );
+});
+
+test("a path names its claimer and five players after", () => {
+  const solutions = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"].map(
+    (playerId) => ({ playerId }),
+  );
+
+  const result = selectPaths(
+    [{ canonicalKey: "a", moves: 3, count: 7, solutions }],
+    { id: "px", keys: [], latest: null },
+  );
+
+  assertEquals(
+    result.paths[0].others.map((solution) => solution.playerId),
+    ["p2", "p3", "p4", "p5", "p6"],
+  );
+});
+
+test("a path counts the players past the ones named, read or not", () => {
+  const result = selectPaths(
+    [
+      {
+        canonicalKey: "a",
+        moves: 3,
+        count: 40,
+        solutions: [{ playerId: "p1" }, { playerId: "p2" }],
+      },
+    ],
+    { id: "px", keys: [], latest: null },
+  );
+
+  assertEquals(result.paths[0].more, 38);
+});
+
+test("the viewer's latest path past the sixth is an extra", () => {
+  const groups = ["a", "b", "c", "d", "e", "f", "g"].map((canonicalKey) => ({
+    canonicalKey,
+    moves: 3,
+    count: 1,
+    solutions: [{ playerId: "p1" }],
+  }));
+
+  const result = selectPaths(groups, {
+    id: "p1",
+    keys: ["g"],
+    latest: groups[6],
+  });
+
+  assertEquals(result.extra?.canonicalKey, "g");
+});
+
+test("the viewer's latest path among the first six is no extra", () => {
+  const group = {
+    canonicalKey: "a",
+    moves: 3,
+    count: 1,
+    solutions: [{ playerId: "p1" }],
+  };
+
+  const result = selectPaths([group], {
+    id: "p1",
+    keys: ["a"],
+    latest: group,
+  });
+
+  assertEquals(result.extra, null);
+});
+
+test("a viewer who found a path but isn't named is 'you', out of the rest", () => {
+  const group = {
+    canonicalKey: "a",
+    moves: 3,
+    count: 8,
+    solutions: ["p1", "p2", "p3", "p4", "p5", "p6"].map((playerId) => ({
+      playerId,
+    })),
+  };
+
+  const result = selectPaths([group], { id: "px", keys: ["a"], latest: group });
+
+  assertEquals([result.paths[0].showsYou, result.paths[0].more], [true, 1]);
+});
+
+test("a viewer named on their path isn't also 'you'", () => {
+  const result = selectPaths(
+    [
+      {
+        canonicalKey: "a",
+        moves: 3,
+        count: 2,
+        solutions: [{ playerId: "p1" }, { playerId: "p2" }],
+      },
+    ],
+    { id: "p2", keys: ["a"], latest: null },
+  );
+
+  assertEquals(result.paths[0].showsYou, false);
+});

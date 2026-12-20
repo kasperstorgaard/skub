@@ -5,7 +5,9 @@ import { test } from "bun:test";
 import {
   latestRating,
   listBestSolves,
+  listPathGroups,
   migratePuzzle,
+  readOwnPaths,
   sendFeedback,
   solve,
 } from "./puzzle-store.ts";
@@ -1021,4 +1023,381 @@ test("on equal ranks and times, the lower id is the best", () => {
     result.map((row) => row.moveCount),
     [3],
   );
+});
+
+test("paths are listed shortest first, each with its claimer first", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "a",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 2 },
+        ],
+        [
+          { x: 0, y: 2 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "b",
+      playerId: "p2",
+      name: "Bo",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "c",
+      playerId: "p3",
+      name: "Cy",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 3,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = listPathGroups(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "full",
+    0,
+  ).map((group) => [
+    group.moves,
+    group.count,
+    group.solutions.map((s) => s.name),
+  ]);
+
+  assertEquals(result, [
+    [1, 2, ["Bo", "Cy"]],
+    [2, 1, ["Ann"]],
+  ]);
+});
+
+test("a path's solutions carry the stars they earned", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "a",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "b",
+      playerId: "p2",
+      name: "Bo",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = listPathGroups(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "full",
+    0,
+  )[0].solutions.map((solution) => solution.stars);
+
+  assertEquals(result, [
+    ["solve", "perfect", "first"],
+    ["solve", "perfect"],
+  ]);
+});
+
+test("Flash solves are not on the full paths", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "a",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: true,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = listPathGroups(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "full",
+    0,
+  );
+
+  assertEquals(result, []);
+});
+
+test("Flash solves reaching the same moves after the start by different openings share a path", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "a",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 2 },
+        ],
+        [
+          { x: 0, y: 2 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: true,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "b",
+      playerId: "p2",
+      name: "Bo",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 3 },
+        ],
+        [
+          { x: 0, y: 2 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: true,
+      at: 2,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = listPathGroups(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "flash",
+    1,
+  ).map((group) => [group.moves, group.count]);
+
+  assertEquals(result, [[1, 2]]);
+});
+
+test("a player's own paths are their keys and their latest path with its players", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "a",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 2 },
+        ],
+        [
+          { x: 0, y: 2 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "b",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "c",
+      playerId: "p2",
+      name: "Bo",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 3,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = readOwnPaths(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", variant: "full", skip: 0 },
+  );
+
+  assertEquals(
+    [result.keys.length, result.latest?.moves, result.latest?.count],
+    [2, 1, 2],
+  );
+});
+
+test("a player's own Flash path is told by the moves after the start", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "a",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 2 },
+        ],
+        [
+          { x: 0, y: 2 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: true,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = readOwnPaths(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", variant: "flash", skip: 1 },
+  );
+
+  assertEquals(result.latest?.canonicalKey, result.keys[0]);
+});
+
+test("a player who has found nothing has no latest path", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  const result = readOwnPaths(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", variant: "full", skip: 0 },
+  );
+
+  assertEquals(result, { keys: [], latest: null });
 });

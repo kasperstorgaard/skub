@@ -1,0 +1,78 @@
+---
+import { Header } from "@/components/header.tsx";
+import { Main } from "@/components/main.tsx";
+import { PillSwitch } from "@/components/pill-switch.tsx";
+import { PuzzleName } from "@/components/puzzle-name.tsx";
+import { SolutionPaths } from "@/components/solution-paths.tsx";
+import { puzzle as puzzleStore } from "@/db/store.ts";
+import { getTodaysPuzzleNumber } from "@/game/date.ts";
+import { selectPaths } from "@/game/path-list.ts";
+import { isFlashVariant } from "@/game/url.ts";
+import Layout from "@/layouts/layout.astro";
+import { getPuzzle } from "@/server/puzzles.ts";
+import { readEnv } from "@/server/read-env.ts";
+
+const { slug } = Astro.params;
+const puzzle = await getPuzzle(slug!);
+
+// Unreleased puzzles 404, except in dev.
+const isDev = readEnv().appEnvironment === "development";
+if (!puzzle || (!isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber())) {
+  return new Response(null, { status: 404 });
+}
+
+const solutionsHref = `/puzzles/${slug}/solutions`;
+const hasFlash = !!puzzle.flashStart?.length;
+// Only the URL picks Flash: a player's Flash cookie never changes this page.
+const isFlash = hasFlash && isFlashVariant(Astro.url.searchParams);
+const skip = isFlash ? puzzle.flashStart!.length : 0;
+const { id } = Astro.locals.player;
+
+const store = puzzleStore(slug!);
+const variant = isFlash ? "flash" : "full";
+const [groups, own] = await Promise.all([
+  store.listPathGroups(variant, skip),
+  store.readOwnPaths(id, variant, skip),
+]);
+const { paths, extra } = selectPaths(groups, { id, ...own });
+---
+
+<Layout title={`Solutions · ${puzzle.name} · Skub`}>
+  <Main className="justify-stretch content-start min-h-96">
+    <Header back={{ href: `/puzzles/${slug}` }} />
+
+    <div class="flex items-end justify-between flex-wrap gap-fl-2 mb-fl-4">
+      <h1 class="text-text-1">
+        <PuzzleName puzzle={puzzle} lead="Solutions" />
+      </h1>
+
+      {
+        hasFlash && (
+          <PillSwitch
+            label="Solutions"
+            items={[
+              { label: "Regular", href: solutionsHref, isActive: !isFlash },
+              {
+                label: "Flash",
+                href: `${solutionsHref}?variant=flash`,
+                isActive: isFlash,
+              },
+            ]}
+          />
+        )
+      }
+    </div>
+
+    <div class="grid content-start gap-fl-4">
+      {
+        paths.length === 0 ? (
+          <p class="text-3 text-text-2">
+            {isFlash ? "– No Flash solutions yet –" : "– No solutions yet –"}
+          </p>
+        ) : (
+          <SolutionPaths paths={paths} extra={extra} viewerId={id} />
+        )
+      }
+    </div>
+  </Main>
+</Layout>
