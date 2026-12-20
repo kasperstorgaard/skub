@@ -156,6 +156,11 @@ export class PuzzleDO extends StoreObject {
   listBestSolves(variant: puzzle.SolveVariant) {
     return this.read([], (exec) => puzzle.listBestSolves(exec, variant));
   }
+
+  /** Delivers what's due now; the e2e seeding settles its projections with it. */
+  flushOutbox(): Promise<void> {
+    return this.alarm();
+  }
 }
 
 export class PlayerDO extends StoreObject {
@@ -218,8 +223,14 @@ export class HighscoreDO extends StoreObject {
     });
   }
 
-  projectSolve(row: highscore.HighscoreSolve): Promise<void> {
-    return this.write((exec) => highscore.projectSolve(exec, row));
+  /** The solve's ranking, and the name it was made under, which the first one keeps. */
+  projectSolve(
+    row: highscore.HighscoreSolve & { name: string },
+  ): Promise<void> {
+    return this.write((exec) => {
+      highscore.projectSolve(exec, row);
+      highscore.setPlayerName(exec, row.playerId, row.name);
+    });
   }
 
   readTop(limit: number): highscore.HighscoreRow[] {
@@ -347,7 +358,14 @@ async function deliverSolution(
         at: Number(row.created_at),
       }),
     ),
-    withTimeout(store.highscore().projectSolve({ playerId, slug, stars })),
+    withTimeout(
+      store.highscore().projectSolve({
+        playerId,
+        slug,
+        stars,
+        name: String(row.name),
+      }),
+    ),
   ]);
 }
 

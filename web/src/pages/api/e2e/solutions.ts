@@ -49,5 +49,8 @@ export const POST: APIRoute = async ({ request }) => {
   });
   if (!result.isNew) return new Response("Duplicate solution", { status: 409 });
 
+  // Respond settled: the projections have landed, so a test never races the outbox.
+  await puzzleStore(body.puzzleSlug).flushOutbox();
+
   return Response.json({ id: result.id, stars: result.stars });
 };

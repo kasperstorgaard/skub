@@ -58,7 +58,7 @@ test("placeAllTimeViewer returns an unlisted viewer with points", () => {
     name: "Me",
     userScore: { solve: 2, perfect: 0, first: 0, flash: 0 },
   };
-  const result = placeAllTimeViewer([{ playerId: "a" }], viewer, 100);
+  const result = placeAllTimeViewer([{ playerId: "a" }], viewer);
   assertEquals(result, viewer);
 });
 
@@ -68,7 +68,7 @@ test("placeAllTimeViewer leaves out a viewer already listed", () => {
     name: null,
     userScore: { solve: 2, perfect: 0, first: 0, flash: 0 },
   };
-  const result = placeAllTimeViewer([{ playerId: "me" }], viewer, 100);
+  const result = placeAllTimeViewer([{ playerId: "me" }], viewer);
   assertEquals(result, null);
 });
 
@@ -78,7 +78,7 @@ test("placeAllTimeViewer leaves out a viewer without points", () => {
     name: null,
     userScore: { solve: 0, perfect: 0, first: 0, flash: 0 },
   };
-  const result = placeAllTimeViewer([], viewer, 0);
+  const result = placeAllTimeViewer([], viewer);
   assertEquals(result, null);
 });
 

@@ -118,8 +118,15 @@ export async function getFlashPuzzleSolution(slug: string): Promise<Move[]> {
   return solveSync(withFlashStart(puzzle, puzzle.flashStart));
 }
 
+let latestSlug: Promise<string> | undefined;
+
 /** The slug of the newest puzzle released today or before, a day of this week. */
-export async function getLatestPuzzleSlug(): Promise<string> {
+export function getLatestPuzzleSlug(): Promise<string> {
+  latestSlug ??= findLatestPuzzleSlug();
+  return latestSlug;
+}
+
+async function findLatestPuzzleSlug(): Promise<string> {
   const dir = new URL("../../deno/static/puzzles/", import.meta.url);
   const today = getTodaysPuzzleNumber();
   const released = (

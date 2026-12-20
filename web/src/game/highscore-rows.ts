@@ -1,4 +1,4 @@
-import type { UserScore } from "@/game/score.ts";
+import { getTotalScore, type UserScore } from "@/game/score.ts";
 
 /** A player on a high score, named or not. */
 export type HighscoreRow = {
@@ -39,10 +39,9 @@ export function placeWeeklyRows<T extends { playerId: string }>(
 export function placeAllTimeViewer(
   rows: Pick<HighscoreRow, "playerId">[],
   viewer: HighscoreRow,
-  points: number,
 ): HighscoreRow | null {
   const isListed = rows.some((row) => row.playerId === viewer.playerId);
-  return isListed || points <= 0 ? null : viewer;
+  return isListed || getTotalScore(viewer.userScore) <= 0 ? null : viewer;
 }
 
 const BREAKDOWN = [

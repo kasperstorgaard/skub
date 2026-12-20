@@ -10,7 +10,7 @@ import {
   placeWeeklyRows,
   type PlacedRow,
 } from "@/game/highscore-rows.ts";
-import { getProgressScore, getTotalScore, SCORE_POINTS } from "@/game/score.ts";
+import { getProgressScore, SCORE_POINTS } from "@/game/score.ts";
 import Layout from "@/layouts/layout.astro";
 import { formatNumber } from "@/lib/format.ts";
 
@@ -34,11 +34,7 @@ if (period === "week") {
 } else {
   rows = await highscore().readTop(LIMIT);
   const userScore = getProgressScore(progress.score);
-  viewerRow = placeAllTimeViewer(
-    rows,
-    { playerId: id, name: profile.name ?? null, userScore },
-    getTotalScore(userScore),
-  );
+  viewerRow = placeAllTimeViewer(rows, { playerId: id, name: profile.name ?? null, userScore });
 }
 ---
 
