@@ -1,6 +1,7 @@
 import type { BrowserContext } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 
+import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { withFlashStart } from "@/game/flash.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import { solveSync } from "@/game/solver.ts";
@@ -115,6 +116,21 @@ export async function getFlashPuzzleSolution(slug: string): Promise<Move[]> {
   const puzzle = await readPuzzle(slug);
   if (!puzzle.flashStart) throw new Error(`No Flash start: ${slug}`);
   return solveSync(withFlashStart(puzzle, puzzle.flashStart));
+}
+
+/** The slug of the newest puzzle released today or before, a day of this week. */
+export async function getLatestPuzzleSlug(): Promise<string> {
+  const dir = new URL("../../deno/static/puzzles/", import.meta.url);
+  const today = getTodaysPuzzleNumber();
+  const released = (
+    await Promise.all(
+      (await readdir(dir)).map(async (file) =>
+        parsePuzzle(await readFile(new URL(file, dir), "utf8")),
+      ),
+    )
+  ).filter(({ number }) => number !== undefined && number <= today);
+  const [latest] = released.toSorted((a, b) => b.number! - a.number!);
+  return latest.slug;
 }
 
 /** Reads the corpus file directly: the app's loader needs the Worker. */
