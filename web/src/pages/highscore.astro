@@ -1,0 +1,83 @@
+---
+import { Header } from "@/components/header.tsx";
+import { HighscoreList } from "@/components/highscore-list.tsx";
+import { Main } from "@/components/main.tsx";
+import { PillSwitch } from "@/components/pill-switch.tsx";
+import { highscore } from "@/db/store.ts";
+import { getWeeklyHighscore } from "@/db/weekly-highscore.ts";
+import {
+  placeAllTimeViewer,
+  placeWeeklyRows,
+  type PlacedRow,
+} from "@/game/highscore-rows.ts";
+import { getProgressScore, SCORE_POINTS } from "@/game/score.ts";
+import Layout from "@/layouts/layout.astro";
+import { formatNumber } from "@/lib/format.ts";
+
+const LIMIT = 50;
+
+const period = Astro.url.searchParams.get("period") === "all" ? "all" : "week";
+const { id, profile, progress } = Astro.locals.player;
+
+let rows: PlacedRow[];
+let viewerRow: PlacedRow | null;
+
+if (period === "week") {
+  const ranking = (await getWeeklyHighscore()).map(
+    ({ userId, name, userScore }) => ({
+      playerId: userId,
+      name,
+      userScore,
+    }),
+  );
+  ({ rows, viewer: viewerRow } = placeWeeklyRows(ranking, id, LIMIT));
+} else {
+  rows = await highscore().readTop(LIMIT);
+  const userScore = getProgressScore(progress.score);
+  viewerRow = placeAllTimeViewer(rows, { playerId: id, name: profile.name ?? null, userScore });
+}
+---
+
+<Layout title="High score · Skub">
+  <Main className="max-lg:row-span-full justify-stretch content-start">
+    <Header back={{ href: "/", label: "Back to home" }} hideHighscore />
+
+    <div class="flex flex-col gap-fl-1">
+      <div class="flex items-center justify-between flex-wrap gap-fl-2">
+        <h1 class="text-brand text-6 leading-flat">High score</h1>
+        <PillSwitch
+          label="Period"
+          items={[
+            {
+              label: "This week",
+              href: "/highscore",
+              isActive: period === "week",
+            },
+            {
+              label: "All time",
+              href: "/highscore?period=all",
+              isActive: period === "all",
+            },
+          ]}
+        />
+      </div>
+
+      <p class="m-0 text-2 text-text-2">
+        {formatNumber(SCORE_POINTS.solve)} pts per star. Your best solve on each
+        day's puzzle counts.
+      </p>
+    </div>
+
+    <div class="grid content-start gap-fl-4">
+      {rows.length === 0 ? (
+        <p class="text-3 text-text-2">
+          {period === "week"
+            ? "– No stars on this week's puzzles yet –"
+            : "– No stars earned yet –"}
+        </p>
+      ) : (
+        <HighscoreList rows={rows} viewerRow={viewerRow} viewerId={id} />
+      )}
+    </div>
+  </Main>
+</Layout>

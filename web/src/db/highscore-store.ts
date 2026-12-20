@@ -95,7 +95,7 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
   ).toArray();
 }
 
-/** The only source of names, from the profile. Permanent: set once; "" is no name. */
+/** Names come from a player naming themselves and from their solves. Permanent: set once; "" is no name. */
 export function setPlayerName(exec: Exec, playerId: string, name: string) {
   exec(
     `INSERT INTO player (id, name) VALUES (?, NULLIF(?, ''))

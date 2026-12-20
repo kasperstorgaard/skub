@@ -156,6 +156,11 @@ export class PuzzleDO extends StoreObject {
   listBestSolves(variant: puzzle.SolveVariant) {
     return this.read([], (exec) => puzzle.listBestSolves(exec, variant));
   }
+
+  /** Delivers what's due now; the e2e seeding settles its projections with it. */
+  flushOutbox(): Promise<void> {
+    return this.alarm();
+  }
 }
 
 export class PlayerDO extends StoreObject {
@@ -176,8 +181,20 @@ export class PlayerDO extends StoreObject {
     return this.write((exec) => player.patchProfile(exec, patch));
   }
 
-  setName(name: string): Promise<boolean> {
-    return this.write((exec) => player.setName(exec, name));
+  /** A first pick also names the player on the all-time ranking. */
+  async setName(name: string): Promise<boolean> {
+    const isSet = await this.write((exec) => player.setName(exec, name));
+    if (isSet) {
+      // A hex id is the player id itself (`store.player` uses `idFromString`).
+      const playerId = this.ctx.id.name ?? this.ctx.id.toString();
+      try {
+        await store.highscore().setPlayerName(playerId, name);
+      } catch (error) {
+        // Cosmetic: the next solve names the ranking row.
+        console.error("naming the ranking failed:", error);
+      }
+    }
+    return isSet;
   }
 
   createSession(session: player.Session): Promise<void> {
@@ -218,8 +235,18 @@ export class HighscoreDO extends StoreObject {
     });
   }
 
-  projectSolve(row: highscore.HighscoreSolve): Promise<void> {
-    return this.write((exec) => highscore.projectSolve(exec, row));
+  /** The solve's ranking, and the name it was made under, which the first one keeps. */
+  projectSolve(
+    row: highscore.HighscoreSolve & { name: string },
+  ): Promise<void> {
+    return this.write((exec) => {
+      highscore.projectSolve(exec, row);
+      highscore.setPlayerName(exec, row.playerId, row.name);
+    });
+  }
+
+  setPlayerName(playerId: string, name: string): Promise<void> {
+    return this.write((exec) => highscore.setPlayerName(exec, playerId, name));
   }
 
   readTop(limit: number): highscore.HighscoreRow[] {
@@ -347,7 +374,14 @@ async function deliverSolution(
         at: Number(row.created_at),
       }),
     ),
-    withTimeout(store.highscore().projectSolve({ playerId, slug, stars })),
+    withTimeout(
+      store.highscore().projectSolve({
+        playerId,
+        slug,
+        stars,
+        name: String(row.name),
+      }),
+    ),
   ]);
 }
 
