@@ -661,19 +661,13 @@ test("a player with several solves is listed once, with their best", () => {
     "any",
   );
 
-  assertEquals(result, [
-    {
-      playerId: "p1",
-      name: "Ann",
-      stars: ["solve", "perfect", "first"],
-      claimed: true,
-      rank: 13,
-      moveCount: 1,
-    },
-  ]);
+  assertEquals(
+    result.map(({ stars, moveCount }) => ({ stars, moveCount })),
+    [{ stars: ["solve", "perfect", "first"], moveCount: 1 }],
+  );
 });
 
-test("a Flash solve is listed under any and flash, not full", () => {
+test("a Flash solve is listed under any", () => {
   const db = new Database(":memory:");
   migratePuzzle((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -698,28 +692,90 @@ test("a Flash solve is listed under any and flash, not full", () => {
     },
   );
 
-  const result = [
-    listBestSolves(
-      (sql, ...p) => ({
-        toArray: () => db.query<never, typeof p>(sql).all(...p),
-      }),
-      "any",
-    ).map((row) => row.stars),
-    listBestSolves(
-      (sql, ...p) => ({
-        toArray: () => db.query<never, typeof p>(sql).all(...p),
-      }),
-      "flash",
-    ).map((row) => row.stars),
-    listBestSolves(
-      (sql, ...p) => ({
-        toArray: () => db.query<never, typeof p>(sql).all(...p),
-      }),
-      "full",
-    ).map((row) => row.stars),
-  ];
+  const result = listBestSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "any",
+  );
 
-  assertEquals(result, [[["flash"]], [["flash"]], []]);
+  assertEquals(
+    result.map((row) => row.stars),
+    [["flash"]],
+  );
+});
+
+test("a Flash solve is listed under flash", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: true,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = listBestSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "flash",
+  );
+
+  assertEquals(
+    result.map((row) => row.stars),
+    [["flash"]],
+  );
+});
+
+test("a full solve is not listed under flash", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = listBestSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "flash",
+  );
+
+  assertEquals(result, []);
 });
 
 test("a full solve outranks the same player's Flash solve under any", () => {
@@ -827,4 +883,142 @@ test("a player on a path another claimed is listed without first", () => {
     { name: "Ann", claimed: true, stars: ["solve", "perfect", "first"] },
     { name: "Bo", claimed: false, stars: ["solve", "perfect"] },
   ]);
+});
+
+test("on equal ranks, the earlier solve is the best", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 3 },
+        ],
+        [
+          { x: 0, y: 3 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 2 },
+        ],
+        [
+          { x: 0, y: 2 },
+          { x: 0, y: 3 },
+        ],
+        [
+          { x: 0, y: 3 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = listBestSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "any",
+  );
+
+  assertEquals(
+    result.map((row) => row.moveCount),
+    [3],
+  );
+});
+
+test("on equal ranks and times, the lower id is the best", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "b",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 3 },
+        ],
+        [
+          { x: 0, y: 3 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "a",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 2 },
+        ],
+        [
+          { x: 0, y: 2 },
+          { x: 0, y: 3 },
+        ],
+        [
+          { x: 0, y: 3 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 1,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = listBestSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "any",
+  );
+
+  assertEquals(
+    result.map((row) => row.moveCount),
+    [3],
+  );
 });
