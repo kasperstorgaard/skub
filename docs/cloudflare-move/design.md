@@ -17,7 +17,7 @@ PR may improve this design, as long as it keeps the rules.
 | Puzzles        | Bundled at build time as a generated module                                                                                                                                                                                |
 | Static assets  | Workers Static Assets                                                                                                                                                                                                      |
 | Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit; queues offline writes in IndexedDB and answers 202.                                                                                    |
-| Caching        | Edge cache for shared DO query results. Static pages prerendered. Early Hints. Prefetch.                                                                                                                                   |
+| Caching        | Shared store reads are not edge-cached. Static pages prerendered. Early Hints. Prefetch.                                                                                                                                   |
 | Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                                                                                                       |
 | Cron           | Cron Triggers: hourly backup; the import cron until the switch                                                                                                                                                             |
 | Observability  | OTLP export to an external backend. PostHog via `waitUntil`, `/ph` proxy.                                                                                                                                                  |
@@ -32,7 +32,7 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
 
 - **Pages render without the store.** They render from the URL, signed cookies
   and the puzzles shipped with the build. Only the high score and solutions
-  pages read the store, through the edge cache where the data is shared (see
+  pages read the store, on every request, uncached (see
   [caching](#caching-and-prefetch)). The one other reader is the middleware,
   when a signed cookie is missing or fails verification and it rebuilds it. Only
   those page files and the middleware import `db/` ([rule 4](rules.md)).
@@ -103,9 +103,10 @@ and the [spike](spikes/entity-dos.md).
   continent where it matters. Measured: a hint made no latency difference from
   Denmark; untested from other continents (open).
 - **HighscoreDO** (one): the all-time ranking, a projection. The weekly high
-  score is computed from that week's seven daily PuzzleDOs and edge-cached per
-  week (new: the Deno app has no edge cache). The spike measured the 7-object
-  merge uncached at p50 60 / p95 65 ms.
+  score is computed from that week's seven daily PuzzleDOs on every request, not
+  edge-cached
+  ([decision 68](decisions.md#68-shared-store-reads-arent-edge-cached)). The
+  spike measured the 7-object merge at p50 60 / p95 65 ms.
 - **FeedbackDO** (one): feedback on the game rather than a puzzle, from the high
   score, profile and sidebar links. Low volume: an inbox, written once per
   message and emailed through its outbox.
@@ -451,19 +452,15 @@ in order, and the dialog shows their local (pending) name.
 
 ## Caching and prefetch
 
-- The edge cache holds shared store query results only: never HTML and never a
-  player's own data. Puzzle and archive pages aren't edge-cached. Warm SSR is
-  2–4 ms, so HTMLRewriter isn't needed. They render from bundled data and
-  cookies, with no store call.
-- The Worker's Cache API holds the top high score entries with names (the weekly
-  one cached per week), and each puzzle's path groups, for 30–60 s with
-  stale-while-revalidate. The cache helper takes query results only.
-- `/highscore` and the solutions pages add the viewer's own row (from cookies)
-  or solutions (a direct PuzzleDO read, never cached).
-- A solve invalidates its puzzle's cached path groups, so the player sees their
-  path at once: it deletes that puzzle's cached entry (Cache API `delete`) in
-  its colo, from the one solve path. The player's next request usually hits the
-  same colo. Other players may lag by up to the TTL.
+- Nothing is edge-cached: no HTML and no store results
+  ([decision 68](decisions.md#68-shared-store-reads-arent-edge-cached)). Puzzle
+  and archive pages aren't edge-cached. Warm SSR is 2–4 ms, so HTMLRewriter
+  isn't needed. They render from bundled data and cookies, with no store call.
+- `/highscore` and the solutions pages read the store on every request: the top
+  high score entries with names (the weekly one computed from seven PuzzleDOs),
+  and each puzzle's path groups. A solve is visible on the next read.
+- They add the viewer's own row (from cookies) or solutions (a direct PuzzleDO
+  read).
 - Early Hints for CSS and fonts.
 - Prefetch of the likely next page: the next released puzzle, the archive, and
   the solutions page after a solve. Astro prefetch (hover, viewport) or

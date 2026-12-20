@@ -207,6 +207,9 @@ design in [design.md](design.md).
   - Server islands: rejected. They need JS.
 - **Why:** keep the store off the critical path without caching anything
   personal.
+- **Superseded in part by
+  [entry 68](#68-shared-store-reads-arent-edge-cached):** shared store reads are
+  no longer edge-cached. Prerendering, Early Hints and prefetch stand.
 
 ## 15. DO placement: western Europe, no replication
 
@@ -217,8 +220,9 @@ design in [design.md](design.md).
   - `jurisdiction("eu")`: available (hard, permanent); not chosen.
 - **Why:** Kasper wanted the DB closest to the user "if not too complex to
   replicate". The design already keeps the DB off the critical path: pages
-  render from cookies at the edge, shared reads are edge-cached, solves are
-  optimistic. Revisit if non-EU traffic grows.
+  render from cookies at the edge, solves are optimistic, and shared reads touch
+  the DB only on the high score and solutions pages. Revisit if non-EU traffic
+  grows.
 - **Superseded by
   [60](#60-store-entity-durable-objects-with-the-puzzle-as-the-record)**:
   per-entity placement, the PuzzleDO stays in `weur`.
@@ -327,6 +331,8 @@ design in [design.md](design.md).
 - **Why:** read-after-write matters on solve → solutions page. The player's next
   request usually hits the same colo, so they see their path at once. Other
   players may lag by up to the TTL, which is fine.
+- **Superseded by [entry 68](#68-shared-store-reads-arent-edge-cached):** with
+  no cache there is nothing to delete; a solve is visible on the next read.
 
 ## 23. Schema gaps closed, auth sessions imported
 
@@ -954,8 +960,8 @@ design in [design.md](design.md).
     ranking, a projection. **FeedbackDO** (one): game-level feedback with no
     puzzle, an inbox. **RegistryDO** (one): an append-only list of players,
     appended by the PlayerDO's outbox; backup finds players from it. The weekly
-    high score is computed from that week's seven daily PuzzleDOs and
-    edge-cached.
+    high score is computed from that week's seven daily PuzzleDOs (not
+    edge-cached, [entry 68](#68-shared-store-reads-arent-edge-cached)).
   - Projections are idempotent on the solution id and monotonic, fed by an
     outbox (a flag on the record row plus the alarm). The viewer's own solutions
     are read from the PuzzleDO, so reads after a write never lag.
@@ -969,8 +975,9 @@ design in [design.md](design.md).
   - Fan-outs (a first name onto earlier solves, login merge) reach PuzzleDO rows
     and the HighscoreDO. The progress-cookie rebuild reads the PlayerDO
     projection and may lag by the drain.
-  - The weekly high score is edge-cached per week, new: the Deno app has no edge
-    cache (7-object merge uncached p50 60 / p95 65 ms). A returning player's
+  - The weekly high score is computed per request (7-object merge p50 60 / p95
+    65 ms; not edge-cached,
+    [entry 68](#68-shared-store-reads-arent-edge-cached)). A returning player's
     solve costs p50 72 / p95 97 ms against 43 for one DO, from arming the alarm
     on the write path.
   - The design is in [design.md](design.md#store).
@@ -984,7 +991,7 @@ design in [design.md](design.md).
   - **B1/B2, fan-out in the request:** an awaited fan-out is slow for new
     players; `waitUntil` isn't durable.
   - **C, D1 with read replicas:** writes stay single-primary, 10 GB cap, and
-    replicas solve a read problem the edge cache already solves.
+    replicas solve a read problem that isn't one.
 - **Why:** Kasper: "the right one for the goal of this app, not just the quick
   solution", "move DOs closer to the user where possible", "multiple DO should
   be fine with the eventual consistency approach we already have", "the 400ms
@@ -1170,3 +1177,22 @@ design in [design.md](design.md).
   escape hatch, and to "finally put the existing difficulty detected to bed".
   Flash and skill are ported first so the parity check stays real, then
   replaced.
+
+## 68. Shared store reads aren't edge-cached
+
+- **Date:** 2026-12-20
+- **Decision:** the high score (all-time and weekly) and the solutions pages'
+  path groups are read from the store on every request, with no Cache API.
+  Supersedes the shared-read part of [14](#14-caching) and all of
+  [22](#22-a-solve-invalidates-its-path-groups-in-its-colo): a solve is visible
+  on the next read, and there is nothing to invalidate. Prerendering, Early
+  Hints and prefetch stand. The high score is not an offline priority. Revisit
+  if `/highscore` or solutions are measured slow on next.skub.app, or traffic
+  grows.
+- **Alternatives:** edge-cache them for 30–60 s with stale-while-revalidate
+  ([#412](https://github.com/kasperstorgaard/skub/pull/412), closed).
+- **Why:** at Skub's traffic, per-colo hits inside a 30–60 s TTL would be rare.
+  The uncached 7-object weekly merge measured p50 60 / p95 65 ms. A cache adds a
+  window where a player's own fresh solve is missing from the weekly list.
+  Cloudflare doesn't promise the Cache API on `*.workers.dev`, so previews
+  couldn't test it.
