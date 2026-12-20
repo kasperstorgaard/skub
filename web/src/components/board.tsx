@@ -605,6 +605,7 @@ function BoardPiece(props: BoardPieceProps) {
       onFocus={() => {
         if (!isReadonly) onNavigate?.(href);
       }}
+      data-replay={props.replay ? "" : undefined}
       style={{
         "--x": x,
         "--y": y,
