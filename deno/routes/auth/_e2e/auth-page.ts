@@ -22,9 +22,11 @@ export class AuthPage {
     return this;
   }
 
-  /** Resolves once the browser has left the app, for Auth0. */
+  /** Resolves once the browser is on Auth0's authorize or login page. */
   async waitForAuth0() {
     const host = new URL(BASE_URL).host;
-    await this.page.waitForURL((url) => url.host !== host);
+    await this.page.waitForURL((url) =>
+      url.host !== host && /^\/(authorize|u\/)/.test(url.pathname)
+    );
   }
 }
