@@ -52,6 +52,8 @@ export const puzzleMigrations: readonly Migration[] = [
     "CREATE INDEX feedback_by_player ON feedback (player_id, created_at)",
     "CREATE INDEX feedback_pending ON feedback (pending) WHERE pending = 1",
   ],
+  // A path's solutions in the order they were found.
+  ["CREATE INDEX solution_by_path ON solution (path, created_at, id)"],
 ];
 
 /** Bring a PuzzleDO's tables up to date. */
@@ -353,20 +355,16 @@ function listPathRows(
        FROM solution
        WHERE ${predicate} AND (? IS NULL OR path = ?)
        GROUP BY path ORDER BY move_count, found_at, path LIMIT ?
-     ), ranked AS (
-       SELECT s.id, s.player_id, s.name, s.path, s.solve, s.perfect, s.first, s.flash,
-              (SELECT COUNT(*) FROM solution t
-               WHERE t.path = s.path AND ${predicate.replaceAll("flash", "t.flash")}
-                 AND (t.created_at < s.created_at
-                      OR (t.created_at = s.created_at AND t.id < s.id))) AS n
-       FROM solution s
-       WHERE ${predicate} AND s.path IN (SELECT path FROM grouped)
      )
-     SELECT r.id, r.player_id, r.name, r.path, r.solve, r.perfect, r.first, r.flash,
+     SELECT s.id, s.player_id, s.name, s.path, s.solve, s.perfect, s.first, s.flash,
             g.move_count, g.total
-     FROM ranked r JOIN grouped g USING (path)
-     WHERE r.n < ?
-     ORDER BY g.move_count, g.found_at, g.path, r.n`,
+     FROM grouped g
+     JOIN solution s ON s.id IN (
+       SELECT t.id FROM solution t
+       WHERE t.path = g.path AND ${predicate}
+       ORDER BY t.created_at, t.id LIMIT ?
+     )
+     ORDER BY g.move_count, g.found_at, g.path, s.created_at, s.id`,
     path,
     path,
     paths,
