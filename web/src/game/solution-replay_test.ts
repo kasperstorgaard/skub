@@ -4,7 +4,6 @@ import { test } from "bun:test";
 import {
   getReplayLandingHref,
   getReplayMoves,
-  getReplaySteps,
   getSolutionsBackHref,
 } from "./solution-replay.ts";
 
@@ -80,37 +79,4 @@ test("the back link goes to the Flash tab for a Flash solve", () => {
   const result = getSolutionsBackHref("karla", true);
 
   assertEquals(result, "/puzzles/karla/solutions?variant=flash");
-});
-
-test("without a cursor the replay is at the end: a step back, none forward", () => {
-  const result = getReplaySteps("https://skub.app/p?moves=A1A6-A6D6", 2);
-
-  assertEquals(result, {
-    prev: "https://skub.app/p?moves=A1A6-A6D6&cursor=1",
-    next: null,
-  });
-});
-
-test("at the start there is no step back", () => {
-  const result = getReplaySteps(
-    "https://skub.app/p?moves=A1A6-A6D6&cursor=0",
-    2,
-  );
-
-  assertEquals(result, {
-    prev: null,
-    next: "https://skub.app/p?moves=A1A6-A6D6&cursor=1",
-  });
-});
-
-test("a step keeps the Flash variant", () => {
-  const result = getReplaySteps(
-    "https://skub.app/p?variant=flash&moves=A1A6-A6D6&cursor=1",
-    2,
-  );
-
-  assertEquals(result, {
-    prev: "https://skub.app/p?variant=flash&moves=A1A6-A6D6&cursor=0",
-    next: "https://skub.app/p?variant=flash&moves=A1A6-A6D6&cursor=2",
-  });
 });

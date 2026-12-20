@@ -12,10 +12,8 @@ export class SolutionPage {
     return this.page.getByRole("heading", { level: 1 });
   }
 
-  // The replayed moves over the shortest, e.g. "8/8"; found by its text, as it has no role
+  // The replayed moves against the shortest, e.g. "8 moves, shortest 8"
   moveScore(moves: number, minMoves: number) {
-    return this.page
-      .getByRole("main")
-      .filter({ hasText: `${moves}/${minMoves}` });
+    return this.page.getByLabel(`${moves} moves, shortest ${minMoves}`);
   }
 }

@@ -3,9 +3,6 @@ import { signal } from "@preact/signals";
 
 import { Board } from "@/components/board.tsx";
 import { Header } from "@/components/header.tsx";
-import { Icon } from "@/components/icon.tsx";
-import { ArrowArcLeft } from "@/components/icons/arrow-arc-left.ts";
-import { ArrowArcRight } from "@/components/icons/arrow-arc-right.ts";
 import { Main } from "@/components/main.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { Stars } from "@/components/stars.tsx";
@@ -16,7 +13,6 @@ import { derivePlayRules, derivePlayState } from "@/game/puzzle-state.ts";
 import {
   getReplayLandingHref,
   getReplayMoves,
-  getReplaySteps,
   getSolutionsBackHref,
 } from "@/game/solution-replay.ts";
 import { ScoreBadge } from "@/islands/score-badge.tsx";
@@ -54,9 +50,6 @@ if (!url.searchParams.has("moves")) {
 
 const play = derivePlayState(url, puzzle);
 const { start, minMoves } = derivePlayRules(puzzle, play);
-const steps = getReplaySteps(url.href, replayMoves.length);
-const stepClass =
-  "flex items-center justify-center p-1.5 bg-transparent border-2 border-link rounded-2 text-text-1 aria-disabled:opacity-40";
 ---
 
 <Layout title={`Solution by ${solution.name} · ${puzzle.name} · Skub`}>
@@ -70,11 +63,16 @@ const stepClass =
 
       <div class="flex items-center gap-2">
         <Stars kinds={solution.stars} className="text-3" />
-        <ScoreBadge
-          href={signal(url.href)}
-          moves={replayMoves.length}
-          minMoves={minMoves}
-        />
+        <div
+          role="group"
+          aria-label={`${replayMoves.length} moves, shortest ${minMoves}`}
+        >
+          <ScoreBadge
+            href={signal(url.href)}
+            moves={replayMoves.length}
+            minMoves={minMoves}
+          />
+        </div>
       </div>
     </div>
 
@@ -88,27 +86,6 @@ const stepClass =
         flash={play.flash}
         locked
       />
-
-      <nav class="flex justify-center gap-3" aria-label="Replay steps">
-        <a
-          href={steps.prev ?? url.href}
-          class={stepClass}
-          aria-disabled={steps.prev ? undefined : true}
-          aria-label="Previous step"
-          title="Previous step"
-        >
-          <Icon icon={ArrowArcLeft} className="text-[1.5rem]" />
-        </a>
-        <a
-          href={steps.next ?? url.href}
-          class={stepClass}
-          aria-disabled={steps.next ? undefined : true}
-          aria-label="Next step"
-          title="Next step"
-        >
-          <Icon icon={ArrowArcRight} className="text-[1.5rem]" />
-        </a>
-      </nav>
     </div>
   </Main>
 </Layout>

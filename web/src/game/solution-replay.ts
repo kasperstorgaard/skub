@@ -26,21 +26,3 @@ export function getReplayLandingHref(
 export function getSolutionsBackHref(slug: string, flash: boolean): string {
   return `/puzzles/${slug}/solutions${flash ? "?variant=flash" : ""}`;
 }
-
-/** The links one step back and forward from the cursor, `null` at either end. */
-export function getReplaySteps(
-  href: string,
-  total: number,
-): { prev: string | null; next: string | null } {
-  const parsed = parseInt(new URL(href).searchParams.get("cursor") ?? "", 10);
-  const cursor = Math.min(parsed >= 0 ? parsed : total, total);
-  const at = (to: number) => {
-    const target = new URL(href);
-    target.searchParams.set("cursor", to.toString());
-    return target.href;
-  };
-  return {
-    prev: cursor > 0 ? at(cursor - 1) : null,
-    next: cursor < total ? at(cursor + 1) : null,
-  };
-}
