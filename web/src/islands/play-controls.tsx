@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon.tsx";
 import { ArrowArcLeft } from "@/components/icons/arrow-arc-left.ts";
 import { ArrowArcRight } from "@/components/icons/arrow-arc-right.ts";
 import { ArrowCounterClockwise } from "@/components/icons/arrow-counter-clockwise.ts";
+import { Lightbulb } from "@/components/icons/lightbulb.ts";
 import { KeyHint } from "@/components/key-hint.tsx";
 import { Toolbar } from "@/components/toolbar.tsx";
 import {
@@ -27,6 +28,15 @@ type PlayControlsProps = {
     isOn: boolean;
     /** The Flash dialog was answered before, so the switch skips it. */
     isExplained: boolean;
+  };
+  /** The hint tool: a form post, hidden without JS (hints are worked out in the browser). */
+  hint?: {
+    /** The hint route the form posts to. */
+    action: string;
+    /** The puzzle's hint is spent. */
+    used: boolean;
+    /** Nothing to hint from here: solved, or a piece circling between portals. */
+    disabled: boolean;
   };
   className?: string;
 };
@@ -63,6 +73,55 @@ function Tool({ href, label, icon, keys, disabled, onNavigate }: ToolProps) {
         <Icon icon={icon} className="text-[1.25rem] max-lg:text-[2rem]" />
       </a>
       <KeyHint>{keys}</KeyHint>
+    </>
+  );
+}
+
+function HintTool({
+  href,
+  action,
+  used,
+  disabled,
+}: { href: string } & NonNullable<PlayControlsProps["hint"]>) {
+  const { searchParams } = new URL(href);
+  const moves = searchParams.get("moves");
+  const cursor = searchParams.get("cursor");
+  const label = used ? "Hint used" : "Get a hint";
+  const off = used || disabled;
+
+  return (
+    <>
+      <form method="post" action={action} className="contents js-only">
+        {moves && <input type="hidden" name="moves" value={moves} />}
+        {cursor && <input type="hidden" name="cursor" value={cursor} />}
+        <button
+          type="submit"
+          className={TOOL}
+          disabled={off}
+          aria-disabled={off ? true : undefined}
+          aria-label={label}
+          title={label}
+        >
+          <span className="relative grid place-items-center">
+            <Icon
+              icon={Lightbulb}
+              className="text-[1.25rem] max-lg:text-[2rem]"
+            />
+            {used && (
+              <span
+                aria-hidden="true"
+                className={clsx(
+                  "absolute inset-0 pointer-events-none",
+                  // A 2px line from bottom-left to top-right
+                  "[background:linear-gradient(to_bottom_right,transparent_calc(50%-1px),currentColor_calc(50%-1px)_calc(50%+1px),transparent_calc(50%+1px))]",
+                )}
+              />
+            )}
+          </span>
+        </button>
+      </form>
+      {/* No key yet: the hint column stays empty */}
+      <span aria-hidden="true" className="max-lg:hidden js-only" />
     </>
   );
 }
@@ -111,6 +170,7 @@ export function PlayControls({
   href,
   onNavigate,
   flash,
+  hint,
   className,
 }: PlayControlsProps) {
   const state = decodeStateOrEmpty(href.value);
@@ -142,6 +202,7 @@ export function PlayControls({
         disabled={state.cursor == null || state.cursor === state.moves.length}
         onNavigate={onNavigate}
       />
+      {hint && <HintTool href={href.value} {...hint} />}
       <Tool
         href={reset}
         label="Start over"

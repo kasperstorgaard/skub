@@ -20,8 +20,8 @@ export type GameState = {
   // Current position in the move list (for undo/redo)
   // note: this allows for perfect undo/redo, as no state is lost.
   cursor?: number;
-  // Optional hint move to show on the board
-  hint?: Move;
+  // The hinted move to show on the board, and the moves left from it
+  hint?: { move: Move; left: number };
 };
 
 /**
@@ -45,7 +45,8 @@ export function encodeState({ moves, active, cursor, hint }: GameState) {
   }
 
   if (hint != null) {
-    params.set("hint", encodeMove(hint));
+    params.set("hint_move", encodeMove(hint.move));
+    params.set("hint_left", hint.left.toString());
   }
 
   return params.toString();
@@ -70,8 +71,12 @@ export function decodeState(urlOrHref: URL | string): GameState {
   const cursorParam = params.get("cursor");
   const cursor = cursorParam ? parseInt(cursorParam) : undefined;
 
-  const hintParam = params.get("hint");
-  const hint = hintParam ? decodeMove(hintParam) : undefined;
+  const hintMove = params.get("hint_move");
+  const hintLeft = parseInt(params.get("hint_left") ?? "", 10);
+  const hint =
+    hintMove && hintLeft > 0
+      ? { move: decodeMove(hintMove), left: hintLeft }
+      : undefined;
 
   return {
     active,
@@ -169,27 +174,37 @@ export function getResetHref(href: string) {
   url.searchParams.delete("cursor");
   url.searchParams.delete("moves");
   url.searchParams.delete("hint");
+  url.searchParams.delete("hint_move");
+  url.searchParams.delete("hint_left");
   url.searchParams.delete("dialog");
   url.searchParams.delete("flash");
 
   return url.href;
 }
 
-/**
- * Builds an href pointing to the server-side hint route for the current puzzle.
- * Extracts the puzzle slug from the pathname and redirects to `/puzzles/:slug/hint`.
- */
-export function getHintHref(href: string) {
+/** The same board with the hinted move and the moves left in the URL. */
+export function getHintResultHref(
+  href: string,
+  hint: { move: Move; left: number },
+) {
   const url = new URL(href);
-  const slugMatcher = /\/puzzles\/([^/]+)/;
+  url.searchParams.set("hint_move", encodeMove(hint.move));
+  url.searchParams.set("hint_left", hint.left.toString());
+  return url.href;
+}
 
-  const matches = url.pathname.match(slugMatcher) ?? [];
-  const slug = matches[1];
+/** Whether two URLs describe the same board: same moves, cursor and variant. */
+export function isSameBoard(a: string, b: string) {
+  const [first, second] = [new URL(a).searchParams, new URL(b).searchParams];
+  return ["moves", "cursor", "variant"].every(
+    (key) => first.get(key) === second.get(key),
+  );
+}
 
-  if (!slug) throw new Error("Unable to get slug from URL");
-
-  url.pathname = `/puzzles/${slug}/hint`;
-
+/** The same board with the hint dialog closed; a hinted move stays. */
+export function getHintCloseHref(href: string) {
+  const url = new URL(href);
+  url.searchParams.delete("hint");
   return url.href;
 }
 

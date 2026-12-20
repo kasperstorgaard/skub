@@ -85,7 +85,7 @@ export function derivePlayRules(
 export type PuzzleState =
   | { kind: "play" }
   | { kind: "error"; message: string }
-  /** `used`: the puzzle's hint is spent (never in dev). */
+  /** `used`: the hint cookie is set, so the hint was asked for (in dev too). */
   | { kind: "hint"; used: boolean }
   /** `on`: Flash is already on, so the dialog only explains it. */
   | { kind: "flash"; on: boolean }
@@ -97,7 +97,7 @@ type StatePlayer = {
   name: string | null;
   /** The stars earned on this puzzle: a variant's star is there once its solve is recorded. */
   stars: ScoreKind[];
-  /** The hint was spent on this puzzle. */
+  /** The hint cookie is set on this puzzle. */
   hintUsed: boolean;
 };
 

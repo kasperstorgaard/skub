@@ -1,4 +1,4 @@
-import { assertEquals, assertThrows } from "@std/assert";
+import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
 import {
@@ -10,12 +10,14 @@ import {
   getFlashCloseHref,
   getFlashDialogHref,
   getFlashHref,
-  getHintHref,
+  getHintCloseHref,
+  getHintResultHref,
   getMovesHref,
   getPage,
   getRedoHref,
   getReplaySpeed,
   getResetHref,
+  isSameBoard,
   getUndoHref,
 } from "@/game/url.ts";
 
@@ -55,27 +57,33 @@ test("decodeState() should extract all params", () => {
 test("encodeState() should include hint param", () => {
   const result = encodeState({
     moves: [],
-    hint: [
-      { x: 0, y: 0 },
-      { x: 7, y: 0 },
-    ],
+    hint: {
+      move: [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+      left: 3,
+    },
   });
 
-  assertEquals(result, "hint=A1H1");
+  assertEquals(result, "hint_move=A1H1&hint_left=3");
 });
 
 test("decodeState() should extract hint param", () => {
-  const url = new URL("http://example.com?hint=A1H1");
+  const url = new URL("http://example.com?hint_move=A1H1&hint_left=3");
   const result = decodeState(url);
 
   assertEquals(result, {
     moves: [],
     active: undefined,
     cursor: undefined,
-    hint: [
-      { x: 0, y: 0 },
-      { x: 7, y: 0 },
-    ],
+    hint: {
+      move: [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+      left: 3,
+    },
   });
 });
 
@@ -221,10 +229,13 @@ test("getMovesHref() should not include hint", () => {
       href: "http://example.com",
       moves: [],
       cursor: 0,
-      hint: [
-        { x: 1, y: 1 },
-        { x: 1, y: 7 },
-      ],
+      hint: {
+        move: [
+          { x: 1, y: 1 },
+          { x: 1, y: 7 },
+        ],
+        left: 2,
+      },
     },
   );
 
@@ -243,14 +254,17 @@ test("getActiveHref() should preserve hint", () => {
         ],
       ],
       cursor: 1,
-      hint: [
-        { x: 1, y: 1 },
-        { x: 1, y: 7 },
-      ],
+      hint: {
+        move: [
+          { x: 1, y: 1 },
+          { x: 1, y: 7 },
+        ],
+        left: 2,
+      },
     },
   );
 
-  assertEquals(result.includes("hint=B2B8"), true);
+  assertEquals(result.includes("hint_move=B2B8&hint_left=2"), true);
 });
 
 test("getUndoHref() should not include hint", () => {
@@ -262,10 +276,13 @@ test("getUndoHref() should not include hint", () => {
       ],
     ],
     cursor: 1,
-    hint: [
-      { x: 1, y: 1 },
-      { x: 1, y: 7 },
-    ],
+    hint: {
+      move: [
+        { x: 1, y: 1 },
+        { x: 1, y: 7 },
+      ],
+      left: 2,
+    },
   });
 
   assertEquals(result.includes("hint"), false);
@@ -280,10 +297,13 @@ test("getRedoHref() should not include hint", () => {
       ],
     ],
     cursor: 0,
-    hint: [
-      { x: 1, y: 1 },
-      { x: 1, y: 7 },
-    ],
+    hint: {
+      move: [
+        { x: 1, y: 1 },
+        { x: 1, y: 7 },
+      ],
+      left: 2,
+    },
   });
 
   assertEquals(result.includes("hint"), false);
@@ -291,7 +311,7 @@ test("getRedoHref() should not include hint", () => {
 
 test("getResetHref() should remove all game params including hint", () => {
   const result = getResetHref(
-    "http://example.com/?moves=A1A6&active=F1&cursor=1&hint=B2B8&other=kept",
+    "http://example.com/?moves=A1A6&active=F1&cursor=1&hint=1&hint_move=B2B8&hint_left=2&other=kept",
   );
 
   assertEquals(result, "http://example.com/?other=kept");
@@ -313,19 +333,51 @@ test("getResetHref() should return clean URL when only game params exist", () =>
   assertEquals(result, "http://example.com/");
 });
 
-test("getHintHref() should rewrite pathname to hint route", () => {
-  const result = getHintHref(
-    "http://example.com/puzzles/my-puzzle?moves=A1A6&cursor=1",
+test("getHintResultHref() puts the hinted move and the moves left in the URL", () => {
+  const result = getHintResultHref(
+    "http://example.com/puzzles/my-puzzle?moves=A1A6&hint=1",
+    {
+      move: [
+        { x: 1, y: 1 },
+        { x: 1, y: 7 },
+      ],
+      left: 4,
+    },
   );
 
   assertEquals(
     result,
-    "http://example.com/puzzles/my-puzzle/hint?moves=A1A6&cursor=1",
+    "http://example.com/puzzles/my-puzzle?moves=A1A6&hint=1&hint_move=B2B8&hint_left=4",
   );
 });
 
-test("getHintHref() should throw when URL has no puzzle slug", () => {
-  assertThrows(() => getHintHref("http://example.com/other/path"));
+test("isSameBoard() ignores the hint and dialog params", () => {
+  const result = isSameBoard(
+    "http://example.com/p?moves=A1A6&hint=1",
+    "http://example.com/p?moves=A1A6&hint_move=B2B8&hint_left=2",
+  );
+
+  assertEquals(result, true);
+});
+
+test("isSameBoard() is false once a move was played", () => {
+  const result = isSameBoard(
+    "http://example.com/p?moves=A1A6",
+    "http://example.com/p?moves=A1A6-A6B6",
+  );
+
+  assertEquals(result, false);
+});
+
+test("getHintCloseHref() drops the dialog and keeps the hinted move", () => {
+  const result = getHintCloseHref(
+    "http://example.com/puzzles/my-puzzle?hint=1&hint_move=B2B8&hint_left=4",
+  );
+
+  assertEquals(
+    result,
+    "http://example.com/puzzles/my-puzzle?hint_move=B2B8&hint_left=4",
+  );
 });
 
 test("getFlashHref() should point at the flash route without game state", () => {

@@ -16,6 +16,7 @@ import type {
   Wall,
 } from "@/game/types.ts";
 import {
+  decodeStateOrEmpty,
   type GameState,
   getActiveHref,
   getMovesHref,
@@ -77,11 +78,13 @@ type BoardProps = {
  */
 export function Board(props: BoardProps) {
   const { board, moves, ripple, active, solved, locked } = props;
+  // The hinted move's guide blinks, with or without a selected piece
+  const hint = decodeStateOrEmpty(props.href).hint?.move;
   const state = { moves, active };
   const activePiece = board.pieces.find(
     (piece) => active && isPositionSame(piece, active),
   );
-  const guides = solved || locked ? [] : getGuides(board, { active });
+  const guides = solved || locked ? [] : getGuides(board, { active, hint });
 
   return (
     <BoardSwipeRegion region={props.swipeRegionRef}>
@@ -244,6 +247,7 @@ function getBoardStyle(activePiece: Piece | undefined) {
         ? "var(--color-ui-2)"
         : "var(--color-ui-3)"
       : null,
+    "--hint-bg": "var(--color-ui-contrast)",
     "--gap": "var(--size-1)",
     // Walls, and their offsets from a tile edge
     "--wall-w": `${WALL_WIDTH}px`,
@@ -416,7 +420,7 @@ type MoveGuideProps = Guide & {
 
 // `to` is the end of the slide's first leg, not where the piece comes to rest —
 // a slide through a portal is drawn only as far as the portal it goes in by.
-function MoveGuide({ move, to, href, onNavigate }: MoveGuideProps) {
+function MoveGuide({ move, to, href, isHint, onNavigate }: MoveGuideProps) {
   const [active] = move;
   const isVertical = active.x === to.x;
 
@@ -424,7 +428,10 @@ function MoveGuide({ move, to, href, onNavigate }: MoveGuideProps) {
     <>
       {/* Guide strip from active to target */}
       <div
-        className="bg-(--active-bg) opacity-20 pointer-events-none"
+        className={clsx(
+          "bg-(--active-bg) opacity-20 pointer-events-none",
+          isHint && "bg-(--hint-bg)/50 animate-blink",
+        )}
         style={
           isVertical
             ? {
@@ -448,7 +455,11 @@ function MoveGuide({ move, to, href, onNavigate }: MoveGuideProps) {
           event.preventDefault();
           onNavigate(href);
         }}
-        className="w-full aspect-square border-2 place-self-center col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] border-(--active-bg)"
+        className={clsx(
+          "w-full aspect-square border-2 place-self-center col-[calc(var(--x)+1)] row-[calc(var(--y)+1)]",
+          "border-(--active-bg)",
+          isHint && "border-(--hint-bg) animate-blink",
+        )}
         style={{
           "--x": to.x,
           "--y": to.y,
