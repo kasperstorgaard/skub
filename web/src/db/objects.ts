@@ -181,8 +181,14 @@ export class PlayerDO extends StoreObject {
     return this.write((exec) => player.patchProfile(exec, patch));
   }
 
-  setName(name: string): Promise<boolean> {
-    return this.write((exec) => player.setName(exec, name));
+  /** A first pick also names the player on the all-time ranking. */
+  async setName(name: string): Promise<boolean> {
+    const isSet = await this.write((exec) => player.setName(exec, name));
+    if (isSet) {
+      const playerId = this.ctx.id.name ?? this.ctx.id.toString();
+      await store.highscore().setPlayerName(playerId, name);
+    }
+    return isSet;
   }
 
   createSession(session: player.Session): Promise<void> {
@@ -231,6 +237,10 @@ export class HighscoreDO extends StoreObject {
       highscore.projectSolve(exec, row);
       highscore.setPlayerName(exec, row.playerId, row.name);
     });
+  }
+
+  setPlayerName(playerId: string, name: string): Promise<void> {
+    return this.write((exec) => highscore.setPlayerName(exec, playerId, name));
   }
 
   readTop(limit: number): highscore.HighscoreRow[] {
