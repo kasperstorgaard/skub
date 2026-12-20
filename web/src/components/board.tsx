@@ -543,7 +543,8 @@ function getPieceAnimations({
   // Kept at its opening keyframe until its move, not painted where it ends up
   if (replay) {
     const name = `replay-${id}`;
-    const duration = "var(--replay-duration) ease-in-out both";
+    const duration =
+      "var(--replay-duration) var(--replay-easing, ease-in-out) both";
     return {
       piece: `${name} ${duration}`,
       shape: replay === "dropped" ? `${name}-drop ${duration}` : undefined,
