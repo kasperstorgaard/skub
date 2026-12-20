@@ -4,16 +4,12 @@ import type { Difficulty, FeedbackSource, Rating } from "@/game/feedback.ts";
 import {
   LISTED_PATHS,
   LISTED_PLAYERS,
+  type FoundPath,
   type PathSolution,
   type PathSummary,
 } from "@/game/path-list.ts";
-import { getPathGroups } from "@/game/paths.ts";
 import { getSolveScore, type ScoreKind } from "@/game/score.ts";
-import {
-  decodeMoves,
-  encodeMoves,
-  getCanonicalMoveKey,
-} from "@/game/strings.ts";
+import { encodeMoves, getCanonicalMoveKey } from "@/game/strings.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
 /** The PuzzleDO's schema; `deleteAll()` drops it, and it runs again. */
@@ -312,9 +308,6 @@ export function listBestSolves(exec: Exec, variant: SolveVariant): BestSolve[] {
   }));
 }
 
-/** Flash solves read to group by their moves after the start. */
-const FLASH_READ_LIMIT = 1000;
-
 type PathRow = {
   id: string;
   player_id: string;
@@ -325,11 +318,10 @@ type PathRow = {
 } & Record<ScoreKind, number>;
 
 function toPathSolution(
-  row: {
-    id: string;
-    player_id: string;
-    name: string;
-  } & Record<ScoreKind, number>,
+  row: { id: string; player_id: string; name: string } & Record<
+    ScoreKind,
+    number
+  >,
 ): PathSolution {
   return {
     id: row.id,
@@ -340,13 +332,18 @@ function toPathSolution(
 }
 
 /**
- * The shortest paths in the variant, each with its first players, in one
- * query; `path` narrows it to that one path.
+ * The variant's shortest paths, each with its first players, in one query;
+ * `path` narrows it to that one path. `skip` is the Flash start's length: it
+ * leads every Flash path (one start per puzzle), so it is left out of the count.
  */
 function listPathRows(
   exec: Exec,
   variant: SolveVariant,
-  { path = null, paths }: { path?: string | null; paths: number },
+  {
+    path = null,
+    paths,
+    skip,
+  }: { path?: string | null; paths: number; skip: number },
 ): PathSummary<PathSolution>[] {
   const predicate = variantPredicate[variant];
   const rows = exec<PathRow>(
@@ -358,14 +355,17 @@ function listPathRows(
        GROUP BY path ORDER BY move_count, found_at, path LIMIT ?
      ), ranked AS (
        SELECT s.id, s.player_id, s.name, s.path, s.solve, s.perfect, s.first, s.flash,
-              ROW_NUMBER() OVER (PARTITION BY s.path ORDER BY s.created_at, s.id) AS n
+              (SELECT COUNT(*) FROM solution t
+               WHERE t.path = s.path AND ${predicate.replaceAll("flash", "t.flash")}
+                 AND (t.created_at < s.created_at
+                      OR (t.created_at = s.created_at AND t.id < s.id))) AS n
        FROM solution s
        WHERE ${predicate} AND s.path IN (SELECT path FROM grouped)
      )
      SELECT r.id, r.player_id, r.name, r.path, r.solve, r.perfect, r.first, r.flash,
             g.move_count, g.total
      FROM ranked r JOIN grouped g USING (path)
-     WHERE r.n <= ?
+     WHERE r.n < ?
      ORDER BY g.move_count, g.found_at, g.path, r.n`,
     path,
     path,
@@ -377,7 +377,7 @@ function listPathRows(
   for (const row of rows) {
     const summary = summaries.get(row.path) ?? {
       canonicalKey: row.path,
-      moves: row.move_count,
+      moves: row.move_count - skip,
       count: row.total,
       solutions: [],
     };
@@ -387,56 +387,16 @@ function listPathRows(
   return [...summaries.values()];
 }
 
-/** Flash solves, earliest first, with every move, the start's too. */
-function listFlashSolves(exec: Exec, variant: SolveVariant) {
-  return exec<
-    { id: string; player_id: string; name: string; moves: string } & Record<
-      ScoreKind,
-      number
-    >
-  >(
-    `SELECT id, player_id, name, moves, solve, perfect, first, flash
-     FROM solution WHERE ${variantPredicate[variant]}
-     ORDER BY created_at, id LIMIT ?`,
-    FLASH_READ_LIMIT,
-  )
-    .toArray()
-    .map((row) => ({
-      moves: decodeMoves(row.moves),
-      solution: toPathSolution(row),
-    }));
-}
-
-/** Flash solves grouped by their moves after the start, which the stored path includes. */
-function groupFlashSolves(
-  flashSolves: ReturnType<typeof listFlashSolves>,
-  skip: number,
-): PathSummary<PathSolution>[] {
-  return getPathGroups(flashSolves, { skip }).map((group) => ({
-    canonicalKey: group.canonicalKey,
-    moves: group.moves,
-    count: group.solutions.length,
-    solutions: group.solutions.map(({ solution }) => solution),
-  }));
-}
-
-/**
- * The variant's paths, shortest first, ties by who found theirs first, each
- * with its first players. `skip` is the Flash start's length: Flash paths are
- * told apart, and counted, from where play began.
- */
+/** The variant's paths, shortest first, ties by who found theirs first, each with its first players. */
 export function listPathGroups(
   exec: Exec,
   variant: SolveVariant,
   skip: number,
 ): PathSummary<PathSolution>[] {
-  if (variant !== "flash") {
-    return listPathRows(exec, variant, { paths: LISTED_PATHS });
-  }
-  return groupFlashSolves(listFlashSolves(exec, variant), skip);
+  return listPathRows(exec, variant, { paths: LISTED_PATHS, skip });
 }
 
-/** The paths a player found in the variant, and the latest one with its players. */
+/** The paths a player found in the variant, with their stars, and the latest path with its players. */
 export function readOwnPaths(
   exec: Exec,
   {
@@ -444,32 +404,21 @@ export function readOwnPaths(
     variant,
     skip,
   }: { playerId: string; variant: SolveVariant; skip: number },
-): { keys: string[]; latest: PathSummary<PathSolution> | null } {
-  if (variant === "flash") {
-    const flashSolves = listFlashSolves(exec, variant);
-    const keys = [
-      ...new Set(
-        flashSolves
-          .filter(({ solution }) => solution.playerId === playerId)
-          .map(({ moves }) => getCanonicalMoveKey(moves.slice(skip))),
-      ),
-    ];
-    const latest = groupFlashSolves(flashSolves, skip).find(
-      (group) => group.canonicalKey === keys.at(-1),
-    );
-    return { keys, latest: latest ?? null };
-  }
-
-  const keys = exec<{ path: string }>(
-    `SELECT path FROM solution
+): { found: FoundPath[]; latest: PathSummary<PathSolution> | null } {
+  const found = exec<{ path: string } & Record<ScoreKind, number>>(
+    `SELECT path, solve, perfect, first, flash FROM solution
      WHERE player_id = ? AND ${variantPredicate[variant]}
      ORDER BY created_at, id`,
     playerId,
   )
     .toArray()
-    .map((row) => row.path);
-  const [latest] = keys.length
-    ? listPathRows(exec, variant, { path: keys.at(-1), paths: 1 })
+    .map((row) => ({ canonicalKey: row.path, stars: fromStarFlags(row) }));
+  const [latest] = found.length
+    ? listPathRows(exec, variant, {
+        path: found.at(-1)?.canonicalKey,
+        paths: 1,
+        skip,
+      })
     : [];
-  return { keys, latest: latest ?? null };
+  return { found, latest: latest ?? null };
 }

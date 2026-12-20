@@ -37,7 +37,7 @@ type PathItemProps = {
 
 /** One path: its moves, the player who claimed it, then the ones who found it after. */
 function PathItem({ path, viewerId }: PathItemProps) {
-  const { claimer, others, more, showsYou } = path;
+  const { claimer, others, more, you } = path;
 
   return (
     <li className="grid grid-cols-[2rem_1fr] items-baseline gap-x-fl-1 p-0 py-fl-2 first:pt-0 last:pb-0">
@@ -58,7 +58,7 @@ function PathItem({ path, viewerId }: PathItemProps) {
           <Stars kinds={claimer.stars} className="shrink-0 text-2" />
         </span>
 
-        {(others.length > 0 || showsYou) && (
+        {(others.length > 0 || you) && (
           <ul className="m-0 p-0 list-none text-1 text-text-3">
             {others.map((solution) => (
               <li key={solution.id} className="flex items-center gap-2 p-0">
@@ -70,9 +70,10 @@ function PathItem({ path, viewerId }: PathItemProps) {
                 <Stars kinds={solution.stars} className="shrink-0" />
               </li>
             ))}
-            {showsYou && (
+            {you && (
               <li className="flex items-center gap-2 p-0">
                 <span className="text-brand">you</span>
+                <Stars kinds={you} className="shrink-0" />
               </li>
             )}
           </ul>

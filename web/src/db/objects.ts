@@ -162,7 +162,7 @@ export class PuzzleDO extends StoreObject {
   }
 
   readOwnPaths(playerId: string, variant: puzzle.SolveVariant, skip: number) {
-    return this.read({ keys: [], latest: null }, (exec) =>
+    return this.read({ found: [], latest: null }, (exec) =>
       puzzle.readOwnPaths(exec, { playerId, variant, skip }),
     );
   }

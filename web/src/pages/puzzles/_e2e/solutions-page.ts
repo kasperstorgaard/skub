@@ -9,6 +9,7 @@ export class SolutionsPage {
     );
   }
 
+  // List items have no accessible name, so they are found by their text.
   // By name, or as "you" once a path has more players than it names
   ownSolve(name: string) {
     const items = this.page.getByRole("main").getByRole("listitem");

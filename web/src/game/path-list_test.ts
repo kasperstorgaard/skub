@@ -11,7 +11,7 @@ test("the list shows the first six paths", () => {
     solutions: [{ playerId: "p1" }],
   }));
 
-  const result = selectPaths(groups, { id: "px", keys: [], latest: null });
+  const result = selectPaths(groups, { id: "px", found: [], latest: null });
 
   assertEquals(
     result.paths.map((path) => path.canonicalKey),
@@ -26,7 +26,7 @@ test("a path names its claimer and five players after", () => {
 
   const result = selectPaths(
     [{ canonicalKey: "a", moves: 3, count: 7, solutions }],
-    { id: "px", keys: [], latest: null },
+    { id: "px", found: [], latest: null },
   );
 
   assertEquals(
@@ -45,7 +45,7 @@ test("a path counts the players past the ones named, read or not", () => {
         solutions: [{ playerId: "p1" }, { playerId: "p2" }],
       },
     ],
-    { id: "px", keys: [], latest: null },
+    { id: "px", found: [], latest: null },
   );
 
   assertEquals(result.paths[0].more, 38);
@@ -61,7 +61,7 @@ test("the viewer's latest path past the sixth is an extra", () => {
 
   const result = selectPaths(groups, {
     id: "p1",
-    keys: ["g"],
+    found: [{ canonicalKey: "g", stars: ["solve"] }],
     latest: groups[6],
   });
 
@@ -78,7 +78,7 @@ test("the viewer's latest path among the first six is no extra", () => {
 
   const result = selectPaths([group], {
     id: "p1",
-    keys: ["a"],
+    found: [{ canonicalKey: "a", stars: ["solve"] }],
     latest: group,
   });
 
@@ -95,9 +95,13 @@ test("a viewer who found a path but isn't named is 'you', out of the rest", () =
     })),
   };
 
-  const result = selectPaths([group], { id: "px", keys: ["a"], latest: group });
+  const result = selectPaths([group], {
+    id: "px",
+    found: [{ canonicalKey: "a", stars: ["solve"] }],
+    latest: group,
+  });
 
-  assertEquals([result.paths[0].showsYou, result.paths[0].more], [true, 1]);
+  assertEquals([result.paths[0].you, result.paths[0].more], [["solve"], 1]);
 });
 
 test("a viewer named on their path isn't also 'you'", () => {
@@ -110,8 +114,12 @@ test("a viewer named on their path isn't also 'you'", () => {
         solutions: [{ playerId: "p1" }, { playerId: "p2" }],
       },
     ],
-    { id: "p2", keys: ["a"], latest: null },
+    {
+      id: "p2",
+      found: [{ canonicalKey: "a", stars: ["solve"] }],
+      latest: null,
+    },
   );
 
-  assertEquals(result.paths[0].showsYou, false);
+  assertEquals(result.paths[0].you, null);
 });

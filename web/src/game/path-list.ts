@@ -28,14 +28,17 @@ export type ListedPath<T> = {
   others: T[];
   /** Players on the path past the ones named */
   more: number;
-  /** The viewer found it but isn't named: "you" stands in, out of `more`. */
-  showsYou: boolean;
+  /** The viewer found it but isn't named: "you" stands in with these stars, out of `more`. */
+  you: ScoreKind[] | null;
 };
+
+/** A path a player found, and the stars it earned them. */
+export type FoundPath = { canonicalKey: string; stars: ScoreKind[] };
 
 export type PathViewer<T> = {
   id: string;
-  /** Every path the viewer found, as keys */
-  keys: string[];
+  /** Every path the viewer found */
+  found: FoundPath[];
   /** The viewer's latest path, wherever it ranks */
   latest: PathSummary<T> | null;
 };
@@ -67,13 +70,16 @@ function listPath<T extends { playerId: string }>(
   const isNamed = [claimer, ...others].some(
     (solution) => solution.playerId === viewer.id,
   );
-  const showsYou = viewer.keys.includes(group.canonicalKey) && !isNamed;
+  const mine = viewer.found.find(
+    (path) => path.canonicalKey === group.canonicalKey,
+  );
+  const you = mine && !isNamed ? mine.stars : null;
   return {
     canonicalKey: group.canonicalKey,
     moves: group.moves,
     claimer,
     others,
-    more: Math.max(group.count - 1 - others.length - (showsYou ? 1 : 0), 0),
-    showsYou,
+    more: Math.max(group.count - 1 - others.length - (you ? 1 : 0), 0),
+    you,
   };
 }
