@@ -11,9 +11,9 @@ import {
   uniqueName,
 } from "../../../../e2e/helpers.ts";
 import { PuzzlePage } from "./puzzle-page.ts";
+import { SolutionsPage } from "./solutions-page.ts";
 
-// Forms, links and 303s, so these run with and without JS. Deno's "a Flash
-// solver finds their solve on the Flash tab" waits for the Solutions page.
+// Forms, links and 303s, so these run with and without JS.
 test("a player solves a puzzle with Flash", async ({ page, context }) => {
   const user = await seedUser({ name: uniqueName("e2eflash") });
   await addUserCookie(context, user.id);
@@ -25,6 +25,25 @@ test("a player solves a puzzle with Flash", async ({ page, context }) => {
   await puzzle.solveByClicking(moves);
 
   await expect(puzzle.dialogHeading).toBeVisible();
+});
+
+// Without JS the solve is saved through a form first; the link is the same.
+test("a Flash solver finds their solve on the Flash tab @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2efie") });
+  await addUserCookie(context, user.id);
+  const moves = await getFlashPuzzleSolution("alice");
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("alice");
+  await puzzle.turnOnFlash();
+  await puzzle.solveByClicking(moves);
+  await puzzle.seeSolutionsLink.click();
+
+  const solutions = new SolutionsPage(page);
+
+  await expect(solutions.ownSolve(user.name)).toBeVisible();
 });
 
 test("turning Flash on from its dialog lands on the Flash board", async ({

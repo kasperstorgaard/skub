@@ -73,7 +73,7 @@ export function CelebrationDialog(props: Props) {
         }
       >
         <a
-          href={`/puzzles/${slug}/solutions${flash ? "?tab=flash" : ""}`}
+          href={`/puzzles/${slug}/solutions${flashQuery(flash)}`}
           className="btn"
         >
           <Icon icon={Ranking} /> See solutions

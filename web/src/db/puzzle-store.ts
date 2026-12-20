@@ -1,6 +1,13 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
 import type { Difficulty, FeedbackSource, Rating } from "@/game/feedback.ts";
+import {
+  LISTED_PATHS,
+  LISTED_PLAYERS,
+  type FoundPath,
+  type PathSolution,
+  type PathSummary,
+} from "@/game/path-list.ts";
 import { getSolveScore, type ScoreKind } from "@/game/score.ts";
 import { encodeMoves, getCanonicalMoveKey } from "@/game/strings.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
@@ -45,6 +52,8 @@ export const puzzleMigrations: readonly Migration[] = [
     "CREATE INDEX feedback_by_player ON feedback (player_id, created_at)",
     "CREATE INDEX feedback_pending ON feedback (pending) WHERE pending = 1",
   ],
+  // A path's solutions in the order they were found.
+  ["CREATE INDEX solution_by_path ON solution (path, created_at, id)"],
 ];
 
 /** Bring a PuzzleDO's tables up to date. */
@@ -299,4 +308,115 @@ export function listBestSolves(exec: Exec, variant: SolveVariant): BestSolve[] {
     rank: row.rank,
     moveCount: row.move_count,
   }));
+}
+
+type PathRow = {
+  id: string;
+  player_id: string;
+  name: string;
+  path: string;
+  move_count: number;
+  total: number;
+} & Record<ScoreKind, number>;
+
+function toPathSolution(
+  row: { id: string; player_id: string; name: string } & Record<
+    ScoreKind,
+    number
+  >,
+): PathSolution {
+  return {
+    id: row.id,
+    playerId: row.player_id,
+    name: row.name,
+    stars: fromStarFlags(row),
+  };
+}
+
+/**
+ * The variant's shortest paths, each with its first players, in one query;
+ * `path` narrows it to that one path. `skip` is the Flash start's length: it
+ * leads every Flash path (one start per puzzle), so it is left out of the count.
+ */
+function listPathRows(
+  exec: Exec,
+  variant: SolveVariant,
+  {
+    path = null,
+    paths,
+    skip,
+  }: { path?: string | null; paths: number; skip: number },
+): PathSummary<PathSolution>[] {
+  const predicate = variantPredicate[variant];
+  const rows = exec<PathRow>(
+    `WITH grouped AS (
+       SELECT path, MIN(move_count) AS move_count, MIN(created_at) AS found_at,
+              COUNT(*) AS total
+       FROM solution
+       WHERE ${predicate} AND (? IS NULL OR path = ?)
+       GROUP BY path ORDER BY move_count, found_at, path LIMIT ?
+     )
+     SELECT s.id, s.player_id, s.name, s.path, s.solve, s.perfect, s.first, s.flash,
+            g.move_count, g.total
+     FROM grouped g
+     JOIN solution s ON s.id IN (
+       SELECT t.id FROM solution t
+       WHERE t.path = g.path AND ${predicate}
+       ORDER BY t.created_at, t.id LIMIT ?
+     )
+     ORDER BY g.move_count, g.found_at, g.path, s.created_at, s.id`,
+    path,
+    path,
+    paths,
+    LISTED_PLAYERS + 1,
+  ).toArray();
+
+  const summaries = new Map<string, PathSummary<PathSolution>>();
+  for (const row of rows) {
+    const summary = summaries.get(row.path) ?? {
+      canonicalKey: row.path,
+      moves: row.move_count - skip,
+      count: row.total,
+      solutions: [],
+    };
+    summary.solutions.push(toPathSolution(row));
+    summaries.set(row.path, summary);
+  }
+  return [...summaries.values()];
+}
+
+/** The variant's paths, shortest first, ties by who found theirs first, each with its first players. */
+export function listPathGroups(
+  exec: Exec,
+  variant: SolveVariant,
+  skip: number,
+): PathSummary<PathSolution>[] {
+  return listPathRows(exec, variant, { paths: LISTED_PATHS, skip });
+}
+
+/** The paths a player found in the variant, with their stars, and the latest path with its players. */
+export function readOwnPaths(
+  exec: Exec,
+  {
+    playerId,
+    variant,
+    skip,
+  }: { playerId: string; variant: SolveVariant; skip: number },
+): { found: FoundPath[]; latest: PathSummary<PathSolution> | null } {
+  const found = exec<{ path: string } & Record<ScoreKind, number>>(
+    `SELECT path, solve, perfect, first, flash FROM solution
+     WHERE player_id = ? AND ${variantPredicate[variant]}
+     ORDER BY created_at, id`,
+    playerId,
+  )
+    .toArray()
+    .map((row) => ({ canonicalKey: row.path, stars: fromStarFlags(row) }));
+  const [latest] = found.length
+    ? listPathRows(exec, variant, {
+        path: found.at(-1)?.canonicalKey,
+        paths: 1,
+        skip,
+      })
+    : [];
+  return { found, latest: latest ?? null };
 }

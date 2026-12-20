@@ -157,6 +157,16 @@ export class PuzzleDO extends StoreObject {
     return this.read([], (exec) => puzzle.listBestSolves(exec, variant));
   }
 
+  listPathGroups(variant: puzzle.SolveVariant, skip: number) {
+    return this.read([], (exec) => puzzle.listPathGroups(exec, variant, skip));
+  }
+
+  readOwnPaths(playerId: string, variant: puzzle.SolveVariant, skip: number) {
+    return this.read({ found: [], latest: null }, (exec) =>
+      puzzle.readOwnPaths(exec, { playerId, variant, skip }),
+    );
+  }
+
   /** Delivers what's due now; the e2e seeding settles its projections with it. */
   flushOutbox(): Promise<void> {
     return this.alarm();
