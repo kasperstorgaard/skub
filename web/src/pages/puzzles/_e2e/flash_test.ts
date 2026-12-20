@@ -138,3 +138,13 @@ test("a stuck player is offered Flash @js-only", async ({ page, context }) => {
 
   await expect(puzzle.flashNudgeLink).toBeVisible();
 });
+
+test("the Flash dialog opens as a modal @js-only", async ({ page }) => {
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("alice");
+  await puzzle.flashSwitch.click();
+
+  await expect
+    .poll(() => puzzle.flashDialog.evaluate((el) => el.matches(":modal")))
+    .toBe(true);
+});
