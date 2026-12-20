@@ -24,6 +24,9 @@ test("a player who asks for a hint sees the move to make @js-only", async ({
 
   // The answer holds for a few seconds before it shows
   await expect(puzzle.hintedMove(firstMove)).toBeVisible({ timeout: 15_000 });
+  // The spend landed: the hint is used (the preview isn't dev, so the limit applies)
+  await expect(puzzle.hintButton).toHaveAccessibleName("Hint used");
+  await expect(puzzle.hintButton).toBeDisabled();
 });
 
 // The server solves it: the Worker needs JS.

@@ -1,7 +1,13 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { getHintView, getNoHintReason, isOffTrack, toHint } from "./hint.ts";
+import {
+  getHintView,
+  getNoHintReason,
+  isNoHintError,
+  isOffTrack,
+  toHint,
+} from "./hint.ts";
 import type { Move } from "./types.ts";
 
 test("getNoHintReason() is undefined when the puck is still on the board", () => {
@@ -154,4 +160,28 @@ test("toHint() is off track past optimal plus two", () => {
   const result = toHint([move, move, move], 3, 3);
 
   assertEquals(result?.offTrack, true);
+});
+
+test("isNoHintError() counts running out of budget as no hint", () => {
+  const result = isNoHintError("budget");
+
+  assertEquals(result, true);
+});
+
+test("isNoHintError() counts an unsolvable board as no hint", () => {
+  const result = isNoHintError("unsolvable");
+
+  assertEquals(result, true);
+});
+
+test("isNoHintError() counts a refused board as a fault", () => {
+  const result = isNoHintError("invalid");
+
+  assertEquals(result, false);
+});
+
+test("isNoHintError() counts a crash as a fault", () => {
+  const result = isNoHintError("failed");
+
+  assertEquals(result, false);
 });

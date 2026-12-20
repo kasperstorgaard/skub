@@ -1,5 +1,6 @@
 import { isLooped, resolveMoves } from "@/game/board.ts";
 import type { SlideBoard } from "@/game/board.ts";
+import type { SolverErrorReason } from "@/game/solver.ts";
 import type { Move } from "@/game/types.ts";
 
 /** `unsolved`: a search found nothing, or ran out of budget. */
@@ -40,6 +41,11 @@ export function isOffTrack(
   minMoves: number,
 ): boolean {
   return played + remaining > minMoves + 2;
+}
+
+/** Whether a solve that ended this way means there is no hint, not a fault. */
+export function isNoHintError(reason: SolverErrorReason): boolean {
+  return reason === "budget" || reason === "unsolvable";
 }
 
 export type HintView = "result" | "none" | "error" | "searching";

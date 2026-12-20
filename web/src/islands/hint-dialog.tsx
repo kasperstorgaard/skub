@@ -15,6 +15,7 @@ import {
   getHintView,
   type HintView,
   getNoHintReason,
+  isNoHintError,
   isOffTrack,
   type NoHintReason,
   toHint,
@@ -42,8 +43,8 @@ type Props = {
   href: Signal<string>;
   /** The hint route: no-JS forms post here, and a found hint is posted to spend it. */
   action: string;
-  /** Set once a hint is found and spent. */
-  hintUsed: Signal<boolean>;
+  /** Set once a hint is found and spent; absent in dev, which has no hint limit. */
+  hintUsed?: Signal<boolean>;
   /** The board the moves start from, and after them: what the solver runs on. */
   start: SlideBoard;
   board: Board;
@@ -85,7 +86,7 @@ async function findHint(
       ? { type: "hint", hint: { move: hint.move, left: hint.remaining } }
       : { type: "none" };
   } catch (error) {
-    const gaveUp = error instanceof SolveFailed && error.reason !== "failed";
+    const gaveUp = error instanceof SolveFailed && isNoHintError(error.reason);
     return { type: gaveUp ? "none" : "failed" };
   }
 }
@@ -102,6 +103,7 @@ async function spendHint(action: string, asked: string, hint: Found) {
     await submitForm(action, form);
     return true;
   } catch {
+    // Swallowed: the hint shows regardless; step 5's outbox will queue the spend
     return false;
   }
 }
@@ -142,7 +144,8 @@ function useSearch(
         return replaceLocation(href, getHintNoneHref(href.value));
 
       const { hint } = outcome;
-      if (await spendHint(action, asked, hint)) hintUsed.value = true;
+      if ((await spendHint(action, asked, hint)) && hintUsed)
+        hintUsed.value = true;
       if (isStale()) return;
       replaceLocation(href, getHintResultHref(href.value, hint));
     };

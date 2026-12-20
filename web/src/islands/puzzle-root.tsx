@@ -50,6 +50,8 @@ type PuzzleRootProps = {
   hasSolved: boolean;
   /** The puzzle's hint is spent (never in dev). */
   hintUsed: boolean;
+  /** Dev has no hint limit: nothing marks the hint spent. */
+  hasHintLimit: boolean;
   /** The player has a skill level: only they are offered Flash. */
   hasSkillLevel: boolean;
   /** The Flash dialog was answered before. */
@@ -137,7 +139,7 @@ function Asides({
       {isHintOpen && (
         <HintDialog
           href={href}
-          hintUsed={hintUsed}
+          hintUsed={props.hasHintLimit ? hintUsed : undefined}
           action={getHintPostHref({ slug: props.slug, flash: play.flash })}
           {...{ start, minMoves, onNavigate }}
           board={play.board}
