@@ -94,6 +94,22 @@ export class PuzzlePage {
     return this.page.getByRole("dialog").getByRole("heading");
   }
 
+  // The panel's link, opening the feedback dialog over the puzzle
+  get sendFeedbackLink() {
+    return this.page.getByRole("link", { name: "Send feedback" });
+  }
+
+  get feedbackDialog() {
+    const dialog = this.page.getByRole("dialog");
+    return {
+      heading: dialog.getByRole("heading"),
+      // The radios are visually hidden; their labels take the click
+      pickDifficulty: (label: string) =>
+        dialog.getByLabel(label, { exact: true }).check({ force: true }),
+      send: () => dialog.getByRole("button", { name: "Send" }).click(),
+    };
+  }
+
   get tutorialNudge() {
     return this.page.getByRole("link", { name: /learn the basics/i });
   }
