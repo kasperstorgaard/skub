@@ -5,8 +5,10 @@ import Layout from "@/layouts/layout.astro";
 
 const gameCookies = [
   ["session", "Keeps this device signed in as you", "1 year"],
-  ["profile", "Your name, settings and login email", "1 year"],
-  ["progress", "Which puzzles you've solved, and your best moves", "1 year"],
+  ["profile", "Your name, settings and login email", "5 years"],
+  ["progress", "Which puzzles you've solved, and your best moves", "5 years"],
+  ["user_id", "Ties your solves and name to this device (old; goes when the move to the new app is settled)", "5 years"],
+  ["auth_session", "Keeps you logged in (old; goes when the move to the new app is settled)", "1 year"],
   ["hint_used", "Hints used on a puzzle", "24 hours"],
   ["flash_on", "Flash mode on a puzzle", "24 hours"],
   ["flash_explained", "Whether you've seen the Flash dialog", "1 week"],
