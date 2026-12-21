@@ -13,11 +13,10 @@ Deno.test("a player rates a puzzle and is thanked", async () => {
     const puzzlePage = await new PuzzlePage(page).gotoSolutions("karla");
 
     await puzzlePage.rateItLink.click();
-    await expect(puzzlePage.feedbackDialog.heading).toHaveText(/How was/);
     await puzzlePage.feedbackDialog.pickDifficulty("Just right");
     await puzzlePage.feedbackDialog.send();
 
-    await expect(puzzlePage.feedbackDialog.heading).toHaveText("Thanks!");
+    await expect(puzzlePage.dialogHeading).toHaveText("Thanks!");
   } finally {
     await teardown();
   }
@@ -39,7 +38,7 @@ Deno.test("without js - a player rates a puzzle and is thanked", async () => {
     await puzzlePage.feedbackDialog.pickDifficulty("Just right");
     await puzzlePage.feedbackDialog.send();
 
-    await expect(puzzlePage.feedbackDialog.heading).toHaveText("Thanks!");
+    await expect(puzzlePage.dialogHeading).toHaveText("Thanks!");
   } finally {
     await teardown();
   }

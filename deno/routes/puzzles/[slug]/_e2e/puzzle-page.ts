@@ -107,7 +107,6 @@ export class PuzzlePage {
   get feedbackDialog() {
     const dialog = this.page.getByRole("dialog");
     return {
-      heading: dialog.getByRole("heading"),
       // The radios are visually hidden; their labels take the click
       pickDifficulty: (label: string) =>
         dialog.locator("label", { hasText: label }).click(),

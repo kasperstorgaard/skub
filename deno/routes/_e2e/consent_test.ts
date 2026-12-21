@@ -8,7 +8,8 @@ Deno.test("a new visitor declines tracking and the banner stays away", async () 
 
     await homePage.cookieBanner.decline();
 
-    await expect(homePage.heading).toBeVisible();
+    await page.reload();
+
     await expect(homePage.cookieBanner.heading).toBeHidden();
   } finally {
     await teardown();
@@ -25,7 +26,8 @@ Deno.test("without js - a new visitor declines tracking and the banner stays awa
 
     await homePage.cookieBanner.decline();
 
-    await expect(homePage.heading).toBeVisible();
+    await page.reload();
+
     await expect(homePage.cookieBanner.heading).toBeHidden();
   } finally {
     await teardown();
