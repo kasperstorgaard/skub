@@ -15,6 +15,8 @@ import type { Solution, User } from "#/db/types.ts";
 
 type ContextOptions = {
   javaScriptEnabled?: boolean;
+  // Skips slide-in animations, which stall a no-JS click while they move
+  reducedMotion?: "reduce";
 };
 
 // puzzleSlug + moves are required; name and userId default from the current user
@@ -37,6 +39,7 @@ export async function setup(opts?: ContextOptions): Promise<Fixtures> {
   });
   const context = await browser.newContext({
     javaScriptEnabled: opts?.javaScriptEnabled ?? true,
+    reducedMotion: opts?.reducedMotion,
   });
 
   const page = await context.newPage();
