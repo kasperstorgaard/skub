@@ -1,7 +1,11 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { getTutorialHref, getTutorialStep } from "@/game/tutorial.ts";
+import {
+  getTutorialHref,
+  getTutorialStep,
+  isTutorialPlaying,
+} from "@/game/tutorial.ts";
 
 test("getTutorialStep — a bare visit starts at the welcome", () => {
   const result = getTutorialStep(new URLSearchParams(), {
@@ -72,4 +76,27 @@ test("getTutorialHref — a step is the page's step param", () => {
   const result = getTutorialHref("welcome");
 
   assertEquals(result, "/puzzles/tutorial?tutorial_step=welcome");
+});
+
+test("getTutorialStep — a picked piece has no dialog", () => {
+  const result = getTutorialStep(new URLSearchParams({ active: "E6" }), {
+    solved: false,
+    moves: [],
+  });
+
+  assertEquals(result, null);
+});
+
+test("isTutorialPlaying — a bare visit isn't playing", () => {
+  const result = isTutorialPlaying(new URLSearchParams(), { moves: [] });
+
+  assertEquals(result, false);
+});
+
+test("isTutorialPlaying — a picked piece is playing", () => {
+  const result = isTutorialPlaying(new URLSearchParams({ active: "E6" }), {
+    moves: [],
+  });
+
+  assertEquals(result, true);
 });

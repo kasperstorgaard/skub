@@ -6,6 +6,16 @@ const STEPS = ["welcome", "pieces"] as const;
 
 export type TutorialStep = (typeof STEPS)[number] | "solved";
 
+/** The board is being played: solving was entered, or a piece is picked or has moved. */
+export function isTutorialPlaying(
+  params: URLSearchParams,
+  { moves }: { moves: Move[] },
+) {
+  return (
+    params.get("mode") === "solve" || params.has("active") || moves.length > 0
+  );
+}
+
 /**
  * The dialog the tutorial shows: the solved board's, else the step the URL
  * names, and the welcome for a bare visit. Solving (`?mode=solve`) and a
@@ -16,12 +26,10 @@ export function getTutorialStep(
   { solved, moves }: { solved: boolean; moves: Move[] },
 ): TutorialStep | null {
   if (solved) return "solved";
-  if (params.get("mode") === "solve") return null;
-
   const step = STEPS.find((value) => value === params.get("tutorial_step"));
   if (step) return step;
 
-  return moves.length ? null : "welcome";
+  return isTutorialPlaying(params, { moves }) ? null : "welcome";
 }
 
 /** The tutorial's page for a step, or for solving it. */
