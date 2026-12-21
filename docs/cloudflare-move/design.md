@@ -236,9 +236,10 @@ and the [spike](spikes/entity-dos.md).
   `.astro` imports.
 - **Moves:** `history.replaceState` plus a signal. A `ClientRouter` swap per
   move would remount the board island, so moves don't navigate.
-- **Prerendering and bundling:** static pages (cookie policy and similar) are
-  built ahead of time. Puzzles are a generated module; `danish-names.json` loads
-  the same way. No runtime disk reads: no file-system imports in `src/`.
+- **Prerendering and bundling:** no page is prerendered: the layout reads the
+  consent cookie for the banner, so the cookie policy renders on demand too.
+  Puzzles are a generated module; `danish-names.json` loads the same way. No
+  runtime disk reads: no file-system imports in `src/`.
 - **Play next:** the server renders the pseudo-random recommendation as
   `/puzzles/<slug>`, not a link to the `/puzzles/recommended` redirect. It picks
   from the player's offline set, so offline it lands on a cached page.
