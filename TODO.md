@@ -270,12 +270,10 @@ PR finishes only part of an item, trim the item to what is left.
   to lose, no account, no email, nothing tied to it but your solutions, so
   players pick one rather than reach for "Not now".
 
-- **A player's name stays the name others saw.** Once picked, a name is
-  permanent: the profile shows it but can't change it. Players have seen names
-  next to solutions, so a name changing under them would break that. Today the
-  profile's name field renames freely (past solves keep the old name).
+- **A player's name is theirs alone.** Permanence is delivered on the new app
+  (the profile shows a set name read-only); Deno renames freely until the switch.
 
-  The open part is collisions: nothing stops two players picking the same name
+  What's left is collisions: nothing stops two players picking the same name
   today, and a permanent name makes a clash permanent too. Claim names
   atomically when picked, so one name is one player.
 
