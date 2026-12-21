@@ -6,6 +6,7 @@ export const PAGE_JS_BUDGETS_KB: Record<string, number> = {
   "index.astro": 25,
   "puzzles/[slug].astro": 40,
   "puzzles/index.astro": 20,
+  "puzzles/tutorial.astro": 30,
   "puzzles/[slug]/solutions/[solutionId].astro": 20,
 };
 

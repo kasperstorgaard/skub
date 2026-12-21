@@ -1,0 +1,87 @@
+---
+import { Header } from "@/components/header.tsx";
+import { Main } from "@/components/main.tsx";
+import { PuzzleError } from "@/components/puzzle-error.tsx";
+import { PuzzleName } from "@/components/puzzle-name.tsx";
+import { TutorialDialog } from "@/components/tutorial-dialog.tsx";
+import { player as playerStore } from "@/db/store.ts";
+import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
+import { derivePlayState } from "@/game/puzzle-state.ts";
+import { getOnboardingLabel } from "@/game/recommendation.ts";
+import { getTutorialHref, getTutorialStep, isTutorialPlaying } from "@/game/tutorial.ts";
+import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
+import Layout from "@/layouts/layout.astro";
+import { encodeProfile, isHintUsed, setProfileCookie, signProfile } from "@/server/cookies.ts";
+import { getTutorialPuzzle } from "@/server/puzzles.ts";
+import { readEnv } from "@/server/read-env.ts";
+
+const puzzle = await getTutorialPuzzle();
+if (!puzzle) return new Response(null, { status: 404 });
+
+const { url } = Astro;
+const { id, profile } = Astro.locals.player;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const headers = new Headers({ location: "/" });
+
+  // A solve made on the board lands on its solved board; "I'm ready" goes home.
+  if (form.has("moves")) {
+    const action = parseSolve(puzzle.slug, form, url);
+    const moves = getSolveMoves(action, puzzle);
+    if (!moves) return Astro.redirect(getSolveErrorHref(action), 303);
+    headers.set("location", getSolveHref(action));
+  }
+
+  if (profile.skillLevel === null) {
+    await playerStore(id).patchProfile({ skillLevel: "beginner" });
+    const { cookieSigningKey: secret, secure } = readEnv();
+    const signed = await signProfile(encodeProfile({ ...profile, skillLevel: "beginner" }), secret);
+    if (signed) setProfileCookie(headers, signed, secure);
+  }
+  return new Response(null, { status: 303, headers });
+}
+
+const isDev = readEnv().appEnvironment === "development";
+const play = derivePlayState(url, puzzle);
+const step = play.error ? null : getTutorialStep(url.searchParams, play);
+// Picking a piece or moving drops `mode=solve` from the links; the board stays playable
+const solving = isTutorialPlaying(url.searchParams, play);
+// No hint limit in dev.
+const hintUsed = !isDev && isHintUsed(Astro.request.headers);
+---
+
+<Layout title="Tutorial · Skub">
+  <Main>
+    <Header back={{ href: "/", label: "Go to home" }} />
+
+    <PuzzleRoot
+      client:load
+      slug={puzzle.slug}
+      name="tutorial"
+      stars={[]}
+      href={url.href}
+      puzzle={{ board: puzzle.board, minMoves: puzzle.minMoves }}
+      hasSolved={false}
+      hintUsed={hintUsed}
+      hasHintLimit={!isDev}
+      hasSkillLevel={false}
+      flashExplained
+      readonly={!solving}
+    >
+      <h1 slot="title" class="text-text-1">
+        <PuzzleName puzzle={puzzle} lead={getOnboardingLabel(1)} />
+      </h1>
+
+      {play.error && <PuzzleError slot="error" href={getTutorialHref("solve")} />}
+    </PuzzleRoot>
+  </Main>
+
+  {step && <TutorialDialog step={step} />}
+</Layout>
+
+<script>
+  import { openAsModal } from "@/lib/modal-dialog";
+
+  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
+</script>
