@@ -27,6 +27,7 @@ export function TutorialDialog({ step, replaySeconds = 0 }: Props) {
         isReplay &&
           "opacity-0 animate-fade-in backdrop:opacity-0 backdrop:animate-fade-in [animation-fill-mode:forwards] backdrop:[animation-delay:inherit] backdrop:[animation-fill-mode:forwards]",
       )}
+      data-replay={isReplay ? "" : undefined}
       style={isReplay ? { animationDelay: `${replaySeconds}s` } : undefined}
     >
       {step === "welcome" && <Welcome />}

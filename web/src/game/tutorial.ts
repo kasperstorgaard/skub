@@ -1,7 +1,29 @@
+import { isValidSolution, resolveMoves } from "@/game/board.ts";
 import { encodeMoves } from "@/game/strings.ts";
-import type { Move } from "@/game/types.ts";
+import type { Board, Move } from "@/game/types.ts";
 
 export const TUTORIAL_PATH = "/puzzles/tutorial";
+
+/** The tutorial's solution, as the replay plays it: no solver runs on the page. */
+export const TUTORIAL_SOLUTION: Move[] = [
+  [
+    { x: 5, y: 4 },
+    { x: 2, y: 4 },
+  ],
+  [
+    { x: 0, y: 2 },
+    { x: 2, y: 2 },
+  ],
+  [
+    { x: 2, y: 4 },
+    { x: 2, y: 3 },
+  ],
+];
+
+/** The tutorial board still solves with `TUTORIAL_SOLUTION`. */
+export function isTutorialSolution(board: Board) {
+  return isValidSolution(resolveMoves(board, TUTORIAL_SOLUTION));
+}
 
 const STEPS = ["welcome", "pieces"] as const;
 

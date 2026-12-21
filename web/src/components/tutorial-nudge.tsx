@@ -1,4 +1,5 @@
 import { PieceIcon } from "@/components/piece-icon.tsx";
+import { TUTORIAL_PATH } from "@/game/tutorial.ts";
 
 /** Points a new player at the tutorial, beside the board. */
 export function TutorialNudge() {
@@ -9,7 +10,7 @@ export function TutorialNudge() {
         puck <PieceIcon piece="puck" /> mid-slide
       </p>
 
-      <a href="/puzzles/tutorial" className="btn">
+      <a href={TUTORIAL_PATH} className="btn">
         Learn the basics
       </a>
     </aside>
