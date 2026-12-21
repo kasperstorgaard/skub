@@ -10,6 +10,7 @@ type SeedUser = {
   id?: string;
   skillLevel?: SkillLevel | null;
   theme?: string;
+  email?: string;
 };
 
 /** Seeds a player: name, skill level and theme. Returns `{ id, name, skillLevel }`. */
@@ -32,6 +33,7 @@ export const POST: APIRoute = async ({ request }) => {
   await stub.patchProfile({
     skillLevel: body.skillLevel ?? null,
     theme: body.theme,
+    email: body.email,
   });
   await stub.setName(body.name);
 
