@@ -28,8 +28,8 @@ test("a player's theme paints the page", async ({ page, context }) => {
   const home = new HomePage(page);
   await home.goto();
 
-  // oxlint-disable-next-line skub/e2e-role-locators -- the page surface is the body, which has no role
-  await expect(page.locator("body")).toHaveCSS(
+  // oxlint-disable-next-line skub/e2e-role-locators -- the page surface is the root element, which has no role
+  await expect(page.locator("html")).toHaveCSS(
     "background-color",
     "rgb(40, 42, 54)",
   );
