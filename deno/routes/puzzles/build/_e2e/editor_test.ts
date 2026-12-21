@@ -35,20 +35,15 @@ Deno.test("a player who edits the board has it saved", async () => {
     const editor = new EditorPage(page);
     await editor.goto("/puzzles/build");
 
-    // The toPass covers the first-edit autosave bug (fixed in the follow-up):
-    // an edit right after load isn't saved, so it's retried under a new name.
-    let attempt = 0;
-    await expect(async () => {
-      const saved = page.waitForResponse(
-        (res) => res.url().includes("/api/store"),
-        { timeout: 3_000 },
-      );
-      await editor.name.fill(`Mine ${attempt++}`);
-      await editor.name.blur();
-      await saved;
-      await page.reload();
-      await expect(editor.heading).toContainText("Mine");
-    }).toPass({ timeout: 15_000 });
+    const saved = page.waitForResponse((res) =>
+      res.url().includes("/api/store")
+    );
+    await editor.name.fill("Mine");
+    await editor.name.blur();
+    await saved;
+    await page.reload();
+
+    await expect(editor.heading).toContainText("Mine");
   } finally {
     await teardown();
   }

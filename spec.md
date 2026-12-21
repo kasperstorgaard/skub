@@ -12,5 +12,5 @@ markdown is tracked, so reverting an edit still saves.
 
 - A click before the page hydrates (no-JS and hydration timing are a separate
   matter).
-- A unit test: no pure function is extracted; the e2e `toPass` retry in
-  `editor_test.ts` (#438) is the coverage.
+- A unit test: no pure function is extracted; the editor e2e autosave test
+  (single attempt, right after load) is the coverage.
