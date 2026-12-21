@@ -17,6 +17,7 @@ export type SeedUserInput = {
   name: string;
   skillLevel?: SkillLevel | null;
   theme?: string;
+  email?: string;
 };
 
 export type SeededUser = {
@@ -107,6 +108,30 @@ export async function seedSolution(
 export async function addUserCookie(context: BrowserContext, userId: string) {
   await context.addCookies([
     { name: "user_id", value: userId, url: baseURL, httpOnly: true },
+    { name: "tracking_id", value: "declined", url: baseURL },
+  ]);
+}
+
+/**
+ * Logs the browser in as a seeded player: a seeded session, held by the legacy
+ * `auth_session` cookie the middleware reads, and the consent choice that
+ * hides the banner. Login itself can't be driven (Auth0 has no test tenant).
+ */
+export async function addSessionCookie(
+  context: BrowserContext,
+  playerId: string,
+) {
+  const res = await fetch(`${baseURL}/api/e2e/sessions`, {
+    method: "POST",
+    headers: seedHeaders(),
+    body: JSON.stringify({ playerId }),
+  });
+  if (!res.ok) {
+    throw new Error(`Seed session failed: ${res.status} ${await res.text()}`);
+  }
+  const { sessionId } = (await res.json()) as { sessionId: string };
+  await context.addCookies([
+    { name: "auth_session", value: sessionId, url: baseURL, httpOnly: true },
     { name: "tracking_id", value: "declined", url: baseURL },
   ]);
 }
