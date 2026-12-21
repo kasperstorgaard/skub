@@ -51,8 +51,8 @@ Deno.test("a player who builds on the board has it saved", async () => {
     const editor = new EditorPage(page);
     await editor.goto("/puzzles/build?active=C3");
 
-    // Autosave skips the first change after load, so a change that lands in
-    // that window is retried. Setting the destination twice leaves the same board.
+    // Storage read: autosave has no on-screen sign, only the stored draft.
+    // The toPass covers the first-edit autosave bug (fixed in the follow-up).
     await expect(async () => {
       await editor.tool("Destination").click();
       const res = await editor.exportDraft();
@@ -69,6 +69,7 @@ Deno.test("a player can download their draft as a file", async () => {
     await asUser({ name: "e2eedd" });
     const editor = await new EditorPage(page).seedDraft(DRAFT);
 
+    // Storage read: the download is the file itself, not something on screen.
     const res = await editor.exportDraft();
 
     expect(res.headers()["content-disposition"]).toBe(
@@ -148,6 +149,7 @@ Deno.test("a remixed puzzle keeps the board it came from", async () => {
     const editor = new EditorPage(page);
     await page.request.post(`${BASE_URL}/puzzles/karla/clone`);
 
+    // Storage read: the board's cells aren't readable on screen; this proves it was copied.
     const res = await editor.exportDraft();
 
     // Karla's sixth row
@@ -177,6 +179,8 @@ Deno.test("a board that can't be read is not sent", async () => {
   const { page, asUser, teardown } = await setup();
   try {
     await asUser({ name: "e2eedf" });
+
+    // Direct POST: the Send button needs a solved board, and an unreadable one can't be built in the editor.
 
     const res = await page.request.post(`${BASE_URL}/puzzles/build/submit`, {
       form: { markdown: "not a puzzle" },
