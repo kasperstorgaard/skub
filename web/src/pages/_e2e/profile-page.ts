@@ -19,6 +19,10 @@ export class ProfilePage {
     return this.page.getByRole("link", { name: "Log out" });
   }
 
+  email(email: string) {
+    return this.page.getByRole("paragraph").filter({ hasText: email });
+  }
+
   get saveButton() {
     return this.page.getByRole("button", { name: "Save", exact: true });
   }

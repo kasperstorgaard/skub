@@ -57,7 +57,7 @@ const inSection = (section: Theme["section"]) => THEMES.filter((theme) => theme.
       <section class="flex flex-col gap-fl-2 md:gap-fl-1">
         {profile.email ? (
           <div class="flex items-center gap-fl-2">
-            <span class="ph-no-capture">{profile.email}</span>
+            <p class="ph-no-capture">{profile.email}</p>
             <a href="/auth/logout">Log out</a>
           </div>
         ) : (
