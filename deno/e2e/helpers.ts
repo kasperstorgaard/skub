@@ -89,6 +89,36 @@ export async function addUserCookie(context: BrowserContext, userId: string) {
 }
 
 /**
+ * Seeds a login session for an existing user, as a finished Auth0 login
+ * would leave it. Returns the session id.
+ */
+export async function seedSession(userId: string): Promise<string> {
+  const res = await fetch(`${BASE_URL}/api/e2e/sessions`, {
+    method: "POST",
+    headers: seedHeaders(),
+    body: JSON.stringify({ userId }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Seed session failed: ${res.status} ${text}`);
+  }
+  return (await res.json()).sessionId;
+}
+
+/**
+ * Adds the auth_session cookie to a Playwright browser context, which logs
+ * the browser in as the session's user.
+ */
+export async function addSessionCookie(
+  context: BrowserContext,
+  sessionId: string,
+) {
+  await context.addCookies([
+    { name: "auth_session", value: sessionId, url: BASE_URL, httpOnly: true },
+  ]);
+}
+
+/**
  * Seeds a solution for an existing user.
  * Returns the created Solution (with server-generated id).
  */
