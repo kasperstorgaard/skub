@@ -203,7 +203,11 @@ test, the assertion, and why.
   change the owner chose over decision 58 (flows stay as they are): a set name
   can't be changed. Deno still renames until the switch.
 - `feedback_test.ts`: Deno's JS and no-JS tests are one untagged test, which
-  runs in both projects; the radio is picked with `getByLabel(…).check()`
+- Rating dialog, differences from Deno's JS flow: Send is not disabled while the
+  form is empty (an empty send answers "Not sent"); the reply field (email, or
+  "include my email") is always shown, not only once a message is typed (owner
+  sign-off pending); a send reloads the page with a 303 instead of staying on
+  it. runs in both projects; the radio is picked with `getByLabel(…).check()`
   (locators are role or label only).
 - `puzzle_test.ts`, the no-JS solve and duplicate-solve tests: the form POST
   lands on the solved-board URL (`?moves=…`, `?variant=flash` kept), not the

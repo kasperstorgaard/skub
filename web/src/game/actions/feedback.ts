@@ -37,7 +37,9 @@ export function toEmail(value: FormDataEntryValue | null) {
 export function toReturnHref(value: FormDataEntryValue | null, base: URL) {
   try {
     const url = new URL(value?.toString() ?? "/", base);
-    if (url.origin === base.origin) return url.pathname + url.search;
+    const href = url.pathname + url.search;
+    // `/.//evil.com` normalises to `//evil.com`, a link to another origin.
+    if (url.origin === base.origin && !href.startsWith("//")) return href;
   } catch {
     // Falls through to home.
   }

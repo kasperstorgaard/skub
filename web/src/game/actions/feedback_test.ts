@@ -46,6 +46,14 @@ test("toReturnHref: another origin goes home", () => {
   assertEquals(result, "/");
 });
 
+test("toReturnHref: a path that normalises to another origin goes home", () => {
+  const result = toReturnHref(
+    "/.//evil.com",
+    new URL("https://skub.test/puzzles/karla"),
+  );
+  assertEquals(result, "/");
+});
+
 test("toReturnHref: nothing goes home", () => {
   const result = toReturnHref(null, new URL("https://skub.test/puzzles/karla"));
   assertEquals(result, "/");

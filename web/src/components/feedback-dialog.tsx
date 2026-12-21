@@ -30,6 +30,7 @@ const SEGMENTS = clsx(
   "grid grid-flow-col auto-cols-fr gap-1 p-1 m-0 min-w-0",
   "rounded-round bg-surface-2 border-0",
 );
+// Overlays, not sr-only: Playwright can't click a clipped 1px radio.
 // Invisible but full size over its segment, so a click lands on it
 const RADIO = "absolute inset-0 m-0 opacity-0 cursor-pointer";
 // A segment lights up in its own colour once picked
