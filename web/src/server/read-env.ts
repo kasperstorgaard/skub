@@ -11,3 +11,14 @@ export function readEnv() {
     e2eSecret: env.E2E_SECRET,
   });
 }
+
+/** The Auth0 application, or null when any setting is missing (login answers 503). */
+export function readAuth0() {
+  const { AUTH0_DOMAIN, AUTH0_CLIENT_ID, AUTH0_CLIENT_SECRET } = env;
+  if (!AUTH0_DOMAIN || !AUTH0_CLIENT_ID || !AUTH0_CLIENT_SECRET) return null;
+  return {
+    domain: AUTH0_DOMAIN,
+    clientId: AUTH0_CLIENT_ID,
+    clientSecret: AUTH0_CLIENT_SECRET,
+  };
+}

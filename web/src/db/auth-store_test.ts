@@ -3,11 +3,13 @@ import { Database } from "bun:sqlite";
 import { test } from "bun:test";
 
 import {
+  consumeOAuthState,
   findLegacySession,
   findSub,
   linkLegacySession,
   linkSub,
   migrateAuth,
+  saveOAuthState,
   subsOf,
   unlinkLegacySession,
 } from "./auth-store.ts";
@@ -168,4 +170,77 @@ test("subsOf lists a player's subs", () => {
   );
 
   assertEquals(result, ["auth0|a", "auth0|b"]);
+});
+
+test("a saved login state is consumed with its handshake", () => {
+  const db = new Database(":memory:");
+
+  migrateAuth((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  saveOAuthState(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { state: "s1", codeVerifier: "v", returnTo: "/profile", expiresAt: 2000 },
+  );
+  const result = consumeOAuthState(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "s1",
+    1000,
+  );
+  assertEquals(result, { codeVerifier: "v", returnTo: "/profile" });
+});
+
+test("a login state is consumed only once", () => {
+  const db = new Database(":memory:");
+
+  migrateAuth((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  saveOAuthState(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { state: "s1", codeVerifier: "v", returnTo: "/", expiresAt: 2000 },
+  );
+  consumeOAuthState(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "s1",
+    1000,
+  );
+  const result = consumeOAuthState(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "s1",
+    1000,
+  );
+  assertEquals(result, undefined);
+});
+
+test("an expired login state is refused", () => {
+  const db = new Database(":memory:");
+
+  migrateAuth((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  saveOAuthState(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { state: "s1", codeVerifier: "v", returnTo: "/", expiresAt: 2000 },
+  );
+  const result = consumeOAuthState(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "s1",
+    2000,
+  );
+  assertEquals(result, undefined);
 });
