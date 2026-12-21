@@ -23,7 +23,7 @@ export function ThemeGroup({ label, themes, active, className }: Props) {
             name="theme"
             value={theme.key}
             className="btn"
-            autofocus={theme.key === active ? true : undefined}
+            aria-current={theme.key === active ? "true" : undefined}
           >
             <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">
               <circle cx="6" cy="7" r="6" fill={theme.surface} />
