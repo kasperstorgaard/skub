@@ -3,14 +3,33 @@ import { clsx } from "clsx/lite";
 import { Icon } from "@/components/icon.tsx";
 import { GithubLogo } from "@/components/icons/github-logo.ts";
 import { LinkedinLogo } from "@/components/icons/linkedin-logo.ts";
+import { getFeedbackHref } from "@/game/actions/feedback.ts";
 
-type PanelCreditsProps = { className?: string };
+type PanelCreditsProps = {
+  className?: string;
+  /** The page the feedback dialog opens over; unset, no feedback link. */
+  feedbackFrom?: string;
+};
+
+function FeedbackLink({ from }: { from: string }) {
+  return (
+    <p className="print:hidden m-0 text-right lg:text-left lg:row-start-1">
+      Got thoughts? <br />
+      <a
+        href={getFeedbackHref(from, "ask", "panel")}
+        className="text-2 text-text-1"
+      >
+        Send feedback
+      </a>
+    </p>
+  );
+}
 
 /**
  * The credit, GitHub and LinkedIn, on every `Panel`.
  * Mobile: one row at the foot. Desktop: the row dissolves into the panel's grid.
  */
-export function PanelCredits({ className }: PanelCreditsProps) {
+export function PanelCredits({ className, feedbackFrom }: PanelCreditsProps) {
   return (
     <div
       className={clsx(
@@ -47,6 +66,8 @@ export function PanelCredits({ className }: PanelCreditsProps) {
           </a>
         </div>
       </footer>
+
+      {feedbackFrom && <FeedbackLink from={feedbackFrom} />}
     </div>
   );
 }

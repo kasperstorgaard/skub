@@ -13,7 +13,8 @@ import type { FeedbackSource } from "@/game/feedback.ts";
 
 type Props = {
   step: FeedbackStep;
-  puzzle: { slug: string; name: string };
+  /** The puzzle it rates; unset, the dialog is feedback about the game. */
+  puzzle?: { slug: string; name: string };
   /** The page the dialog answers back to: the board, as it was before. */
   closeHref: string;
   source: FeedbackSource;
@@ -130,15 +131,18 @@ function RatingFields() {
   );
 }
 
-function MessageField() {
+function MessageField({ isGame }: { isGame: boolean }) {
   return (
     <label className="flex flex-col">
-      <span className="sr-only">Anything else (optional)</span>
+      <span className="sr-only">
+        {isGame ? "Message" : "Anything else (optional)"}
+      </span>
       <textarea
         name="message"
-        placeholder="Anything else? (optional)"
+        placeholder={isGame ? "Message" : "Anything else? (optional)"}
         rows={2}
         maxLength={2000}
+        required={isGame}
         className={FIELD}
       />
     </label>
@@ -186,9 +190,16 @@ export function FeedbackDialog(props: Props) {
 
   return (
     <Dialog>
-      <h2 className="text-fl-2 font-semibold text-text-1">
-        How was {puzzle.name}?
-      </h2>
+      {puzzle ? (
+        <h2 className="text-fl-2 font-semibold text-text-1">
+          How was {puzzle.name}?
+        </h2>
+      ) : (
+        <div className="flex flex-col gap-fl-2 text-text-2">
+          <h2 className="text-fl-2 font-semibold text-text-1">Send feedback</h2>
+          <p>Ideas, wishes, bugs: it all helps.</p>
+        </div>
+      )}
 
       <form
         id="feedback"
@@ -199,11 +210,11 @@ export function FeedbackDialog(props: Props) {
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="return" value={closeHref} />
         <input type="hidden" name="source" value={source} />
-        <input type="hidden" name="slug" value={puzzle.slug} />
+        {puzzle && <input type="hidden" name="slug" value={puzzle.slug} />}
 
-        <RatingFields />
+        {puzzle && <RatingFields />}
 
-        <MessageField />
+        <MessageField isGame={!puzzle} />
 
         {/* Always shown: the server drops it when there is no message */}
         <ReplyField email={email} />

@@ -6,6 +6,8 @@ import { PanelCredits } from "@/components/panel-credits.tsx";
 type PanelProps = {
   children?: ComponentChildren;
   className?: string;
+  /** The page the feedback dialog opens over; unset, no feedback link. */
+  feedbackFrom?: string;
 };
 
 /**
@@ -13,7 +15,7 @@ type PanelProps = {
  * - Mobile/tablet: bottom panel spanning full width
  * - Large screens: right sidebar
  */
-export function Panel({ children, className }: PanelProps) {
+export function Panel({ children, className, feedbackFrom }: PanelProps) {
   return (
     <aside
       className={clsx(
@@ -26,7 +28,7 @@ export function Panel({ children, className }: PanelProps) {
     >
       {children}
 
-      <PanelCredits className="not-first:mt-fl-4" />
+      <PanelCredits className="not-first:mt-fl-4" feedbackFrom={feedbackFrom} />
     </aside>
   );
 }
