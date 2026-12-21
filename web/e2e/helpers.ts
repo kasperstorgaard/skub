@@ -51,6 +51,40 @@ export async function seedUser(input: SeedUserInput): Promise<SeededUser> {
   return res.json();
 }
 
+/** The stored profile of a player, or null when none was ever written. */
+export async function getTestUser(
+  userId: string,
+): Promise<{ name: string | null } | null> {
+  const res = await fetch(`${baseURL}/api/e2e/users/${userId}`, {
+    headers: seedHeaders(),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Get user failed: ${res.status}`);
+  return res.json();
+}
+
+/** Drops a player's stored record; their cookies stay. */
+export async function clearTestUser(userId: string) {
+  const res = await fetch(`${baseURL}/api/e2e/users/${userId}`, {
+    method: "DELETE",
+    headers: seedHeaders(),
+  });
+  if (!res.ok) throw new Error(`Clear user failed: ${res.status}`);
+}
+
+/** The player id in the browser's signed `session` cookie (the payload isn't secret). */
+export async function getSessionPlayerId(
+  context: BrowserContext,
+): Promise<string> {
+  const cookie = (await context.cookies()).find(
+    ({ name }) => name === "session",
+  );
+  if (!cookie) throw new Error("No session cookie");
+  const [payload] = cookie.value.split(".");
+  const bytes = Uint8Array.fromBase64(payload, { alphabet: "base64url" });
+  return JSON.parse(new TextDecoder().decode(bytes)).playerId;
+}
+
 /** Seeds a solve for a seeded player; the stars follow the solve's own score. */
 export async function seedSolution(
   input: SeedSolutionInput,
