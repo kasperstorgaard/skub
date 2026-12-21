@@ -21,15 +21,18 @@ test("the daily puzzle link goes to a puzzle", async ({ page }) => {
   );
 });
 
-test("a player's theme shows on the page", async ({ page, context }) => {
+test("a player's theme paints the page", async ({ page, context }) => {
   const user = await seedUser({ name: uniqueName("e2ethe"), theme: "dracula" });
   await addUserCookie(context, user.id);
 
   const home = new HomePage(page);
   await home.goto();
 
-  // oxlint-disable-next-line skub/e2e-role-locators -- the theme is an attribute of the root element, which has no role
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dracula");
+  // oxlint-disable-next-line skub/e2e-role-locators -- the page surface is the body, which has no role
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(40, 42, 54)",
+  );
 });
 
 test("a player who finished the tutorial is offered the starter puzzle", async ({

@@ -10,7 +10,7 @@ app), so the layout can show it before any page lets them change it.
   and links that theme's stylesheet only, so a GET still reads no store.
 - A stored theme with no stylesheet behind it (a retired retro theme) renders as
   skub.
-- Covered by one e2e on Home: a seeded player's theme is on the page.
+- Covered by one e2e on Home: a seeded player's theme colours the page.
 
 ## Non-goals
 
