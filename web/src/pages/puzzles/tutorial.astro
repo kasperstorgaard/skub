@@ -94,6 +94,8 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
   // The replay's dialog is invisible until it fades in: it takes no focus before
   document.querySelectorAll<HTMLDialogElement>("dialog[data-replay]").forEach((dialog) => {
     dialog.inert = true;
-    dialog.addEventListener("animationend", () => (dialog.inert = false), { once: true });
+    dialog.addEventListener("animationend", (event) => {
+      if (event.target === dialog) dialog.inert = false;
+    });
   });
 </script>
