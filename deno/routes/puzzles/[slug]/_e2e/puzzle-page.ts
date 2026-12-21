@@ -94,9 +94,14 @@ export class PuzzlePage {
     return this.page.getByRole("dialog").getByRole("heading");
   }
 
-  // The panel's link, opening the feedback dialog over the puzzle
-  get sendFeedbackLink() {
-    return this.page.getByRole("link", { name: "Send feedback" });
+  // The solutions page's nudge, opening the rating dialog over it
+  get rateItLink() {
+    return this.page.getByRole("link", { name: "Rate it" });
+  }
+
+  async gotoSolutions(slug: string) {
+    await this.page.goto(`${BASE_URL}/puzzles/${slug}/solutions`);
+    return this;
   }
 
   get feedbackDialog() {
