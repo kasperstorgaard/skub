@@ -166,7 +166,7 @@ export class PuzzlePage {
     return {
       // The radios are visually hidden; their labels take the click
       pickDifficulty: (label: string) =>
-        dialog.getByLabel(label, { exact: true }).check(),
+        dialog.getByLabel(label, { exact: true }).check({ force: true }),
       send: () => dialog.getByRole("button", { name: "Send" }).click(),
     };
   }
