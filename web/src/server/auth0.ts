@@ -6,6 +6,19 @@ export type Auth0Config = {
   clientSecret: string;
 };
 
+let keys: { domain: string; set: ReturnType<typeof createRemoteJWKSet> };
+
+/** One remote key set per isolate; jose caches the keys in it. */
+function getKeys(issuer: URL) {
+  if (keys?.domain !== issuer.host) {
+    keys = {
+      domain: issuer.host,
+      set: createRemoteJWKSet(new URL("/.well-known/jwks.json", issuer)),
+    };
+  }
+  return keys.set;
+}
+
 export type Identity = { sub: string; email: string };
 
 /** Trades the code for an ID token and verifies it; Auth0's tokens are otherwise discarded. */
@@ -32,13 +45,13 @@ export async function exchangeCode(
     id_token: string;
   };
   try {
-    const { payload } = await jwtVerify(
-      idToken,
-      createRemoteJWKSet(new URL("/.well-known/jwks.json", issuer)),
-      { issuer: issuer.href, audience: config.clientId },
-    );
-    const { sub, email } = payload;
-    if (!sub || typeof email !== "string" || !email) {
+    const { payload } = await jwtVerify(idToken, getKeys(issuer), {
+      issuer: issuer.href,
+      audience: config.clientId,
+    });
+    const { sub } = payload;
+    const email = payload.email as string | undefined;
+    if (!sub || !email) {
       return { error: "Missing claims in ID token", status: 401 };
     }
     return { sub, email };

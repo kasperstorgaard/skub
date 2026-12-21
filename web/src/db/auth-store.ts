@@ -101,6 +101,8 @@ export function saveOAuthState(
     expiresAt,
   }: OAuthState & { state: string; expiresAt: number },
 ): void {
+  // Login is unauthenticated: sweep expired rows so the table can't grow forever.
+  exec("DELETE FROM oauth_state WHERE expires_at <= ?", Date.now()).toArray();
   exec(
     "INSERT INTO oauth_state (state, code_verifier, return_to, expires_at) VALUES (?, ?, ?, ?)",
     state,

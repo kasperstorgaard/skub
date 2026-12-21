@@ -3,8 +3,8 @@ import { Database } from "bun:sqlite";
 import { test } from "bun:test";
 
 import {
-  findLegacySession,
   consumeOAuthState,
+  findLegacySession,
   findSub,
   linkLegacySession,
   linkSub,
