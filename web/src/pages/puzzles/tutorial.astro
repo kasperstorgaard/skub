@@ -9,8 +9,7 @@ import { player as playerStore } from "@/db/store.ts";
 import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { derivePlayState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
-import { solveSync } from "@/game/solver.ts";
-import { getTutorialHref, getTutorialReplayHref, getTutorialStep, isTutorialPlaying } from "@/game/tutorial.ts";
+import { getTutorialHref, getTutorialReplayHref, getTutorialStep, isTutorialPlaying, TUTORIAL_SOLUTION } from "@/game/tutorial.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { encodeProfile, isHintUsed, setProfileCookie, signProfile } from "@/server/cookies.ts";
@@ -58,6 +57,7 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
   <Main>
     <Header back={{ href: "/", label: "Go to home" }} />
 
+    {/* The island posts a solve once it has a name: this one only turns that on */}
     <PuzzleRoot
       client:load
       slug={puzzle.slug}
@@ -80,7 +80,7 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
       {play.error && <PuzzleError slot="error" href={getTutorialHref("solve")} />}
     </PuzzleRoot>
 
-    {solving && !play.solved && <TutorialWatchButton href={getTutorialReplayHref(solveSync(puzzle))} />}
+    {solving && !play.solved && <TutorialWatchButton href={getTutorialReplayHref(TUTORIAL_SOLUTION)} />}
   </Main>
 
   {step && <TutorialDialog step={step} replaySeconds={play.moves.length} />}
@@ -90,4 +90,10 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
   import { openAsModal } from "@/lib/modal-dialog";
 
   document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
+
+  // The replay's dialog is invisible until it fades in: it takes no focus before
+  document.querySelectorAll<HTMLDialogElement>("dialog[data-replay]").forEach((dialog) => {
+    dialog.inert = true;
+    dialog.addEventListener("animationend", () => (dialog.inert = false), { once: true });
+  });
 </script>

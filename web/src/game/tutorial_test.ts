@@ -6,6 +6,7 @@ import {
   getTutorialReplayHref,
   getTutorialStep,
   isTutorialPlaying,
+  isTutorialSolution,
 } from "@/game/tutorial.ts";
 
 test("getTutorialStep — a bare visit starts at the welcome", () => {
@@ -120,4 +121,37 @@ test("getTutorialReplayHref — carries the moves to replay", () => {
   ]);
 
   assertEquals(result.startsWith("/puzzles/tutorial?mode=replay&moves="), true);
+});
+
+test("isTutorialSolution — the known solution solves the tutorial board", () => {
+  const result = isTutorialSolution({
+    destination: { x: 2, y: 3 },
+    pieces: [
+      { x: 0, y: 2, type: "blocker" },
+      { x: 7, y: 2, type: "blocker" },
+      { x: 1, y: 4, type: "blocker" },
+      { x: 5, y: 4, type: "puck" },
+      { x: 5, y: 7, type: "blocker" },
+    ],
+    walls: [
+      { x: 1, y: 0, orientation: "vertical" },
+      { x: 7, y: 0, orientation: "vertical" },
+      { x: 2, y: 1, orientation: "vertical" },
+      { x: 6, y: 1, orientation: "vertical" },
+      { x: 3, y: 2, orientation: "vertical" },
+      { x: 5, y: 2, orientation: "vertical" },
+      { x: 2, y: 3, orientation: "vertical" },
+      { x: 6, y: 4, orientation: "vertical" },
+      { x: 3, y: 5, orientation: "vertical" },
+      { x: 5, y: 5, orientation: "vertical" },
+      { x: 2, y: 6, orientation: "vertical" },
+      { x: 6, y: 6, orientation: "vertical" },
+      { x: 1, y: 7, orientation: "vertical" },
+      { x: 7, y: 7, orientation: "vertical" },
+    ],
+    holes: [],
+    portals: [],
+  });
+
+  assertEquals(result, true);
 });

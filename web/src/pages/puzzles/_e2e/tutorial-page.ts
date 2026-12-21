@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { getTutorialHref } from "@/game/tutorial.ts";
 import type { Move } from "@/game/types.ts";
 
 export class TutorialPage {
@@ -7,6 +8,11 @@ export class TutorialPage {
 
   goto() {
     return this.page.goto("/puzzles/tutorial");
+  }
+
+  /** Straight to solving: the board the "Try it" link opens. */
+  gotoSolving() {
+    return this.page.goto(getTutorialHref("solve"));
   }
 
   get welcomeHeading() {
