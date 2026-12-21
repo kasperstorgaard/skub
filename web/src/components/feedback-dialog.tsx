@@ -30,6 +30,8 @@ const SEGMENTS = clsx(
   "grid grid-flow-col auto-cols-fr gap-1 p-1 m-0 min-w-0",
   "rounded-round bg-surface-2 border-0",
 );
+// Invisible but full size over its segment, so a click lands on it
+const RADIO = "absolute inset-0 m-0 opacity-0 cursor-pointer";
 // A segment lights up in its own colour once picked
 const SEGMENT = clsx(
   "relative flex items-center justify-center gap-2 py-2 px-2 rounded-round",
@@ -105,7 +107,7 @@ function RatingFields() {
               type="radio"
               name="difficulty"
               value={value}
-              className="sr-only"
+              className={RADIO}
             />
             {label}
           </label>
@@ -115,11 +117,11 @@ function RatingFields() {
       <fieldset className={SEGMENTS}>
         <legend className="sr-only">Did you like it?</legend>
         <label className={clsx(SEGMENT, TONES.good)}>
-          <input type="radio" name="liked" value="yes" className="sr-only" />
+          <input type="radio" name="liked" value="yes" className={RADIO} />
           <Icon icon={HandsClapping} /> Liked it
         </label>
         <label className={clsx(SEGMENT, TONES.bad)}>
-          <input type="radio" name="liked" value="no" className="sr-only" />
+          <input type="radio" name="liked" value="no" className={RADIO} />
           <Icon icon={SmileyMeh} /> Not for me
         </label>
       </fieldset>
