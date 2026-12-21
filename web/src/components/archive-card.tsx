@@ -8,7 +8,6 @@ import { Thumbnail } from "@/components/thumbnail.tsx";
 import { encodeBoard } from "@/game/board.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import type { Puzzle } from "@/game/types.ts";
-import { CSS_VAR_COLORS } from "@/lib/thumbnail-colors.ts";
 
 type ArchiveCardProps = {
   puzzle: Puzzle;
@@ -54,7 +53,6 @@ export function ArchiveCard({
         ) : (
           <Thumbnail
             board={puzzle.board}
-            colors={CSS_VAR_COLORS}
             className="basis-0 grow aspect-square h-full"
           />
         )}

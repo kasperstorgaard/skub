@@ -10,7 +10,6 @@ import { CaretRight } from "@/components/icons/caret-right.ts";
 import { Thumbnail } from "@/components/thumbnail.tsx";
 import type { ArchiveMonth } from "@/game/archive.ts";
 import type { SlotRange } from "@/game/date.ts";
-import { CSS_VAR_COLORS } from "@/lib/thumbnail-colors.ts";
 
 type ArchiveHeadingDay = {
   date: string;
@@ -59,14 +58,7 @@ export function ArchiveHeading({
         };
       },
       draw: (box, board) =>
-        render(
-          <Thumbnail
-            board={board}
-            colors={CSS_VAR_COLORS}
-            className="size-full"
-          />,
-          box,
-        ),
+        render(<Thumbnail board={board} className="size-full" />, box),
     });
     return () => scroller.current?.detach();
   }, []);
