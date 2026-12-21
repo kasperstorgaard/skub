@@ -1,3 +1,4 @@
+import { getFeedbackStep, type FeedbackStep } from "@/game/actions/feedback.ts";
 import { isLooped, isValidSolution, resolveMoves } from "@/game/board.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import { decodeMoves } from "@/game/strings.ts";
@@ -86,6 +87,8 @@ export type PuzzleState =
   | { kind: "play" }
   | { kind: "error"; message: string }
   | { kind: "hint" }
+  /** The rating dialog, asking or answering. */
+  | { kind: "feedback"; step: FeedbackStep }
   /** `on`: Flash is already on, so the dialog only explains it. */
   | { kind: "flash"; on: boolean }
   | { kind: "name" }
@@ -99,8 +102,9 @@ type StatePlayer = {
 };
 
 /**
- * The page's sub-state, one at a time, first match wins: an error; a solved
- * board, as the name form for a player without a name, and the
+ * The page's sub-state, one at a time, first match wins: an error; the rating
+ * dialog asked for by `?dialog=feedback` (or its answer), over a solved board
+ * too; a solved board, as the name form for a player without a name, and the
  * celebration for one with, which offers to save while the solve isn't
  * recorded yet (no star for the variant viewed); the hint asked for by
  * `?hint=1`; the Flash dialog asked for by `?flash=1`; otherwise play. Solved is derived from the board, never from a param, so a reload
@@ -112,6 +116,8 @@ export function getPuzzleState(
   play: Pick<PlayState, "solved" | "flash" | "error">,
 ): PuzzleState {
   if (play.error) return { kind: "error", message: play.error };
+  const feedback = getFeedbackStep(url);
+  if (feedback) return { kind: "feedback", step: feedback };
   if (play.solved) {
     if (!player.name) return { kind: "name" };
     const save = !player.stars.includes(play.flash ? "flash" : "solve");

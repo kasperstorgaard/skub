@@ -1,5 +1,6 @@
 ---
 import { CelebrationDialog } from "@/components/celebration-dialog.tsx";
+import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
 import { FlashDialog } from "@/components/flash-dialog.tsx";
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
@@ -8,6 +9,7 @@ import { PuzzleError } from "@/components/puzzle-error.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { TutorialNudge } from "@/components/tutorial-nudge.tsx";
 import { player as playerStore, puzzle as puzzleStore } from "@/db/store.ts";
+import { getFeedbackCloseHref, getFeedbackSource } from "@/game/actions/feedback.ts";
 import { getFlashLandingHref } from "@/game/actions/flash.ts";
 import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { pickCelebrationAction } from "@/game/celebration.ts";
@@ -15,12 +17,13 @@ import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { shouldStartFlash } from "@/game/flash.ts";
 import { isSolved, withSolve } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
-import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
+import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { assessSkillLevel } from "@/game/skill.ts";
 import { getFlashCloseHref, getFlashHref, getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { clearProgressCookie, encodeProfile, isFlashExplained, isFlashOn, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
+import { getNextHref } from "@/server/next-href.ts";
 import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -113,16 +116,10 @@ const celebrationAction = pickCelebrationAction(slug!, {
   isRated: progress.rated.includes(slug!),
 });
 
-// Only the celebration's Play one more needs it: a concrete link, or home.
-let nextHref = "/";
-if (state.kind === "celebrate" && celebrationAction === "play") {
-  try {
-    nextHref = `/puzzles/${(await pickRecommendedPuzzle(profile, progress.progress)).slug}`;
-  } catch (error) {
-    // Play one more goes home rather than failing the celebration
-    console.error("Play next pick failed", error);
-  }
-}
+// Only the dialogs' Play one more needs it: a concrete link, or home.
+const needsNext =
+  (state.kind === "celebrate" && celebrationAction === "play") || (state.kind === "feedback" && state.step === "sent");
+const nextHref = needsNext ? await getNextHref(profile, progress.progress) : "/";
 
 const startOver = new URL(getResetHref(url.href));
 startOver.searchParams.delete("error");
@@ -167,6 +164,18 @@ startOver.searchParams.delete("error");
     <FlashDialog action={getFlashHref(url.href)} search={url.search} isOn={state.on} closeHref={getFlashCloseHref(url.href)} />
   )}
 
+  {state.kind === "feedback" && (
+    <FeedbackDialog
+      step={state.step}
+      puzzle={puzzle}
+      closeHref={getFeedbackCloseHref(url.href)}
+      source={getFeedbackSource(url)}
+      id={crypto.randomUUID()}
+      email={profile.email}
+      nextHref={nextHref}
+    />
+  )}
+
   {state.kind === "celebrate" && (
     <CelebrationDialog
       slug={slug!}
@@ -186,6 +195,6 @@ startOver.searchParams.delete("error");
 <script>
   import { openAsModal } from "@/lib/modal-dialog";
 
-  // The Name, Flash and Celebration dialogs render outside the island.
+  // The Name, Flash, Feedback and Celebration dialogs render outside the island.
   document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
 </script>

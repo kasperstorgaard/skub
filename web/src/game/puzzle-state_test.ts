@@ -536,3 +536,12 @@ test("getPuzzleState: any other flash value is play", () => {
 
   assertEquals(result, { kind: "play" });
 });
+
+test("getPuzzleState: the rating dialog shows over a solved board", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.test/puzzles/karla?dialog=feedback"),
+    { name: "Ada", stars: [] },
+    { solved: true, flash: false, error: null },
+  );
+  assertEquals(result, { kind: "feedback", step: "ask" });
+});
