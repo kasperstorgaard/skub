@@ -11,22 +11,14 @@ type Props = { puzzle: Signal<Puzzle> };
 const DEBOUNCE_MS = 600;
 
 export function EditorAutosave({ puzzle }: Props) {
-  const isLoaded = useRef(false);
+  // What is stored, or loaded: saving it again would change nothing.
+  const stored = useRef<string>();
+  stored.current ??= tryFormat(puzzle.value);
 
   const save = useDebouncedCallback(async (value: Puzzle) => {
-    // Skip the initial save
-    if (!isLoaded.current) {
-      isLoaded.current = true;
-      return;
-    }
-
-    let markdown: string;
-
-    try {
-      markdown = formatPuzzle(value);
-    } catch {
-      return;
-    }
+    const markdown = tryFormat(value);
+    if (markdown == null || markdown === stored.current) return;
+    stored.current = markdown;
 
     try {
       await fetch("/api/store", {
@@ -42,4 +34,12 @@ export function EditorAutosave({ puzzle }: Props) {
   useSignalEffect(() => save(puzzle.value));
 
   return null;
+}
+
+function tryFormat(puzzle: Puzzle) {
+  try {
+    return formatPuzzle(puzzle);
+  } catch {
+    return undefined;
+  }
 }
