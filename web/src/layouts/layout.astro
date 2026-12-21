@@ -1,14 +1,18 @@
 ---
 import "@/styles.css";
-import skubCss from "@/styles/themes/skub.css?url";
+import { getThemeSection, resolveTheme } from "@/lib/themes.ts";
 
 type Props = { title?: string; bodyClass?: string | string[]; ogImage?: string };
 
+// One stylesheet per theme; only the player's is linked.
+const themeCss = import.meta.glob<string>("../styles/themes/*.css", { query: "?url", import: "default", eager: true });
+
 const { title = "Skub", bodyClass, ogImage } = Astro.props;
+const theme = resolveTheme(Astro.locals.player.profile.theme);
 const description = "Slide the puck to the target. Fewest moves wins.";
 ---
 
-<html lang="en" class="min-h-dvh" data-theme="skub" data-theme-section="dark">
+<html lang="en" class="min-h-dvh" data-theme={theme} data-theme-section={getThemeSection(theme)}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -17,7 +21,7 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     <meta property="og:title" content="Skub" />
     <meta property="og:description" content={description} />
     {ogImage && <meta property="og:image" content={ogImage} />}
-    <link rel="stylesheet" href={skubCss} />
+    <link rel="stylesheet" href={themeCss[`../styles/themes/${theme}.css`]} />
     <link rel="icon" type="image/svg+xml" href="/favicon-light.svg" />
     <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
     <script is:inline>
