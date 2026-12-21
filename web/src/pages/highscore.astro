@@ -2,6 +2,7 @@
 import { Header } from "@/components/header.tsx";
 import { HighscoreList } from "@/components/highscore-list.tsx";
 import { Main } from "@/components/main.tsx";
+import { Panel } from "@/components/panel.tsx";
 import { PillSwitch } from "@/components/pill-switch.tsx";
 import { highscore } from "@/db/store.ts";
 import { getWeeklyHighscore } from "@/db/weekly-highscore.ts";
@@ -80,4 +81,6 @@ if (period === "week") {
       )}
     </div>
   </Main>
+
+  <Panel />
 </Layout>

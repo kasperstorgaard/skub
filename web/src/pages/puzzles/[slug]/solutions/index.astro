@@ -1,6 +1,7 @@
 ---
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
+import { Panel } from "@/components/panel.tsx";
 import { PillSwitch } from "@/components/pill-switch.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { SolutionPaths } from "@/components/solution-paths.tsx";
@@ -75,4 +76,6 @@ const { paths, extra } = selectPaths(groups, { id, ...own });
       }
     </div>
   </Main>
+
+  <Panel />
 </Layout>

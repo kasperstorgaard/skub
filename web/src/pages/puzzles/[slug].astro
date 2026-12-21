@@ -126,17 +126,9 @@ if (state.kind === "celebrate" && celebrationAction === "play") {
 const startOver = new URL(getResetHref(url.href));
 startOver.searchParams.delete("error");
 
-const bodyClass = [
-  "grow grid grid-cols-[minmax(var(--size-fluid-3),auto)_1fr_minmax(var(--size-fluid-3),auto)]",
-  "sm:grid-cols-[minmax(var(--size-fluid-3),auto)_max-content_minmax(var(--size-fluid-3),auto)]",
-  "grid-rows-[auto_auto_1fr_auto] place-items-[flex-end_center] gap-y-fl-3 max-lg:gap-y-fl-5",
-  // 16 rem is the sidebar, 6rem is a min height on the first row
-  "lg:grid-cols-[1fr_16rem] lg:grid-rows-[minmax(6rem,auto)_auto_1fr_auto] lg:content-center-safe",
-  "print:grid-cols-[1fr_max-content_1fr] print:grid-rows-[auto_1fr] print:gap-0",
-];
 ---
 
-<Layout title={`${puzzle.name} · Skub`} bodyClass={bodyClass} ogImage={`${url.origin}/puzzles/${slug}/og-image`}>
+<Layout title={`${puzzle.name} · Skub`} ogImage={`${url.origin}/puzzles/${slug}/og-image`}>
   <Main>
     <Header back={back} />
 
