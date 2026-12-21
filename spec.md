@@ -1,24 +1,24 @@
-# A new player solves the tutorial
+# A player watches the tutorial replay
 
-First of three PRs porting the Tutorial flows (replay and the nudges follow).
+Second of three PRs porting the Tutorial flows, on top of "A new player solves
+the tutorial".
 
 ## Intent
 
-`/puzzles/tutorial` walks a new player through Skub: a welcome, how the pieces
-slide, then the board itself to solve. A solved board shows "You found a
-solution" with "I'm ready", which sets the beginner skill level and goes home.
+While solving the tutorial, "Show me" replays a solution on the board. When the
+moves have played, a dialog says "That's one way to solve it" and offers "I'm
+ready".
 
 ## Approach
 
-- A static tutorial page beside `[slug]`, reusing `PuzzleRoot` with a readonly
-  board until "Try it" (`?mode=solve`).
-- The dialog step is derived from the URL (`?tutorial_step=`) and the board:
-  a solved board always shows the solved step. Steps are plain links.
-- A solve made with JS posts a form (`submitForm`, no JSON branch) that sets the
-  beginner level and lands on the solved board; "I'm ready" posts the same URL
-  without moves.
+- `?mode=replay&moves=…` plays the moves out from the start once the board is
+  hydrated, on the same island as solving; the replay step wins over the solved
+  step the moves would otherwise show.
+- The solution comes from the solver, not an env var, so the page needs no
+  secret to know it.
+- The dialog fades in after one second per move; without JS the board shows the
+  end state and the dialog still arrives.
 
 ## Non-goals
 
-The replay ("Show me") and the nudges on Home and puzzle pages come next.
-Tracking `tutorial_completed` waits for the tracking port.
+Replay speed (`replay_speed`) isn't carried over; the nudges come next.

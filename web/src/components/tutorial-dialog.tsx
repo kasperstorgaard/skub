@@ -1,3 +1,5 @@
+import { clsx } from "clsx/lite";
+
 import { DialogActions } from "@/components/dialog-actions.tsx";
 import { Dialog } from "@/components/dialog.tsx";
 import { DISMISS } from "@/components/dismiss.ts";
@@ -11,14 +13,25 @@ import {
 
 type Props = {
   step: TutorialStep;
+  /** Seconds before the replay's dialog fades in: the replay's moves, a second each. */
+  replaySeconds?: number;
 };
 
-export function TutorialDialog({ step }: Props) {
+export function TutorialDialog({ step, replaySeconds = 0 }: Props) {
+  const isReplay = step === "replay";
+
   return (
-    <Dialog>
+    <Dialog
+      className={clsx(
+        isReplay &&
+          "opacity-0 animate-fade-in backdrop:opacity-0 backdrop:animate-fade-in [animation-fill-mode:forwards] backdrop:[animation-delay:inherit] backdrop:[animation-fill-mode:forwards]",
+      )}
+      style={isReplay ? { animationDelay: `${replaySeconds}s` } : undefined}
+    >
       {step === "welcome" && <Welcome />}
       {step === "pieces" && <Pieces />}
-      {step === "solved" && <Solved />}
+      {step === "replay" && <Ready heading="That's one way to solve it" />}
+      {step === "solved" && <Ready heading="You found a solution!" />}
     </Dialog>
   );
 }
@@ -91,13 +104,11 @@ function Pieces() {
   );
 }
 
-function Solved() {
+function Ready({ heading }: { heading: string }) {
   return (
     <>
       <div className="flex flex-col gap-fl-2 text-text-2">
-        <h1 className="text-fl-2 leading-tight text-text-1">
-          You found a solution!
-        </h1>
+        <h1 className="text-fl-2 leading-tight text-text-1">{heading}</h1>
 
         <p>Every puzzle has many solutions, each ranked by number of moves.</p>
 

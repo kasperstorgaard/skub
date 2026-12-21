@@ -4,11 +4,13 @@ import { Main } from "@/components/main.tsx";
 import { PuzzleError } from "@/components/puzzle-error.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { TutorialDialog } from "@/components/tutorial-dialog.tsx";
+import { TutorialWatchButton } from "@/components/tutorial-watch-button.tsx";
 import { player as playerStore } from "@/db/store.ts";
 import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { derivePlayState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
-import { getTutorialHref, getTutorialStep, isTutorialPlaying } from "@/game/tutorial.ts";
+import { solveSync } from "@/game/solver.ts";
+import { getTutorialHref, getTutorialReplayHref, getTutorialStep, isTutorialPlaying } from "@/game/tutorial.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { encodeProfile, isHintUsed, setProfileCookie, signProfile } from "@/server/cookies.ts";
@@ -45,8 +47,9 @@ if (Astro.request.method === "POST") {
 const isDev = readEnv().appEnvironment === "development";
 const play = derivePlayState(url, puzzle);
 const step = play.error ? null : getTutorialStep(url.searchParams, play);
+const mode = url.searchParams.get("mode");
 // Picking a piece or moving drops `mode=solve` from the links; the board stays playable
-const solving = isTutorialPlaying(url.searchParams, play);
+const solving = mode !== "replay" && isTutorialPlaying(url.searchParams, play);
 // No hint limit in dev.
 const hintUsed = !isDev && isHintUsed(Astro.request.headers);
 ---
@@ -68,6 +71,7 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
       hasSkillLevel={false}
       flashExplained
       readonly={!solving}
+      replay={mode === "replay"}
     >
       <h1 slot="title" class="text-text-1">
         <PuzzleName puzzle={puzzle} lead={getOnboardingLabel(1)} />
@@ -75,9 +79,11 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
 
       {play.error && <PuzzleError slot="error" href={getTutorialHref("solve")} />}
     </PuzzleRoot>
+
+    {solving && !play.solved && <TutorialWatchButton href={getTutorialReplayHref(solveSync(puzzle))} />}
   </Main>
 
-  {step && <TutorialDialog step={step} />}
+  {step && <TutorialDialog step={step} replaySeconds={play.moves.length} />}
 </Layout>
 
 <script>

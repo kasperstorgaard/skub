@@ -3,6 +3,7 @@ import { test } from "bun:test";
 
 import {
   getTutorialHref,
+  getTutorialReplayHref,
   getTutorialStep,
   isTutorialPlaying,
 } from "@/game/tutorial.ts";
@@ -99,4 +100,24 @@ test("isTutorialPlaying — a picked piece is playing", () => {
   });
 
   assertEquals(result, true);
+});
+
+test("getTutorialStep — a replay shows the replay step even on its solved board", () => {
+  const result = getTutorialStep(new URLSearchParams({ mode: "replay" }), {
+    solved: true,
+    moves: [],
+  });
+
+  assertEquals(result, "replay");
+});
+
+test("getTutorialReplayHref — carries the moves to replay", () => {
+  const result = getTutorialReplayHref([
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+  ]);
+
+  assertEquals(result.startsWith("/puzzles/tutorial?mode=replay&moves="), true);
 });
