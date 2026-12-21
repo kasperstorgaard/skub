@@ -311,6 +311,20 @@ export class AuthDO extends StoreObject {
   unlinkLegacySession(id: string): void {
     this.remove((exec) => auth.unlinkLegacySession(exec, id));
   }
+
+  saveOAuthState(
+    input: Parameters<typeof auth.saveOAuthState>[1],
+  ): Promise<void> {
+    return this.write((exec) => auth.saveOAuthState(exec, input));
+  }
+
+  /** One-time: a second consume finds nothing. */
+  consumeOAuthState(
+    state: string,
+    now: number,
+  ): Promise<auth.OAuthState | undefined> {
+    return this.write((exec) => auth.consumeOAuthState(exec, state, now));
+  }
 }
 
 export class RegistryDO extends StoreObject {

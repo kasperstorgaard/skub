@@ -16,6 +16,10 @@ declare namespace Cloudflare {
     COOKIE_SIGNING_KEY: string;
     /** Worker secret on previews only (the seeding endpoints); never bound in production. */
     E2E_SECRET?: string;
+    /** Worker secrets: the Auth0 application the login flow uses. */
+    AUTH0_DOMAIN: string;
+    AUTH0_CLIENT_ID: string;
+    AUTH0_CLIENT_SECRET: string;
   }
 }
 

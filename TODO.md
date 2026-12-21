@@ -321,3 +321,9 @@ PR finishes only part of an item, trim the item to what is left.
   store it as the puzzle's hard start. Released puzzles keep their authored
   board as medium; old links already redirect
   (`docs/cloudflare-move/levels.md`). Boards the walk can't do go to Kasper.
+
+## Login
+
+- **A login can only be finished in the browser that started it.** Today any
+  browser holding a valid `state` can complete the callback (login CSRF); bind
+  the state to the browser that began it.
