@@ -118,6 +118,7 @@ jobs:
     needs: [changes, web]
     if: needs.web.result == 'success' && needs.changes.outputs.tip == 'true'
     runs-on: ubuntu-latest
+    environment: preview
     outputs:
       url: ${{ steps.deploy.outputs.url }}
       name: ${{ steps.deploy.outputs.name }}
@@ -157,8 +158,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           COOKIE_SIGNING_KEY: ${{ secrets.COOKIE_SIGNING_KEY }}
           E2E_SECRET: ${{ secrets.E2E_SECRET }}
-          AUTH0_DOMAIN: ${{ secrets.AUTH0_DOMAIN }}
-          AUTH0_CLIENT_ID: ${{ secrets.AUTH0_CLIENT_ID }}
+          AUTH0_DOMAIN: ${{ vars.AUTH0_DOMAIN }}
+          AUTH0_CLIENT_ID: ${{ vars.AUTH0_CLIENT_ID }}
           AUTH0_CLIENT_SECRET: ${{ secrets.AUTH0_CLIENT_SECRET }}
         run: |
           # Name limits are in preview-slug.sh: 30 + "-" + 7 stays under 40
@@ -173,7 +174,7 @@ jobs:
           trap 'rm -f "$SECRETS"' EXIT
           test -n "$E2E_SECRET" || { echo "E2E_SECRET secret is missing"; exit 1; }
           for name in AUTH0_DOMAIN AUTH0_CLIENT_ID AUTH0_CLIENT_SECRET; do
-            test -n "${!name}" || { echo "$name secret is missing"; exit 1; }
+            test -n "${!name}" || { echo "$name is missing from the preview environment"; exit 1; }
           done
           jq -n --arg key "$COOKIE_SIGNING_KEY" --arg e2e "$E2E_SECRET" \
             --arg domain "$AUTH0_DOMAIN" --arg id "$AUTH0_CLIENT_ID" --arg secret "$AUTH0_CLIENT_SECRET" \
