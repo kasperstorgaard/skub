@@ -47,6 +47,16 @@ export function isProfileFor(
   return profile?.id === playerId;
 }
 
+/** The profile after a name and theme update; the same object when nothing changed. */
+export function withProfileUpdate(
+  profile: Profile,
+  update: { name?: string; theme?: string },
+): Profile {
+  const { name, theme } = update;
+  if (!name && !theme) return profile;
+  return { ...profile, ...(name && { name }), ...(theme && { theme }) };
+}
+
 export type LegacyWrites = { authSessionId?: string; userId?: string };
 
 /**

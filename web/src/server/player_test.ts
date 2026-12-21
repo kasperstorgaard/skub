@@ -1,7 +1,39 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { buildProfile, isProfileFor, legacyWrites } from "./player.ts";
+import {
+  buildProfile,
+  isProfileFor,
+  legacyWrites,
+  withProfileUpdate,
+} from "./player.ts";
+
+test("withProfileUpdate() sets the name and theme", () => {
+  const result = withProfileUpdate(
+    { id: "p", skillLevel: null },
+    { name: "Ada", theme: "dracula" },
+  );
+  assertEquals(result, {
+    id: "p",
+    skillLevel: null,
+    name: "Ada",
+    theme: "dracula",
+  });
+});
+
+test("withProfileUpdate() keeps what the update leaves out", () => {
+  const result = withProfileUpdate(
+    { id: "p", skillLevel: null, name: "Ada", theme: "acid" },
+    { theme: "ember" },
+  );
+  assertEquals(result.name, "Ada");
+});
+
+test("withProfileUpdate() is the same profile for an empty update", () => {
+  const profile = { id: "p", skillLevel: null };
+  const result = withProfileUpdate(profile, {});
+  assertEquals(result === profile, true);
+});
 
 test("buildProfile() is bare for a player with no record", () => {
   const result = buildProfile("p", null, { now: 5 });

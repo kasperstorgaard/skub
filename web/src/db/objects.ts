@@ -211,6 +211,11 @@ export class PlayerDO extends StoreObject {
     return isSet;
   }
 
+  /** Drops the record, for the e2e suite's teardown; the next write starts over. */
+  wipe(): Promise<void> {
+    return this.ctx.storage.deleteAll();
+  }
+
   createSession(session: player.Session): Promise<void> {
     return this.write((exec) => player.createSession(exec, session));
   }
