@@ -132,6 +132,7 @@ function Asides({
   /** Set once a hint is found and spent. */
   hintUsed: Signal<boolean>;
 }) {
+  const nudge = props.hasSkillLevel ? flash : undefined;
   // The URL asks for it, in place or from the server; a solved or errored board has its own state
   const isHintOpen =
     new URL(href.value).searchParams.get("hint") === "1" &&
@@ -140,13 +141,7 @@ function Asides({
 
   return (
     <>
-      {props.nudge ?? (
-        <FlashNudge
-          href={href}
-          minMoves={props.puzzle.minMoves}
-          flash={props.hasSkillLevel ? flash : undefined}
-        />
-      )}
+      <FlashNudge href={href} minMoves={props.puzzle.minMoves} flash={nudge} />
 
       {isHintOpen && (
         <HintDialog
@@ -390,6 +385,7 @@ type BoardPlayProps = Pick<
     href: Signal<string>;
     flash: ReturnType<typeof getFlashTool>;
     hint: ReturnType<typeof getHintTool>;
+    nudge: ComponentChildren;
   };
 
 /** The board, and the controls beside it. */
@@ -402,6 +398,7 @@ function BoardPlay({
   swipeRegionRef,
   locked,
   onNavigate,
+  nudge,
   ...animations
 }: BoardPlayProps) {
   return (
@@ -427,6 +424,8 @@ function BoardPlay({
         hint={hint}
         className={CONTROLS}
       />
+
+      {nudge}
     </div>
   );
 }
@@ -467,6 +466,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         {...{ play, href, locked, flash, onNavigate, boardRef, swipeRegionRef }}
         {...animations}
         replay={replay}
+        nudge={props.nudge}
         hint={getHintTool(slug, { play, locked, used: hintUsed.value })}
       />
 
