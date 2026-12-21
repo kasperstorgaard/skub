@@ -5,6 +5,7 @@ import { Dialog } from "@/components/dialog.tsx";
 import { DISMISS } from "@/components/dismiss.ts";
 import { Icon } from "@/components/icon.tsx";
 import { X } from "@/components/icons/x.ts";
+import { PieceIcon } from "@/components/piece-icon.tsx";
 import {
   getTutorialHref,
   TUTORIAL_PATH,
@@ -73,15 +74,16 @@ function Pieces() {
         <h1 className="text-fl-2 leading-tight text-text-1">How it works</h1>
 
         <p>
-          Your goal is simple: get the puck <IconPuck /> to stop{" "}
+          Your goal is simple: get the puck <PieceIcon piece="puck" /> to stop{" "}
           <strong>exactly</strong> on the target <IconDestination />, using the
-          blockers <IconBlocker /> to help you.
+          blockers <PieceIcon piece="blocker" /> to help you.
         </p>
 
         <p className="text-pretty">
-          Click a blocker <IconBlocker /> or the puck <IconPuck /> to select it,
-          then decide which direction to move it. The catch: pieces{" "}
-          <strong>keep sliding</strong> until they hit something.
+          Click a blocker <PieceIcon piece="blocker" /> or the puck{" "}
+          <PieceIcon piece="puck" /> to select it, then decide which direction
+          to move it. The catch: pieces <strong>keep sliding</strong> until they
+          hit something.
         </p>
 
         <p className="pointer-fine:hidden">
@@ -129,30 +131,6 @@ function Ready({ heading }: { heading: string }) {
         </DialogActions>
       </form>
     </>
-  );
-}
-
-function IconPuck() {
-  return (
-    <svg viewBox="0 0 50 50" className="inline size-[1em] align-[-0.125em]">
-      <circle cx="25" cy="25" r="20" fill="var(--color-ui-2)" />
-    </svg>
-  );
-}
-
-function IconBlocker() {
-  return (
-    <svg viewBox="0 0 50 50" className="inline size-[1em] align-[-0.125em]">
-      <rect
-        x="5"
-        y="5"
-        width="40"
-        height="40"
-        rx="6"
-        ry="6"
-        fill="var(--color-ui-3)"
-      />
-    </svg>
   );
 }
 

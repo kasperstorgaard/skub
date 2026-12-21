@@ -10,6 +10,15 @@ import {
 } from "../../../../e2e/helpers.ts";
 import { PuzzlePage } from "./puzzle-page.ts";
 
+test("a new player sees the tutorial nudge on the puzzle page", async ({
+  page,
+}) => {
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("karla");
+
+  await expect(puzzle.tutorialNudge).toBeVisible();
+});
+
 test("a named player saves a solve through portals without JS @nojs-only", async ({
   page,
   context,

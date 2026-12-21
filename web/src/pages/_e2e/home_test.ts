@@ -21,6 +21,17 @@ test("the daily puzzle link goes to a puzzle", async ({ page }) => {
   );
 });
 
+test("the tutorial link navigates to the tutorial for a new player", async ({
+  page,
+}) => {
+  const home = new HomePage(page);
+  await home.goto();
+
+  await home.newHereLink.click();
+
+  await expect(page).toHaveURL(/\/puzzles\/tutorial/);
+});
+
 test("a player's theme paints the page", async ({ page, context }) => {
   const user = await seedUser({ name: uniqueName("e2ethe"), theme: "dracula" });
   await addUserCookie(context, user.id);

@@ -65,6 +65,8 @@ type PuzzleRootProps = {
   replay?: boolean;
   /** Server-rendered, slotted in: the puzzle's name. */
   title: ComponentChildren;
+  /** Server-rendered, slotted in: the tutorial nudge, in the Flash nudge's place. */
+  nudge?: ComponentChildren;
   /** Server-rendered, slotted in: shown when the URL's moves don't play. */
   error?: ComponentChildren;
 };
@@ -383,6 +385,7 @@ type BoardPlayProps = Pick<
     href: Signal<string>;
     flash: ReturnType<typeof getFlashTool>;
     hint: ReturnType<typeof getHintTool>;
+    nudge: ComponentChildren;
   };
 
 /** The board, and the controls beside it. */
@@ -395,6 +398,7 @@ function BoardPlay({
   swipeRegionRef,
   locked,
   onNavigate,
+  nudge,
   ...animations
 }: BoardPlayProps) {
   return (
@@ -420,6 +424,8 @@ function BoardPlay({
         hint={hint}
         className={CONTROLS}
       />
+
+      {nudge}
     </div>
   );
 }
@@ -460,6 +466,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         {...{ play, href, locked, flash, onNavigate, boardRef, swipeRegionRef }}
         {...animations}
         replay={replay}
+        nudge={props.nudge}
         hint={getHintTool(slug, { play, locked, used: hintUsed.value })}
       />
 

@@ -47,6 +47,11 @@ export class PuzzlePage {
     return this.page.getByRole("link", { name: "Flash mode: on" });
   }
 
+  /** The nudge to the tutorial, shown to a new player. */
+  get tutorialNudge() {
+    return this.page.getByRole("link", { name: /learn the basics/i });
+  }
+
   /** The nudge to Flash, shown to a stuck player. */
   get flashNudgeLink() {
     return this.page.getByRole("link", { name: "Try Flash mode" });
