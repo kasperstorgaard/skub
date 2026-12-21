@@ -1,15 +1,20 @@
 ---
+import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
 import { Panel } from "@/components/panel.tsx";
 import { PillSwitch } from "@/components/pill-switch.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
+import { RateNudge } from "@/components/rate-nudge.tsx";
 import { SolutionPaths } from "@/components/solution-paths.tsx";
 import { puzzle as puzzleStore } from "@/db/store.ts";
+import { getFeedbackCloseHref, getFeedbackSource, getFeedbackStep } from "@/game/actions/feedback.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { selectPaths } from "@/game/path-list.ts";
+import { isSolved } from "@/game/progress.ts";
 import { isFlashVariant } from "@/game/url.ts";
 import Layout from "@/layouts/layout.astro";
+import { getNextHref } from "@/server/next-href.ts";
 import { getPuzzle } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -27,7 +32,11 @@ const hasFlash = !!puzzle.flashStart?.length;
 // Only the URL picks Flash: a player's Flash cookie never changes this page.
 const isFlash = hasFlash && isFlashVariant(Astro.url.searchParams);
 const skip = isFlash ? puzzle.flashStart!.length : 0;
-const { id } = Astro.locals.player;
+const { id, profile, progress } = Astro.locals.player;
+const feedbackStep = getFeedbackStep(Astro.url);
+const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress.progress) : "/";
+// A solver who hasn't rated it is asked how it was.
+const askRating = isSolved(slug!, progress) && !progress.rated.includes(slug!);
 
 const store = puzzleStore(slug!);
 const variant = isFlash ? "flash" : "full";
@@ -74,8 +83,31 @@ const { paths, extra } = selectPaths(groups, { id, ...own });
           <SolutionPaths paths={paths} extra={extra} viewerId={id} slug={slug!} />
         )
       }
+
+      {askRating && <RateNudge href={Astro.url.href} className="max-w-2xs mx-auto" />}
     </div>
   </Main>
 
   <Panel />
+
+  {
+    feedbackStep && (
+      <FeedbackDialog
+        step={feedbackStep}
+        puzzle={puzzle}
+        closeHref={getFeedbackCloseHref(Astro.url.href)}
+        source={getFeedbackSource(Astro.url)}
+        id={crypto.randomUUID()}
+        email={profile.email}
+        nextHref={nextHref}
+      />
+    )
+  }
 </Layout>
+
+<script>
+  import { openAsModal } from "@/lib/modal-dialog";
+
+  // The Feedback dialog renders without an island.
+  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
+</script>
