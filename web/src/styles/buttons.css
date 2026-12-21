@@ -65,10 +65,7 @@
     font-size: var(--text-3);
   }
 
-  .btn:is(:hover, :focus, [aria-current="true"]):not(
-      [disabled],
-      [aria-disabled]
-    ),
+  .btn:is(:hover, :focus):not([disabled], [aria-disabled]),
   .icon-btn:is(:hover, :focus):not([disabled], [aria-disabled]) {
     cursor: pointer;
     color: var(--btn-active-text);
