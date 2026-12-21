@@ -324,4 +324,6 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## Login
 
-- **A login can only be finished in the browser that started it.** Today any browser holding a valid `state` can complete the callback (login CSRF); bind the state to the browser that began it.
+- **A login can only be finished in the browser that started it.** Today any
+  browser holding a valid `state` can complete the callback (login CSRF); bind
+  the state to the browser that began it.
