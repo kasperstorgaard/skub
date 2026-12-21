@@ -105,9 +105,9 @@ The editor relies on JS by design.
 
 | Flow               | Routes                                                | No-JS behaviour                              | E2E today                                     | Keep? | Ported | Passes on next | Notes                                                                                                                                                                                                    |
 | ------------------ | ----------------------------------------------------- | -------------------------------------------- | --------------------------------------------- | ----- | ------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Solve the tutorial | `GET /puzzles/tutorial` (`?mode=`, `?tutorial_step=`) | Steps and dialogs via 303s; moves are links. | `tutorial_test.ts`, `new-user-flow_test.ts`   |       |        |                | JSON POST from auto-post on solve. Port follows the [alignment items](design.md#clientserver-alignment), so the mechanism changes by design: the auto-post becomes a `submitForm()` 303, no JSON branch. |
+| Solve the tutorial | `GET /puzzles/tutorial` (`?mode=`, `?tutorial_step=`) | Steps and dialogs via 303s; moves are links. | `tutorial_test.ts`, `new-user-flow_test.ts`   | yes   | yes    |                | JSON POST from auto-post on solve. Port follows the [alignment items](design.md#clientserver-alignment), so the mechanism changes by design: the auto-post becomes a `submitForm()` 303, no JSON branch. |
 | Watch the replay   | `GET /puzzles/tutorial?mode=replay`                   | Replay steps are links.                      | `tutorial_test.ts`, `new-user-flow_test.ts`   |       |        |                |                                                                                                                                                                                                          |
-| "I'm ready"        | `POST /puzzles/tutorial` (form)                       | Sets the beginner skill level, 303 home.     | `home_test.ts` (indirectly, via seeded state) | yes   |        |                |                                                                                                                                                                                                          |
+| "I'm ready"        | `POST /puzzles/tutorial` (form)                       | Sets the beginner skill level, 303 home.     | `home_test.ts` (indirectly, via seeded state) | yes   | yes    |                |                                                                                                                                                                                                          |
 | Tutorial nudge     | `GET /puzzles/[slug]`, `GET /`                        | Server-rendered link.                        | `puzzle_test.ts`, `home_test.ts`              |       |        |                | New players get no nudge until the Tutorial flow lands; the Flash nudge shows only to players with a skill level, as in Deno.                                                                            |
 
 ## Policy pages and consent
@@ -215,5 +215,9 @@ test, the assertion, and why.
   no rating nudge until the feedback dialog (step 7).
 - Replay page: Deno's Panel with the High score link is ported, minus the
   builder link (step 6).
+- `tutorial_test.ts`: a journey in `e2e/` (`tutorial-journey_test.ts`), since it
+  spans the tutorial and home. The tutorial shows its welcome without the 303 to
+  `?tutorial_step=welcome`, and a solved board shows the solved step whatever
+  the step param says, as the page derives both from the URL.
 - `flash_test.ts`, "a Flash solver finds their solve on the Flash tab": runs
   with JS only; without JS the solve is saved through a form first.

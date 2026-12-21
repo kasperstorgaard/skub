@@ -58,6 +58,8 @@ type PuzzleRootProps = {
   flashExplained: boolean;
   /** The player's best, in place of the shortest. */
   bestMoves?: number;
+  /** The board shows but takes no moves, as the tutorial's does until it is tried. */
+  readonly?: boolean;
   /** Server-rendered, slotted in: the puzzle's name. */
   title: ComponentChildren;
   /** Server-rendered, slotted in: shown when the URL's moves don't play. */
@@ -421,7 +423,9 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const { href, onNavigate } = useHref(props.href);
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
-  const { start, locked, minMoves } = derivePlayRules(puzzle, play);
+  const rules = derivePlayRules(puzzle, play);
+  const { start, minMoves } = rules;
+  const locked = rules.locked || !!props.readonly;
   const flash = getFlashTool(puzzle, play.flash, props.flashExplained);
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
