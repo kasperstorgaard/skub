@@ -53,7 +53,13 @@ test("a new player's solve lands on the solved board @nojs-only", async ({
 
 test("a duplicate solve lands on the solved board @nojs-only", async ({
   page,
+  context,
+  baseURL,
 }) => {
+  // The banner would cover the board's corner
+  await context.addCookies([
+    { name: "tracking_id", value: "declined", url: baseURL! },
+  ]);
   const first = await seedUser({ name: uniqueName("e2ebbe") });
   const moves = await getPuzzleSolution("laerke");
   await seedSolution({
