@@ -271,7 +271,8 @@ PR finishes only part of an item, trim the item to what is left.
   players pick one rather than reach for "Not now".
 
 - **A player's name is theirs alone.** Permanence is delivered on the new app
-  (the profile shows a set name read-only); Deno renames freely until the switch.
+  (the profile shows a set name read-only); Deno renames freely until the
+  switch.
 
   What's left is collisions: nothing stops two players picking the same name
   today, and a permanent name makes a clash permanent too. Claim names
