@@ -151,4 +151,23 @@ export class PuzzlePage {
     }
     /* oxlint-enable no-await-in-loop */
   }
+
+  // The solutions page's nudge, opening the rating dialog over it
+  get rateItLink() {
+    return this.page.getByRole("link", { name: "Rate it" });
+  }
+
+  gotoSolutions(slug: string) {
+    return this.page.goto(`/puzzles/${slug}/solutions`);
+  }
+
+  get feedbackDialog() {
+    const dialog = this.page.getByRole("dialog");
+    return {
+      // The radios are visually hidden; their labels take the click
+      pickDifficulty: (label: string) =>
+        dialog.getByLabel(label, { exact: true }).check(),
+      send: () => dialog.getByRole("button", { name: "Send" }).click(),
+    };
+  }
 }
