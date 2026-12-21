@@ -1,6 +1,8 @@
 ---
 import "@/styles.css";
+import { CookieBanner } from "@/components/cookie-banner.tsx";
 import { getThemeSection, resolveTheme } from "@/lib/themes.ts";
+import { getConsentCookie } from "@/server/cookies.ts";
 
 type Props = { title?: string; ogImage?: string };
 
@@ -38,5 +40,6 @@ const description = "Slide the puck to the target. Fewest moves wins.";
   </head>
   <body class:list={bodyClass}>
     <slot />
+    {!getConsentCookie(Astro.request.headers) && <CookieBanner />}
   </body>
 </html>
