@@ -19,6 +19,7 @@ import {
   getFallingPiece,
   getPortalLoop,
   getPortalWarp,
+  getReplay,
   trackPieces,
 } from "@/game/move-animation.ts";
 import {
@@ -60,6 +61,8 @@ type PuzzleRootProps = {
   bestMoves?: number;
   /** The board shows but takes no moves, as the tutorial's does until it is tried. */
   readonly?: boolean;
+  /** Once hydrated the board plays its moves out from the start, as the tutorial's replay does. */
+  replay?: boolean;
   /** Server-rendered, slotted in: the puzzle's name. */
   title: ComponentChildren;
   /** Server-rendered, slotted in: shown when the URL's moves don't play. */
@@ -221,6 +224,14 @@ const CONTROLS = clsx(
   "lg:absolute lg:ml-fl-1 lg:left-full lg:top-1/2 lg:-translate-y-1/2",
 );
 
+/** The moves played out from the start, once the board is hydrated: server-rendered animation would restart. */
+function useReplay(start: Board, moves: Move[], isOn: boolean) {
+  return useMemo(
+    () => (isOn ? getReplay(start, moves) : undefined),
+    [encodeMoves(moves), isOn],
+  );
+}
+
 /** The URL as a signal, and a way to play moves into it. */
 function useHref(initial: string) {
   const href = useSignal(initial);
@@ -366,6 +377,7 @@ type BoardPlayProps = Pick<
 > &
   Omit<ReturnType<typeof useMoveAnimations>, "isHydrated"> & {
     locked: boolean;
+    replay: ReturnType<typeof useReplay>;
     onNavigate: (href: string) => void;
     play: PlayState;
     href: Signal<string>;
@@ -429,6 +441,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const flash = getFlashTool(puzzle, play.flash, props.flashExplained);
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
+  const replay = useReplay(start, play.moves, isHydrated && !!props.replay);
   // Spent in place: the page's flag is stale until it reloads
   const hintUsed = useSignal(props.hintUsed);
   const { boardRef, swipeRegionRef } = useMoves(href, play.board, {
@@ -446,6 +459,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
       <BoardPlay
         {...{ play, href, locked, flash, onNavigate, boardRef, swipeRegionRef }}
         {...animations}
+        replay={replay}
         hint={getHintTool(slug, { play, locked, used: hintUsed.value })}
       />
 

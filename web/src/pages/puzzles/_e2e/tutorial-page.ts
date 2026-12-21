@@ -17,6 +17,12 @@ export class TutorialPage {
     return this.page.getByRole("heading", { name: /how it works/i });
   }
 
+  get solutionHeading() {
+    return this.page.getByRole("heading", {
+      name: /that's one way to solve it/i,
+    });
+  }
+
   get solvedHeading() {
     return this.page.getByRole("heading", { name: /you found a solution/i });
   }
@@ -27,6 +33,10 @@ export class TutorialPage {
 
   clickTryIt() {
     return this.page.getByRole("link", { name: /try it/i }).click();
+  }
+
+  clickShowMe() {
+    return this.page.getByRole("link", { name: /show me/i }).click();
   }
 
   clickImReady() {
