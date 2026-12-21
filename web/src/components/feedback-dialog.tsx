@@ -32,7 +32,7 @@ const SEGMENTS = clsx(
 );
 // A segment lights up in its own colour once picked
 const SEGMENT = clsx(
-  "flex items-center justify-center gap-2 py-2 px-2 rounded-round",
+  "relative flex items-center justify-center gap-2 py-2 px-2 rounded-round",
   "text-2 whitespace-nowrap cursor-pointer",
   "text-text-2 hover:text-text-1 has-checked:text-text-1",
   "has-focus-visible:outline-2 has-focus-visible:outline-brand",
