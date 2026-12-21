@@ -202,6 +202,9 @@ test, the assertion, and why.
 - Profile name: once set it is read-only, with no Update button. A product
   change the owner chose over decision 58 (flows stay as they are): a set name
   can't be changed. Deno still renames until the switch.
+- `feedback_test.ts`: Deno's JS and no-JS tests are one untagged test, which
+  runs in both projects; the radio is picked with `getByLabel(…).check()`
+  (locators are role or label only).
 - `puzzle_test.ts`, the no-JS solve and duplicate-solve tests: the form POST
   lands on the solved-board URL (`?moves=…`, `?variant=flash` kept), not the
   solutions page. The page derives the name form or celebration from the board
