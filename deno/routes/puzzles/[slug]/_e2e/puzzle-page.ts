@@ -94,6 +94,26 @@ export class PuzzlePage {
     return this.page.getByRole("dialog").getByRole("heading");
   }
 
+  // The solutions page's nudge, opening the rating dialog over it
+  get rateItLink() {
+    return this.page.getByRole("link", { name: "Rate it" });
+  }
+
+  async gotoSolutions(slug: string) {
+    await this.page.goto(`${BASE_URL}/puzzles/${slug}/solutions`);
+    return this;
+  }
+
+  get feedbackDialog() {
+    const dialog = this.page.getByRole("dialog");
+    return {
+      // The radios are visually hidden; their labels take the click
+      pickDifficulty: (label: string) =>
+        dialog.locator("label", { hasText: label }).click(),
+      send: () => dialog.getByRole("button", { name: "Send" }).click(),
+    };
+  }
+
   get tutorialNudge() {
     return this.page.getByRole("link", { name: /learn the basics/i });
   }

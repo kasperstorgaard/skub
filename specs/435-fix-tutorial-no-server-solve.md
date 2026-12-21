@@ -1,17 +1,10 @@
-# The tutorial page runs no solver
+# E2E for feedback and cookie consent
 
-Follow-ups from the review of the tutorial PRs.
+Feedback, the cookie banner and the cookie policy have no e2e today. Pin their
+core outcomes on the Deno app before they are ported to `web/`:
 
-## Intent
+- A player who solved a puzzle rates it from the solutions page's "Rate it" nudge and sees the thanks (JS and no-JS).
+- A new visitor declines tracking from the banner and it stays away (JS and no-JS).
+- The banner links to the cookie policy.
 
-The page serves "Show me" from the tutorial's known solution, a constant checked
-by a unit test against the board, instead of searching for one on every GET
-(design.md: the server runs no search).
-
-## Also
-
-- The replay dialog is inert until it fades in, so it takes no focus unseen.
-- The tutorial's "post this solve" switch is explained where it is set.
-- Home's card and the nudge use `TUTORIAL_PATH`.
-- The replay journey starts at solving, adding only the replay.
-- parity.md no longer says the tutorial auto-posts JSON.
+Tests only; no app code changes.
