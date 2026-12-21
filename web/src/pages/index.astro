@@ -6,10 +6,7 @@ import { Main } from "@/components/main.tsx";
 import { Panel } from "@/components/panel.tsx";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
-import {
-  getOnboardingLabel,
-  pickRecommendedPuzzle,
-} from "@/game/recommendation.ts";
+import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
 import { getProgressScore } from "@/game/score.ts";
 import { computeUserStats } from "@/game/streak.ts";
 import Layout from "@/layouts/layout.astro";
@@ -22,8 +19,7 @@ const [dailyPuzzle, recommendedPuzzle, entries] = await Promise.all([
   pickRecommendedPuzzle(profile, progress.progress),
   getAvailableEntries(),
 ]);
-if (!dailyPuzzle)
-  return new Response("Unable to get daily puzzle", { status: 500 });
+if (!dailyPuzzle) return new Response("Unable to get daily puzzle", { status: 500 });
 
 const stats = computeUserStats(entries, progress.progress, progress.score);
 const userScore = getProgressScore(progress.score);
@@ -43,12 +39,7 @@ const { onboardingLevel } = recommendedPuzzle;
         <span class="wordmark" data-text="Skub">
           <span>
             {letters.map((letter, index) => (
-              <span
-                class="wordmark-letter"
-                style={{
-                  "--delay": `${0.5 + (index * 0.5) / (letters.length - 1)}s`,
-                }}
-              >
+              <span class="wordmark-letter" style={{ "--delay": `${0.5 + (index * 0.5) / (letters.length - 1)}s` }}>
                 {letter}
               </span>
             ))}
@@ -57,35 +48,21 @@ const { onboardingLevel } = recommendedPuzzle;
         <span class="text-1 text-text-3">[ˈsgɔb]</span>
       </h1>
 
-      <p class="text-text-2 text-balance">
-        Slide the puck to the target. Fewest moves wins.
-      </p>
+      <p class="text-text-2 text-balance">Slide the puck to the target. Fewest moves wins.</p>
     </div>
 
     <div class="grid content-start gap-fl-2">
       <ul class="grid grid-cols-[repeat(2,1fr)] gap-fl-4 list-none pl-0">
         <li class="list-none pl-0 min-w-0">
-          <PuzzleCard
-            puzzle={dailyPuzzle}
-            tagline="Daily puzzle"
-            score={progress.score[dailyPuzzle.slug]}
-          />
+          <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} />
         </li>
 
         {showRecommended && (
           <li class="list-none pl-0 min-w-0">
             <PuzzleCard
               puzzle={recommendedPuzzle}
-              tagline={
-                onboardingLevel
-                  ? getOnboardingLabel(onboardingLevel)
-                  : "Random puzzle"
-              }
-              score={
-                onboardingLevel
-                  ? undefined
-                  : progress.score[recommendedPuzzle.slug]
-              }
+              tagline={onboardingLevel ? getOnboardingLabel(onboardingLevel) : "Random puzzle"}
+              score={onboardingLevel ? undefined : progress.score[recommendedPuzzle.slug]}
             />
           </li>
         )}
@@ -95,16 +72,13 @@ const { onboardingLevel } = recommendedPuzzle;
         All puzzles <Icon icon={ArrowRight} />
       </a>
     </div>
+
   </Main>
 
   <Panel>
     {stats.totalSolves > 0 && (
       <div class="col-[2/3] flex flex-col items-start gap-fl-2 text-2 text-text-2 lg:col-auto lg:row-start-3 lg:self-stretch">
-        <StatsSummary
-          stats={stats}
-          userScore={userScore}
-          className="lg:w-full"
-        />
+        <StatsSummary stats={stats} userScore={userScore} className="lg:w-full" />
       </div>
     )}
   </Panel>

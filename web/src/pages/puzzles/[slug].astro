@@ -8,45 +8,18 @@ import { PuzzleError } from "@/components/puzzle-error.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { player as playerStore, puzzle as puzzleStore } from "@/db/store.ts";
 import { getFlashLandingHref } from "@/game/actions/flash.ts";
-import {
-  getSolveErrorHref,
-  getSolveHref,
-  getSolveMoves,
-  parseSolve,
-} from "@/game/actions/solve.ts";
+import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { shouldStartFlash } from "@/game/flash.ts";
 import { isSolved, withSolve } from "@/game/progress.ts";
-import {
-  derivePlayRules,
-  derivePlayState,
-  getPuzzleState,
-} from "@/game/puzzle-state.ts";
-import {
-  getOnboardingLabel,
-  pickRecommendedPuzzle,
-} from "@/game/recommendation.ts";
+import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
+import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
 import { assessSkillLevel } from "@/game/skill.ts";
-import {
-  getFlashCloseHref,
-  getFlashHref,
-  getPuzzleArchiveHref,
-  getResetHref,
-} from "@/game/url.ts";
+import { getFlashCloseHref, getFlashHref, getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
-import {
-  clearProgressCookie,
-  encodeProfile,
-  isFlashExplained,
-  isFlashOn,
-  isHintUsed,
-  setProfileCookie,
-  setProgressCookie,
-  signProfile,
-  signProgress,
-} from "@/server/cookies.ts";
+import { clearProgressCookie, encodeProfile, isFlashExplained, isFlashOn, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
 import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -80,20 +53,12 @@ if (Astro.request.method === "POST") {
   // Flash is a variant with its own shortest: your best stays Regular's.
   const next = {
     ...progress,
-    progress: action.flash
-      ? progress.progress
-      : withSolve(progress.progress, slug!, moves.length),
-    score:
-      result.score.length > 0
-        ? { ...progress.score, [slug!]: result.score }
-        : progress.score,
+    progress: action.flash ? progress.progress : withSolve(progress.progress, slug!, moves.length),
+    score: result.score.length > 0 ? { ...progress.score, [slug!]: result.score } : progress.score,
   };
   const headers = new Headers({ location: getSolveHref(action) });
   const { cookieSigningKey: secret, secure } = readEnv();
-  const signed = await signProgress(next, id, {
-    secret,
-    manifest: await getPuzzleManifest(),
-  });
+  const signed = await signProgress(next, id, { secret, manifest: await getPuzzleManifest() });
   if (signed) setProgressCookie(headers, signed, secure);
   else clearProgressCookie(headers);
 
@@ -108,10 +73,7 @@ if (Astro.request.method === "POST") {
 
   // Only a new solve can move the skill level.
   const skillLevel = result.isNew
-    ? assessSkillLevel(puzzle, moves, {
-        current: profile.skillLevel,
-        flash: action.flash,
-      })
+    ? assessSkillLevel(puzzle, moves, { current: profile.skillLevel, flash: action.flash })
     : profile.skillLevel;
   if (skillLevel !== profile.skillLevel) {
     await playerStore(id).patchProfile({ skillLevel });
@@ -125,12 +87,7 @@ if (Astro.request.method === "POST") {
   return new Response(null, { status: 303, headers });
 }
 // Flash left on starts a bare puzzle on the Flash board.
-if (
-  shouldStartFlash(url, {
-    flashOn: isFlashOn(Astro.request.headers),
-    flashStart: puzzle.flashStart,
-  })
-) {
+if (shouldStartFlash(url, { flashOn: isFlashOn(Astro.request.headers), flashStart: puzzle.flashStart })) {
   return Astro.redirect(getFlashLandingHref({ slug: slug!, on: true }), 303);
 }
 const play = derivePlayState(url, puzzle);
@@ -144,17 +101,14 @@ const flashExplained = isFlashExplained(Astro.request.headers);
 const state = getPuzzleState(url, { name, stars }, play);
 
 // No archive date (no number): home, and say so
-const archiveHref = isTodaysPuzzle(puzzle)
-  ? null
-  : getPuzzleArchiveHref(puzzle);
+const archiveHref = isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle);
 const back = archiveHref
   ? { href: archiveHref, label: "Go to puzzles" }
   : { href: "/", label: "Go to home" };
 
 const celebrationAction = pickCelebrationAction(slug!, {
   userId: id,
-  solvedCount:
-    Object.keys(progress.progress).length + (isSolved(slug!, progress) ? 0 : 1),
+  solvedCount: Object.keys(progress.progress).length + (isSolved(slug!, progress) ? 0 : 1),
   isRated: progress.rated.includes(slug!),
 });
 
@@ -171,12 +125,10 @@ if (state.kind === "celebrate" && celebrationAction === "play") {
 
 const startOver = new URL(getResetHref(url.href));
 startOver.searchParams.delete("error");
+
 ---
 
-<Layout
-  title={`${puzzle.name} · Skub`}
-  ogImage={`${url.origin}/puzzles/${slug}/og-image`}
->
+<Layout title={`${puzzle.name} · Skub`} ogImage={`${url.origin}/puzzles/${slug}/og-image`}>
   <Main>
     <Header back={back} />
 
@@ -186,11 +138,7 @@ startOver.searchParams.delete("error");
       name={name}
       stars={stars}
       href={url.href}
-      puzzle={{
-        board: puzzle.board,
-        flashStart: puzzle.flashStart,
-        minMoves: puzzle.minMoves,
-      }}
+      puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, minMoves: puzzle.minMoves }}
       hasSolved={isSolved(slug!, progress)}
       hintUsed={hintUsed}
       hasHintLimit={!isDev}
@@ -201,37 +149,20 @@ startOver.searchParams.delete("error");
       <h1 slot="title" class="text-text-1">
         <PuzzleName
           puzzle={puzzle}
-          lead={
-            !puzzle.number && puzzle.onboardingLevel
-              ? getOnboardingLabel(puzzle.onboardingLevel)
-              : undefined
-          }
+          lead={!puzzle.number && puzzle.onboardingLevel
+            ? getOnboardingLabel(puzzle.onboardingLevel)
+            : undefined}
         />
       </h1>
 
-      {state.kind === "error" && (
-        <PuzzleError slot="error" href={startOver.href} />
-      )}
+      {state.kind === "error" && <PuzzleError slot="error" href={startOver.href} />}
     </PuzzleRoot>
   </Main>
 
-  {state.kind === "name" && (
-    <NameDialog
-      slug={slug!}
-      id={crypto.randomUUID()}
-      flash={play.flash}
-      moves={play.moves}
-      backHref={back.href}
-    />
-  )}
+  {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} moves={play.moves} backHref={back.href} />}
 
   {state.kind === "flash" && !!puzzle.flashStart?.length && (
-    <FlashDialog
-      action={getFlashHref(url.href)}
-      search={url.search}
-      isOn={state.on}
-      closeHref={getFlashCloseHref(url.href)}
-    />
+    <FlashDialog action={getFlashHref(url.href)} search={url.search} isOn={state.on} closeHref={getFlashCloseHref(url.href)} />
   )}
 
   {state.kind === "celebrate" && (
@@ -245,11 +176,7 @@ startOver.searchParams.delete("error");
       action={celebrationAction}
       nextHref={nextHref}
       isRated={progress.rated.includes(slug!)}
-      save={
-        state.save
-          ? { id: crypto.randomUUID(), name: name!, moves: play.moves }
-          : undefined
-      }
+      save={state.save ? { id: crypto.randomUUID(), name: name!, moves: play.moves } : undefined}
     />
   )}
 </Layout>
@@ -258,7 +185,5 @@ startOver.searchParams.delete("error");
   import { openAsModal } from "@/lib/modal-dialog";
 
   // The Name, Flash and Celebration dialogs render outside the island.
-  document
-    .querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]")
-    .forEach(openAsModal);
+  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
 </script>

@@ -13,11 +13,7 @@ import { getProgressScore, getTotalScore } from "@/game/score.ts";
 import { computeUserStats } from "@/game/streak.ts";
 import Layout from "@/layouts/layout.astro";
 import { resolveTheme, THEMES, type Theme } from "@/lib/themes.ts";
-import {
-  encodeProfile,
-  setProfileCookie,
-  signProfile,
-} from "@/server/cookies.ts";
+import { encodeProfile, setProfileCookie, signProfile } from "@/server/cookies.ts";
 import { withProfileUpdate } from "@/server/player.ts";
 import { getAvailableEntries } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
@@ -30,9 +26,7 @@ if (Astro.request.method === "POST") {
   // Names are permanent: a player without one is named, and a stored name wins.
   let named: string | undefined;
   if (name && !profile.name) {
-    named = (await playerStore(id).setName(name))
-      ? name
-      : ((await playerStore(id).getProfile())?.name ?? undefined);
+    named = (await playerStore(id).setName(name)) ? name : (await playerStore(id).getProfile())?.name ?? undefined;
   }
   if (theme) await playerStore(id).patchProfile({ theme });
 
@@ -50,8 +44,7 @@ const entries = await getAvailableEntries();
 const stats = computeUserStats(entries, progress.progress, progress.score);
 const userScore = getProgressScore(progress.score);
 const activeTheme = resolveTheme(profile.theme);
-const inSection = (section: Theme["section"]) =>
-  THEMES.filter((theme) => theme.section === section);
+const inSection = (section: Theme["section"]) => THEMES.filter((theme) => theme.section === section);
 ---
 
 <Layout title="Profile · Skub">
@@ -71,10 +64,7 @@ const inSection = (section: Theme["section"]) =>
           <div class="flex flex-col gap-fl-2 p-fl-3 border border-surface-4 rounded-2">
             <div class="flex flex-col gap-fl-1">
               <h2 class="text-text-1 leading-flat">Sync your progress</h2>
-              <p class="text-text-2">
-                Log in to keep your solved puzzles and best scores across all
-                your devices.
-              </p>
+              <p class="text-text-2">Log in to keep your solved puzzles and best scores across all your devices.</p>
             </div>
             <div>
               <a href="/auth/login?return_to=/profile" class="btn">
@@ -87,18 +77,11 @@ const inSection = (section: Theme["section"]) =>
 
         <form method="post" action="/profile">
           <div class="flex flex-col gap-1 place-content-end">
-            <label for="name" class="sr-only">
-              Username
-            </label>
+            <label for="name" class="sr-only">Username</label>
 
             <div class="flex items-stretch">
               {profile.name ? (
-                <input
-                  id="name"
-                  value={profile.name}
-                  readonly
-                  class="min-w-0 px-2 py-1 border border-surface-4 bg-surface-2"
-                />
+                <input id="name" value={profile.name} readonly class="min-w-0 px-2 py-1 border border-surface-4 bg-surface-2" />
               ) : (
                 <>
                   <input
@@ -108,9 +91,7 @@ const inSection = (section: Theme["section"]) =>
                     maxlength={30}
                     class="min-w-0 px-2 py-1 border border-r-0 border-surface-4 bg-surface-2 rounded-r-none"
                   />
-                  <button type="submit" class="btn shrink-0 rounded-l-none!">
-                    Save
-                  </button>
+                  <button type="submit" class="btn shrink-0 rounded-l-none!">Save</button>
                 </>
               )}
             </div>
@@ -141,26 +122,10 @@ const inSection = (section: Theme["section"]) =>
       <section class="flex flex-col gap-fl-2">
         <h2 class="text-5">Theme</h2>
 
-        <form
-          method="post"
-          action="/profile"
-          class="flex flex-col gap-fl-3 lg:grid lg:grid-cols-2"
-        >
-          <ThemeGroup
-            label="Dark"
-            themes={inSection("dark")}
-            active={activeTheme}
-          />
-          <ThemeGroup
-            label="Light"
-            themes={inSection("light")}
-            active={activeTheme}
-          />
-          <ThemeGroup
-            label="Accessibility"
-            themes={inSection("accessibility")}
-            active={activeTheme}
-          />
+        <form method="post" action="/profile" class="flex flex-col gap-fl-3 lg:grid lg:grid-cols-2">
+          <ThemeGroup label="Dark" themes={inSection("dark")} active={activeTheme} />
+          <ThemeGroup label="Light" themes={inSection("light")} active={activeTheme} />
+          <ThemeGroup label="Accessibility" themes={inSection("accessibility")} active={activeTheme} />
         </form>
       </section>
     </div>

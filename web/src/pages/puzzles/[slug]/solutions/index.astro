@@ -47,29 +47,33 @@ const { paths, extra } = selectPaths(groups, { id, ...own });
         <PuzzleName puzzle={puzzle} lead="Solutions" />
       </h1>
 
-      {hasFlash && (
-        <PillSwitch
-          label="Solutions"
-          items={[
-            { label: "Regular", href: solutionsHref, isActive: !isFlash },
-            {
-              label: "Flash",
-              href: `${solutionsHref}?variant=flash`,
-              isActive: isFlash,
-            },
-          ]}
-        />
-      )}
+      {
+        hasFlash && (
+          <PillSwitch
+            label="Solutions"
+            items={[
+              { label: "Regular", href: solutionsHref, isActive: !isFlash },
+              {
+                label: "Flash",
+                href: `${solutionsHref}?variant=flash`,
+                isActive: isFlash,
+              },
+            ]}
+          />
+        )
+      }
     </div>
 
     <div class="grid content-start gap-fl-4">
-      {paths.length === 0 ? (
-        <p class="text-3 text-text-2">
-          {isFlash ? "– No Flash solutions yet –" : "– No solutions yet –"}
-        </p>
-      ) : (
-        <SolutionPaths paths={paths} extra={extra} viewerId={id} slug={slug!} />
-      )}
+      {
+        paths.length === 0 ? (
+          <p class="text-3 text-text-2">
+            {isFlash ? "– No Flash solutions yet –" : "– No solutions yet –"}
+          </p>
+        ) : (
+          <SolutionPaths paths={paths} extra={extra} viewerId={id} slug={slug!} />
+        )
+      }
     </div>
   </Main>
 

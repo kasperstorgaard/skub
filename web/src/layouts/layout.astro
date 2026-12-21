@@ -5,14 +5,9 @@ import { getThemeSection, resolveTheme } from "@/lib/themes.ts";
 type Props = { title?: string; ogImage?: string };
 
 // One stylesheet per theme; only the player's is linked.
-const themeCss = import.meta.glob<string>("../styles/themes/*.css", {
-  query: "?url",
-  import: "default",
-  eager: true,
-});
+const themeCss = import.meta.glob<string>("../styles/themes/*.css", { query: "?url", import: "default", eager: true });
 
 const { title = "Skub", ogImage } = Astro.props;
-
 const bodyClass = [
   "grow grid grid-cols-[minmax(var(--size-fluid-3),auto)_1fr_minmax(var(--size-fluid-3),auto)]",
   "sm:grid-cols-[minmax(var(--size-fluid-3),auto)_max-content_minmax(var(--size-fluid-3),auto)]",
@@ -25,12 +20,7 @@ const theme = resolveTheme(Astro.locals.player.profile.theme);
 const description = "Slide the puck to the target. Fewest moves wins.";
 ---
 
-<html
-  lang="en"
-  class="min-h-dvh"
-  data-theme={theme}
-  data-theme-section={getThemeSection(theme)}
->
+<html lang="en" class="min-h-dvh" data-theme={theme} data-theme-section={getThemeSection(theme)}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

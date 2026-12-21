@@ -8,10 +8,10 @@ keeps the Panel, so it lands now.
 ## Approach
 
 - `Panel` and `PanelCredits` port from Deno: the Ricochet Robots credit, GitHub
-  and LinkedIn. The builder link (editor, step 6) and the feedback link
-  (step 7) wait for their flows, so there are no dead links.
-- The layout owns the page grid that makes room for the sidebar on `lg`
-  (Deno's `_app.tsx` body classes); the puzzle page's own copy goes.
+  and LinkedIn. The builder link (editor, step 6) and the feedback link (step 7)
+  wait for their flows, so there are no dead links.
+- The layout owns the page grid that makes room for the sidebar on `lg` (Deno's
+  `_app.tsx` body classes); the puzzle page's own copy goes.
 - Home moves its stats into the Panel, as Deno does; the replay page's Panel
   carries the High score link. Highscore, profile and solutions get the bare
   Panel.

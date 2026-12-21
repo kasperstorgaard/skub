@@ -35,11 +35,7 @@ if (period === "week") {
 } else {
   rows = await highscore().readTop(LIMIT);
   const userScore = getProgressScore(progress.score);
-  viewerRow = placeAllTimeViewer(rows, {
-    playerId: id,
-    name: profile.name ?? null,
-    userScore,
-  });
+  viewerRow = placeAllTimeViewer(rows, { playerId: id, name: profile.name ?? null, userScore });
 }
 ---
 
