@@ -28,6 +28,11 @@ export class EditorPage {
     return this.page.getByRole("heading", { level: 1 });
   }
 
+  // The editable part of the heading: the puzzle's name
+  get name() {
+    return this.heading.locator("[contenteditable]");
+  }
+
   // The shortest-solution count; its title names it while no solve is running
   get solutionCount() {
     return this.page.getByTitle("shortest possible path");
@@ -35,6 +40,10 @@ export class EditorPage {
 
   get dialogHeading() {
     return this.page.getByRole("dialog").getByRole("heading");
+  }
+
+  piece(label: string) {
+    return this.page.getByRole("link", { name: label, exact: true });
   }
 
   tool(name: string) {
@@ -48,11 +57,6 @@ export class EditorPage {
     });
     if (!res.ok()) throw new Error(`Seed draft failed: ${res.status()}`);
     return this;
-  }
-
-  /** The stored draft as the download serves it. */
-  exportDraft() {
-    return this.page.request.get(`${BASE_URL}/api/export`);
   }
 
   async goto(path: string) {
