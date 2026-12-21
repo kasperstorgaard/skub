@@ -114,8 +114,8 @@ The editor relies on JS by design.
 
 | Flow          | Routes               | No-JS behaviour                                     | E2E today         | Keep? | Ported | Passes on next | Notes                                            |
 | ------------- | -------------------- | --------------------------------------------------- | ----------------- | ----- | ------ | -------------- | ------------------------------------------------ |
-| Cookie policy | `GET /cookie-policy` | Static.                                             | none: write first |       |        |                | Prerendered at build on next.                    |
-| Cookie banner | `POST /api/consent`  | Accept, decline or reset; 303 back to the referrer. | none: write first |       |        |                | The e2e helpers set a cookie to hide the banner. |
+| Cookie policy | `GET /cookie-policy` | Static.                                             | `consent_test.ts` |       | yes    | yes            | Rendered on demand on next, not prerendered: the layout reads the consent cookie for the banner. |
+| Cookie banner | `POST /api/consent`  | Accept, decline or reset; 303 back to the referrer. | `consent_test.ts` |       | yes    | yes            | The e2e helpers set a cookie to hide the banner. Slides in only with JS, as the dialogs do (Deno slides in without JS too). Redirects to a same-origin referrer only. PostHog reads the cookie when it lands. |
 
 ## Cross-cutting
 
