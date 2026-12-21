@@ -6,6 +6,7 @@ import { Main } from "@/components/main.tsx";
 import { NameDialog } from "@/components/name-dialog.tsx";
 import { PuzzleError } from "@/components/puzzle-error.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
+import { TutorialNudge } from "@/components/tutorial-nudge.tsx";
 import { player as playerStore, puzzle as puzzleStore } from "@/db/store.ts";
 import { getFlashLandingHref } from "@/game/actions/flash.ts";
 import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
@@ -155,6 +156,7 @@ startOver.searchParams.delete("error");
         />
       </h1>
 
+      {profile.skillLevel === null && <TutorialNudge slot="nudge" />}
       {state.kind === "error" && <PuzzleError slot="error" href={startOver.href} />}
     </PuzzleRoot>
   </Main>

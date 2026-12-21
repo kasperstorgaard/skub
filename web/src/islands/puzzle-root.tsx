@@ -65,6 +65,8 @@ type PuzzleRootProps = {
   replay?: boolean;
   /** Server-rendered, slotted in: the puzzle's name. */
   title: ComponentChildren;
+  /** Server-rendered, slotted in: the tutorial nudge, in the Flash nudge's place. */
+  nudge?: ComponentChildren;
   /** Server-rendered, slotted in: shown when the URL's moves don't play. */
   error?: ComponentChildren;
 };
@@ -130,7 +132,6 @@ function Asides({
   /** Set once a hint is found and spent. */
   hintUsed: Signal<boolean>;
 }) {
-  const nudge = props.hasSkillLevel ? flash : undefined;
   // The URL asks for it, in place or from the server; a solved or errored board has its own state
   const isHintOpen =
     new URL(href.value).searchParams.get("hint") === "1" &&
@@ -139,7 +140,13 @@ function Asides({
 
   return (
     <>
-      <FlashNudge href={href} minMoves={props.puzzle.minMoves} flash={nudge} />
+      {props.nudge ?? (
+        <FlashNudge
+          href={href}
+          minMoves={props.puzzle.minMoves}
+          flash={props.hasSkillLevel ? flash : undefined}
+        />
+      )}
 
       {isHintOpen && (
         <HintDialog

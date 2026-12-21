@@ -6,6 +6,7 @@ import { Main } from "@/components/main.tsx";
 import { Panel } from "@/components/panel.tsx";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
+import { TutorialCard } from "@/components/tutorial-card.tsx";
 import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
 import { getProgressScore } from "@/game/score.ts";
 import { computeUserStats } from "@/game/streak.ts";
@@ -25,8 +26,8 @@ const stats = computeUserStats(entries, progress.progress, progress.score);
 const userScore = getProgressScore(progress.score);
 const letters = [..."Skub"];
 
-// A new player's recommendation is the tutorial, which has no page until it's ported.
-const showRecommended = profile.skillLevel !== null;
+// A new player's recommendation is the tutorial, which has its own card.
+const isNew = profile.skillLevel === null;
 const { onboardingLevel } = recommendedPuzzle;
 ---
 
@@ -57,15 +58,16 @@ const { onboardingLevel } = recommendedPuzzle;
           <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} />
         </li>
 
-        {showRecommended && (
-          <li class="list-none pl-0 min-w-0">
+        <li class="list-none pl-0 min-w-0">
+          {isNew && <TutorialCard />}
+          {!isNew && (
             <PuzzleCard
               puzzle={recommendedPuzzle}
               tagline={onboardingLevel ? getOnboardingLabel(onboardingLevel) : "Random puzzle"}
               score={onboardingLevel ? undefined : progress.score[recommendedPuzzle.slug]}
             />
-          </li>
-        )}
+          )}
+        </li>
       </ul>
 
       <a href="/puzzles" class="btn place-self-start" data-size="lg">
