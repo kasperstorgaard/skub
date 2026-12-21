@@ -12,15 +12,18 @@ import {
 import { readEnv } from "@/server/read-env.ts";
 
 /** A full reset: the session is deleted and the device starts over as a new player. */
-export const GET: APIRoute = async ({ request, locals }) => {
+export const GET: APIRoute = async ({ request }) => {
   const { headers } = request;
-  const { id } = locals.player;
   const session = await getSessionCookie(headers, readEnv().cookieSigningKey);
   const authSessionId = getLegacyAuthSessionId(headers);
 
-  if (session) await player(id).deleteSession(session.sessionId);
+  // Every session the request was shown ends, whoever's it is.
+  if (session) {
+    await player(session.playerId).deleteSession(session.sessionId);
+  }
   if (authSessionId) {
-    await player(id).deleteSession(authSessionId);
+    const ownerId = await auth().findLegacySession(authSessionId);
+    if (ownerId) await player(ownerId).deleteSession(authSessionId);
     await auth().unlinkLegacySession(authSessionId);
   }
 
