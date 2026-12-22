@@ -4,7 +4,8 @@ import type { Puzzle } from "@/game/types.ts";
  * The day slot 1 falls on. Hardcoded because the schedule is a fact about this
  * game, not about the calendar.
  */
-const FIRST_PUZZLE_DATE = Temporal.PlainDate.from("2026-01-01");
+// A function, not a constant: workerd has no Temporal until worker.ts polyfills it, after shared chunks load.
+const firstPuzzleDate = () => Temporal.PlainDate.from("2026-01-01");
 
 const toPlainDate = (date: Date | Temporal.PlainDate): Temporal.PlainDate =>
   date instanceof Temporal.PlainDate
@@ -16,7 +17,7 @@ const toPlainDate = (date: Date | Temporal.PlainDate): Temporal.PlainDate =>
       });
 
 /**
- * The schedule slot a date falls on — days since {@link FIRST_PUZZLE_DATE},
+ * The schedule slot a date falls on — days since {@link firstPuzzleDate},
  * counting from 1. Counts on past 366 rather than resetting, so a new year
  * doesn't unrelease the archive.
  */
@@ -24,7 +25,7 @@ export function getPuzzleNumber(
   date: Date | Temporal.PlainDate = new Date(),
 ): number {
   return (
-    FIRST_PUZZLE_DATE.until(toPlainDate(date), { largestUnit: "day" }).days + 1
+    firstPuzzleDate().until(toPlainDate(date), { largestUnit: "day" }).days + 1
   );
 }
 
@@ -60,7 +61,7 @@ export function getWeekPuzzleNumbers(
 
 /** The date a schedule slot falls on: the inverse of {@link getPuzzleNumber}. */
 export function getPuzzleDate(number: number): Temporal.PlainDate {
-  return FIRST_PUZZLE_DATE.add({ days: number - 1 });
+  return firstPuzzleDate().add({ days: number - 1 });
 }
 
 /** A run of schedule slots, both ends included. */
