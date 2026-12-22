@@ -1,9 +1,9 @@
-// oxlint-disable skub/use-at-alias -- integrations/ is outside the @/ alias
 import type { AstroIntegration } from "astro";
 import { readdir, readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { ViteDevServer } from "vite";
 
 const BRIDGE = "/__authoring/fs";
 const VIRTUAL = "virtual:authoring-bridge";
@@ -15,7 +15,7 @@ const CANDIDATE_FILE = /^[\w-]+\.md$/;
  * files in deno/. Nothing here runs in `astro build`.
  */
 export function authoring(): AstroIntegration {
-  let origin = "";
+  let httpServer: ViteDevServer["httpServer"] = null;
   let candidatesDir = "";
 
   return {
@@ -45,10 +45,10 @@ export function authoring(): AstroIntegration {
               {
                 name: "skub-authoring-bridge-origin",
                 resolveId: (id) => (id === VIRTUAL ? RESOLVED : undefined),
-                // Loaded on the first page request, after the server listens
+                // Loaded on the first page request; throws if the server isn't listening yet
                 load: (id) =>
                   id === RESOLVED
-                    ? `export const bridgeOrigin = ${JSON.stringify(origin)};`
+                    ? `export const bridgeOrigin = ${JSON.stringify(localOrigin(httpServer))};`
                     : undefined,
               },
             ],
@@ -56,14 +56,7 @@ export function authoring(): AstroIntegration {
         });
       },
       "astro:server:setup": ({ server }) => {
-        // The local address, not the request's host: that may be a proxy's
-        server.httpServer?.once("listening", () => {
-          const address = server.httpServer?.address();
-          const port = typeof address === "object" && address?.port;
-          origin =
-            server.resolvedUrls?.local[0]?.replace(/\/$/, "") ??
-            `http://localhost:${port}`;
-        });
+        httpServer = server.httpServer;
 
         server.middlewares.use(BRIDGE, (req, res) =>
           handle(req, res, candidatesDir),
@@ -113,4 +106,19 @@ async function handle(
     const missing = (error as { code?: string }).code === "ENOENT";
     return send(res, missing ? 404 : 500, "");
   }
+}
+
+// The dev server's own loopback address, never the request's host: that may be a proxy's
+function localOrigin(server: ViteDevServer["httpServer"]): string {
+  const address = server?.address();
+  if (!address || typeof address === "string") {
+    throw new Error("Authoring bridge: the dev server isn't listening yet");
+  }
+  const host =
+    address.address === "::" || address.address === "0.0.0.0"
+      ? "127.0.0.1"
+      : address.family === "IPv6"
+        ? `[${address.address}]`
+        : address.address;
+  return `http://${host}:${address.port}`;
 }

@@ -1,4 +1,4 @@
-// oxlint-disable skub/use-at-alias -- config is outside the @/ alias
+// oxlint-disable skub/use-at-alias -- @/ maps only src/, and the integration lives in integrations/
 import cloudflare from "@astrojs/cloudflare";
 import preact from "@astrojs/preact";
 import tailwindcss from "@tailwindcss/vite";

@@ -45,10 +45,11 @@ export default [
   ["src/db/**", "full"],
   ["src/server/**", "full"],
   ["**/*.css", "full"],
-  // Called by fetch and form posts the import graph can't see
-  ["integrations/**", "none"],
+  // Imported by astro.config, so it shapes every dev server
+  ["integrations/**", "full"],
   // Dev-only pages, injected by astro dev and never in a build: no preview e2e reaches them
   ["src/authoring/**", "none"],
+  // Called by fetch and form posts the import graph can't see
   ["src/pages/api/**", "full"],
   ["src/pages/auth/**", "full"],
 

@@ -227,6 +227,10 @@
                 "regex": "^@/pages/",
                 "allowTypeImports": true,
                 "message": "Nothing imports pages/ (type-only imports are fine)."
+              },
+              {
+                "regex": "^@/authoring/",
+                "message": "Dev-only authoring/ is injected by the integration; pages, layouts, the worker and the middleware never import it."
               }
             ]
           }

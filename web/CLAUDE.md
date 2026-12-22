@@ -45,7 +45,7 @@ Each `src/` folder imports only the layers listed (`import type` is always fine;
 | `components/` | components, lib, game |
 | `islands/` | islands, components, client, lib, game |
 | `authoring/` (dev-only tool pages, injected by `integrations/authoring.ts`) | authoring, components, layouts, lib, game, server |
-| `pages/`, `layouts/`, `worker.ts`, `middleware.ts` | anything except `pages/` |
+| `pages/`, `layouts/`, `worker.ts`, `middleware.ts` | anything except `pages/` and `authoring/` |
 
 Only `pages/`, `middleware.ts` and `db/` import `db/store.ts` (`skub/no-store-import`). `import/no-cycle` is on; complexity limits are Oxlint's defaults. A new rule grandfathers existing violations by file (see `docs/cloudflare-move/harness.md#grandfathering`). Every `oxlint-disable` in `src/` needs `-- <why>`.
 
