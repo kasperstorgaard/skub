@@ -19,6 +19,13 @@ export function newPuzzleDraft(now: number): Puzzle {
   };
 }
 
+/** A copy of a puzzle to build on: renamed, dated now, and not yet solved. */
+export function remixDraft<
+  T extends Pick<Puzzle, "name" | "createdAt" | "minMoves">,
+>(puzzle: T, now: number): T {
+  return { ...puzzle, name: "Untitled", createdAt: new Date(now), minMoves: 0 };
+}
+
 /** A name's url-safe form: lowercase words joined by dashes. */
 export function slugify(name: string): string {
   return name

@@ -79,3 +79,30 @@ test("a player who plays their draft sees it as a preview @js-only", async ({
 
   await expect(editor.heading).toContainText("Preview");
 });
+
+// Posts the form the puzzle page's Edit button submits: that button only
+// shows on unreleased puzzles in dev, which a deploy never has.
+test("a player who remixes a puzzle lands in the editor @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eedx") });
+  await addUserCookie(context, user.id);
+
+  const res = await page.request.post("/puzzles/karla/clone");
+
+  expect(new URL(res.url()).pathname).toBe("/puzzles/build");
+});
+
+test("a remixed puzzle keeps the board it came from @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eedm") });
+  await addUserCookie(context, user.id);
+  const editor = new EditorPage(page);
+  await page.request.post("/puzzles/karla/clone");
+  await editor.goto("/puzzles/build");
+
+  await expect(editor.piece("puck at 7,1")).toBeVisible();
+});
