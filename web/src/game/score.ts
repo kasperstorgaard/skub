@@ -1,3 +1,4 @@
+import { getMovesLeft, type Level } from "@/game/levels.ts";
 import { getCanonicalMoveKey } from "@/game/strings.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
@@ -5,8 +6,8 @@ import type { Move, Puzzle } from "@/game/types.ts";
  * What a solution can score, one point per kind, three at most: solve, plus
  * perfect and first. A player's score on a puzzle is their best single
  * solution, for all time, not what their solves add up to. Flash is a solve
- * from the Flash start, and gives way to a full solve. How it's shown is up to
- * the UI. `getHighscoreRank` reads first and perfect as the rarer kinds.
+ * from the Flash start, and gives way to a full solve; it stays only to read
+ * history, and levels replace it. How it's shown is up to the UI. `getHighscoreRank` reads first and perfect as the rarer kinds.
  */
 export const SCORE_KINDS = ["solve", "perfect", "first", "flash"] as const;
 export type ScoreKind = (typeof SCORE_KINDS)[number];
@@ -15,9 +16,11 @@ export type ScoreKind = (typeof SCORE_KINDS)[number];
 export type UserScore = Record<ScoreKind, number>;
 
 export type ScoreSolve = {
+  /** The moves played at the level, after its start. */
   moves: number;
   /** This solve claimed the path: no one had found it before. Never Flash. */
   isNewPath: boolean;
+  /** Flash history only: levels replace Flash, and the store drops this with it. */
   flash: boolean;
 };
 
@@ -28,23 +31,26 @@ export const emptyUserScore: UserScore = {
   flash: 0,
 };
 
-/** How far past minimum moves a new path still earns first. */
+/** How far past a level's moves left a new path still earns first. */
 export const FIRST_MAX_EXTRA_MOVES = 2;
 
 /**
- * The kinds a solve scores, earned or not. A Flash solve earns Flash in
- * place of solve, and nothing else: perfect and first need a full solve.
- * First needs a near-optimal path, or any detour would find one.
+ * The kinds a solve scores at a level, earned or not. Perfect is solving in
+ * the level's moves left, and first needs a new path within
+ * {@link FIRST_MAX_EXTRA_MOVES} of it, or any detour would find one. A Flash
+ * solve earns Flash in place of solve: history only, new solves never do.
  */
 export function getSolveScore(
   puzzle: Pick<Puzzle, "minMoves">,
+  level: Level,
   solve: ScoreSolve,
 ): ScoreKind[] {
   if (solve.flash) return ["flash"];
 
+  const left = getMovesLeft(puzzle.minMoves, level);
   const kinds: ScoreKind[] = ["solve"];
-  if (solve.moves <= puzzle.minMoves) kinds.push("perfect");
-  if (solve.isNewPath && solve.moves <= puzzle.minMoves + FIRST_MAX_EXTRA_MOVES)
+  if (solve.moves <= left) kinds.push("perfect");
+  if (solve.isNewPath && solve.moves <= left + FIRST_MAX_EXTRA_MOVES)
     kinds.push("first");
   return kinds;
 }
@@ -151,16 +157,17 @@ export function withFirstSolves<T extends PastSolve>(solves: T[]): T[] {
   });
 }
 
-/** The kinds each player has scored on a puzzle: their best solution's. */
+/** The kinds each player has scored on a puzzle at a level: their best solution's. */
 export function getPastScore(
   puzzle: Pick<Puzzle, "minMoves">,
+  level: Level,
   solves: (PastSolve & { userId: string })[],
 ): Map<string, ScoreKind[]> {
   const earnedByUser = new Map<string, ScoreKind[]>();
 
   for (const { userId, moves, flash = false, first = false } of solves) {
     const earned = earnedByUser.get(userId) ?? [];
-    const kinds = getSolveScore(puzzle, {
+    const kinds = getSolveScore(puzzle, level, {
       moves: moves.length,
       isNewPath: first,
       flash,
