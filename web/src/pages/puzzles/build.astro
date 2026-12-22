@@ -7,7 +7,7 @@ import { parsePuzzle } from "@/game/parser.ts";
 import { EditorRoot } from "@/islands/editor-root.tsx";
 import Layout from "@/layouts/layout.astro";
 
-const { id } = Astro.locals.player;
+const { id, profile } = Astro.locals.player;
 
 // Autosave: the draft is stored as it is, however unfinished.
 if (Astro.request.method === "POST") {
@@ -25,6 +25,6 @@ const puzzle = record?.draft ? parsePuzzle(record.draft, { validate: false }) : 
   <Main className="lg:relative">
     <Header back={{ href: "/" }} />
 
-    <EditorRoot client:load href={Astro.url.href} puzzle={puzzle} />
+    <EditorRoot client:load href={Astro.url.href} puzzle={puzzle} email={profile.email} />
   </Main>
 </Layout>

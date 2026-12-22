@@ -20,6 +20,23 @@ export const gameFeedbackMigrations: readonly Migration[] = [
   ],
   // Feedback stored before emailing existed is not sent: the first drain stays quiet.
   ["UPDATE feedback SET pending = 0"],
+  [
+    // A board sent in: the email is built from the row, the markdown is its attachment.
+    `CREATE TABLE submission (
+      id TEXT PRIMARY KEY,
+      player_id TEXT NOT NULL,
+      name TEXT,
+      reply_to TEXT,
+      message TEXT NOT NULL,
+      puzzle_name TEXT NOT NULL,
+      puzzle_slug TEXT NOT NULL,
+      min_moves INTEGER NOT NULL,
+      markdown TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      pending INTEGER NOT NULL DEFAULT 1
+    )`,
+    "CREATE INDEX submission_pending ON submission (pending) WHERE pending = 1",
+  ],
 ];
 
 /** Bring a FeedbackDO's tables up to date. */
@@ -64,6 +81,48 @@ export function sendGameFeedback(
     replyTo ?? null,
     source,
     page ?? null,
+    at,
+  ).toArray();
+  return { isNew: inserted.length > 0 };
+}
+
+export type SubmissionInput = {
+  /** Made by the client, so a redelivered post is the same submission. */
+  id: string;
+  playerId: string;
+  /** Unset when the player chose to stay anonymous. */
+  name?: string;
+  replyTo?: string;
+  message: string;
+  puzzleName: string;
+  puzzleSlug: string;
+  /** 0 when the solve never found a length. */
+  minMoves: number;
+  markdown: string;
+  /** Epoch ms. */
+  at: number;
+};
+
+/** Stores a board sent in and flags it for the outbox. Pure on `exec`. */
+export function sendSubmission(
+  exec: Exec,
+  input: SubmissionInput,
+): GameFeedbackResult {
+  const { id, playerId, name, replyTo, message, markdown, at } = input;
+  const { puzzleName, puzzleSlug, minMoves } = input;
+  const inserted = exec(
+    `INSERT INTO submission (id, player_id, name, reply_to, message, puzzle_name, puzzle_slug, min_moves, markdown, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT DO NOTHING RETURNING id`,
+    id,
+    playerId,
+    name ?? null,
+    replyTo ?? null,
+    message,
+    puzzleName,
+    puzzleSlug,
+    minMoves,
+    markdown,
     at,
   ).toArray();
   return { isNew: inserted.length > 0 };

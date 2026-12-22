@@ -26,10 +26,10 @@ import {
   feedbackRecipient,
   gameFeedbackEmail,
   puzzleFeedbackEmail,
-  type FeedbackEmail,
 } from "@/server/feedback-email.ts";
 import { getPuzzle } from "@/server/puzzles.ts";
-import { sendEmail } from "@/server/resend.ts";
+import { sendEmail, type OutgoingEmail } from "@/server/resend.ts";
+import { submissionEmail } from "@/server/submission-email.ts";
 
 /** A delivery call that takes longer is a failed delivery; the outbox retries it. */
 const deliveryTimeoutMs = 5_000;
@@ -364,8 +364,11 @@ export class FeedbackDO extends StoreObject {
     super(ctx, env, {
       migrations: gameFeedbackMigrations,
       hasOutbox: true,
-      sources: [{ table: "feedback", key: "id" }],
-      deliver: (_ctx, table, row) => deliverGameFeedback(env, { table, row }),
+      sources: [
+        { table: "feedback", key: "id" },
+        { table: "submission", key: "id" },
+      ],
+      deliver: (_ctx, table, row) => deliverInbox(env, { table, row }),
     });
   }
 
@@ -373,6 +376,12 @@ export class FeedbackDO extends StoreObject {
     input: gameFeedback.GameFeedbackInput,
   ): Promise<gameFeedback.GameFeedbackResult> {
     return this.write((exec) => gameFeedback.sendGameFeedback(exec, input));
+  }
+
+  sendSubmission(
+    input: gameFeedback.SubmissionInput,
+  ): Promise<gameFeedback.GameFeedbackResult> {
+    return this.write((exec) => gameFeedback.sendSubmission(exec, input));
   }
 }
 
@@ -410,10 +419,23 @@ async function deliverPuzzleRow(
   await emailFeedback(env, `puzzle-${slug}-${String(row.id)}`, email);
 }
 
-async function deliverGameFeedback(
+async function deliverInbox(
   env: Cloudflare.Env,
   { table, row }: { table: string; row: Row },
 ): Promise<void> {
+  if (table === "submission") {
+    const email = submissionEmail({
+      name: nullable(row.name),
+      reply_to: nullable(row.reply_to),
+      message: String(row.message),
+      puzzle_name: String(row.puzzle_name),
+      puzzle_slug: String(row.puzzle_slug),
+      min_moves: Number(row.min_moves),
+      markdown: String(row.markdown),
+    });
+    await emailFeedback(env, `submission-${String(row.id)}`, email);
+    return;
+  }
   if (table !== "feedback") throw new Error(`no delivery for ${table}`);
   const email = gameFeedbackEmail({
     ...feedbackFields(row),
@@ -435,11 +457,11 @@ function feedbackFields(row: Row) {
   };
 }
 
-/** Sends one feedback email; local dev has no key and skips, as the Deno app does. */
+/** Sends one inbox email (feedback or a submission); local dev has no key and skips, as the Deno app does. */
 async function emailFeedback(
   env: Cloudflare.Env,
   idempotencyKey: string,
-  email: FeedbackEmail,
+  email: Omit<OutgoingEmail, "to" | "idempotencyKey">,
 ): Promise<void> {
   if (!env.RESEND_API_KEY) {
     if (import.meta.env.DEV) return;
