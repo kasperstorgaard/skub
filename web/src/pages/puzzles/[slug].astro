@@ -1,5 +1,6 @@
 ---
 import { CelebrationDialog } from "@/components/celebration-dialog.tsx";
+import { EditPuzzle } from "@/components/edit-puzzle.tsx";
 import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
 import { FlashDialog } from "@/components/flash-dialog.tsx";
 import { Header } from "@/components/header.tsx";
@@ -154,6 +155,7 @@ startOver.searchParams.delete("error");
       </h1>
 
       {profile.skillLevel === null && <TutorialNudge slot="nudge" />}
+      {isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber() && <EditPuzzle slot="nudge" slug={slug!} />}
       {state.kind === "error" && <PuzzleError slot="error" href={startOver.href} />}
     </PuzzleRoot>
   </Main>
