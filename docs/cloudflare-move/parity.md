@@ -162,7 +162,7 @@ production builds, so it has no preview e2e. See
 
 | Flow                    | Routes                                                             | E2E today | Keep?                                    | Ported | Notes                                         |
 | ----------------------- | ------------------------------------------------------------------ | --------- | ---------------------------------------- | ------ | --------------------------------------------- |
-| Browse candidates       | `GET /candidates` (`?show=promoted`)                               | none      | yes, ported before the switch (dev-only) |        | 404 outside dev.                              |
+| Browse candidates       | `GET /candidates` (`?show=promoted`)                               | none      | yes, ported before the switch (dev-only) | yes    | 404 outside dev.                              |
 | Review a candidate      | `GET /candidates/[slug]`, `GET /candidates/review`                 | none      | yes, ported before the switch (dev-only) |        | Ratings and route tags via `/api/candidates`. |
 | Edit a candidate        | `GET /candidates/[slug]/edit`                                      | none      | yes, ported before the switch (dev-only) |        | Opens it in the editor.                       |
 | Promote                 | `POST /candidates/[slug]/promote`                                  | none      | yes, ported before the switch (dev-only) |        | Writes `static/puzzles`.                      |

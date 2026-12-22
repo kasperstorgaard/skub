@@ -78,7 +78,7 @@
           {
             "patterns": [
               {
-                "regex": "^@/((lib|server|db|client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((lib|server|db|client|components|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "game/ may import only game/ (type-only imports are fine)."
               },
@@ -100,7 +100,7 @@
           {
             "patterns": [
               {
-                "regex": "^@/((server|db|client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((server|db|client|components|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "lib/ may import only lib/, game/ (type-only imports are fine)."
               }
@@ -117,7 +117,7 @@
           {
             "patterns": [
               {
-                "regex": "^@/((client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((client|components|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "server/ may import only server/, lib/, game/, db/ (type-only imports are fine)."
               }
@@ -134,7 +134,7 @@
           {
             "patterns": [
               {
-                "regex": "^@/((client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((client|components|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "db/ may import only db/, server/, lib/, game/ (type-only imports are fine)."
               }
@@ -151,7 +151,7 @@
           {
             "patterns": [
               {
-                "regex": "^@/((lib|server|db|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((lib|server|db|components|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "client/ may import only client/, game/ (type-only imports are fine)."
               }
@@ -168,7 +168,7 @@
           {
             "patterns": [
               {
-                "regex": "^@/((server|db|client|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((server|db|client|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "components/ may import only components/, lib/, game/ (type-only imports are fine)."
               }
@@ -185,9 +185,26 @@
           {
             "patterns": [
               {
-                "regex": "^@/((server|db|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((server|db|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "islands/ may import only islands/, components/, client/, lib/, game/ (type-only imports are fine)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/authoring/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/((client|db|islands|pages)/|(worker|middleware)\\.ts$)",
+                "allowTypeImports": true,
+                "message": "authoring/ may import only authoring/, components/, layouts/, lib/, game/, server/ (type-only imports are fine)."
               }
             ]
           }
