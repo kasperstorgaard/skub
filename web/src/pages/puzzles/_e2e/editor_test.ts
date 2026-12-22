@@ -52,3 +52,16 @@ test("a player who edits the board has it saved @js-only", async ({
 
   await expect(editor.heading).toContainText("Mine");
 });
+
+test("a draft that can be solved shows its shortest solution @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eedc") });
+  await addUserCookie(context, user.id);
+  const editor = await new EditorPage(page).seedDraft(DRAFT);
+  await editor.goto("/puzzles/build");
+
+  // Solves a couple of seconds after load, once the debounce is through
+  await expect(editor.solutionCount).toHaveText("2", { timeout: 15_000 });
+});
