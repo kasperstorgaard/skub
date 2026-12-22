@@ -61,6 +61,14 @@ export class EditorPage {
     return this;
   }
 
+  /** Opens the editor once its island hydrated: edits before that have no handler, so nothing saves. */
+  async gotoHydrated(path: string) {
+    await this.page.goto(path);
+    await this.page.waitForFunction(
+      () => !document.querySelector("astro-island[ssr]"),
+    );
+  }
+
   goto(path: string) {
     return this.page.goto(path);
   }
