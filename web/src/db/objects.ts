@@ -67,8 +67,8 @@ abstract class StoreObject extends DurableObject {
       ? [outboxMigration, ...config.migrations]
       : config.migrations;
 
-    // A read: it creates nothing on an unwritten object.
-    if (this.isMigrated() && config.sources.length > 0) {
+    // Creates nothing on an unwritten object; a written one is brought up to date first, so a new source's table exists.
+    if (config.sources.length > 0 && this.#current()) {
       const at = nextRun(this.exec, config.sources, Date.now());
       if (at !== null) {
         void ctx.blockConcurrencyWhile(() => ctx.storage.setAlarm(at));
