@@ -6,6 +6,7 @@ import {
   getLevel,
   getLevels,
   getStartLength,
+  getStarts,
 } from "@/game/levels.ts";
 
 test("getLevel() puts 10 moves at hard", () => {
@@ -192,4 +193,38 @@ test("generateStarts() gives up when the solver can't solve it", () => {
   });
 
   assertEquals(result, undefined);
+});
+
+test("getStarts() cuts the medium start from a chosen solution", () => {
+  const result = getStarts(9, [
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: 7 },
+    ],
+    [
+      { x: 0, y: 7 },
+      { x: 7, y: 7 },
+    ],
+    [
+      { x: 7, y: 7 },
+      { x: 7, y: 2 },
+    ],
+  ]);
+
+  assertEquals(result.mediumStart?.length, 2);
+});
+
+test("getStarts() gives an 8-move puzzle no medium start", () => {
+  const result = getStarts(8, [
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: 7 },
+    ],
+    [
+      { x: 0, y: 7 },
+      { x: 7, y: 7 },
+    ],
+  ]);
+
+  assertEquals(result.mediumStart, undefined);
 });

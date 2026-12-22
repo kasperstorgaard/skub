@@ -29,24 +29,32 @@ export function getStartLength(minMoves: number, level: Level): number {
   return minMoves - left;
 }
 
+type Starts = { mediumStart?: Move[]; easyStart?: Move[] };
+
+/** The starts of each lower level, cut from any optimal solution of the puzzle. */
+export function getStarts(minMoves: number, solution: Move[]): Starts {
+  const mediumLength = getStartLength(minMoves, "medium");
+  const easyLength = getStartLength(minMoves, "easy");
+  return {
+    ...(mediumLength > 0 && { mediumStart: solution.slice(0, mediumLength) }),
+    ...(easyLength > 0 && { easyStart: solution.slice(0, easyLength) }),
+  };
+}
+
 /**
- * The start moves for each lower level, or `undefined` when the board is too big
- * for the solver. Run on promotion; give crowded boards their starts by hand.
+ * The starts cut from the solver's first optimal solution, or `undefined` when
+ * the board is too big for the solver. Run on promotion; give crowded boards
+ * their starts by hand.
  */
 export function generateStarts(
   puzzle: Pick<Puzzle, "board" | "minMoves">,
-): { mediumStart?: Move[]; easyStart?: Move[] } | undefined {
-  const mediumLength = getStartLength(puzzle.minMoves, "medium");
-  const easyLength = getStartLength(puzzle.minMoves, "easy");
-  if (easyLength === 0) return {};
+): Starts | undefined {
+  if (getStartLength(puzzle.minMoves, "easy") === 0) return {};
 
   try {
     // No need to look past the known shortest solution.
     const solution = solveSync(puzzle.board, { maxDepth: puzzle.minMoves });
-    return {
-      ...(mediumLength > 0 && { mediumStart: solution.slice(0, mediumLength) }),
-      easyStart: solution.slice(0, easyLength),
-    };
+    return getStarts(puzzle.minMoves, solution);
   } catch {
     return undefined;
   }
