@@ -432,3 +432,55 @@ minMoves: 0
   assertEquals(parsePuzzle(unnamed, { validate: false }).name, "");
   assertThrows(() => parsePuzzle(unnamed), Error, "name");
 });
+
+test("parsePuzzle - reads the medium and easy starts", () => {
+  const markdown = `---
+name: Starts
+slug: starts
+minMoves: 9
+createdAt: 2025-06-15T00:00:00.000Z
+mediumStart: H3H8-A8
+easyStart: H3H8-A8-A6
+---
+
++ A B C D E F G H +
+1 @               |
+2                 |
+3                 |
+4                 |
+5                 |
+6                 |
+7                 |
+8       X         |
++-----------------+
+`;
+
+  const result = parsePuzzle(markdown);
+
+  assertObjectMatch(result, {
+    mediumStart: [
+      [
+        { x: 7, y: 2 },
+        { x: 7, y: 7 },
+      ],
+      [
+        { x: 7, y: 7 },
+        { x: 0, y: 7 },
+      ],
+    ],
+    easyStart: [
+      [
+        { x: 7, y: 2 },
+        { x: 7, y: 7 },
+      ],
+      [
+        { x: 7, y: 7 },
+        { x: 0, y: 7 },
+      ],
+      [
+        { x: 0, y: 7 },
+        { x: 0, y: 5 },
+      ],
+    ],
+  });
+});
