@@ -45,8 +45,9 @@ type ObjectConfig = {
 type Row = Parameters<Deliver>[1];
 
 /**
- * Wires a store module to its Durable Object: migrates on write only, answers
- * reads on unwritten objects with empty, arms and drains the outbox alarm.
+ * Wires a store module to its Durable Object: migrates on write and when a
+ * written object wakes, answers reads on unwritten objects with empty, arms
+ * and drains the outbox alarm.
  */
 abstract class StoreObject extends DurableObject {
   protected readonly exec: Exec = (sql, ...params) =>
@@ -67,7 +68,7 @@ abstract class StoreObject extends DurableObject {
       ? [outboxMigration, ...config.migrations]
       : config.migrations;
 
-    // Creates nothing on an unwritten object; a written one is brought up to date first, so a new source's table exists.
+    // A written object migrates first, so a new outbox source's table exists.
     if (config.sources.length > 0 && this.#current()) {
       const at = nextRun(this.exec, config.sources, Date.now());
       if (at !== null) {
