@@ -75,6 +75,8 @@ type BoardProps = {
   locked?: boolean;
   /** With JS the links play in place: it gets each link's href instead of a navigation. */
   onNavigate?: (href: string) => void;
+  /** The editor's board: every space is a link that selects it, and no move guides show. */
+  editing?: boolean;
 };
 
 /**
@@ -82,14 +84,12 @@ type BoardProps = {
  * every guide of the selected piece a link that makes the move.
  */
 export function Board(props: BoardProps) {
-  const { board, moves, ripple, active, solved, locked } = props;
-  // The hinted move's guide blinks, with or without a selected piece
-  const hint = decodeStateOrEmpty(props.href).hint?.move;
+  const { board, moves, ripple, active, editing } = props;
   const state = { moves, active };
   const activePiece = board.pieces.find(
     (piece) => active && isPositionSame(piece, active),
   );
-  const guides = solved || locked ? [] : getGuides(board, { active, hint });
+  const guides = getBoardGuides(props);
 
   return (
     <BoardSwipeRegion region={props.swipeRegionRef}>
@@ -102,22 +102,19 @@ export function Board(props: BoardProps) {
           "print:[--space-w:62px]! print:[--gap:var(--size-2)]!",
         )}
       >
-        {getGrid().map((row) =>
-          row.map((space) => (
-            <BoardSpace
-              {...space}
-              destination={ripple ? board.destination : undefined}
-            />
-          )),
-        )}
+        <BoardSpaces
+          destination={ripple ? board.destination : undefined}
+          getHref={
+            editing
+              ? (space) => getActiveHref(space, { ...state, href: props.href })
+              : undefined
+          }
+          onNavigate={props.onNavigate}
+        />
 
-        {board.holes.map((hole) => (
-          <BoardHole key={`hole-${hole.x}-${hole.y}`} {...hole} />
-        ))}
+        <BoardHazards holes={board.holes} portals={board.portals} />
 
-        {board.portals.map((portal) => (
-          <BoardPortal key={`portal-${portal.x}-${portal.y}`} {...portal} />
-        ))}
+        {editing && active && <BoardActiveCell {...active} />}
 
         {board.destination && <BoardDestination {...board.destination} />}
 
@@ -130,6 +127,21 @@ export function Board(props: BoardProps) {
       <script dangerouslySetInnerHTML={{ __html: INERT_UNTIL_HYDRATED }} />
     </BoardSwipeRegion>
   );
+}
+
+function getBoardGuides({
+  board,
+  active,
+  href,
+  solved,
+  locked,
+  editing,
+}: BoardProps) {
+  if (solved || locked || editing) return [];
+
+  // The hinted move's guide blinks, with or without a selected piece
+  const hint = decodeStateOrEmpty(href).hint?.move;
+  return getGuides(board, { active, hint });
 }
 
 // With JS the board can't act until the island hydrates; the island lifts this
@@ -382,28 +394,106 @@ const BEND_CLASS = {
     "-ml-(--wall-bend-out) -mt-(--wall-bend-out) border-r-(length:--wall-w) border-b-(length:--wall-w) rounded-br-(--wall-bend)",
 };
 
+function BoardSpaces({
+  destination,
+  getHref,
+  onNavigate,
+}: {
+  destination?: Position;
+  /** The editor's spaces are links that select them. */
+  getHref?: (space: Position) => string;
+  onNavigate?: (href: string) => void;
+}) {
+  return getGrid().map((row) =>
+    row.map((space) => (
+      <BoardSpace
+        {...space}
+        destination={destination}
+        href={getHref?.(space)}
+        onNavigate={onNavigate}
+      />
+    )),
+  );
+}
+
 function BoardSpace({
   x,
   y,
   destination,
-}: Position & { destination?: Position }) {
+  href,
+  onNavigate,
+}: Position & {
+  destination?: Position;
+  /** The editor's space is a link that selects it. */
+  href?: string;
+  onNavigate?: (href: string) => void;
+}) {
+  const className = clsx(
+    "board-space grid col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] aspect-square rounded-1",
+    "border-1 border-stone-9 border-b-1 border-r-1 border-r-stone-7 border-b-stone-7",
+    destination && "tile-ripple",
+  );
+  const style = {
+    "--x": x,
+    "--y": y,
+    ...(destination && {
+      "--ripple-tx": Math.sign(x - destination.x),
+      "--ripple-ty": Math.sign(y - destination.y),
+      "--ripple-delay": `${getRippleDelay({ x, y }, destination)}ms`,
+    }),
+  };
+
+  if (!href) return <div className={className} style={style} />;
+
+  return (
+    <a
+      href={href}
+      className={className}
+      style={style}
+      aria-label={`space at ${x},${y}`}
+      onClick={(event) => {
+        if (!onNavigate) return;
+        event.preventDefault();
+        onNavigate(href);
+      }}
+    />
+  );
+}
+
+/**
+ * The editor's selection tint, drawn as its own cell rather than on the space
+ * beneath, because a hole or a portal fills its cell opaquely and would bury it.
+ */
+function BoardActiveCell({ x, y }: Position) {
   return (
     <div
       className={clsx(
-        "board-space grid col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] aspect-square rounded-1",
-        "border-1 border-stone-9 border-b-1 border-r-1 border-r-stone-7 border-b-stone-7",
-        destination && "tile-ripple",
+        "col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] w-full aspect-square",
+        // Positioned: a portal's wrapper is, and it would paint above this
+        "relative rounded-1 bg-brand/30 animate-blink pointer-events-none",
       )}
-      style={{
-        "--x": x,
-        "--y": y,
-        ...(destination && {
-          "--ripple-tx": Math.sign(x - destination.x),
-          "--ripple-ty": Math.sign(y - destination.y),
-          "--ripple-delay": `${getRippleDelay({ x, y }, destination)}ms`,
-        }),
-      }}
+      style={{ "--x": x, "--y": y }}
     />
+  );
+}
+
+function BoardHazards({
+  holes,
+  portals,
+}: {
+  holes: Position[];
+  portals: Position[];
+}) {
+  return (
+    <>
+      {holes.map((hole) => (
+        <BoardHole key={`hole-${hole.x}-${hole.y}`} {...hole} />
+      ))}
+
+      {portals.map((portal) => (
+        <BoardPortal key={`portal-${portal.x}-${portal.y}`} {...portal} />
+      ))}
+    </>
   );
 }
 
