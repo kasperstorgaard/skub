@@ -58,6 +58,8 @@ export const puzzleMigrations: readonly Migration[] = [
   ],
   // A path's solutions in the order they were found.
   ["CREATE INDEX solution_by_path ON solution (path, created_at, id)"],
+  // Feedback stored before emailing existed is not sent: the first drain stays quiet.
+  ["UPDATE feedback SET pending = 0"],
 ];
 
 /** Bring a PuzzleDO's tables up to date. */
