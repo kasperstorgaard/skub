@@ -103,6 +103,7 @@ export function Board(props: BoardProps) {
         )}
       >
         <BoardSpaces
+          active={active}
           destination={ripple ? board.destination : undefined}
           getHref={
             editing
@@ -395,10 +396,13 @@ const BEND_CLASS = {
 };
 
 function BoardSpaces({
+  active,
   destination,
   getHref,
   onNavigate,
 }: {
+  /** The selected space. */
+  active?: Position;
   destination?: Position;
   /** The editor's spaces are links that select them. */
   getHref?: (space: Position) => string;
@@ -410,6 +414,7 @@ function BoardSpaces({
         {...space}
         destination={destination}
         href={getHref?.(space)}
+        isActive={!!active && isPositionSame(space, active)}
         onNavigate={onNavigate}
       />
     )),
@@ -421,9 +426,11 @@ function BoardSpace({
   y,
   destination,
   href,
+  isActive,
   onNavigate,
 }: Position & {
   destination?: Position;
+  isActive?: boolean;
   /** The editor's space is a link that selects it. */
   href?: string;
   onNavigate?: (href: string) => void;
@@ -451,6 +458,7 @@ function BoardSpace({
       className={className}
       style={style}
       aria-label={`space at ${x},${y}`}
+      aria-current={isActive ? true : undefined}
       onClick={(event) => {
         if (!onNavigate) return;
         event.preventDefault();
