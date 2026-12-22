@@ -261,9 +261,13 @@ export function parsePuzzle(
   options: { validate?: boolean } = {},
 ): Puzzle {
   const { attrs, body } = extractYaml<
-    Omit<Puzzle, "board" | "flashStart"> & { flashStart?: string }
+    Omit<Puzzle, "board" | "flashStart" | "mediumStart" | "easyStart"> & {
+      flashStart?: string;
+      mediumStart?: string;
+      easyStart?: string;
+    }
   >(content);
-  const { flashStart, ...metadata } = attrs;
+  const { flashStart, mediumStart, easyStart, ...metadata } = attrs;
 
   // A draft is stored before it is named — a board earns a name when it becomes
   // a candidate — so only a puzzle claiming to be finished must carry one.
@@ -285,6 +289,8 @@ export function parsePuzzle(
   return {
     ...metadata,
     ...(flashStart && { flashStart: decodeMoves(flashStart) }),
+    ...(mediumStart && { mediumStart: decodeMoves(mediumStart) }),
+    ...(easyStart && { easyStart: decodeMoves(easyStart) }),
     board,
   };
 }

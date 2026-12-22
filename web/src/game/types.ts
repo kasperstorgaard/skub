@@ -62,6 +62,9 @@ export type Puzzle = {
    * promotion. Puzzles under 5 moves have none, and so no Flash.
    */
   flashStart?: Move[];
+  /** Where the medium and easy levels start: opening moves of an optimal solution. */
+  mediumStart?: Move[];
+  easyStart?: Move[];
   onboardingLevel?: number;
   hidden?: boolean;
 };
