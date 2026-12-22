@@ -30,6 +30,7 @@ export function feedbackRecipient(input: {
 
 /** A rating and/or message about a puzzle; a bare rating is emailed too, as in Deno. */
 export function puzzleFeedbackEmail(
+  about: string,
   slug: string,
   row: PuzzleFeedbackRow,
 ): FeedbackEmail {
@@ -41,7 +42,7 @@ export function puzzleFeedbackEmail(
     .join(", ");
 
   return build({
-    about: slug,
+    about,
     rating,
     row,
     page: `/puzzles/${slug}`,

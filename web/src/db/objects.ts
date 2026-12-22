@@ -28,6 +28,7 @@ import {
   puzzleFeedbackEmail,
   type FeedbackEmail,
 } from "@/server/feedback-email.ts";
+import { getPuzzle } from "@/server/puzzles.ts";
 import { sendEmail } from "@/server/resend.ts";
 
 /** A delivery call that takes longer is a failed delivery; the outbox retries it. */
@@ -120,7 +121,8 @@ abstract class StoreObject extends DurableObject {
   }
 
   async alarm(): Promise<void> {
-    if (!this.isMigrated()) return;
+    // Migrate first: a step may settle rows the constructor armed the alarm for.
+    if (!this.#current()) return;
     const { sources, deliver } = this.#config;
     const result = await drain(this.exec, {
       sources,
@@ -398,7 +400,8 @@ async function deliverPuzzleRow(
 
   const slug = ctx.id.name;
   if (slug === undefined) throw new Error("a PuzzleDO is reached by slug");
-  const email = puzzleFeedbackEmail(slug, {
+  const named = await getPuzzle(slug);
+  const email = puzzleFeedbackEmail(named?.name ?? slug, slug, {
     ...feedbackFields(row),
     difficulty: nullable(row.difficulty),
     liked: row.liked === null ? null : Number(row.liked),

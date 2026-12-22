@@ -28,7 +28,7 @@ test("production without an address throws", () => {
 });
 
 test("a bare rating is a Rating email", () => {
-  const result = puzzleFeedbackEmail("no-1", {
+  const result = puzzleFeedbackEmail("Puzzle One", "no-1", {
     name: null,
     message: null,
     reply_to: null,
@@ -37,10 +37,10 @@ test("a bare rating is a Rating email", () => {
     liked: 0,
   });
   assertEquals(result, {
-    subject: "Rating: no-1",
+    subject: "Rating: Puzzle One",
     replyTo: undefined,
     text: [
-      "About: no-1",
+      "About: Puzzle One",
       "Rating: difficulty hard, not for me",
       "From: anonymous",
       "Source: prompted",
@@ -50,7 +50,7 @@ test("a bare rating is a Rating email", () => {
 });
 
 test("a puzzle message names the sender and replies to them", () => {
-  const result = puzzleFeedbackEmail("no-1", {
+  const result = puzzleFeedbackEmail("Puzzle One", "no-1", {
     name: "Ada",
     message: "Lovely",
     reply_to: "ada@example.com",
@@ -59,10 +59,10 @@ test("a puzzle message names the sender and replies to them", () => {
     liked: null,
   });
   assertEquals(result, {
-    subject: "Feedback: no-1",
+    subject: "Feedback: Puzzle One",
     replyTo: "ada@example.com",
     text: [
-      "About: no-1",
+      "About: Puzzle One",
       "From: Ada <ada@example.com>",
       "Source: nudge",
       "Page: /puzzles/no-1",
@@ -94,7 +94,7 @@ test("game feedback is about the game and keeps its page", () => {
 });
 
 test("a liked rating reads liked", () => {
-  const result = puzzleFeedbackEmail("no-1", {
+  const result = puzzleFeedbackEmail("Puzzle One", "no-1", {
     name: null,
     message: null,
     reply_to: null,
