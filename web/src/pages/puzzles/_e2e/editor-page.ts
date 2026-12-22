@@ -35,6 +35,11 @@ export class EditorPage {
     return this.heading.getByRole("textbox", { name: "Name" });
   }
 
+  /** The shortest-solution count; its title names it while no solve is running. */
+  get solutionCount() {
+    return this.page.getByRole("status", { name: "shortest possible path" });
+  }
+
   /** Stores a draft for the current player, as the editor's autosave would. */
   async seedDraft(puzzle: Puzzle) {
     const res = await this.page.request.post("/puzzles/build", {

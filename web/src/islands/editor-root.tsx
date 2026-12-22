@@ -1,16 +1,19 @@
-import { useSignal } from "@preact/signals";
+import { type Signal, useSignal } from "@preact/signals";
 import { clsx } from "clsx/lite";
 import { useEffect, useRef } from "preact/hooks";
 
 import { replaceLocation, useLocation } from "@/client/location.ts";
 import { Board } from "@/components/board.tsx";
 import { EditableName } from "@/components/editable-name.tsx";
+import { SolutionBadge } from "@/components/solution-badge.tsx";
 import { slugify } from "@/game/draft.ts";
 import { trackPieces } from "@/game/move-animation.ts";
+import type { SolveState } from "@/game/solver.ts";
 import type { Puzzle } from "@/game/types.ts";
 import { decodeStateOrEmpty } from "@/game/url.ts";
 import { EditorAutosave } from "@/islands/editor-autosave.tsx";
 import { EditorKeyboardShortcuts } from "@/islands/editor-keyboard-shortcuts.tsx";
+import { EditorSolver } from "@/islands/editor-solver.tsx";
 import { EditorToolbar } from "@/islands/editor-toolbar.tsx";
 
 type EditorRootProps = {
@@ -57,6 +60,30 @@ function EditorTitle({
   );
 }
 
+function EditorHeader({
+  puzzle,
+  solveState,
+}: {
+  puzzle: Signal<Puzzle>;
+  solveState: Signal<SolveState | undefined>;
+}) {
+  return (
+    <div className="flex items-end justify-between gap-fl-1 flex-wrap">
+      <EditorTitle
+        name={puzzle.value.name}
+        onChange={(next) => {
+          puzzle.value = { ...puzzle.value, name: next, slug: slugify(next) };
+        }}
+      />
+
+      <SolutionBadge
+        minMoves={puzzle.value.minMoves}
+        state={solveState.value}
+      />
+    </div>
+  );
+}
+
 /**
  * The one island on the editor page, so the name, board, toolbar and autosave
  * share the draft. The selected cell lives in the URL, as on the puzzle page.
@@ -64,22 +91,18 @@ function EditorTitle({
 export function EditorRoot(props: EditorRootProps) {
   const puzzle = useSignal(props.puzzle);
   const href = useSignal(props.href);
+  const solveState = useSignal<SolveState | undefined>(undefined);
   useLocation(href);
 
   const onNavigate = (next: string) => replaceLocation(href, next);
-  const { board, name } = puzzle.value;
+  const { board } = puzzle.value;
   const active = decodeStateOrEmpty(href.value).active;
 
   const boardRef = useLiftInert();
 
   return (
     <>
-      <EditorTitle
-        name={name}
-        onChange={(next) => {
-          puzzle.value = { ...puzzle.value, name: next, slug: slugify(next) };
-        }}
-      />
+      <EditorHeader puzzle={puzzle} solveState={solveState} />
 
       <div className="relative">
         <Board
@@ -105,6 +128,7 @@ export function EditorRoot(props: EditorRootProps) {
         />
       </div>
 
+      <EditorSolver puzzle={puzzle} solveState={solveState} />
       <EditorAutosave puzzle={puzzle} />
       <EditorKeyboardShortcuts puzzle={puzzle} active={active} />
     </>

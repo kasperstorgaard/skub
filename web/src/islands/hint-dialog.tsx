@@ -78,7 +78,7 @@ async function findHint(
 ): Promise<Outcome> {
   try {
     const [solution] = await Promise.all([
-      solveInWorker(board, signal),
+      solveInWorker(board, { signal }),
       minThink,
     ]);
     const hint = toHint(solution, moves.length, minMoves);

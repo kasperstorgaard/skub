@@ -16,17 +16,29 @@ export class SolveFailed extends Error {
   }
 }
 
-/** Solves in a Web Worker started per call, so nothing loads until a hint is asked for. */
-export function solveInWorker(
-  board: Board,
+type SolveOptions = {
   /** Aborting stops the Worker and rejects. */
-  signal?: AbortSignal,
-): Promise<Move[]> {
+  signal?: AbortSignal;
+  /** Gives up as out of budget after this long; a hint's default is short. */
+  timeoutMs?: number;
+  /** Called with the depth searched so far. */
+  onProgress?: (depth: number) => void;
+};
+
+function toRequest(board: Board): SolveRequest {
   const coarse = matchMedia("(pointer: coarse)").matches;
-  const request: SolveRequest = {
+  return {
     board,
     maxStates: coarse ? PHONE_MAX_STATES : DESKTOP_MAX_STATES,
   };
+}
+
+/** Solves in a Web Worker started per call, so nothing loads until a solve is asked for. */
+export function solveInWorker(
+  board: Board,
+  { signal, timeoutMs = SOLVE_TIMEOUT_MS, onProgress }: SolveOptions = {},
+): Promise<Move[]> {
+  const request = toRequest(board);
 
   return new Promise((resolve, reject) => {
     const worker = new Worker(
@@ -36,7 +48,7 @@ export function solveInWorker(
     const timer = setTimeout(() => {
       worker.terminate();
       reject(new SolveFailed("budget", "Solver timed out"));
-    }, SOLVE_TIMEOUT_MS);
+    }, timeoutMs);
     const finish = () => {
       clearTimeout(timer);
       signal?.removeEventListener("abort", onAbort);
@@ -49,7 +61,9 @@ export function solveInWorker(
     signal?.addEventListener("abort", onAbort, { once: true });
 
     worker.addEventListener("message", (e: MessageEvent<SolverEvent>) => {
-      if (e.data.type === "solution") {
+      if (e.data.type === "progress") {
+        onProgress?.(e.data.depth);
+      } else if (e.data.type === "solution") {
         finish();
         resolve(e.data.moves);
       } else if (e.data.type === "error") {
