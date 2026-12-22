@@ -61,6 +61,11 @@ export class EditorPage {
     return this;
   }
 
+  /** Astro drops `ssr` from an island once it hydrates; before that, edits have no handler. */
+  get hydrated() {
+    return this.page.locator("astro-island:not([ssr])");
+  }
+
   goto(path: string) {
     return this.page.goto(path);
   }

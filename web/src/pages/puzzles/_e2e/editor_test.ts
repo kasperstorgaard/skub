@@ -40,6 +40,8 @@ test("a player who edits the board has it saved @js-only", async ({
   await addUserCookie(context, user.id);
   const editor = new EditorPage(page);
   await editor.goto("/puzzles/build");
+  // The name is editable before hydration, but only a hydrated island saves it
+  await expect(editor.hydrated).toHaveCount(1);
 
   const saved = page.waitForResponse(
     (res) =>
