@@ -27,7 +27,7 @@ import {
   gameFeedbackEmail,
   puzzleFeedbackEmail,
   type FeedbackEmail,
-} from "@/lib/feedback-email.ts";
+} from "@/server/feedback-email.ts";
 import { sendEmail } from "@/server/resend.ts";
 
 /** A delivery call that takes longer is a failed delivery; the outbox retries it. */
