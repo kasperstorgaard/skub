@@ -29,7 +29,7 @@ export function submissionEmail(
     text: [
       `Name: ${name}`,
       `Moves: ${row.min_moves || "unknown"}`,
-      `From: ${row.name ?? "anonymous"}${replyTo ? ` <${replyTo}>` : ""}`,
+      `From: ${row.name || "anonymous"}${replyTo ? ` <${replyTo}>` : ""}`,
       "",
       ...(row.message ? ["Message:", row.message, ""] : []),
       row.markdown,

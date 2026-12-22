@@ -55,3 +55,16 @@ test("an anonymous, unnamed, unsolved board is emailed bare", () => {
     attachments: [{ filename: "submission.md", content: "# Untitled" }],
   });
 });
+
+test("an empty name is emailed as anonymous", () => {
+  const result = submissionEmail({
+    name: "",
+    reply_to: null,
+    message: "",
+    puzzle_name: "Corner turn",
+    puzzle_slug: "corner-turn",
+    min_moves: 2,
+    markdown: "# Corner turn",
+  });
+  assertEquals(result.text.split("\n")[2], "From: anonymous");
+});
