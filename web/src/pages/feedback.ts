@@ -1,7 +1,11 @@
 import type { APIRoute } from "astro";
 
-import { puzzle as puzzleStore } from "@/db/store.ts";
 import {
+  feedback as feedbackStore,
+  puzzle as puzzleStore,
+} from "@/db/store.ts";
+import {
+  type FeedbackAction,
   getFeedbackHref,
   getSender,
   parseFeedback,
@@ -15,6 +19,39 @@ import {
 import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
+/** Into the puzzle's DO, or the FeedbackDO when it is about the game. */
+async function store(
+  action: FeedbackAction,
+  from: { playerId: string; name?: string; replyTo?: string },
+) {
+  const { playerId, name, replyTo } = from;
+  const { slug, id, rating, message, source, returnHref } = action;
+  const at = Date.now();
+  if (slug) {
+    await puzzleStore(slug).sendFeedback({
+      id,
+      playerId,
+      name,
+      ...rating,
+      message: message || undefined,
+      replyTo,
+      source,
+      at,
+    });
+  } else {
+    await feedbackStore().sendGameFeedback({
+      id,
+      playerId,
+      name,
+      message,
+      replyTo,
+      source,
+      page: returnHref,
+      at,
+    });
+  }
+}
+
 // A redelivered post carries the same id and changes nothing; the answer is a 303 back, sent or failed.
 export const POST: APIRoute = async ({ locals, request, url }) => {
   const { id: playerId, profile, progress } = locals.player;
@@ -26,27 +63,21 @@ export const POST: APIRoute = async ({ locals, request, url }) => {
 
   const { slug, rating, message } = action;
   const puzzle = slug ? await getPuzzle(slug) : null;
-  if (!puzzle || (!rating && !message)) return respond("failed");
+  // About the game: a message, no puzzle, no rating.
+  const isGame = !slug;
+  if (isGame ? !message : !puzzle || (!rating && !message))
+    return respond("failed");
 
   const { name, replyTo } = getSender(profile, action);
   try {
-    await puzzleStore(puzzle.slug).sendFeedback({
-      id: action.id,
-      playerId,
-      name,
-      ...rating,
-      message: message || undefined,
-      replyTo,
-      source: action.source,
-      at: Date.now(),
-    });
+    await store(action, { playerId, name, replyTo });
   } catch (error) {
     console.error("Saving feedback failed", error);
     return respond("failed");
   }
 
   const headers = new Headers();
-  if (rating) {
+  if (puzzle && rating) {
     const next = { ...progress, rated: withRated(progress.rated, puzzle.slug) };
     const { cookieSigningKey: secret, secure } = readEnv();
     const signed = await signProgress(next, playerId, {
