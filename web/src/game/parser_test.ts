@@ -484,3 +484,34 @@ easyStart: H3H8-A8-A6
     ],
   });
 });
+
+test("parsePuzzle - reads a puzzle with only an easy start", () => {
+  const markdown = `---
+name: Easy Only
+slug: easy-only
+minMoves: 7
+createdAt: 2025-06-15T00:00:00.000Z
+easyStart: H3H8
+---
+
++ A B C D E F G H +
+1 @               |
+2                 |
+3                 |
+4                 |
+5                 |
+6                 |
+7                 |
+8       X         |
++-----------------+
+`;
+
+  const result = parsePuzzle(markdown);
+
+  assertEquals(result.easyStart, [
+    [
+      { x: 7, y: 2 },
+      { x: 7, y: 7 },
+    ],
+  ]);
+});

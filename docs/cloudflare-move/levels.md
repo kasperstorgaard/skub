@@ -48,12 +48,12 @@ A level is how many moves are left to solve:
 ### Starts live in front matter
 
 Like `flashStart`: `mediumStart` and `easyStart` hold the start moves, generated
-at promote (web's ported authoring tool), hand-editable, and pickable on the candidate
-page. Deno's parser ignores the new keys and keeps reading `flashStart`, which stays until cleanup.
-A backfill script adds missing starts to the corpus; it is additive and
-idempotent, so it can be rerun after any batch promoted through the Deno tool. A
-build check states that every released puzzle has exactly the starts its
-`minMoves` calls for.
+at promote (web's ported authoring tool), hand-editable, and pickable on the
+candidate page. Deno's parser ignores the new keys and keeps reading
+`flashStart`, which stays until cleanup. A backfill script adds missing starts
+to the corpus; it is additive and idempotent, so it can be rerun after any batch
+promoted through the Deno tool. A build check states that every released puzzle
+has exactly the starts its `minMoves` calls for.
 
 ### The level is in the URL; a cookie stops going up
 
@@ -172,11 +172,11 @@ difference), and design.md and rollout.md where it changes what they say.
    dialogs, and the e2e helpers. From here until PR 12, the Flash switch lands
    on the level its Flash solves map to. About 8.
 10. **Old links land on a level.** No-level links with moves, `?variant=flash`
-   and `?tab=flash` 303 to their level; the og-image draws the URL's level.
-   About 4.
+    and `?tab=flash` 303 to their level; the og-image draws the URL's level.
+    About 4.
 11. **Pick a level before playing.** The picker sub-state,
     `POST
-   /puzzles/[slug]/level`, the lock cookie and the redirect down, and
+    /puzzles/[slug]/level`, the lock cookie and the redirect down, and
     the toolbar label. About 8.
 12. **Flash is gone.** The Flash dialog, nudge, switch,
     `POST
