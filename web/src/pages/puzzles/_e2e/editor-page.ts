@@ -35,6 +35,10 @@ export class EditorPage {
     return this.heading.getByRole("textbox", { name: "Name" });
   }
 
+  tool(name: string) {
+    return this.page.getByRole("button", { name, exact: true });
+  }
+
   /** The shortest-solution count; its title names it while no solve is running. */
   get solutionCount() {
     return this.page.getByRole("status", { name: "shortest possible path" });

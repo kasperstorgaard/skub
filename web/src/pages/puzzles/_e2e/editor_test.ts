@@ -65,3 +65,17 @@ test("a draft that can be solved shows its shortest solution @js-only", async ({
   // Solves a couple of seconds after load, once the debounce is through
   await expect(editor.solutionCount).toHaveText("2", { timeout: 15_000 });
 });
+
+test("a player who plays their draft sees it as a preview @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eedp") });
+  await addUserCookie(context, user.id);
+  const editor = await new EditorPage(page).seedDraft(DRAFT);
+  await editor.goto("/puzzles/build");
+
+  await editor.tool("Play").click();
+
+  await expect(editor.heading).toContainText("Preview");
+});
