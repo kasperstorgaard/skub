@@ -8,8 +8,11 @@ app in the branch below.
 
 - Astro's `404.astro` and `500.astro` render one `ErrorView` (back header, the
   puck animation, title and message), with the same look and copy as Deno.
-- The Deno test is copied unchanged into `web/`; the framework imports and the
-  page object's `goto` are the only differences.
+- The Deno test is copied into `web/`: four tests against Deno's five, since the
+  no-JS variant is covered by the `desktop-nojs` project. Imports and the page
+  object's `goto` are the other differences.
+- The layout falls back to the default theme when middleware left no player, so
+  a 500 caused by middleware still renders the page.
 
 ## Non-goals
 
