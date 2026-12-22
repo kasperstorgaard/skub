@@ -14,7 +14,7 @@ length, kept live as the board changes.
 - `POST /api/solve` and the streamed solve are removed by design: the editor
   solves in a Web Worker. The hint flow already has one (`solveInWorker`,
   lazy-loaded, not counted in the page's JS), so the editor reuses it. The
-  client gains options: a timeout, a progress callback and the corpus keys.
+  client gains options: a timeout, and a progress callback.
 - The badge looks and reads as on Deno: a bordered box top right of the heading
   with the count, `…` or the searched depth (blinking) while solving, `∅` when
   the budget ran out or the board is unsolvable, a warning icon when the board

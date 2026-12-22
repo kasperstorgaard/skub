@@ -12,7 +12,7 @@ type Props = {
 
 /** Long enough that a board mid-edit isn't solved on every change. */
 const DEBOUNCE_MS = 2000;
-const SOLVE_TIMEOUT_MS = 60_000;
+const EDITOR_SOLVE_TIMEOUT_MS = 60_000;
 
 function getInvalid(board: Puzzle["board"]): SolveState | undefined {
   try {
@@ -65,7 +65,7 @@ export function EditorSolver({ puzzle, solveState }: Props) {
       try {
         const moves = await solveInWorker(board, {
           signal: controller.signal,
-          timeoutMs: SOLVE_TIMEOUT_MS,
+          timeoutMs: EDITOR_SOLVE_TIMEOUT_MS,
           onProgress: (depth) => {
             solveState.value = { type: "solving", depth };
           },

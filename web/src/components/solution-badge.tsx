@@ -18,9 +18,7 @@ export function SolutionBadge({
   state,
   className,
 }: SolutionBadgeProps) {
-  const unsolved =
-    state?.type === "error" &&
-    (state.reason === "budget" || state.reason === "unsolvable");
+  const unsolved = isUnsolved(state);
   const error = state?.type === "error" && !unsolved;
   const busy = state?.type === "waiting" || state?.type === "solving";
 
@@ -50,6 +48,18 @@ export function SolutionBadge({
       </span>
     </span>
   );
+}
+
+/** Out of budget or ruled out: the board is fine, the count is unknown. */
+function isUnsolved(state?: SolveState) {
+  if (state?.type !== "error") return false;
+  switch (state.reason) {
+    case "budget":
+    case "unsolvable":
+      return true;
+    default:
+      return false;
+  }
 }
 
 function getTitle(state?: SolveState) {
