@@ -104,15 +104,6 @@ export function boardCanonicalHash(board: Board): string {
   return JSON.stringify(min);
 }
 
-/** A 32-bit FNV-1a of `text` as 8 hex digits: a short stand-in for a canonical hash. */
-export function shortHash(text: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
-  }
-  return (hash >>> 0).toString(16).padStart(8, "0");
-}
-
 /**
  * The non-identity dihedral transforms under which the board maps onto itself
  * (its encoding is unchanged). A non-empty result means the board has symmetry,

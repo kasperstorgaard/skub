@@ -23,11 +23,10 @@ length, kept live as the board changes.
   puck and destination, shows validation errors, and writes the count onto the
   draft as `minMoves` (so it autosaves with the board). A draft that already has
   a count is not solved again.
-- The in-corpus refusal moves into the Worker: boards already in the corpus (any
-  of the 8 symmetries) are refused with "That board already ships as a puzzle",
-  so the editor can't hand out a shipped puzzle's solution. The page sends the
-  corpus as short hashes (4 KB), not full canonical hashes; the hashing code
-  stays in the Worker, out of the page's JS.
+- Owner's call: no in-corpus refusal. Deno refuses boards that already ship so
+  the endpoint can't hand out a puzzle's solution; on next the solver runs in
+  every player's browser and hints already ship it, so the refusal protects
+  nothing. A remixed puzzle shows its count straight away.
 
 - Owner's call: the badge shows minimum moves only, no difficulty label or tier.
   Deno's shows none either, so nothing is dropped.

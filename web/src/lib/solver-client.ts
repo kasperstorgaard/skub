@@ -23,30 +23,22 @@ type SolveOptions = {
   timeoutMs?: number;
   /** Called with the depth searched so far. */
   onProgress?: (depth: number) => void;
-  /** Short hashes of boards that may not be solved: rejects as `invalid`. */
-  corpus?: string[];
 };
 
-function toRequest(board: Board, corpus?: string[]): SolveRequest {
+function toRequest(board: Board): SolveRequest {
   const coarse = matchMedia("(pointer: coarse)").matches;
   return {
     board,
     maxStates: coarse ? PHONE_MAX_STATES : DESKTOP_MAX_STATES,
-    corpus,
   };
 }
 
 /** Solves in a Web Worker started per call, so nothing loads until a solve is asked for. */
 export function solveInWorker(
   board: Board,
-  {
-    signal,
-    timeoutMs = SOLVE_TIMEOUT_MS,
-    onProgress,
-    corpus,
-  }: SolveOptions = {},
+  { signal, timeoutMs = SOLVE_TIMEOUT_MS, onProgress }: SolveOptions = {},
 ): Promise<Move[]> {
-  const request = toRequest(board, corpus);
+  const request = toRequest(board);
 
   return new Promise((resolve, reject) => {
     const worker = new Worker(

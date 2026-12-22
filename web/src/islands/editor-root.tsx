@@ -21,8 +21,6 @@ type EditorRootProps = {
   href: string;
   /** The player's draft, or a blank board. */
   puzzle: Puzzle;
-  /** Short hashes of the shipped boards, which can't be solved here. */
-  corpus: string[];
 };
 
 /** The page set the board inert until it hydrated: it can act now. */
@@ -130,11 +128,7 @@ export function EditorRoot(props: EditorRootProps) {
         />
       </div>
 
-      <EditorSolver
-        puzzle={puzzle}
-        solveState={solveState}
-        corpus={props.corpus}
-      />
+      <EditorSolver puzzle={puzzle} solveState={solveState} />
       <EditorAutosave puzzle={puzzle} />
       <EditorKeyboardShortcuts puzzle={puzzle} active={active} />
     </>

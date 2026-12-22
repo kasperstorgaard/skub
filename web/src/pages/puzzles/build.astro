@@ -6,7 +6,6 @@ import { newPuzzleDraft } from "@/game/draft.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import { EditorRoot } from "@/islands/editor-root.tsx";
 import Layout from "@/layouts/layout.astro";
-import { getCorpusKeys } from "@/server/corpus-keys.ts";
 
 const { id } = Astro.locals.player;
 
@@ -26,6 +25,6 @@ const puzzle = record?.draft ? parsePuzzle(record.draft, { validate: false }) : 
   <Main className="lg:relative">
     <Header back={{ href: "/" }} />
 
-    <EditorRoot client:load href={Astro.url.href} puzzle={puzzle} corpus={await getCorpusKeys()} />
+    <EditorRoot client:load href={Astro.url.href} puzzle={puzzle} />
   </Main>
 </Layout>

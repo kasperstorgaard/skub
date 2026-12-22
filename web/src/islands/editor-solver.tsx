@@ -8,8 +8,6 @@ import { SolveFailed, solveInWorker } from "@/lib/solver-client.ts";
 type Props = {
   puzzle: Signal<Puzzle>;
   solveState: Signal<SolveState | undefined>;
-  /** Short hashes of the shipped boards, which are refused. */
-  corpus: string[];
 };
 
 /** Long enough that a board mid-edit isn't solved on every change. */
@@ -40,7 +38,7 @@ function toFailure(err: unknown): SolveState {
  * Solves the board as it's built, in a Web Worker: the length lands on the
  * puzzle as `minMoves`, progress and errors in `solveState`. Renders nothing.
  */
-export function EditorSolver({ puzzle, solveState, corpus }: Props) {
+export function EditorSolver({ puzzle, solveState }: Props) {
   const boardSignal = useComputed(() => puzzle.value.board);
   const countSignal = useComputed(() => puzzle.value.minMoves);
 
@@ -68,7 +66,6 @@ export function EditorSolver({ puzzle, solveState, corpus }: Props) {
         const moves = await solveInWorker(board, {
           signal: controller.signal,
           timeoutMs: SOLVE_TIMEOUT_MS,
-          corpus,
           onProgress: (depth) => {
             solveState.value = { type: "solving", depth };
           },

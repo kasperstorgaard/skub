@@ -25,7 +25,6 @@ import {
   scoreBoard,
   searchProfile,
   setupRatio,
-  shortHash,
   stopWeighted,
   totalDistance,
   wallSymmetry,
@@ -109,16 +108,6 @@ test("boardCanonicalHash() differs for structurally different boards", () => {
     boardCanonicalHash(asymmetricBoard),
     boardCanonicalHash(other),
   );
-});
-
-test("shortHash() is 8 hex digits", () => {
-  const result = shortHash(boardCanonicalHash(asymmetricBoard));
-
-  assertEquals(result.length, 8);
-});
-
-test("shortHash() differs for different text", () => {
-  assertNotEquals(shortHash("a"), shortHash("b"));
 });
 
 test("boardCanonicalHash() ignores blocker ordering", () => {
