@@ -22,11 +22,10 @@ import { readEnv } from "@/server/read-env.ts";
 /** Into the puzzle's DO, or the FeedbackDO when it is about the game. */
 async function store(
   action: FeedbackAction,
-  slug: string | undefined,
   from: { playerId: string; name?: string; replyTo?: string },
 ) {
   const { playerId, name, replyTo } = from;
-  const { id, rating, message, source, returnHref } = action;
+  const { slug, id, rating, message, source, returnHref } = action;
   const at = Date.now();
   if (slug) {
     await puzzleStore(slug).sendFeedback({
@@ -71,7 +70,7 @@ export const POST: APIRoute = async ({ locals, request, url }) => {
 
   const { name, replyTo } = getSender(profile, action);
   try {
-    await store(action, puzzle?.slug, { playerId, name, replyTo });
+    await store(action, { playerId, name, replyTo });
   } catch (error) {
     console.error("Saving feedback failed", error);
     return respond("failed");
