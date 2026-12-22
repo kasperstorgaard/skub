@@ -1,0 +1,54 @@
+// oxlint-disable skub/use-at-alias -- e2e/ is outside the @/ alias
+import { expect, test } from "@playwright/test";
+
+import {
+  addUserCookie,
+  seedUser,
+  uniqueName,
+} from "../../../../e2e/helpers.ts";
+import { DRAFT, EditorPage } from "./editor-page.ts";
+
+test("a player who opens the editor resumes their draft @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eedr") });
+  await addUserCookie(context, user.id);
+  const editor = await new EditorPage(page).seedDraft(DRAFT);
+  await editor.goto("/puzzles/new");
+
+  await expect(editor.heading).toContainText("Corner turn");
+});
+
+test("a player who starts over gets a blank board @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eedb") });
+  await addUserCookie(context, user.id);
+  const editor = await new EditorPage(page).seedDraft(DRAFT);
+  await editor.goto("/puzzles/build/reset");
+
+  await expect(editor.heading).toContainText("Untitled");
+});
+
+test("a player who edits the board has it saved @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eeds") });
+  await addUserCookie(context, user.id);
+  const editor = new EditorPage(page);
+  await editor.goto("/puzzles/build");
+
+  const saved = page.waitForResponse(
+    (res) =>
+      res.request().method() === "POST" && res.url().includes("/puzzles/build"),
+  );
+  await editor.name.fill("Mine");
+  await editor.name.blur();
+  await saved;
+  await page.reload();
+
+  await expect(editor.heading).toContainText("Mine");
+});
