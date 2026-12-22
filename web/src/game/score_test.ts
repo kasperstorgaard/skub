@@ -128,6 +128,16 @@ test("getSolveScore() gives a new path 3 moves past an easy level's moves left j
   assertEquals(result, ["solve"]);
 });
 
+test("getSolveScore() gives a medium solve of a 9-move puzzle in 7 moves perfect on top of solve", () => {
+  const result = getSolveScore({ minMoves: 9 }, "medium", {
+    moves: 7,
+    isNewPath: false,
+    flash: false,
+  });
+
+  assertEquals(result, ["solve", "perfect"]);
+});
+
 test("getNewScore() leaves out what a player earned on an earlier solve", () => {
   // Solved before, now back with the first perfect solve.
   assertEquals(getNewScore(["solve"], ["solve", "perfect", "first"]), [

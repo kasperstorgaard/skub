@@ -6,8 +6,9 @@ import type { Move, Puzzle } from "@/game/types.ts";
  * What a solution can score, one point per kind, three at most: solve, plus
  * perfect and first. A player's score on a puzzle is their best single
  * solution, for all time, not what their solves add up to. Flash is a solve
- * from the Flash start, and gives way to a full solve; it stays only to read
- * history, and levels replace it. How it's shown is up to the UI. `getHighscoreRank` reads first and perfect as the rarer kinds.
+ * from the Flash start, and gives way to a full solve; it stays until Flash
+ * goes. How it's shown is up to the UI. `getHighscoreRank` reads first and
+ * perfect as the rarer kinds.
  */
 export const SCORE_KINDS = ["solve", "perfect", "first", "flash"] as const;
 export type ScoreKind = (typeof SCORE_KINDS)[number];
@@ -20,7 +21,7 @@ export type ScoreSolve = {
   moves: number;
   /** This solve claimed the path: no one had found it before. Never Flash. */
   isNewPath: boolean;
-  /** Flash history only: levels replace Flash, and the store drops this with it. */
+  /** Stays until Flash goes. */
   flash: boolean;
 };
 
@@ -38,7 +39,7 @@ export const FIRST_MAX_EXTRA_MOVES = 2;
  * The kinds a solve scores at a level, earned or not. Perfect is solving in
  * the level's moves left, and first needs a new path within
  * {@link FIRST_MAX_EXTRA_MOVES} of it, or any detour would find one. A Flash
- * solve earns Flash in place of solve: history only, new solves never do.
+ * solve earns Flash in place of solve, until Flash goes.
  */
 export function getSolveScore(
   puzzle: Pick<Puzzle, "minMoves">,

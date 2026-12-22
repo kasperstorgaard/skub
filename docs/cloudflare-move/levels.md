@@ -39,7 +39,8 @@ A level is how many moves are left to solve:
   authored at 9+ moves, so every new daily has all three levels; a puzzle capped
   at medium is mostly an archive case.
 - **Every level earns 1–3 stars** (solve, perfect, first), as a puzzle does
-  today.
+  today. A solve's `moves` for scoring are the moves played after the level's
+  start.
 - **Every puzzle has levels,** dailies and archive alike. The tutorial and the
   onboarding puzzles skip the picker and play as authored.
 
@@ -162,7 +163,9 @@ difference), and design.md and rollout.md where it changes what they say.
 5. **Stars per level.** `game/score.ts`: scoring and rank take a level; the
    `flash` kind is kept only to read history. About 4.
 6. **A solve is stored at its level.** The `level` column, per-level path claims
-   and best stars; old Flash rows stay out of path claims. About 8.
+   and best stars; old Flash rows stay out of path claims. It passes post-start
+   moves with the URL's level to scoring, and keys path claims by (level,
+   post-start path). About 8.
 7. **Progress per level.** The progress cookie's per-level encoding and
    `getProgress`. About 4–8.
 8. **History lands on a level.** The import maps full and Flash solves by moves

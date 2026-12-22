@@ -235,3 +235,9 @@ test("getMovesLeft() leaves 6 moves of a 10-move puzzle at easy", () => {
 
   assertEquals(result, 6);
 });
+
+test("getMovesLeft() leaves 7 moves of a 9-move puzzle at medium", () => {
+  const result = getMovesLeft(9, "medium");
+
+  assertEquals(result, 7);
+});
