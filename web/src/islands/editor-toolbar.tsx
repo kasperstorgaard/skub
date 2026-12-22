@@ -9,12 +9,14 @@ import { CaretLeft } from "@/components/icons/caret-left.ts";
 import { CaretRight } from "@/components/icons/caret-right.ts";
 import { FlipHorizontal } from "@/components/icons/flip-horizontal.ts";
 import { FlipVertical } from "@/components/icons/flip-vertical.ts";
+import { Joystick } from "@/components/icons/joystick.ts";
 import { Trash } from "@/components/icons/trash.ts";
 import { X } from "@/components/icons/x.ts";
 import { KeyHint } from "@/components/key-hint.tsx";
 import { PortalRings } from "@/components/portal-rings.tsx";
 import { Toolbar } from "@/components/toolbar.tsx";
 import { flipBoard, rotateBoard } from "@/game/board.ts";
+import { formatPuzzle } from "@/game/formatter.ts";
 import type { Position, Puzzle } from "@/game/types.ts";
 import { decodeStateOrEmpty } from "@/game/url.ts";
 
@@ -173,8 +175,35 @@ function BoardActions({
             <Icon icon={icon} className="text-[1.25rem]" />
           </button>
         ))}
+        <PlayDraft puzzle={puzzle} />
       </Toolbar>
     </div>
+  );
+}
+
+/** Saves first, as autosave may not have caught the last change, then plays the draft. */
+function PlayDraft({ puzzle }: { puzzle: Signal<Puzzle> }) {
+  // A board mid-build may not be writable yet: it can't be played.
+  let markdown: string | undefined;
+  try {
+    markdown = formatPuzzle(puzzle.value);
+  } catch {
+    markdown = undefined;
+  }
+
+  return (
+    <form method="post" action="/puzzles/build/play" className="contents">
+      <input type="hidden" name="markdown" value={markdown ?? ""} />
+      <button
+        type="submit"
+        className={clsx(TOOL, "lg:col-1")}
+        disabled={markdown == null}
+        aria-label="Play"
+        title="Play the puzzle"
+      >
+        <Icon icon={Joystick} className="text-[1.25rem]" />
+      </button>
+    </form>
   );
 }
 

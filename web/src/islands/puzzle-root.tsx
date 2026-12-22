@@ -63,6 +63,8 @@ type PuzzleRootProps = {
   readonly?: boolean;
   /** Once hydrated the board plays its moves out from the start, as the tutorial's replay does. */
   replay?: boolean;
+  /** The player's own draft: no hint, and a way back to editing. */
+  preview?: boolean;
   /** Server-rendered, slotted in: the puzzle's name. */
   title: ComponentChildren;
   /** Server-rendered, slotted in: the tutorial nudge, in the Flash nudge's place. */
@@ -384,7 +386,8 @@ type BoardPlayProps = Pick<
     play: PlayState;
     href: Signal<string>;
     flash: ReturnType<typeof getFlashTool>;
-    hint: ReturnType<typeof getHintTool>;
+    hint: ReturnType<typeof getHintTool> | undefined;
+    preview?: boolean;
     nudge: ComponentChildren;
   };
 
@@ -399,6 +402,7 @@ function BoardPlay({
   locked,
   onNavigate,
   nudge,
+  preview,
   ...animations
 }: BoardPlayProps) {
   return (
@@ -422,6 +426,7 @@ function BoardPlay({
         onNavigate={onNavigate}
         flash={flash}
         hint={hint}
+        edit={preview}
         className={CONTROLS}
       />
 
@@ -467,7 +472,12 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         {...animations}
         replay={replay}
         nudge={props.nudge}
-        hint={getHintTool(slug, { play, locked, used: hintUsed.value })}
+        preview={props.preview}
+        hint={
+          props.preview
+            ? undefined
+            : getHintTool(slug, { play, locked, used: hintUsed.value })
+        }
       />
 
       <Asides

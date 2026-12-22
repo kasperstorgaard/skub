@@ -9,6 +9,7 @@ import { ArrowArcLeft } from "@/components/icons/arrow-arc-left.ts";
 import { ArrowArcRight } from "@/components/icons/arrow-arc-right.ts";
 import { ArrowCounterClockwise } from "@/components/icons/arrow-counter-clockwise.ts";
 import { Lightbulb } from "@/components/icons/lightbulb.ts";
+import { PencilSimple } from "@/components/icons/pencil-simple.ts";
 import { KeyHint } from "@/components/key-hint.tsx";
 import { Toolbar } from "@/components/toolbar.tsx";
 import {
@@ -40,6 +41,8 @@ type PlayControlsProps = {
     /** Nothing to hint from here: solved, or a piece circling between portals. */
     disabled: boolean;
   };
+  /** The player's own draft: a way back to the editor, after the other tools. */
+  edit?: boolean;
   className?: string;
 };
 
@@ -165,6 +168,44 @@ function FlashTool({
   );
 }
 
+/** Set apart after the tools: Flash, and on a draft the way back to editing. */
+function ExtraTools({
+  href,
+  flash,
+  edit,
+}: {
+  href: string;
+  flash: PlayControlsProps["flash"];
+  edit?: boolean;
+}) {
+  return (
+    <>
+      {flash && <FlashTool href={href} {...flash} />}
+      {edit && <EditTool />}
+    </>
+  );
+}
+
+function EditTool() {
+  return (
+    <>
+      <a
+        href="/puzzles/build"
+        className={TOOL}
+        aria-label="Edit"
+        title="Back to editing"
+      >
+        <Icon
+          icon={PencilSimple}
+          className="text-[1.25rem] max-lg:text-[2rem]"
+        />
+      </a>
+      {/* No key: the hint column stays empty */}
+      <span aria-hidden="true" className="max-lg:hidden" />
+    </>
+  );
+}
+
 // Not a control. Desktop only; touch swipes.
 function ArrowKeysHint() {
   return (
@@ -185,6 +226,7 @@ export function PlayControls({
   onNavigate,
   flash,
   hint,
+  edit,
   className,
 }: PlayControlsProps) {
   const state = decodeStateOrEmpty(href.value);
@@ -224,7 +266,7 @@ export function PlayControls({
         keys="⇧U"
         onNavigate={onNavigate}
       />
-      {flash && <FlashTool href={href.value} {...flash} />}
+      <ExtraTools href={href.value} flash={flash} edit={edit} />
       <ArrowKeysHint />
     </Toolbar>
   );
