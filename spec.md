@@ -1,19 +1,21 @@
-# A visitor who hits a missing page is covered by e2e
+# A player who hits a missing page sees what happened
 
-Rollout step 4 ("E2E first for uncovered flows"): the "Error and 404 pages" row
-in `docs/cloudflare-move/parity.md` has no e2e on the Deno app, so porting it to
-`web/` would have nothing to hold the port to. This pins the core outcome on the
-Deno app first.
+Rollout step 4: port the "Error and 404 pages" row of
+`docs/cloudflare-move/parity.md` to `web/`, held to the e2e pinned on the Deno
+app in the branch below.
 
-## Pinned
+## Approach
 
-- An unknown URL shows "Page not found" and its message, with a 404 status.
-- The back link on that page goes home.
-- The same without JS (server-rendered).
+- Astro's `404.astro` and `500.astro` render one `ErrorView` (back header, the
+  puck animation, title and message), with the same look and copy as Deno.
+- The Deno test is copied unchanged into `web/`; the framework imports and the
+  page object's `goto` are the only differences.
 
 ## Non-goals
 
-- 400 and 500 pages: a player can't reach them without a broken request or a
-  server fault.
-- PostHog exception capture and the dev-only error details.
-- App changes.
+- PostHog exception capture: `web/` has no server-side PostHog yet (rollout step
+  6), so errors are not reported until then.
+- Error details in dev: Astro's dev overlay shows them, and 500 copy stays
+  generic in production.
+- A 400 page: nothing in `web/` throws a 400 `HttpError`; bad requests answer
+  with their own status.
