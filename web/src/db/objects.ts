@@ -22,6 +22,14 @@ import { registryMigrations } from "@/db/registry-store.ts";
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags } from "@/db/stars.ts";
 import * as store from "@/db/store.ts";
+import {
+  feedbackRecipient,
+  gameFeedbackEmail,
+  puzzleFeedbackEmail,
+  type FeedbackEmail,
+} from "@/server/feedback-email.ts";
+import { getPuzzle } from "@/server/puzzles.ts";
+import { sendEmail } from "@/server/resend.ts";
 
 /** A delivery call that takes longer is a failed delivery; the outbox retries it. */
 const deliveryTimeoutMs = 5_000;
@@ -113,7 +121,8 @@ abstract class StoreObject extends DurableObject {
   }
 
   async alarm(): Promise<void> {
-    if (!this.isMigrated()) return;
+    // Migrate first: a step may settle rows the constructor armed the alarm for.
+    if (!this.#current()) return;
     const { sources, deliver } = this.#config;
     const result = await drain(this.exec, {
       sources,
@@ -135,9 +144,12 @@ export class PuzzleDO extends StoreObject {
     super(ctx, env, {
       migrations: puzzleMigrations,
       hasOutbox: true,
-      // Feedback rows are not a source until the feedback flow (step 4).
-      sources: [{ table: "solution", key: "id" }],
-      deliver: deliverSolution,
+      sources: [
+        { table: "solution", key: "id" },
+        { table: "feedback", key: "id" },
+      ],
+      deliver: (durable, table, row) =>
+        deliverPuzzleRow(durable, env, { table, row }),
     });
   }
 
@@ -351,9 +363,8 @@ export class FeedbackDO extends StoreObject {
     super(ctx, env, {
       migrations: gameFeedbackMigrations,
       hasOutbox: true,
-      // No source until the feedback flow (step 4): rows stay pending.
-      sources: [],
-      deliver: noDelivery,
+      sources: [{ table: "feedback", key: "id" }],
+      deliver: (_ctx, table, row) => deliverGameFeedback(env, { table, row }),
     });
   }
 
@@ -379,13 +390,74 @@ async function withTimeout<T>(call: Promise<T>): Promise<T> {
   }
 }
 
+async function deliverPuzzleRow(
+  ctx: DurableObjectState,
+  env: Cloudflare.Env,
+  { table, row }: { table: string; row: Row },
+): Promise<void> {
+  if (table === "solution") return deliverSolution(ctx, row);
+  if (table !== "feedback") throw new Error(`no delivery for ${table}`);
+
+  const slug = ctx.id.name;
+  if (slug === undefined) throw new Error("a PuzzleDO is reached by slug");
+  const named = await getPuzzle(slug);
+  const email = puzzleFeedbackEmail(named?.name ?? slug, slug, {
+    ...feedbackFields(row),
+    difficulty: nullable(row.difficulty),
+    liked: row.liked === null ? null : Number(row.liked),
+  });
+  await emailFeedback(env, `puzzle-${slug}-${String(row.id)}`, email);
+}
+
+async function deliverGameFeedback(
+  env: Cloudflare.Env,
+  { table, row }: { table: string; row: Row },
+): Promise<void> {
+  if (table !== "feedback") throw new Error(`no delivery for ${table}`);
+  const email = gameFeedbackEmail({
+    ...feedbackFields(row),
+    page: nullable(row.page),
+  });
+  await emailFeedback(env, `game-${String(row.id)}`, email);
+}
+
+function nullable(value: Row[string] | undefined): string | null {
+  return value === null || value === undefined ? null : String(value);
+}
+
+function feedbackFields(row: Row) {
+  return {
+    name: nullable(row.name),
+    message: nullable(row.message),
+    reply_to: nullable(row.reply_to),
+    source: String(row.source),
+  };
+}
+
+/** Sends one feedback email; local dev has no key and skips, as the Deno app does. */
+async function emailFeedback(
+  env: Cloudflare.Env,
+  idempotencyKey: string,
+  email: FeedbackEmail,
+): Promise<void> {
+  if (!env.RESEND_API_KEY) {
+    if (import.meta.env.DEV) return;
+    throw new Error("RESEND_API_KEY is not set");
+  }
+  const to = feedbackRecipient({
+    appEnv: env.APP_ENV,
+    submissionsEmail: env.SUBMISSIONS_EMAIL,
+  });
+  await withTimeout(
+    sendEmail(env.RESEND_API_KEY, { ...email, to, idempotencyKey }),
+  );
+}
+
 /** A solution goes to its player's projection and the all-time ranking. */
 async function deliverSolution(
   ctx: DurableObjectState,
-  table: string,
   row: Row,
 ): Promise<void> {
-  if (table !== "solution") throw new Error(`no delivery for ${table}`);
   const slug = ctx.id.name;
   if (slug === undefined) throw new Error("a PuzzleDO is reached by slug");
   const playerId = String(row.player_id);

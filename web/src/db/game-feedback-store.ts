@@ -18,6 +18,8 @@ export const gameFeedbackMigrations: readonly Migration[] = [
     )`,
     "CREATE INDEX feedback_pending ON feedback (pending) WHERE pending = 1",
   ],
+  // Feedback stored before emailing existed is not sent: the first drain stays quiet.
+  ["UPDATE feedback SET pending = 0"],
 ];
 
 /** Bring a FeedbackDO's tables up to date. */
