@@ -106,3 +106,48 @@ test("a remixed puzzle keeps the board it came from @js-only", async ({
 
   await expect(editor.piece("puck at 7,1")).toBeVisible();
 });
+
+test("a player with a solved board is asked what to send in @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eede") });
+  await addUserCookie(context, user.id);
+  const editor = await new EditorPage(page).seedDraft({
+    ...DRAFT,
+    minMoves: 2,
+  });
+  await editor.goto("/puzzles/build?submit=compose");
+
+  await expect(editor.dialogHeading).toHaveText("Send in a puzzle");
+});
+
+test("a player sends in a solved board and is thanked @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eedg") });
+  await addUserCookie(context, user.id);
+  const editor = await new EditorPage(page).seedDraft({
+    ...DRAFT,
+    minMoves: 2,
+  });
+  await editor.goto("/puzzles/build?submit=compose");
+
+  // Previews email Resend's test sink (delivered@resend.dev), so nothing reaches an inbox.
+  await editor.tool("Send").click();
+
+  await expect(editor.dialogHeading).toHaveText("Puzzle sent");
+});
+
+test("a board that can't be read is not sent", async ({ page, context }) => {
+  const user = await seedUser({ name: uniqueName("e2eedf") });
+  await addUserCookie(context, user.id);
+
+  // Direct POST: the Send button needs a solved board, and an unreadable one can't be built in the editor.
+  const res = await page.request.post("/puzzles/build/submit", {
+    form: { id: crypto.randomUUID(), markdown: "not a puzzle" },
+  });
+
+  expect(await res.text()).toContain("Puzzle not sent");
+});
