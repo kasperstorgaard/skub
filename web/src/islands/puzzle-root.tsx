@@ -138,6 +138,7 @@ function Asides({
   // The URL asks for it, in place or from the server; a solved or errored board has its own state
   const isHintOpen =
     new URL(href.value).searchParams.get("hint") === "1" &&
+    !props.preview &&
     !play.solved &&
     !play.error;
 
@@ -311,11 +312,11 @@ function useMoveAnimations(
 function useAutosave(
   { solved, moves, flash, board }: PlayState,
   { slug, name, stars }: Pick<PuzzleRootProps, "slug" | "name" | "stars">,
+  isPreview = false, // a draft is never saved, nor reloaded
 ) {
   const wasSolved = useRef(solved);
-
   useEffect(() => {
-    if (solved === wasSolved.current) return;
+    if (isPreview || solved === wasSolved.current) return;
     wasSolved.current = solved;
 
     if (!solved) {
@@ -459,7 +460,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
     isEnabled: isHydrated && !play.solved && !locked,
     onNavigate,
   });
-  useAutosave(play, { slug, name, stars });
+  useAutosave(play, { slug, name, stars }, props.preview);
 
   return (
     <>
