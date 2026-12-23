@@ -20,9 +20,9 @@ declare namespace Cloudflare {
     AUTH0_DOMAIN: string;
     AUTH0_CLIENT_ID: string;
     AUTH0_CLIENT_SECRET: string;
-    /** Worker secret: Resend's API key; unset in local dev, where emails are skipped. */
+    /** Worker secret, production only: Resend's API key; dev and previews send no email. */
     RESEND_API_KEY?: string;
-    /** Worker secret, production only: where feedback is emailed (previews use Resend's test inbox). */
+    /** Worker secret, production only: where feedback is emailed. */
     SUBMISSIONS_EMAIL?: string;
   }
 }

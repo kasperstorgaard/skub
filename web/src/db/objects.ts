@@ -23,11 +23,11 @@ import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags } from "@/db/stars.ts";
 import * as store from "@/db/store.ts";
 import {
-  feedbackRecipient,
   gameFeedbackEmail,
   puzzleFeedbackEmail,
 } from "@/server/feedback-email.ts";
 import { getPuzzle } from "@/server/puzzles.ts";
+import { readEnv } from "@/server/read-env.ts";
 import { sendEmail, type OutgoingEmail } from "@/server/resend.ts";
 import { submissionEmail } from "@/server/submission-email.ts";
 
@@ -457,20 +457,16 @@ function feedbackFields(row: Row) {
   };
 }
 
-/** Sends one inbox email (feedback or a submission); local dev has no key and skips, as the Deno app does. */
+/** Sends one inbox email (feedback or a submission); only production sends, dev and previews just store. */
 async function emailFeedback(
   env: Cloudflare.Env,
   idempotencyKey: string,
   email: Omit<OutgoingEmail, "to" | "idempotencyKey">,
 ): Promise<void> {
-  if (!env.RESEND_API_KEY) {
-    if (import.meta.env.DEV) return;
-    throw new Error("RESEND_API_KEY is not set");
-  }
-  const to = feedbackRecipient({
-    appEnv: env.APP_ENV,
-    submissionsEmail: env.SUBMISSIONS_EMAIL,
-  });
+  if (readEnv().appEnvironment !== "production") return;
+  if (!env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set");
+  if (!env.SUBMISSIONS_EMAIL) throw new Error("SUBMISSIONS_EMAIL is not set");
+  const to = env.SUBMISSIONS_EMAIL;
   await withTimeout(
     sendEmail(env.RESEND_API_KEY, { ...email, to, idempotencyKey }),
   );

@@ -18,16 +18,6 @@ type PuzzleFeedbackRow = FeedbackRow & {
 
 type GameFeedbackRow = FeedbackRow & { page: string | null };
 
-/** Where feedback goes: previews always to Resend's test inbox. */
-export function feedbackRecipient(input: {
-  appEnv: string;
-  submissionsEmail?: string;
-}): string {
-  if (input.appEnv === "preview") return "delivered@resend.dev";
-  if (!input.submissionsEmail) throw new Error("SUBMISSIONS_EMAIL is not set");
-  return input.submissionsEmail;
-}
-
 /** A rating and/or message about a puzzle; a bare rating is emailed too, as in Deno. */
 export function puzzleFeedbackEmail(
   about: string,

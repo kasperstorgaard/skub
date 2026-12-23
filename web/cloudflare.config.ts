@@ -22,9 +22,13 @@ export default defineConfig((ctx) => ({
       AUTH0_DOMAIN: bindings.secret(),
       AUTH0_CLIENT_ID: bindings.secret(),
       AUTH0_CLIENT_SECRET: bindings.secret(),
-      RESEND_API_KEY: bindings.secret(),
-      // Previews send to Resend's test inbox instead.
-      ...(ctx.isPreview ? {} : { SUBMISSIONS_EMAIL: bindings.secret() }),
+      // Production only: previews and dev send no email.
+      ...(ctx.isPreview
+        ? {}
+        : {
+            RESEND_API_KEY: bindings.secret(),
+            SUBMISSIONS_EMAIL: bindings.secret(),
+          }),
       // Previews only: production has no such binding, so the e2e endpoints can't open there.
       ...(ctx.isPreview ? { E2E_SECRET: bindings.secret() } : {}),
     },
