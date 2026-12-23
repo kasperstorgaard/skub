@@ -39,7 +39,8 @@ A level is how many moves are left to solve:
   authored at 9+ moves, so every new daily has all three levels; a puzzle capped
   at medium is mostly an archive case.
 - **Every level earns 1–3 stars** (solve, perfect, first), as a puzzle does
-  today.
+  today. A solve's `moves` for scoring are the moves played after the level's
+  start.
 - **Every puzzle has levels,** dailies and archive alike. The tutorial and the
   onboarding puzzles skip the picker and play as authored.
 
@@ -48,12 +49,12 @@ A level is how many moves are left to solve:
 ### Starts live in front matter
 
 Like `flashStart`: `mediumStart` and `easyStart` hold the start moves, generated
-at promote (web's ported authoring tool) and hand-editable. Deno's parser
-ignores the new keys and keeps reading `flashStart`, which stays until cleanup.
-A backfill script adds missing starts to the corpus; it is additive and
-idempotent, so it can be rerun after any batch promoted through the Deno tool. A
-build check states that every released puzzle has exactly the starts its
-`minMoves` calls for.
+at promote (web's ported authoring tool), hand-editable, and pickable on the
+candidate page. Deno's parser ignores the new keys and keeps reading
+`flashStart`, which stays until cleanup. A backfill script adds missing starts
+to the corpus; it is additive and idempotent, so it can be rerun after any batch
+promoted through the Deno tool. A build check states that every released puzzle
+has exactly the starts its `minMoves` calls for.
 
 ### The level is in the URL; a cookie stops going up
 
@@ -149,41 +150,51 @@ difference), and design.md and rollout.md where it changes what they say.
    start lengths, start generation. The parser reads `mediumStart` and
    `easyStart`. About 4.
 2. **Promote writes the starts.** The authoring tool generates them. About 4.
-3. **Every puzzle has its starts.** The backfill script, its output on the
+3. **Authoring shows and edits a puzzle's levels.** On the candidate page
+   (`/candidates/[slug]`, dev-only, from authoring flow 8), a level switcher
+   shows each level's start board. Editing a start means choosing which optimal
+   solution it is cut from, when there are several, and stepping through to
+   preview. It's always a prefix of an optimal solution, so no solver check is
+   needed. The choice saves `mediumStart`/`easyStart` to the candidate's front
+   matter, and promote keeps it. It needs the candidate page from flow 8. About
+   4–8.
+4. **Every puzzle has its starts.** The backfill script, its output on the
    corpus, and the build check. About 4.
-4. **Stars per level.** `game/score.ts`: scoring and rank take a level; the
+5. **Stars per level.** `game/score.ts`: scoring and rank take a level; the
    `flash` kind is kept only to read history. About 4.
-5. **A solve is stored at its level.** The `level` column, per-level path claims
-   and best stars; old Flash rows stay out of path claims. About 8.
-6. **Progress per level.** The progress cookie's per-level encoding and
+6. **A solve is stored at its level.** The `level` column, per-level path claims
+   and best stars; old Flash rows stay out of path claims. It passes post-start
+   moves with the URL's level to scoring, and keys path claims by (level,
+   post-start path). About 8.
+7. **Progress per level.** The progress cookie's per-level encoding and
    `getProgress`. About 4–8.
-7. **History lands on a level.** The import maps full and Flash solves by moves
+8. **History lands on a level.** The import maps full and Flash solves by moves
    left. About 4.
-8. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across the
+9. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across the
    puzzle page, the solve descriptor and queued solve, the celebration and name
-   dialogs, and the e2e helpers. From here until PR 11, the Flash switch lands
+   dialogs, and the e2e helpers. From here until PR 12, the Flash switch lands
    on the level its Flash solves map to. About 8.
-9. **Old links land on a level.** No-level links with moves, `?variant=flash`
-   and `?tab=flash` 303 to their level; the og-image draws the URL's level.
-   About 4.
-10. **Pick a level before playing.** The picker sub-state,
+10. **Old links land on a level.** No-level links with moves, `?variant=flash`
+    and `?tab=flash` 303 to their level; the og-image draws the URL's level.
+    About 4.
+11. **Pick a level before playing.** The picker sub-state,
     `POST
-   /puzzles/[slug]/level`, the lock cookie and the redirect down, and
+    /puzzles/[slug]/level`, the lock cookie and the redirect down, and
     the toolbar label. About 8.
-11. **Flash is gone.** The Flash dialog, nudge, switch,
+12. **Flash is gone.** The Flash dialog, nudge, switch,
     `POST
     /puzzles/[slug]/flash`, `flash_on` and `flash_explained`, and
     their e2e. Mostly deletion. About 4.
-12. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
+13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. About 8.
-13. **Hard mode on the profile page.** The switch. About 4.
-14. **Solutions by level.** Level tabs replace the Flash tab. About 4.
-15. **High score totals per level.** The store side, weekly and all-time. About
+14. **Hard mode on the profile page.** The switch. About 4.
+15. **Solutions by level.** Level tabs replace the Flash tab. About 4.
+16. **High score totals per level.** The store side, weekly and all-time. About
     4–8.
-16. **A high score per level.** The level row on `/highscore`. About 4.
-17. **Play next without skill.** `pickRecommendedSlug` by onboarding solved, and
+17. **A high score per level.** The level row on `/highscore`. About 4.
+18. **Play next without skill.** `pickRecommendedSlug` by onboarding solved, and
     the endgame per authored level. About 8.
-18. **Skill and difficulty retired.** Skill off the player, PlayerDO and import;
+19. **Skill and difficulty retired.** Skill off the player, PlayerDO and import;
     the `difficulty` label out of `web/`. About 4–8.
 
 ## Non-goals

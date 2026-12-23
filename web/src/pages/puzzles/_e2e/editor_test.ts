@@ -39,7 +39,7 @@ test("a player who edits the board has it saved @js-only", async ({
   const user = await seedUser({ name: uniqueName("e2eeds") });
   await addUserCookie(context, user.id);
   const editor = new EditorPage(page);
-  await editor.goto("/puzzles/build");
+  await editor.gotoHydrated("/puzzles/build");
 
   const saved = page.waitForResponse(
     (res) =>

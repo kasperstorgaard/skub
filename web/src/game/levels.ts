@@ -1,0 +1,66 @@
+import { solveSync } from "@/game/solver.ts";
+import type { Move, Puzzle } from "@/game/types.ts";
+
+export type Level = "easy" | "medium" | "hard";
+
+// Lowest first.
+const LEVELS: Level[] = ["easy", "medium", "hard"];
+
+const EASY_LEFT = 6;
+const MEDIUM_LEFT_MAX = 8;
+
+/** The level a board with this many moves left sits at; 6 or fewer is easy. */
+export function getLevel(minMoves: number): Level {
+  if (minMoves >= 9) return "hard";
+  if (minMoves >= 7) return "medium";
+  return "easy";
+}
+
+/** The levels a puzzle offers: its authored level and every one below it. */
+export function getLevels(minMoves: number): Level[] {
+  return LEVELS.slice(0, LEVELS.indexOf(getLevel(minMoves)) + 1);
+}
+
+/** How many moves of an optimal solution a level plays for you. */
+export function getStartLength(minMoves: number, level: Level): number {
+  if (LEVELS.indexOf(level) >= LEVELS.indexOf(getLevel(minMoves))) return 0;
+  const left =
+    level === "easy" ? EASY_LEFT : Math.min(MEDIUM_LEFT_MAX, minMoves - 2);
+  return minMoves - left;
+}
+
+/** The moves an optimal solution still takes from a level's start. */
+export function getMovesLeft(minMoves: number, level: Level): number {
+  return minMoves - getStartLength(minMoves, level);
+}
+
+type Starts = { mediumStart?: Move[]; easyStart?: Move[] };
+
+/** The starts of each lower level, cut from any optimal solution of the puzzle. */
+export function getStarts(minMoves: number, solution: Move[]): Starts {
+  const mediumLength = getStartLength(minMoves, "medium");
+  const easyLength = getStartLength(minMoves, "easy");
+  return {
+    ...(mediumLength > 0 && { mediumStart: solution.slice(0, mediumLength) }),
+    ...(easyLength > 0 && { easyStart: solution.slice(0, easyLength) }),
+  };
+}
+
+/**
+ * The starts cut from the solver's first optimal solution, or `undefined` when
+ * the board is too big for the solver. Run on promotion; give crowded boards
+ * their starts by hand.
+ */
+export function generateStarts(
+  puzzle: Pick<Puzzle, "board" | "minMoves">,
+): Starts | undefined {
+  if (getStartLength(puzzle.minMoves, "easy") === 0) return {};
+
+  try {
+    // No need to look past the known shortest solution.
+    const solution = solveSync(puzzle.board, { maxDepth: puzzle.minMoves });
+    return getStarts(puzzle.minMoves, solution);
+  } catch {
+    return undefined;
+  }
+}

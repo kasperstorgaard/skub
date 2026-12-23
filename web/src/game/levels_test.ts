@@ -1,0 +1,243 @@
+import { assertEquals } from "@std/assert";
+import { test } from "bun:test";
+
+import {
+  generateStarts,
+  getLevel,
+  getLevels,
+  getMovesLeft,
+  getStartLength,
+  getStarts,
+} from "@/game/levels.ts";
+
+test("getLevel() puts 10 moves at hard", () => {
+  const result = getLevel(10);
+
+  assertEquals(result, "hard");
+});
+
+test("getLevel() puts 9 moves at hard", () => {
+  const result = getLevel(9);
+
+  assertEquals(result, "hard");
+});
+
+test("getLevel() puts 8 moves at medium", () => {
+  const result = getLevel(8);
+
+  assertEquals(result, "medium");
+});
+
+test("getLevel() puts 7 moves at medium", () => {
+  const result = getLevel(7);
+
+  assertEquals(result, "medium");
+});
+
+test("getLevel() puts 6 moves at easy", () => {
+  const result = getLevel(6);
+
+  assertEquals(result, "easy");
+});
+
+test("getLevel() counts 4 moves as easy", () => {
+  const result = getLevel(4);
+
+  assertEquals(result, "easy");
+});
+
+test("getLevels() offers a hard puzzle every level", () => {
+  const result = getLevels(10);
+
+  assertEquals(result, ["easy", "medium", "hard"]);
+});
+
+test("getLevels() stops a medium puzzle at medium", () => {
+  const result = getLevels(8);
+
+  assertEquals(result, ["easy", "medium"]);
+});
+
+test("getLevels() gives a short puzzle only easy", () => {
+  const result = getLevels(4);
+
+  assertEquals(result, ["easy"]);
+});
+
+test("getStartLength() leaves 7 moves of a 9-move puzzle at medium", () => {
+  const result = getStartLength(9, "medium");
+
+  assertEquals(result, 2);
+});
+
+test("getStartLength() leaves 8 moves of a 10-move puzzle at medium", () => {
+  const result = getStartLength(10, "medium");
+
+  assertEquals(result, 2);
+});
+
+test("getStartLength() leaves 8 moves of a 12-move puzzle at medium", () => {
+  const result = getStartLength(12, "medium");
+
+  assertEquals(result, 4);
+});
+
+test("getStartLength() leaves 6 moves of a 9-move puzzle at easy", () => {
+  const result = getStartLength(9, "easy");
+
+  assertEquals(result, 3);
+});
+
+test("getStartLength() leaves 6 moves of a 7-move puzzle at easy", () => {
+  const result = getStartLength(7, "easy");
+
+  assertEquals(result, 1);
+});
+
+test("getStartLength() plays nothing at the authored level", () => {
+  const result = getStartLength(8, "medium");
+
+  assertEquals(result, 0);
+});
+
+test("getStartLength() plays nothing in a puzzle that is already easy", () => {
+  const result = getStartLength(4, "easy");
+
+  assertEquals(result, 0);
+});
+
+test("getStartLength() plays nothing above the authored level", () => {
+  const result = getStartLength(8, "hard");
+
+  assertEquals(result, 0);
+});
+
+test("generateStarts() takes both starts off one solution of a 9-move puzzle", () => {
+  const result = generateStarts({
+    minMoves: 9,
+    board: {
+      destination: { x: 3, y: 4 },
+      pieces: [
+        { x: 4, y: 1, type: "blocker" },
+        { x: 7, y: 2, type: "puck" },
+        { x: 0, y: 4, type: "blocker" },
+        { x: 3, y: 6, type: "blocker" },
+      ],
+      walls: [
+        { x: 2, y: 0, orientation: "vertical" },
+        { x: 6, y: 0, orientation: "vertical" },
+        { x: 4, y: 2, orientation: "vertical" },
+        { x: 2, y: 3, orientation: "vertical" },
+        { x: 6, y: 3, orientation: "vertical" },
+        { x: 4, y: 5, orientation: "vertical" },
+        { x: 2, y: 6, orientation: "vertical" },
+        { x: 6, y: 6, orientation: "vertical" },
+      ],
+      holes: [],
+      portals: [],
+    },
+  });
+
+  assertEquals(result, {
+    mediumStart: [
+      [
+        { x: 7, y: 2 },
+        { x: 7, y: 7 },
+      ],
+      [
+        { x: 7, y: 7 },
+        { x: 0, y: 7 },
+      ],
+    ],
+    easyStart: [
+      [
+        { x: 7, y: 2 },
+        { x: 7, y: 7 },
+      ],
+      [
+        { x: 7, y: 7 },
+        { x: 0, y: 7 },
+      ],
+      [
+        { x: 0, y: 7 },
+        { x: 0, y: 5 },
+      ],
+    ],
+  });
+});
+
+test("generateStarts() gives a short puzzle no starts", () => {
+  const result = generateStarts({
+    minMoves: 4,
+    board: {
+      destination: { x: 0, y: 1 },
+      pieces: [{ x: 0, y: 0, type: "puck" }],
+      walls: [],
+      holes: [],
+      portals: [],
+    },
+  });
+
+  assertEquals(result, {});
+});
+
+test("generateStarts() gives up when the solver can't solve it", () => {
+  const result = generateStarts({
+    minMoves: 12,
+    board: {
+      destination: { x: 0, y: 1 },
+      pieces: [{ x: 0, y: 0, type: "puck" }],
+      walls: [],
+      holes: [],
+      portals: [],
+    },
+  });
+
+  assertEquals(result, undefined);
+});
+
+test("getStarts() cuts the medium start from a chosen solution", () => {
+  const result = getStarts(9, [
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: 7 },
+    ],
+    [
+      { x: 0, y: 7 },
+      { x: 7, y: 7 },
+    ],
+    [
+      { x: 7, y: 7 },
+      { x: 7, y: 2 },
+    ],
+  ]);
+
+  assertEquals(result.mediumStart?.length, 2);
+});
+
+test("getStarts() gives an 8-move puzzle no medium start", () => {
+  const result = getStarts(8, [
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: 7 },
+    ],
+    [
+      { x: 0, y: 7 },
+      { x: 7, y: 7 },
+    ],
+  ]);
+
+  assertEquals(result.mediumStart, undefined);
+});
+
+test("getMovesLeft() leaves 6 moves of a 10-move puzzle at easy", () => {
+  const result = getMovesLeft(10, "easy");
+
+  assertEquals(result, 6);
+});
+
+test("getMovesLeft() leaves 7 moves of a 9-move puzzle at medium", () => {
+  const result = getMovesLeft(9, "medium");
+
+  assertEquals(result, 7);
+});
