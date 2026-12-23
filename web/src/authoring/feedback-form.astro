@@ -1,0 +1,47 @@
+---
+import ToggleTags from "@/authoring/toggle-tags.astro";
+import { type Candidate, REASON_TAGS } from "@/game/candidates.ts";
+
+type Props = { candidate: Candidate; action: string };
+
+const { candidate, action } = Astro.props;
+const halves = Array.from({ length: 10 }, (_, i) => (i + 1) / 2);
+---
+
+<div class="flex flex-col gap-fl-2">
+  <form method="post" action={action} class="flex flex-col gap-fl-1">
+    <div role="group" aria-label="Rating" class="flex flex-wrap gap-1">
+      {
+        halves.map((value) => (
+          <button
+            type="submit"
+            name="rating"
+            value={value}
+            aria-label={`${value} stars`}
+            aria-pressed={candidate.rating === value}
+            class="text-fl-0 rounded-1 px-fl-1 py-1 cursor-pointer border-none bg-surface-1 text-text-2 hover:bg-surface-3 aria-pressed:bg-brand aria-pressed:text-surface-1 aria-pressed:font-semibold tabular-nums"
+          >
+            {value}
+          </button>
+        ))
+      }
+      {
+        candidate.rating !== undefined && (
+          <button type="submit" name="rating" value="" class="text-fl-0 cursor-pointer">
+            Clear
+          </button>
+        )
+      }
+    </div>
+
+    <textarea
+      name="note"
+      aria-label="Note"
+      placeholder="Note (optional)"
+      class="text-1 bg-surface-1 rounded-1 p-fl-1 resize-y min-h-[3lh] w-full">{candidate.note}</textarea
+    >
+    <button type="submit" class="btn self-start">Save note</button>
+  </form>
+
+  {candidate.rating !== undefined && <ToggleTags action={action} tags={REASON_TAGS} active={candidate.reasons ?? []} />}
+</div>
