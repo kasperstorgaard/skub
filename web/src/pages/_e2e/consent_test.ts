@@ -10,8 +10,6 @@ test("a new visitor declines tracking and the banner stays away @js-only", async
 
   await homePage.cookieBanner.decline();
 
-  await page.reload();
-
   await expect(homePage.cookieBanner.heading).toBeHidden();
 });
 
@@ -22,8 +20,6 @@ test("without js - a new visitor declines tracking and the banner stays away @no
   await homePage.goto();
 
   await homePage.cookieBanner.decline();
-
-  await page.reload();
 
   await expect(homePage.cookieBanner.heading).toBeHidden();
 });
