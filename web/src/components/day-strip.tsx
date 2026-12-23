@@ -48,14 +48,16 @@ export function DayStrip({ bounds, current, today, solved }: DayStripProps) {
         // Full bleed like the row, the outer days fading out
         "[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]",
         // Off-screen days skip rendering; their size is fixed either way
-        "[&>*]:[content-visibility:auto] [&>*]:[contain-intrinsic-size:auto_4.5rem]",
+        "[&>*]:[content-visibility:auto] [&>*]:[contain-intrinsic-size:auto_5rem]",
         // Every day
         "[&>*]:flex [&>*]:flex-col [&>*]:items-center [&>*]:gap-1 [&>*]:no-underline [&>*]:text-text-1",
         "[&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-brand [&_a:focus-visible]:rounded-1",
         "[&_[data-letter]]:text-2 [&_[data-letter]]:text-text-2",
-        "[&_[data-day]]:flex [&_[data-day]]:items-center [&_[data-day]]:justify-center [&_[data-day]]:size-9 [&_[data-day]]:rounded-round [&_[data-day]]:text-3 [&_[data-day]]:leading-none",
+        "[&_[data-day]]:flex [&_[data-day]]:items-center [&_[data-day]]:justify-center [&_[data-day]]:size-[1.8em] [&_[data-day]]:rounded-round [&_[data-day]]:text-4 [&_[data-day]]:leading-none",
         // A dot marks a day that's out and not played
         "[&_[data-dot]]:size-1 [&_[data-dot]]:mt-1 [&_[data-dot]]:rounded-round [&_a[data-unplayed]_[data-dot]]:bg-text-2",
+        // A faint line where a month starts
+        "[&>[data-month-start]]:relative [&>[data-month-start]]:before:absolute [&>[data-month-start]]:before:inset-y-1 [&>[data-month-start]]:before:left-0 [&>[data-month-start]]:before:w-px [&>[data-month-start]]:before:bg-surface-3",
         // Days not out yet
         "[&_[data-future]]:text-text-2 [&_[data-future]]:opacity-50",
         // The centred day's ring; today stays pink inside it
@@ -98,9 +100,11 @@ function Day({ number, isCurrent, isToday, isFuture, isSolved }: DayProps) {
     </span>
   );
 
+  const monthStart = date.day === 1 ? "" : undefined;
+
   if (isFuture) {
     return (
-      <span data-future>
+      <span data-future data-month-start={monthStart}>
         {letter}
         <span data-day aria-hidden="true">
           {date.day}
@@ -120,6 +124,7 @@ function Day({ number, isCurrent, isToday, isFuture, isSolved }: DayProps) {
         .filter(Boolean)
         .join(", ")}
       data-today={isToday ? "" : undefined}
+      data-month-start={monthStart}
       data-unplayed={isSolved ? undefined : ""}
       aria-current={isCurrent ? "date" : undefined}
       className={isCurrent ? "[scroll-initial-target:nearest]" : undefined}

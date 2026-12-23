@@ -60,8 +60,8 @@ where a centred card is a whole number (the gap between cards is allowed for).
 
 On mobile only, the title is one size up (`text-8`, `lg:text-7` on desktop).
 The strip sits 35px under the title (the page's 28px row gap plus
-`mt-fl-1`) and 42px above the centred card's top edge (`gap-fl-3`, the row's
-`mt-fl-2` and its `py-2`). The space under the row is trimmed from 70px to
+`mt-fl-1`) and 35px above the centred card's top edge (`gap-fl-3`, the row's
+`mt-fl-1` and its `py-2`). A faint 1px line marks the first day of each month. The space under the row is trimmed from 70px to
 35px: `Main` takes `max-lg:pb-0 max-lg:-mb-fl-3` through its `className`, which
 cancels its own bottom padding and part of the body's 56px row gap. The wrapper is `lg:hidden`, so
 desktop is untouched.
