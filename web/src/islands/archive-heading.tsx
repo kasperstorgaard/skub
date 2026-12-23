@@ -1,9 +1,10 @@
-// oxlint-disable max-lines-per-function -- ported from deno/ as is
+// oxlint-disable max-lines-per-function -- ported from deno/; only the strip is new, and it lives in client/
 import { useSignal } from "@preact/signals";
 import { render } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 
 import { attachArchiveScroller } from "@/client/archive-scroller.ts";
+import { attachArchiveStrip } from "@/client/archive-strip.ts";
 import { Icon } from "@/components/icon.tsx";
 import { CaretLeft } from "@/components/icons/caret-left.ts";
 import { CaretRight } from "@/components/icons/caret-right.ts";
@@ -26,9 +27,9 @@ type Props = {
 };
 
 /**
- * The page's title: the centred day's date with its year leading in, over
- * the month links. On mobile it also drives the row below, by id: the row's
- * DOM stays the server's.
+ * The page's title: the centred day's month with its year leading in, over
+ * the month links. On mobile it also drives the row below and the day strip
+ * under it, by id: their DOM stays the server's.
  */
 export function ArchiveHeading({
   bounds,
@@ -38,6 +39,7 @@ export function ArchiveHeading({
 }: Props) {
   const day = useSignal(initial);
   const scroller = useRef<ReturnType<typeof attachArchiveScroller>>();
+  const stripHandle = useRef<ReturnType<typeof attachArchiveStrip>>();
 
   useEffect(() => {
     // Desktop keeps the calendar
@@ -51,19 +53,33 @@ export function ArchiveHeading({
       current,
       onCentre: (card) => {
         if (card.id === day.value.date) return;
+        stripHandle.current?.follow(card.id);
         day.value = {
           date: card.id,
           month: card.dataset.month ?? "",
           year: Number(card.dataset.year),
         };
       },
+      onProgress: (slot) => stripHandle.current?.progress(slot),
       draw: (box, board) =>
         render(<Thumbnail board={board} className="size-full" />, box),
     });
-    return () => scroller.current?.detach();
+
+    const strip = document.getElementById("archive-days-strip");
+    if (strip) {
+      stripHandle.current = attachArchiveStrip({
+        strip,
+        bounds,
+        centredDate: () => day.value.date,
+        goTo: (number) => scroller.current?.goTo(number),
+      });
+    }
+    return () => {
+      scroller.current?.detach();
+      stripHandle.current?.detach();
+    };
   }, []);
 
-  const dayOfMonth = Number(day.value.date.slice(8));
   const index = months.findIndex(
     ({ key }) => key === day.value.date.slice(0, 7),
   );
@@ -79,9 +95,8 @@ export function ArchiveHeading({
       {/* The date is the page's title; the year leads in */}
       <hgroup className="flex flex-col">
         <p className="text-3 tabular-nums text-text-2">{day.value.year}</p>
-        <h1 className="text-brand text-7 leading-flat">
+        <h1 className="text-brand text-8 lg:text-7 leading-flat">
           {day.value.month}
-          <span className="ml-[0.25em]">{dayOfMonth}</span>
         </h1>
       </hgroup>
 
