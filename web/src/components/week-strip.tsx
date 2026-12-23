@@ -1,77 +1,61 @@
-import { clsx } from "clsx/lite";
-
-import { getWeekDays } from "@/game/date.ts";
+import { getPuzzleDate } from "@/game/date.ts";
 import type { SlotRange } from "@/game/date.ts";
 
 type WeekStripProps = {
-  /** The centred day, `YYYY-MM-DD`. */
-  date: string;
   bounds: SlotRange;
+  /** The day to start centred on. */
+  current: number;
   /** Puzzle numbers the player has a score on. */
   solved: number[];
-  /** Centres a day's card; without it each day is a plain link. */
-  onSelect?: (event: MouseEvent, number: number) => void;
 };
 
-const letters = ["M", "T", "W", "T", "F", "S", "S"];
+const letters = "MTWTFSS";
 
-/** The centred day's week, Monday first; days outside the schedule aren't links. */
-export function WeekStrip({ date, bounds, solved, onSelect }: WeekStripProps) {
-  const days = getWeekDays(Temporal.PlainDate.from(date), bounds);
+/** Three days' width of nothing, so the first and last days can centre too. */
+const spacer = [0, 1, 2];
+
+/**
+ * Every archive day in a row that snaps per day, seven in view. Plain links,
+ * so it works without JS; the island moves `aria-current` and the scroll as
+ * the cards do, and nothing here re-renders.
+ */
+export function WeekStrip({ bounds, current, solved }: WeekStripProps) {
+  const numbers = Array.from(
+    { length: bounds.to - bounds.from + 1 },
+    (_, index) => bounds.from + index,
+  );
+  const solvedSet = new Set(solved);
 
   return (
-    <nav aria-label="Week" className="grid grid-cols-7 text-center">
-      {days.map((day, index) => (
+    <nav
+      id="archive-week"
+      aria-label="Week"
+      className="relative grid grid-flow-col auto-cols-[calc(100%/7)] text-center overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar lg:hidden"
+    >
+      {spacer.map((key) => (
+        <span key={key} aria-hidden="true" />
+      ))}
+      {numbers.map((number) => (
         <Day
-          key={day.number}
-          day={day}
-          letter={letters[index]}
-          isCentre={day.date.toString() === date}
-          isSolved={solved.includes(day.number)}
-          onSelect={onSelect}
+          key={number}
+          number={number}
+          isCurrent={number === current}
+          isSolved={solvedSet.has(number)}
         />
+      ))}
+      {spacer.map((key) => (
+        <span key={key} aria-hidden="true" />
       ))}
     </nav>
   );
 }
 
-type DayProps = {
-  day: ReturnType<typeof getWeekDays>[number];
-  letter: string;
-  isCentre: boolean;
-  isSolved: boolean;
-  onSelect: WeekStripProps["onSelect"];
-};
+type DayProps = { number: number; isCurrent: boolean; isSolved: boolean };
 
-function Day({ day, letter, isCentre, isSolved, onSelect }: DayProps) {
-  const iso = day.date.toString();
-  const cell = "flex flex-col items-center gap-1 no-underline";
-  const body = (
-    <>
-      <span className="text-2 text-text-2" aria-hidden="true">
-        {letter}
-      </span>
-      <span
-        className={clsx(
-          "flex items-center justify-center size-9 rounded-round text-3 leading-none",
-          isCentre && "text-link outline-2 outline-link -outline-offset-2",
-        )}
-      >
-        {day.date.day}
-      </span>
-      {/* A dot's height either way, so the days line up */}
-      <span
-        className={clsx("size-1 rounded-round", isSolved && "bg-text-2")}
-        aria-hidden="true"
-      />
-    </>
-  );
-
-  if (!day.inBounds) {
-    return <span className={clsx(cell, "text-text-2 opacity-50")}>{body}</span>;
-  }
-
-  const name = day.date.toLocaleString("en", {
+function Day({ number, isCurrent, isSolved }: DayProps) {
+  const date = getPuzzleDate(number);
+  const iso = date.toString();
+  const name = date.toLocaleString("en", {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -79,13 +63,27 @@ function Day({ day, letter, isCentre, isSolved, onSelect }: DayProps) {
 
   return (
     <a
+      id={`week-${iso}`}
       href={`?date=${iso}#${iso}`}
+      data-number={number}
       aria-label={isSolved ? `${name}, solved` : name}
-      aria-current={isCentre ? "date" : undefined}
-      className={clsx(cell, "text-text-1")}
-      onClick={(event) => onSelect?.(event, day.number)}
+      aria-current={isCurrent ? "date" : undefined}
+      className={[
+        "group snap-center flex flex-col items-center gap-1 no-underline text-text-1",
+        isCurrent ? "[scroll-initial-target:nearest]" : "",
+      ].join(" ")}
     >
-      {body}
+      <span className="text-2 text-text-2" aria-hidden="true">
+        {letters[date.dayOfWeek - 1]}
+      </span>
+      <span className="flex items-center justify-center size-9 rounded-round text-3 leading-none group-aria-[current=date]:text-link group-aria-[current=date]:outline-2 group-aria-[current=date]:outline-link group-aria-[current=date]:-outline-offset-2">
+        {date.day}
+      </span>
+      {/* A dot's height either way, so the days line up */}
+      <span
+        className={`size-1 rounded-round ${isSolved ? "bg-text-2" : ""}`}
+        aria-hidden="true"
+      />
     </a>
   );
 }

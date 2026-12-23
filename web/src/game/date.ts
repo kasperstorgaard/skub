@@ -78,19 +78,3 @@ export function getWeekRange(
     to: Math.min(week.to, bounds.to),
   };
 }
-
-/** The seven days of the week a date falls in, Monday first, flagged by whether the schedule covers them. */
-export function getWeekDays(
-  date: Temporal.PlainDate,
-  bounds: SlotRange,
-): { number: number; date: Temporal.PlainDate; inBounds: boolean }[] {
-  const { from } = getWeekPuzzleNumbers(date);
-  return Array.from({ length: 7 }, (_, index) => {
-    const number = from + index;
-    return {
-      number,
-      date: getPuzzleDate(number),
-      inBounds: number >= bounds.from && number <= bounds.to,
-    };
-  });
-}

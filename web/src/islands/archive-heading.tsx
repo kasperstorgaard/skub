@@ -8,7 +8,6 @@ import { Icon } from "@/components/icon.tsx";
 import { CaretLeft } from "@/components/icons/caret-left.ts";
 import { CaretRight } from "@/components/icons/caret-right.ts";
 import { Thumbnail } from "@/components/thumbnail.tsx";
-import { WeekStrip } from "@/components/week-strip.tsx";
 import type { ArchiveMonth } from "@/game/archive.ts";
 import type { SlotRange } from "@/game/date.ts";
 
@@ -24,8 +23,6 @@ type Props = {
   /** The centred day, until the row scrolls. */
   day: ArchiveHeadingDay;
   months: ArchiveMonth[];
-  /** Puzzle numbers the player has a score on. */
-  solved: number[];
 };
 
 /**
@@ -38,7 +35,6 @@ export function ArchiveHeading({
   current,
   day: initial,
   months,
-  solved,
 }: Props) {
   const day = useSignal(initial);
   const scroller = useRef<ReturnType<typeof attachArchiveScroller>>();
@@ -55,6 +51,7 @@ export function ArchiveHeading({
       current,
       onCentre: (card) => {
         if (card.id === day.value.date) return;
+        followInStrip(card.id);
         day.value = {
           date: card.id,
           month: card.dataset.month ?? "",
@@ -65,35 +62,24 @@ export function ArchiveHeading({
         render(<Thumbnail board={board} className="size-full" />, box),
     });
 
-    // The server drew the strip for the first day; from here it follows the row
     const strip = document.getElementById("archive-week");
-    if (strip) {
-      strip.replaceChildren();
-      render(
-        <WeekStripFollower
-          day={day}
-          bounds={bounds}
-          solved={solved}
-          onSelect={onWeekClick}
-        />,
-        strip,
-      );
+    function onStripClick(event: MouseEvent) {
+      const link =
+        event.target instanceof Element ? event.target.closest("a") : null;
+      if (!link) return;
+      event.preventDefault();
+      scroller.current?.goTo(Number(link.dataset.number));
     }
+    strip?.addEventListener("click", onStripClick);
     return () => {
       scroller.current?.detach();
-      if (strip) render(null, strip);
+      strip?.removeEventListener("click", onStripClick);
     };
   }, []);
 
   const index = months.findIndex(
     ({ key }) => key === day.value.date.slice(0, 7),
   );
-
-  function onWeekClick(event: MouseEvent, number: number) {
-    if (!scroller.current) return;
-    event.preventDefault();
-    scroller.current.goTo(number);
-  }
 
   function onMonthClick(event: MouseEvent, month: ArchiveMonth) {
     if (!scroller.current) return;
@@ -106,7 +92,7 @@ export function ArchiveHeading({
       {/* The date is the page's title; the year leads in */}
       <hgroup className="flex flex-col">
         <p className="text-3 tabular-nums text-text-2">{day.value.year}</p>
-        <h1 className="text-brand text-7 leading-flat">{day.value.month}</h1>
+        <h1 className="text-brand text-8 leading-flat">{day.value.month}</h1>
       </hgroup>
 
       {/* On mobile with JS the row is flicked through instead */}
@@ -156,11 +142,15 @@ function MonthLink({ month, direction, onClick }: MonthLinkProps) {
   );
 }
 
-type WeekStripFollowerProps = Omit<Parameters<typeof WeekStrip>[0], "date"> & {
-  day: { value: ArchiveHeadingDay };
-};
-
-/** Reads the signal here, so only the strip redraws as the row moves. */
-function WeekStripFollower({ day, ...props }: WeekStripFollowerProps) {
-  return <WeekStrip date={day.value.date} {...props} />;
+/** Moves the strip's ring and scroll to a day: one-way, the strip never drives the row. */
+function followInStrip(date: string) {
+  const strip = document.getElementById("archive-week");
+  const link = document.getElementById(`week-${date}`);
+  if (!strip || !link) return;
+  strip.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  link.setAttribute("aria-current", "date");
+  strip.scrollTo({
+    left: link.offsetLeft + link.offsetWidth / 2 - strip.clientWidth / 2,
+    behavior: "smooth",
+  });
 }

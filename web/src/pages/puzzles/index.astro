@@ -55,7 +55,6 @@ const puzzle = days.find((day) => day.number === current)?.puzzle;
         year: selected.year,
       }}
       months={getArchiveMonths(bounds)}
-      solved={solved}
     />
 
     {/* Any spare height goes above the row and strip, not between them */}
@@ -72,7 +71,7 @@ const puzzle = days.find((day) => day.number === current)?.puzzle;
         "[--col:min((100dvw_-_2_*_var(--gap))_/_1.4,24rem)]",
         // Lets the first and last cards centre too
         "[--pad:calc((100dvw_-_var(--col))_/_2)]",
-        "max-lg:mt-fl-5",
+        "max-lg:mt-fl-4",
         "lg:hidden",
       ]}
     >
@@ -84,9 +83,7 @@ const puzzle = days.find((day) => day.number === current)?.puzzle;
       />
     </ol>
 
-    <div id="archive-week">
-      <WeekStrip date={selected.toString()} bounds={bounds} solved={solved} />
-    </div>
+    <WeekStrip bounds={bounds} current={current} solved={solved} />
     </div>
 
 
