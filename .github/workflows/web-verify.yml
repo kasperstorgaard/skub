@@ -177,8 +177,8 @@ jobs:
             test -n "${!name}" || { echo "$name is missing from the preview environment"; exit 1; }
           done
           jq -n --arg key "$COOKIE_SIGNING_KEY" --arg e2e "$E2E_SECRET" \
-            --arg domain "$AUTH0_DOMAIN" --arg id "$AUTH0_CLIENT_ID" --arg secret "$AUTH0_CLIENT_SECRET" \
-            '{COOKIE_SIGNING_KEY: $key, E2E_SECRET: $e2e, AUTH0_DOMAIN: $domain, AUTH0_CLIENT_ID: $id, AUTH0_CLIENT_SECRET: $secret}' > "$SECRETS"
+            --arg secret "$AUTH0_CLIENT_SECRET" \
+            '{COOKIE_SIGNING_KEY: $key, E2E_SECRET: $e2e, AUTH0_CLIENT_SECRET: $secret}' > "$SECRETS"
 
           deploy() {
             local out
