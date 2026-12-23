@@ -11,7 +11,7 @@ import { Stars } from "@/components/stars.tsx";
 import type { CelebrationAction } from "@/game/celebration.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import type { Move } from "@/game/types.ts";
-import { flashQuery, getResetHref } from "@/game/url.ts";
+import { flashQuery, getCelebrationCloseHref } from "@/game/url.ts";
 
 type Props = {
   slug: string;
@@ -97,7 +97,7 @@ type DismissProps = {
   showRate: boolean;
 };
 
-// One way out: another go if it wasn't perfect, otherwise back. Beside it,
+// One way out: close if it wasn't perfect, otherwise back. Beside it,
 // always, rating, for those who came wanting to say something.
 function Dismiss({ href, back, isPerfect, showRate }: DismissProps) {
   return (
@@ -107,8 +107,8 @@ function Dismiss({ href, back, isPerfect, showRate }: DismissProps) {
           {back.label}
         </a>
       ) : (
-        <a href={getResetHref(href)} className={DISMISS}>
-          Play it again
+        <a href={getCelebrationCloseHref(href)} className={DISMISS}>
+          Close
         </a>
       )}
 

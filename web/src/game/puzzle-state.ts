@@ -106,7 +106,7 @@ type StatePlayer = {
  * dialog asked for by `?dialog=feedback` (or its answer), over a solved board
  * too; a solved board, as the name form for a player without a name, and the
  * celebration for one with, which offers to save while the solve isn't
- * recorded yet (no star for the variant viewed); the hint asked for by
+ * recorded yet (no star for the variant viewed), or play when `?closed=1` closed it; the hint asked for by
  * `?hint=1`; the Flash dialog asked for by `?flash=1`; otherwise play. Solved is derived from the board, never from a param, so a reload
  * lands on the same state.
  */
@@ -120,6 +120,7 @@ export function getPuzzleState(
   if (feedback) return { kind: "feedback", step: feedback };
   if (play.solved) {
     if (!player.name) return { kind: "name" };
+    if (url.searchParams.get("closed") === "1") return { kind: "play" };
     const save = !player.stars.includes(play.flash ? "flash" : "solve");
     return { kind: "celebrate", stars: player.stars, save };
   }

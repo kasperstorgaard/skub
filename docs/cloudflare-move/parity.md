@@ -226,6 +226,7 @@ test, the assertion, and why.
   assertion is dropped and the "See solutions" link kept, since the headline
   varies (Solved!, Perfect!, Amazing!) while the link only shows on a
   celebration.
+- Celebration: an imperfect solve's Close link is `?closed=1` (an independent sub-state param, decision 59), where Deno closes with `?dialog=`.
 - `solutions_test.ts`, the list test: the Watch half is its own test, since a
   page test has one `goto` and expects only at the end. The solutions page has
   no rating nudge until the feedback dialog (step 7).
