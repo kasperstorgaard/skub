@@ -2,11 +2,6 @@
 
 import { getPuzzleDate, type SlotRange } from "@/game/date.ts";
 
-/** Empty columns before the first day, so it can centre too. */
-const SPACERS = 3;
-/** Days in view at once. */
-const VISIBLE = 7;
-
 type Options = {
   strip: HTMLElement;
   bounds: SlotRange;
@@ -63,11 +58,11 @@ function attachRest({ strip, bounds, centredDate, goTo }: Options) {
   function onRest() {
     if (!byUser) return;
     byUser = false;
-    const slot = Math.floor(
-      (strip.scrollLeft + strip.clientWidth / 2) /
-        (strip.clientWidth / VISIBLE),
+    const { firstLeft, pitch, width } = measureStrip(strip);
+    const index = Math.floor(
+      (strip.scrollLeft + width / 2 - firstLeft) / pitch,
     );
-    const number = Math.min(bounds.to, bounds.from + slot - SPACERS);
+    const number = Math.min(bounds.to, bounds.from + index);
     if (number < bounds.from) return;
     if (getPuzzleDate(number).toString() === centredDate()) return;
     goTo(number);
@@ -101,16 +96,33 @@ function supportsScrollEnd(element: Element): boolean {
   return "onscrollend" in element;
 }
 
+/**
+ * Where the days really are: the browser snaps column widths to 1/64 px, so
+ * a width divided by seven drifts several px over a few hundred days.
+ */
+function measureStrip(strip: HTMLElement) {
+  const links = strip.querySelectorAll("a");
+  const first = links[0].getBoundingClientRect();
+  const last = links[links.length - 1].getBoundingClientRect();
+  const origin = strip.getBoundingClientRect().left - strip.scrollLeft;
+  return {
+    firstLeft: first.left - origin,
+    pitch: (last.left - first.left) / (links.length - 1),
+    width: strip.clientWidth,
+  };
+}
+
 /** Puts the strip under the row's centre: one write a frame. */
 function attachDriver(strip: HTMLElement, bounds: SlotRange) {
-  let width = 0;
-  const onResize = () => (width = 0);
+  let metrics: ReturnType<typeof measureStrip> | null = null;
+  const onResize = () => (metrics = null);
   addEventListener("resize", onResize);
 
   function progress(slot: number) {
-    width ||= strip.clientWidth;
+    metrics ??= measureStrip(strip);
+    const { firstLeft, pitch, width } = metrics;
     strip.scrollLeft =
-      (SPACERS + slot - bounds.from) * (width / VISIBLE) - width / 2;
+      firstLeft + (slot - bounds.from) * pitch + pitch / 2 - width / 2;
   }
 
   function detach() {

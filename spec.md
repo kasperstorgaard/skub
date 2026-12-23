@@ -11,7 +11,8 @@ already stands for.
 - **Title shows the month, not the day.** The year leads in as now, the `h1`
   becomes the month alone ("December"). It follows the centred card as it does
   today, so it changes only when the row crosses a month.
-- **Day strip under the row (mobile).** A plain endless list of every archive
+- **Day strip above the row (mobile).** Between the title and the cards, full
+  bleed and fading out at both edges, a plain endless list of every archive
   day: weekday letter over the day number, seven in view, scrolling freely (only the cards snap),
   then a few days that aren't out yet, muted and not links. The centred day
   has a ring in the link colour and `aria-current="date"`; today's number is
@@ -49,8 +50,17 @@ never take that path, so the two never echo. Taps are event delegation
 (`goTo`). The ring is `aria-current`, today is `data-today`, the dot is
 `data-unplayed`, all styled from the `nav`.
 
-On mobile only, the title is one size up (`text-8`, `lg:text-7` on desktop)
-and the row's top margin is one step smaller (`max-lg:mt-fl-4`).
+The strip is full bleed like the row (`w-dvw`), with a short `mask-image`
+fade at both edges. It sits above the row in the same `self-end` wrapper, so
+spare height still goes above the pair. The ring centres exactly because the
+strip is positioned from the days' measured left and pitch, not from a width
+divided by seven: browsers snap column widths to 1/64 px, which drifts by
+several px over a few hundred days. The row reports its progress as a slot
+where a centred card is a whole number (the gap between cards is allowed for).
+
+On mobile only, the title is one size up (`text-8`, `lg:text-7` on desktop),
+the strip sits `mt-fl-3` below it, and the strip and cards are `gap-fl-4`
+apart; the wrapper is `lg:hidden`, so desktop is untouched.
 
 ## Risk score
 

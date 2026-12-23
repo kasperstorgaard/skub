@@ -44,7 +44,9 @@ export function DayStrip({ bounds, current, today, solved }: DayStripProps) {
       id="archive-days-strip"
       aria-label="Days"
       className={[
-        "relative grid grid-flow-col auto-cols-[calc(100%/7)] text-center overflow-x-auto overscroll-x-contain no-scrollbar lg:hidden",
+        "relative grid grid-flow-col auto-cols-[calc(100%/7)] w-dvw ml-[calc(50%_-_50dvw)] text-center overflow-x-auto overscroll-x-contain no-scrollbar lg:hidden",
+        // Full bleed like the row, the outer days fading out
+        "[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]",
         // Off-screen days skip rendering; their size is fixed either way
         "[&>*]:[content-visibility:auto] [&>*]:[contain-intrinsic-size:auto_4.5rem]",
         // Every day
@@ -53,7 +55,7 @@ export function DayStrip({ bounds, current, today, solved }: DayStripProps) {
         "[&_[data-letter]]:text-2 [&_[data-letter]]:text-text-2",
         "[&_[data-day]]:flex [&_[data-day]]:items-center [&_[data-day]]:justify-center [&_[data-day]]:size-9 [&_[data-day]]:rounded-round [&_[data-day]]:text-3 [&_[data-day]]:leading-none",
         // A dot marks a day that's out and not played
-        "[&_[data-dot]]:size-1 [&_[data-dot]]:rounded-round [&_a[data-unplayed]_[data-dot]]:bg-text-2",
+        "[&_[data-dot]]:size-1 [&_[data-dot]]:mt-1 [&_[data-dot]]:rounded-round [&_a[data-unplayed]_[data-dot]]:bg-text-2",
         // Days not out yet
         "[&_[data-future]]:text-text-2 [&_[data-future]]:opacity-50",
         // The centred day's ring; today stays pink inside it

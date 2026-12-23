@@ -15,7 +15,7 @@ type Options = {
   current: number;
   /** The centred day's card, as the row scrolls. */
   onCentre: (card: HTMLElement) => void;
-  /** Every frame the row moves: the fractional slot under its centre. */
+  /** Every frame the row moves: the fractional slot whose card centre is under the row's centre, so a centred card is a whole number. */
   onProgress?: (slot: number) => void;
   /** Fills a card's empty thumbnail box with its board's drawing. */
   draw: (box: HTMLElement, board: Board) => void;
@@ -103,7 +103,8 @@ export function attachArchiveScroller({
       const card = centreCard();
       markCentred(card);
       if (card) onCentre(card);
-      onProgress?.(centreSlot());
+      const { col, pitch } = metrics();
+      onProgress?.(centreSlot() - col / 2 / pitch);
     });
   }
 
