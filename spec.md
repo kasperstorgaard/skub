@@ -1,13 +1,21 @@
-# Previews are built by Cloudflare
+# Previews come from Workers Builds
 
-Records the owner's decision (2026-12-23, decision 69) that `web/`'s deploy
-config lives in Cloudflare and PR previews are built by Workers Builds.
+Implements decision 69. Workers Builds builds web/ previews; GitHub CI waits for
+its "Workers Builds: skub" check run instead of deploying its own.
 
-- Plain vars are Workers Builds build variables; secrets are Worker secrets
-  (production) and Previews Base config secrets (previews). GitHub keeps only
-  the cleanup token, account ID and `E2E_SECRET`.
-- Workers Builds deploys the per-push and branch previews; CI waits for its
-  check run, runs e2e, and still deletes previews.
-- North star docs amended to match; decision 52 marked superseded in part.
+## Approach
 
-Non-goals: no code or workflow changes; a later PR changes the workflow.
+- The puzzle list reads only the app environment at module load. Upload
+  validation runs without secrets, so reading the signing key there failed
+  every preview build.
+- `web/scripts/preview-deploy.sh` is the Preview command. It deploys the
+  per-push `<branch>-<sha7>` preview and then the branch-named one, named from
+  `WORKERS_CI_BRANCH` and `WORKERS_CI_COMMIT_SHA` with `preview-slug.sh`.
+- `web-verify.yml`: the `deploy` job becomes `preview`, which waits for the
+  check run, derives the URL and waits for it to answer. The secrets file and
+  its GitHub secrets go. `cleanup` deletes the push preview on every PR after
+  e2e ran or was skipped; the old-tip branch preview deletion is dropped.
+
+## Non-goals
+
+- No Cloudflare or GitHub settings change; the owner steps are in the PR body.

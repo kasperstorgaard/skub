@@ -1230,14 +1230,22 @@ design in [design.md](design.md).
     builds), not by GitHub Actions. Its preview command deploys a fresh
     `<branch>-<short sha>` preview per push, plus the branch-named one for
     humans, as CI did, so e2e still starts on empty DOs with no reset endpoint.
-    CI waits for the "Workers Builds: skub" check run on the head SHA, derives
-    the preview URL from the name, waits for it to answer, then runs e2e.
+    The Preview command is `bash scripts/preview-deploy.sh` (root directory
+    `web`); it names the previews from `WORKERS_CI_BRANCH` and
+    `WORKERS_CI_COMMIT_SHA` with `.github/scripts/preview-slug.sh`, and deploys
+    the per-push one first, the branch-named one last. Nothing reads a secret at
+    module load, since upload validation runs without them: the puzzle list
+    reads only the app environment. CI waits for the "Workers Builds: skub"
+    check run on the head SHA, derives the preview URL from the name, waits for
+    it to answer, then runs e2e.
   - Builds builds a preview for every PR branch touching `web/` or the corpus,
     lower PRs of a stack included. CI cleans up every PR's previews: each push
     preview is deleted once its e2e has run or been skipped (lower stack PRs
     don't run e2e), each branch preview when its PR closes. Builds doesn't
     delete previews, and Free caps Durable Object namespaces account-wide.
-  - Build watch paths limit preview builds to `web/` and the puzzle corpus.
+  - Build watch paths limit preview builds to `web/`, the puzzle corpus and
+    `.github/scripts/preview-slug.sh`. CI's `changes` job diffs the same paths,
+    so it never waits for a build that won't run.
   - Accepted: every open PR keeps its branch preview, about 6 Durable Object
     namespaces each against the Free plan's account-wide cap, which bounds open
     web PRs at roughly 15. If stacks near that, delete lower PRs' branch

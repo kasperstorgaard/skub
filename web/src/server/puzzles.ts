@@ -1,7 +1,7 @@
 import { configureLoader } from "@/game/loader.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
-import { readEnv } from "@/server/read-env.ts";
+import { readAppEnvironment } from "@/server/read-env.ts";
 
 // Inlined by Vite: `astro build` bundles the corpus into the Worker, and
 // `astro dev` reloads when a puzzle file changes. The Worker reads no files.
@@ -33,7 +33,7 @@ const manifest = entries.toSorted((a, b) => (b.number ?? 0) - (a.number ?? 0));
 
 configureLoader(
   { manifest, puzzles },
-  { isDev: readEnv().appEnvironment === "development" },
+  { isDev: readAppEnvironment() === "development" },
 );
 
 // Pages read puzzles through here, so the loader is always configured first.
