@@ -29,6 +29,11 @@ export function getStartLength(minMoves: number, level: Level): number {
   return minMoves - left;
 }
 
+/** The moves an optimal solution still takes from a level's start. */
+export function getMovesLeft(minMoves: number, level: Level): number {
+  return minMoves - getStartLength(minMoves, level);
+}
+
 type Starts = { mediumStart?: Move[]; easyStart?: Move[] };
 
 /** The starts of each lower level, cut from any optimal solution of the puzzle. */

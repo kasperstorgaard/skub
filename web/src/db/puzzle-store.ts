@@ -1,6 +1,7 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
 import type { Difficulty, FeedbackSource, Rating } from "@/game/feedback.ts";
+import { getLevel } from "@/game/levels.ts";
 import {
   LISTED_PATHS,
   LISTED_PLAYERS,
@@ -103,11 +104,13 @@ type StoredSolution = { id: string; claimed: number } & Record<
  */
 export function solve(exec: Exec, input: SolveInput): SolveResult {
   const { id, playerId, flash, moves, puzzle } = input;
+  // The puzzle plays as authored until levels reach the page.
+  const level = getLevel(puzzle.minMoves);
   const path = getCanonicalMoveKey(moves);
 
   // Decided here, once: `first` is an event the player has already seen.
   const claimed = !flash && isPathFree(exec, path);
-  const stars = getSolveScore(puzzle, {
+  const stars = getSolveScore(puzzle, level, {
     moves: moves.length,
     isNewPath: claimed,
     flash,
@@ -133,7 +136,11 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
     isNewPath: isRedelivery && stored.claimed === 1,
     stars: isRedelivery
       ? fromStarFlags(stored)
-      : getSolveScore(puzzle, { moves: moves.length, isNewPath: false, flash }),
+      : getSolveScore(puzzle, level, {
+          moves: moves.length,
+          isNewPath: false,
+          flash,
+        }),
     score: bestStars(exec, playerId),
   };
 }
