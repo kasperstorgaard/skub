@@ -144,8 +144,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 ## Per-push previews
 
 - **What:** Workers Builds deploys a Worker Preview per push
-  (`<branch-slug>-<short sha>`, via `web/scripts/preview-deploy.sh`; build watch
-  paths `web/` and the puzzle corpus,
+  (`<branch-slug>-<short sha>`, via `web/scripts/preview-deploy.sh`; no build
+  watch paths, so every push builds,
   [decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)),
   and e2e runs against that one. CI waits for the "Workers Builds: skub" check
   run on the head SHA, derives the URL from the name and waits for it to answer.
@@ -165,9 +165,12 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   its e2e run: a CI job deletes it afterwards, pass or fail
   (`cf previews delete <name> --worker skub --force`). A lower stack PR's push
   preview is deleted once its e2e is skipped. Every PR's branch preview is
-  deleted when the PR closes. The binding limit is the account-wide 100 Durable
-  Object namespaces on Free, about 6 per preview (one per DO class); eviction at
-  100 previews per Worker is only a backstop.
+  deleted when the PR closes. A sweep every 6 hours (`web-preview-sweep.yml`)
+  deletes the rest: previews of drafts, branches without a PR, PRs without
+  `web/` changes and failed runs, found from GitHub's recent commits and
+  branches since preview names are deterministic. The binding limit is the
+  account-wide 100 Durable Object namespaces on Free, about 6 per preview (one
+  per DO class); eviction at 100 previews per Worker is only a backstop.
 - Through `cf`; there is no Wrangler.
 - **Status:** done in the spike: `cf previews deploy --preview-name`, a fresh
   preview per push. The DO must be reached through `exports`; a named binding

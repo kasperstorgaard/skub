@@ -1239,22 +1239,32 @@ design in [design.md](design.md).
     reads only the app environment. CI waits for the "Workers Builds: skub"
     check run on the head SHA, derives the preview URL from the name, waits for
     it to answer, then runs e2e.
-  - Builds builds a preview for every PR branch touching `web/` or the corpus,
-    lower PRs of a stack included. CI cleans up every PR's previews: each push
-    preview is deleted once its e2e has run or been skipped (lower stack PRs
-    don't run e2e), each branch preview when its PR closes. Builds doesn't
-    delete previews, and Free caps Durable Object namespaces account-wide.
-  - Build watch paths limit preview builds to `web/` and the puzzle corpus
-    (`.github/scripts/preview-slug.sh` is not one). CI's `changes` job has a
-    `build` output over the same paths, but Builds applies them per push: when
-    no "Workers Builds: skub" check run appears within 3 minutes, or it skipped,
-    CI treats the push as unbuilt and runs no e2e. Each run's cleanup also
-    deletes the previous push's preview, and a wait that times out after 10
-    minutes can leave a late preview for that to catch.
+  - Builds builds every push of every branch, lower PRs of a stack, docs-only
+    PRs and drafts included: no build watch paths. Per-push watch paths left PRs
+    untested: a docs-only push on a PR that changes `web/` got no build, so CI
+    saw no preview and skipped e2e, green on code it never ran. Now each commit
+    has its own preview and e2e runs against exactly that one; a missing check
+    run is a failure, and the wait is 10 minutes since Free runs one build at a
+    time. Only PRs that change `web/` or the corpus wait on Builds, so deno-only
+    and docs-only PRs never go red because of Cloudflare. CI cleans up the
+    previews it waited for: each push preview is deleted once its e2e has run or
+    been skipped (lower stack PRs don't run e2e), each branch preview when its
+    PR closes. Each run's cleanup also deletes the previous push's preview.
+    Builds doesn't delete previews, and Free caps Durable Object namespaces
+    account-wide. What those miss (drafts, branches without a PR, PRs without
+    `web/` changes, pushes where `web` failed) a sweep every 6 hours
+    (`web-preview-sweep.yml`, also dispatchable with a wider `days`) deletes:
+    preview names are deterministic, so it derives `<slug>-<sha7>` from every
+    commit pushed in the last 3 days (live branches, recently closed PRs) and
+    `<slug>` from each branch, and deletes all but open PRs' heads and branch
+    previews. It never lists Cloudflare, skips main, and names no production
+    resource.
+  - Every main push now deploys production too, docs-only and deno-only ones
+    included: a redeploy of the same code, accepted.
   - Accepted: every open PR keeps its branch preview, about 6 Durable Object
-    namespaces each against the Free plan's account-wide cap, which bounds open
-    web PRs at roughly 15. If stacks near that, delete lower PRs' branch
-    previews early.
+    namespaces each against the Free plan's account-wide cap, which bounds all
+    open PRs whose previews exist at roughly 15, plus in-flight push previews.
+    If stacks near that, delete lower PRs' branch previews early.
 - **Alternatives:** GitHub as the single home for config, with production
   deployed from Actions.
 - **Why:** production deploys through Workers Builds, and its config file owns
