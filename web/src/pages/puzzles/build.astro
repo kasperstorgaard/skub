@@ -1,13 +1,11 @@
 ---
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
-import { ReviewDraft } from "@/components/review-draft.tsx";
 import { player as playerStore } from "@/db/store.ts";
 import { newPuzzleDraft } from "@/game/draft.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import { EditorRoot } from "@/islands/editor-root.tsx";
 import Layout from "@/layouts/layout.astro";
-import { readEnv } from "@/server/read-env.ts";
 
 const { id, profile } = Astro.locals.player;
 
@@ -28,8 +26,5 @@ const puzzle = record?.draft ? parsePuzzle(record.draft, { validate: false }) : 
     <Header back={{ href: "/" }} />
 
     <EditorRoot client:load href={Astro.url.href} puzzle={puzzle} email={profile.email} />
-
-    {/* Dev only: the stored draft, a beat behind the island's autosave */}
-    {readEnv().appEnvironment === "development" && record?.draft && <ReviewDraft markdown={record.draft} />}
   </Main>
 </Layout>
