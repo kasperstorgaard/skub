@@ -1,0 +1,8 @@
+---
+import { ErrorView } from "@/components/error-view.tsx";
+import Layout from "@/layouts/layout.astro";
+---
+
+<Layout title="Something went wrong">
+  <ErrorView status={500} title="Something went wrong" message="An unexpected error occurred." />
+</Layout>

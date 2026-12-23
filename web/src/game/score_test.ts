@@ -24,44 +24,118 @@ const puzzle = { minMoves: 7 };
 
 test("getSolveScore() gives a long solve on a known path just solve", () => {
   assertEquals(
-    getSolveScore(puzzle, { moves: 11, isNewPath: false, flash: false }),
+    getSolveScore(puzzle, "medium", {
+      moves: 11,
+      isNewPath: false,
+      flash: false,
+    }),
     ["solve"],
   );
 });
 
 test("getSolveScore() gives a minimum-moves solve perfect on top of solve", () => {
   assertEquals(
-    getSolveScore(puzzle, { moves: 7, isNewPath: false, flash: false }),
+    getSolveScore(puzzle, "medium", {
+      moves: 7,
+      isNewPath: false,
+      flash: false,
+    }),
     ["solve", "perfect"],
   );
 });
 
 test("getSolveScore() gives a new path two moves past minimum first", () => {
   assertEquals(
-    getSolveScore(puzzle, { moves: 9, isNewPath: true, flash: false }),
+    getSolveScore(puzzle, "medium", {
+      moves: 9,
+      isNewPath: true,
+      flash: false,
+    }),
     ["solve", "first"],
   );
 });
 
 test("getSolveScore() gives a new path three moves past minimum just solve", () => {
   assertEquals(
-    getSolveScore(puzzle, { moves: 10, isNewPath: true, flash: false }),
+    getSolveScore(puzzle, "medium", {
+      moves: 10,
+      isNewPath: true,
+      flash: false,
+    }),
     ["solve"],
   );
 });
 
 test("getSolveScore() gives the first perfect solve of a puzzle all three", () => {
   assertEquals(
-    getSolveScore(puzzle, { moves: 7, isNewPath: true, flash: false }),
+    getSolveScore(puzzle, "medium", {
+      moves: 7,
+      isNewPath: true,
+      flash: false,
+    }),
     ["solve", "perfect", "first"],
   );
 });
 
 test("getSolveScore() gives a Flash solve in minimum moves only Flash", () => {
   assertEquals(
-    getSolveScore(puzzle, { moves: 7, isNewPath: false, flash: true }),
+    getSolveScore(puzzle, "medium", {
+      moves: 7,
+      isNewPath: false,
+      flash: true,
+    }),
     ["flash"],
   );
+});
+
+test("getSolveScore() gives an easy solve of a 10-move puzzle in 6 moves perfect on top of solve", () => {
+  const result = getSolveScore({ minMoves: 10 }, "easy", {
+    moves: 6,
+    isNewPath: false,
+    flash: false,
+  });
+
+  assertEquals(result, ["solve", "perfect"]);
+});
+
+test("getSolveScore() gives an easy solve of a 10-move puzzle in 7 moves just solve", () => {
+  const result = getSolveScore({ minMoves: 10 }, "easy", {
+    moves: 7,
+    isNewPath: false,
+    flash: false,
+  });
+
+  assertEquals(result, ["solve"]);
+});
+
+test("getSolveScore() gives a new path 2 moves past an easy level's moves left first", () => {
+  const result = getSolveScore({ minMoves: 10 }, "easy", {
+    moves: 8,
+    isNewPath: true,
+    flash: false,
+  });
+
+  assertEquals(result, ["solve", "first"]);
+});
+
+test("getSolveScore() gives a new path 3 moves past an easy level's moves left just solve", () => {
+  const result = getSolveScore({ minMoves: 10 }, "easy", {
+    moves: 9,
+    isNewPath: true,
+    flash: false,
+  });
+
+  assertEquals(result, ["solve"]);
+});
+
+test("getSolveScore() gives a medium solve of a 9-move puzzle in 7 moves perfect on top of solve", () => {
+  const result = getSolveScore({ minMoves: 9 }, "medium", {
+    moves: 7,
+    isNewPath: false,
+    flash: false,
+  });
+
+  assertEquals(result, ["solve", "perfect"]);
 });
 
 test("getNewScore() leaves out what a player earned on an earlier solve", () => {
@@ -238,7 +312,7 @@ test("withFirstSolves() finds no new path in a Flash solve", () => {
 });
 
 test("getPastScore() gives each player the kinds of their best solution", () => {
-  const score = getPastScore(corner, [
+  const score = getPastScore(corner, "easy", [
     { userId: "ane", moves: theLongWay, first: true },
     { userId: "bo", moves: theLongWay },
     { userId: "bo", moves: downRight, first: true },
@@ -253,7 +327,7 @@ test("getPastScore() gives each player the kinds of their best solution", () => 
 });
 
 test("getPastScore() turns a Flash solver's star into a solve on a full solve", () => {
-  const score = getPastScore(corner, [
+  const score = getPastScore(corner, "easy", [
     { userId: "ane", moves: downRight, flash: true },
     { userId: "ane", moves: downRight, first: true },
   ]);

@@ -34,3 +34,8 @@ declare namespace App {
     player: import("@/server/player.ts").Player;
   }
 }
+
+declare module "virtual:authoring-bridge" {
+  /** The dev server's local origin, which workerd fetches the authoring bridge from. */
+  export const bridgeOrigin: string;
+}

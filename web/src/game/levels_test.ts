@@ -5,6 +5,7 @@ import {
   generateStarts,
   getLevel,
   getLevels,
+  getMovesLeft,
   getStartLength,
   getStarts,
 } from "@/game/levels.ts";
@@ -227,4 +228,16 @@ test("getStarts() gives an 8-move puzzle no medium start", () => {
   ]);
 
   assertEquals(result.mediumStart, undefined);
+});
+
+test("getMovesLeft() leaves 6 moves of a 10-move puzzle at easy", () => {
+  const result = getMovesLeft(10, "easy");
+
+  assertEquals(result, 6);
+});
+
+test("getMovesLeft() leaves 7 moves of a 9-move puzzle at medium", () => {
+  const result = getMovesLeft(9, "medium");
+
+  assertEquals(result, 7);
 });

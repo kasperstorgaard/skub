@@ -35,12 +35,12 @@ function rootsOf(page: string): { file: string; roots: number }[] {
   return found;
 }
 
-const pages = readdirSync(join(SOURCE_DIR, "pages"), {
-  recursive: true,
-  encoding: "utf8",
-})
-  .filter((name) => name.endsWith(".astro") && !name.includes("_e2e"))
-  .map((name) => join(SOURCE_DIR, "pages", name));
+// Dev-only authoring pages live beside src/pages, not in it
+const pages = ["pages", "authoring"].flatMap((dir) =>
+  readdirSync(join(SOURCE_DIR, dir), { recursive: true, encoding: "utf8" })
+    .filter((name) => name.endsWith(".astro") && !name.includes("_e2e"))
+    .map((name) => join(SOURCE_DIR, dir, name)),
+);
 
 let failed = false;
 for (const page of pages) {

@@ -1,0 +1,124 @@
+import type { AstroIntegration } from "astro";
+import { readdir, readFile } from "node:fs/promises";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { basename, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { ViteDevServer } from "vite";
+
+const BRIDGE = "/__authoring/fs";
+const VIRTUAL = "virtual:authoring-bridge";
+const RESOLVED = `\0${VIRTUAL}`;
+const CANDIDATE_FILE = /^[\w-]+\.md$/;
+
+/**
+ * Dev-only authoring tool: injects its pages and a Node-side bridge to the
+ * files in deno/. Nothing here runs in `astro build`.
+ */
+export function authoring(): AstroIntegration {
+  let httpServer: ViteDevServer["httpServer"] = null;
+  let candidatesDir = "";
+
+  return {
+    name: "skub-authoring",
+    hooks: {
+      "astro:config:setup": ({
+        command,
+        config,
+        injectRoute,
+        updateConfig,
+      }) => {
+        if (command !== "dev") return;
+        candidatesDir = resolve(
+          fileURLToPath(config.root),
+          "../deno/candidates",
+        );
+        injectRoute({
+          pattern: "/candidates",
+          entrypoint: "./src/authoring/candidates.astro",
+        });
+        updateConfig({
+          vite: {
+            server: {
+              watch: { ignored: ["**/deno/candidates/**", "**/*.tmp.*"] },
+            },
+            plugins: [
+              {
+                name: "skub-authoring-bridge-origin",
+                resolveId: (id) => (id === VIRTUAL ? RESOLVED : undefined),
+                // Loaded on the first page request; throws if the server isn't listening yet
+                load: (id) =>
+                  id === RESOLVED
+                    ? `export const bridgeOrigin = ${JSON.stringify(localOrigin(httpServer))};`
+                    : undefined,
+              },
+            ],
+          },
+        });
+      },
+      "astro:server:setup": ({ server }) => {
+        httpServer = server.httpServer;
+
+        server.middlewares.use(BRIDGE, (req, res) =>
+          handle(req, res, candidatesDir),
+        );
+      },
+    },
+  };
+}
+
+function send(
+  res: ServerResponse,
+  status: number,
+  body: string,
+  type = "text/plain",
+) {
+  res.writeHead(status, { "content-type": type });
+  res.end(body);
+}
+
+async function handle(
+  req: IncomingMessage,
+  res: ServerResponse,
+  candidatesDir: string,
+) {
+  const path = (req.url ?? "/").split("?")[0];
+  try {
+    if (req.method !== "GET") return send(res, 405, "");
+    if (path === "/candidates") {
+      const names = (await readdir(candidatesDir))
+        .filter((name) => CANDIDATE_FILE.test(name))
+        .toSorted();
+      const files = await Promise.all(
+        names.map(async (name) => ({
+          name,
+          text: await readFile(resolve(candidatesDir, name), "utf8"),
+        })),
+      );
+      return send(res, 200, JSON.stringify(files), "application/json");
+    }
+    const name = basename(path);
+    if (path === `/candidates/${name}` && CANDIDATE_FILE.test(name)) {
+      const text = await readFile(resolve(candidatesDir, name), "utf8");
+      return send(res, 200, text, "text/markdown; charset=utf-8");
+    }
+    return send(res, 404, "");
+  } catch (error) {
+    const missing = (error as { code?: string }).code === "ENOENT";
+    return send(res, missing ? 404 : 500, "");
+  }
+}
+
+// The dev server's own loopback address, never the request's host: that may be a proxy's
+function localOrigin(server: ViteDevServer["httpServer"]): string {
+  const address = server?.address();
+  if (!address || typeof address === "string") {
+    throw new Error("Authoring bridge: the dev server isn't listening yet");
+  }
+  const host =
+    address.address === "::" || address.address === "0.0.0.0"
+      ? "127.0.0.1"
+      : address.family === "IPv6"
+        ? `[${address.address}]`
+        : address.address;
+  return `http://${host}:${address.port}`;
+}
