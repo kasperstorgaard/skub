@@ -134,7 +134,6 @@ test("a player sends in a solved board and is thanked @js-only", async ({
   });
   await editor.goto("/puzzles/build?submit=compose");
 
-  // Previews email Resend's test sink (delivered@resend.dev), so nothing reaches an inbox.
   await editor.tool("Send").click();
 
   await expect(editor.dialogHeading).toHaveText("Puzzle sent");
