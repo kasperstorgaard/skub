@@ -8,9 +8,8 @@ test("a new visitor declines tracking and the banner stays away @js-only", async
   const homePage = new HomePage(page);
   await homePage.goto();
 
+  // The 303 back is a fresh load; a reload here could abort the post
   await homePage.cookieBanner.decline();
-
-  await page.reload();
 
   await expect(homePage.cookieBanner.heading).toBeHidden();
 });
@@ -21,9 +20,8 @@ test("without js - a new visitor declines tracking and the banner stays away @no
   const homePage = new HomePage(page);
   await homePage.goto();
 
+  // The 303 back is a fresh load; a reload here could abort the post
   await homePage.cookieBanner.decline();
-
-  await page.reload();
 
   await expect(homePage.cookieBanner.heading).toBeHidden();
 });
