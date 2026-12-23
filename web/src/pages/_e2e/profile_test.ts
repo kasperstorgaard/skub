@@ -42,7 +42,8 @@ test("a new visitor's record is stored only once they save a username", async ({
   await profile.usernameInput.fill(name);
   await profile.saveButton.click();
 
-  await expect(profile.usernameInput).toHaveValue(name);
+  // The Save button is gone only once the server has stored the name.
+  await expect(profile.saveButton).toBeHidden();
   expect({ before, after: (await getTestUser(userId))?.name }).toEqual({
     before: null,
     after: name,
