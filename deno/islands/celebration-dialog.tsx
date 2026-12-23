@@ -14,7 +14,7 @@ import { isValidSolution, resolveMoves } from "#/game/board.ts";
 import type { CelebrationAction } from "#/game/celebration.ts";
 import { getSolveScore, type ScoreKind } from "#/game/score.ts";
 import { Puzzle } from "#/game/types.ts";
-import { decodeState, getResetHref } from "#/game/url.ts";
+import { decodeState } from "#/game/url.ts";
 import { Dialog } from "#/islands/dialog.tsx";
 import { getBoardRippleDuration } from "#/lib/board-ripple.ts";
 
@@ -67,6 +67,7 @@ export function CelebrationDialog(
     [destination?.x, destination?.y],
   );
   const [minElapsed, setMinElapsed] = useState(false);
+  const [closed, setClosed] = useState(false);
 
   const state = useMemo(() => decodeState(href.value), [href.value]);
 
@@ -88,13 +89,14 @@ export function CelebrationDialog(
   );
 
   // Gives way to any dialog named in the URL: one dialog at a time.
-  const isOpen = hasSolution && minElapsed && !dialog;
+  const isOpen = hasSolution && minElapsed && !dialog && !closed;
 
   // Wait for the board ripple transition before opening. Resets when the
-  // user undoes back across the solve.
+  // user undoes back across the solve, so the next solve celebrates again.
   useEffect(() => {
     if (!hasSolution) {
       setMinElapsed(false);
+      setClosed(false);
       return;
     }
     const timer = setTimeout(() => setMinElapsed(true), rippleDuration);
@@ -163,7 +165,7 @@ export function CelebrationDialog(
       </div>
 
       <DialogActions
-        // One way out: another go if it wasn't perfect, otherwise back. Beside
+        // One way out: close if it wasn't perfect, otherwise back. Beside
         // it, always, rating, for those who came wanting to say something.
         dismiss={
           <div className="flex flex-wrap justify-center gap-x-fl-2 gap-y-1">
@@ -174,9 +176,13 @@ export function CelebrationDialog(
                 </a>
               )
               : (
-                <a href={getResetHref(href.value)} className={DISMISS}>
-                  Play it again
-                </a>
+                <button
+                  type="button"
+                  onClick={() => setClosed(true)}
+                  className={DISMISS}
+                >
+                  Close
+                </button>
               )}
 
             {!isRatePrimary && (
