@@ -38,6 +38,10 @@ export function authoring(): AstroIntegration {
           entrypoint: "./src/authoring/candidates.astro",
         });
         injectRoute({
+          pattern: "/candidates/review",
+          entrypoint: "./src/authoring/review.ts",
+        });
+        injectRoute({
           pattern: "/candidates/[slug]",
           entrypoint: "./src/authoring/candidate.astro",
         });

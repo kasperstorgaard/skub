@@ -4,8 +4,13 @@ import { test } from "bun:test";
 
 import {
   applyFeedback,
+  identify,
+  mergeCandidate,
+  nextVariant,
+  numberedCandidate,
   parseRating,
   parseSolutionIndex,
+  staleAnalysis,
   toggleRouteTag,
   versionNeighbours,
 } from "./candidate-review.ts";
@@ -221,4 +226,504 @@ test("versionNeighbours ignores other families", () => {
   const result = versionNeighbours(["erik", "erik-b", "hans"], "erik-b");
 
   assertEquals(result.next, null);
+});
+
+test("nextVariant takes the first free letter", () => {
+  const result = nextVariant({ name: "Erik", slug: "erik" }, [
+    "erik",
+    "erik-b",
+  ]);
+
+  assertEquals(result, { name: "Erik-c", slug: "erik-c" });
+});
+
+test("nextVariant forks a variant from its base", () => {
+  const result = nextVariant({ name: "Erik-b", slug: "erik-b" }, ["erik"]);
+
+  assertEquals(result, { name: "Erik-b", slug: "erik-b" });
+});
+
+test("nextVariant is null once the letters run out", () => {
+  const taken = ["erik", ..."bcdefghijklmnopqrstuvwxyz"].map(
+    (l) => `erik-${l}`,
+  );
+
+  const result = nextVariant({ name: "Erik", slug: "erik" }, taken);
+
+  assertEquals(result, null);
+});
+
+test("numberedCandidate takes one past the highest number", () => {
+  const result = numberedCandidate(["candidate-3", "erik"]);
+
+  assertEquals(result, { name: "candidate-4", slug: "candidate-4" });
+});
+
+test("identify numbers an unnamed draft", () => {
+  const draft = {
+    name: "",
+    slug: "",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+  };
+
+  const result = identify(draft, { corpus: null, stored: null, slugs: [] });
+
+  assertEquals(result, {
+    name: "candidate-1",
+    slug: "candidate-1",
+    source: "edited",
+  });
+});
+
+test("identify keeps an unchanged corpus board's name and source", () => {
+  const draft = {
+    name: "Erik",
+    slug: "erik",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+  };
+  const corpus = {
+    name: "Erik",
+    slug: "erik",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+  };
+
+  const result = identify(draft, { corpus, stored: null, slugs: [] });
+
+  assertEquals(result, { name: "Erik", slug: "erik", source: "corpus" });
+});
+
+test("identify keeps an unchanged stored candidate without a source", () => {
+  const draft = {
+    name: "Erik",
+    slug: "erik",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+  };
+  const stored = {
+    name: "Erik",
+    slug: "erik",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+  };
+
+  const result = identify(draft, { corpus: null, stored, slugs: ["erik"] });
+
+  assertEquals(result, { name: "Erik", slug: "erik" });
+});
+
+test("identify forks a changed stored board to the next variant", () => {
+  const draft = {
+    name: "Erik",
+    slug: "erik",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 2, y: 2 },
+    },
+  };
+  const stored = {
+    name: "Erik",
+    slug: "erik",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+  };
+
+  const result = identify(draft, { corpus: null, stored, slugs: ["erik"] });
+
+  assertEquals(result, { name: "Erik-b", slug: "erik-b", source: "edited" });
+});
+
+test("identify forks a changed corpus board to the next variant", () => {
+  const draft = {
+    name: "Erik",
+    slug: "erik",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 2, y: 2 },
+    },
+  };
+  const corpus = {
+    name: "Erik",
+    slug: "erik",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+  };
+
+  const result = identify(draft, { corpus, stored: null, slugs: [] });
+
+  assertEquals(result, { name: "Erik-b", slug: "erik-b", source: "edited" });
+});
+
+test("identify numbers a named draft with nothing to match", () => {
+  const draft = {
+    name: "Nova",
+    slug: "nova",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+  };
+
+  const result = identify(draft, {
+    corpus: null,
+    stored: null,
+    slugs: ["candidate-2"],
+  });
+
+  assertEquals(result, {
+    name: "candidate-3",
+    slug: "candidate-3",
+    source: "edited",
+  });
+});
+
+test("identify numbers a changed board once the variants run out", () => {
+  const draft = {
+    name: "Erik",
+    slug: "erik",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 2, y: 2 },
+    },
+  };
+  const stored = {
+    name: "Erik",
+    slug: "erik",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+  };
+  const slugs = ["erik", ..."bcdefghijklmnopqrstuvwxyz"].map(
+    (l) => `erik-${l}`,
+  );
+
+  const result = identify(draft, { corpus: null, stored, slugs });
+
+  assertEquals(result, {
+    name: "candidate-1",
+    slug: "candidate-1",
+    source: "edited",
+  });
+});
+
+test("staleAnalysis is true without a stored entry", () => {
+  const result = staleAnalysis(
+    null,
+    {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+    "1.0.0",
+  );
+
+  assertEquals(result, true);
+});
+
+test("staleAnalysis is true for an entry never analysed", () => {
+  const result = staleAnalysis(
+    {
+      board: {
+        pieces: [],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 1, y: 1 },
+      },
+    },
+    {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+    "1.0.0",
+  );
+
+  assertEquals(result, true);
+});
+
+test("staleAnalysis is true under another calibration", () => {
+  const stored = {
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+    scoring: { calibrationVersion: "0.9.0" },
+  };
+
+  const result = staleAnalysis(
+    stored,
+    {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+    "1.0.0",
+  );
+
+  assertEquals(result, true);
+});
+
+test("staleAnalysis is true when the board changed", () => {
+  const stored = {
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+    scoring: { calibrationVersion: "1.0.0" },
+  };
+
+  const result = staleAnalysis(
+    stored,
+    {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 2, y: 2 },
+    },
+    "1.0.0",
+  );
+
+  assertEquals(result, true);
+});
+
+test("staleAnalysis is false for a current analysis of the same board", () => {
+  const stored = {
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+    scoring: { calibrationVersion: "1.0.0" },
+  };
+
+  const result = staleAnalysis(
+    stored,
+    {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+    "1.0.0",
+  );
+
+  assertEquals(result, false);
+});
+
+test("mergeCandidate keeps the stored rating", () => {
+  const stored = {
+    name: "Erik",
+    slug: "erik",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+    createdAt: new Date("2026-12-01"),
+    difficulty: "medium" as const,
+    minMoves: 0,
+    number: 0,
+    rating: 4,
+  };
+
+  const result = mergeCandidate(
+    {
+      name: "Erik",
+      slug: "erik",
+      board: {
+        pieces: [],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 1, y: 1 },
+      },
+      createdAt: new Date("2026-12-01"),
+      difficulty: "medium" as const,
+      minMoves: 0,
+      number: 0,
+    },
+    stored,
+  );
+
+  assertEquals(result.rating, 4);
+});
+
+test("mergeCandidate keeps the stored creation date", () => {
+  const stored = {
+    name: "Erik",
+    slug: "erik",
+    board: {
+      pieces: [],
+      walls: [],
+      holes: [],
+      portals: [],
+      destination: { x: 1, y: 1 },
+    },
+    difficulty: "medium" as const,
+    minMoves: 0,
+    number: 0,
+    createdAt: new Date("2026-01-01"),
+  };
+
+  const result = mergeCandidate(
+    {
+      name: "Erik",
+      slug: "erik",
+      board: {
+        pieces: [],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 1, y: 1 },
+      },
+      createdAt: new Date("2026-12-01"),
+      difficulty: "medium" as const,
+      minMoves: 0,
+      number: 0,
+    },
+    stored,
+  );
+
+  assertEquals(result.createdAt, new Date("2026-01-01"));
+});
+
+test("mergeCandidate drops the editor's zero number", () => {
+  const result = mergeCandidate(
+    {
+      name: "Erik",
+      slug: "erik",
+      board: {
+        pieces: [],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 1, y: 1 },
+      },
+      createdAt: new Date("2026-12-01"),
+      difficulty: "medium" as const,
+      minMoves: 0,
+      number: 0,
+    },
+    null,
+  );
+
+  assertEquals(result.number, undefined);
+});
+
+test("mergeCandidate marks a new entry generated without a source", () => {
+  const result = mergeCandidate(
+    {
+      name: "Erik",
+      slug: "erik",
+      board: {
+        pieces: [],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 1, y: 1 },
+      },
+      createdAt: new Date("2026-12-01"),
+      difficulty: "medium" as const,
+      minMoves: 0,
+      number: 0,
+    },
+    null,
+  );
+
+  assertEquals(result.source, "generated");
+});
+
+test("mergeCandidate derives the difficulty from the move count", () => {
+  const result = mergeCandidate(
+    {
+      name: "Erik",
+      slug: "erik",
+      board: {
+        pieces: [],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 1, y: 1 },
+      },
+      createdAt: new Date("2026-12-01"),
+      difficulty: "medium" as const,
+      minMoves: 12,
+      number: 0,
+    },
+    null,
+  );
+
+  assertEquals(result.difficulty, "hard");
 });
