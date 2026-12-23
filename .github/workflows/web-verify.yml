@@ -265,6 +265,17 @@ jobs:
           read -ra FILES <<< "$TEST_FILES"
           bunx --bun playwright test "${FILES[@]}"
 
+      # Traces and screenshots of failed attempts, flaky ones too. `path` is
+      # from the workspace root: working-directory doesn't apply to `with`.
+      - name: Upload failure traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-test-results
+          path: web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
   # Frees the push's preview whatever e2e did, or when it was skipped; it has
   # no value afterwards. The branch's preview goes when the PR closes.
   cleanup:
