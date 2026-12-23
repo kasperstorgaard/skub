@@ -314,6 +314,12 @@ PR finishes only part of an item, trim the item to what is left.
   what they find, push, and watch CI until it's green. Over budget, it stops and
   asks to split.
 
+- **An author can use the dev-only tools in production after logging in.** The
+  authoring flows (browse, review, edit, promote) only exist under `astro dev`
+  today, writing files on the host through a dev-only bridge. Gate them behind a
+  login with an author role instead, which needs a production store for
+  candidates in place of `deno/candidates/*.md`.
+
 ## Puzzles
 
 - **Short puzzles get a hard level.** Walk a 7–8 move puzzle's board back,
