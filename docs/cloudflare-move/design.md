@@ -70,7 +70,7 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   `process.env`, `Deno.env`, `Bun.env`, `import.meta.env` and `env` from
   `cloudflare:workers` ([rule 6](rules.md)).
 - Deploy config lives in Cloudflare
-  ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-and-workers-builds-builds-previews)).
+  ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)).
   Plain vars are Workers Builds build variables (production and previews sets),
   read from `process.env` at build time by `cloudflare.config.ts` and deployed
   as text bindings. Secrets are Worker secrets in production and Previews Base
@@ -633,7 +633,7 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   `IMAGES` bindings are turned off.
 - Previews: Workers Builds builds them (non-production branch builds, watch
   paths `web/` and the puzzle corpus), not GitHub Actions
-  ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-and-workers-builds-builds-previews)).
+  ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)).
   Every push gets one, with its own store, named `<branch-slug>-<short sha>`
   (`cf previews deploy --preview-name`), at `<name>-<worker>.skub.workers.dev`.
   e2e runs against it. Because the DOs are reached through `exports`, not a
@@ -645,15 +645,15 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   and they refuse when it is unset. A second preview named after the branch
   stays for humans. CI waits for the "Workers Builds: skub" check run on the
   head SHA, derives the URL from the name, waits for it to answer, then runs
-  e2e. Only a stack's tip (or a lone PR) gets e2e and CI's preview cleanup;
-  lower PRs get unit checks, and the tip's e2e covers the whole stack. KV, D1
-  and R2 are shared unless bound separately. Cron triggers and routes target
+  e2e. Every PR branch gets previews, lower PRs of a stack included; only a
+  stack's tip (or a lone PR) runs e2e, and its e2e covers the whole stack. KV,
+  D1 and R2 are shared unless bound separately. Cron triggers and routes target
   production only.
-- Builds doesn't delete previews, so CI does: the push's after its e2e run, the
-  branch's when the PR closes. Free caps Durable Object namespaces account-wide
-  at 100, about 6 per preview, so that binds before the 100 previews per Worker
-  (500 on Paid), where Cloudflare deletes the least recently deployed one as a
-  backstop.
+- Builds doesn't delete previews, so CI does: each push's after its e2e run (or
+  once it is skipped, on lower stack PRs), each branch's when its PR closes.
+  Free caps Durable Object namespaces account-wide at 100, about 6 per preview,
+  so that binds before the 100 previews per Worker (500 on Paid), where
+  Cloudflare deletes the least recently deployed one as a backstop.
 - E2E suites are duplicated per app
   ([decision 53](decisions.md#53-e2e-suites-are-duplicated-per-app)). `web/`'s
   copy runs against the preview on `@playwright/test` under Bun with the base

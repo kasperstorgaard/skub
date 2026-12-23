@@ -211,7 +211,7 @@ The new app boots on workerd (the toolchain and CI are already there from step
   `wrangler`). Not before `web/` exists, or every PR gets a failing check.
 - Deploy config in Cloudflare: build variables for plain vars, Worker and
   Previews Base secrets for the rest
-  ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-and-workers-builds-builds-previews)).
+  ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)).
 - Previews built by Workers Builds (watch paths: `web/` and the puzzle corpus),
   not CI. CI waits for the "Workers Builds: skub" check run, then runs e2e
   against the preview, and deletes previews. The DO is reached through

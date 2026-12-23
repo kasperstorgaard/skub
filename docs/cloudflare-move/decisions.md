@@ -763,10 +763,13 @@ design in [design.md](design.md).
   (`<branch>-<short sha>`), so e2e starts on empty DOs with no reset endpoint;
   the branch preview stays for humans.
 - **Superseded in part by
-  [69](#69-deploy-config-lives-in-cloudflare-and-workers-builds-builds-previews):**
+  [69](#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews):**
   Workers Builds, not CI, deploys the previews (the 2026-12-04 revision's
   per-push and branch previews stand), and their secrets come from Cloudflare,
-  not a file written from GitHub.
+  not the workflow's `--secrets-file` built from GitHub secrets. Every PR gets
+  previews, not only a stack's tip, and CI cleans up all of them, replacing the
+  2026-12-09 tip-only claim and the new-tip deletion of the old tip's branch
+  preview.
 - **Revised 2026-12-09:** CI deletes previews: the push's after its e2e run, the
   branch's when the PR closes. Each preview holds a Durable Object namespace per
   class, and Free caps them at 100 per account, which deploys hit after a
@@ -1085,7 +1088,7 @@ design in [design.md](design.md).
   design.md line and the switch runbook.
 - **Note 2026-12-23:** the preview key is a Previews Base config secret in
   Cloudflare
-  ([69](#69-deploy-config-lives-in-cloudflare-and-workers-builds-builds-previews)),
+  ([69](#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)),
   still a separate key.
 
 ## 63. SQL access: typed helpers
@@ -1228,9 +1231,11 @@ design in [design.md](design.md).
     humans, as CI did, so e2e still starts on empty DOs with no reset endpoint.
     CI waits for the "Workers Builds: skub" check run on the head SHA, derives
     the preview URL from the name, waits for it to answer, then runs e2e.
-  - CI still deletes the push's preview after e2e, the branch's when the PR
-    closes, and the old tip's in stacks: Builds doesn't delete previews, and
-    Free caps Durable Object namespaces account-wide.
+  - Builds builds a preview for every PR branch touching `web/` or the corpus,
+    lower PRs of a stack included. CI cleans up every PR's previews: each push
+    preview is deleted once its e2e has run or been skipped (lower stack PRs
+    don't run e2e), each branch preview when its PR closes. Builds doesn't
+    delete previews, and Free caps Durable Object namespaces account-wide.
   - Build watch paths limit preview builds to `web/` and the puzzle corpus.
 - **Alternatives:** GitHub as the single home for config, with production
   deployed from Actions.
