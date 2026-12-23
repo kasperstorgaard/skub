@@ -1239,22 +1239,27 @@ design in [design.md](design.md).
     reads only the app environment. CI waits for the "Workers Builds: skub"
     check run on the head SHA, derives the preview URL from the name, waits for
     it to answer, then runs e2e.
-  - Builds builds every push of every PR branch, lower PRs of a stack and
-    docs-only PRs included: no build watch paths. Per-push watch paths left PRs
+  - Builds builds every push of every branch, lower PRs of a stack, docs-only
+    PRs and drafts included: no build watch paths. Per-push watch paths left PRs
     untested: a docs-only push on a PR that changes `web/` got no build, so CI
     saw no preview and skipped e2e, green on code it never ran. Now each commit
     has its own preview and e2e runs against exactly that one; a missing check
-    run is a failure. CI cleans up every PR's previews: each push preview is
-    deleted once its e2e has run or been skipped (lower stack PRs and PRs
-    without `web/` changes don't run e2e), each branch preview when its PR
-    closes. Each run's cleanup also deletes the previous push's preview, and a
-    wait that times out after 10 minutes can leave a late preview for that to
-    catch. Builds doesn't delete previews, and Free caps Durable Object
-    namespaces account-wide.
+    run is a failure, and the wait is 10 minutes since Free runs one build at a
+    time. Only PRs that change `web/` or the corpus wait on Builds, so deno-only
+    and docs-only PRs never go red because of Cloudflare. CI cleans up the
+    previews it waited for: each push preview is deleted once its e2e has run or
+    been skipped (lower stack PRs don't run e2e), each branch preview when its
+    PR closes. Each run's cleanup also deletes the previous push's preview.
+    Builds doesn't delete previews, and Free caps Durable Object namespaces
+    account-wide. Push previews of drafts, branches without a PR, PRs without
+    `web/` changes and pushes where `web` failed are not cleaned per push; a
+    scheduled sweep is meant to catch them.
+  - Every main push now deploys production too, docs-only and deno-only ones
+    included: a redeploy of the same code, accepted.
   - Accepted: every open PR keeps its branch preview, about 6 Durable Object
-    namespaces each against the Free plan's account-wide cap, which bounds open
-    web PRs at roughly 15. If stacks near that, delete lower PRs' branch
-    previews early.
+    namespaces each against the Free plan's account-wide cap, which bounds all
+    open PRs whose previews exist at roughly 15, plus in-flight push previews.
+    If stacks near that, delete lower PRs' branch previews early.
 - **Alternatives:** GitHub as the single home for config, with production
   deployed from Actions.
 - **Why:** production deploys through Workers Builds, and its config file owns

@@ -4,9 +4,9 @@ name: Web verify
 # the puzzle corpus changed. Only a stack's tip (a PR no open PR uses as its
 # base; a lone PR is its own tip) also runs `e2e` when the PR changes web/,
 # against that push's own preview. Workers Builds builds every push (no build
-# watch paths) and deploys the previews, not this workflow: `preview` waits for
-# its check run on every PR, web/ change or not, then `cleanup` deletes the
-# push's preview, e2e run or not. The tip's e2e covers the whole stack: it diffs
+# watch paths) and deploys the previews, not this workflow: when the PR changes
+# web/, `preview` waits for its check run, then `cleanup` deletes the push's
+# preview, e2e run or not. The tip's e2e covers the whole stack: it diffs
 # against main.
 # `verify-web` is the one check to require: it passes when each of them passed
 # or was skipped.
@@ -124,13 +124,14 @@ jobs:
         run: bun run check:size
 
   # Workers Builds deploys the previews (web/scripts/preview-deploy.sh); this
-  # job waits for its check run on the head SHA. Every PR passes through, lower
-  # stack and docs-only PRs too: Builds builds every push, and `cleanup` must
-  # not delete a preview before its build ends. No check run is a failure.
+  # job waits for its check run on the head SHA. Every PR that changes web/
+  # passes through, lower stack PRs too: `cleanup` must not delete a preview
+  # before its build ends. No check run is a failure. PRs without web/ changes
+  # never wait on Cloudflare; their previews are not cleaned here.
   # Only the tip waits for the push's preview to answer, for e2e.
   preview:
     needs: [changes, web]
-    if: ${{ always() && needs.changes.result == 'success' && (needs.web.result == 'success' || needs.web.result == 'skipped') }}
+    if: needs.web.result == 'success' && needs.changes.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -182,14 +183,11 @@ jobs:
               "completed success") exit 0 ;;
               completed*) echo "Workers Builds did not succeed"; exit 1 ;;
             esac
-            if [ -z "$RUN" ] && [ "$i" -ge 12 ]; then
-              echo "No Workers Builds check run for this push after 3 minutes"
-              exit 1
-            fi
             sleep 15
           done
-          # A preview may still appear after this; the next push's cleanup
-          # deletes it as its previous push preview
+          # No check run at all, or a build still queued or running: Free runs
+          # one build at a time. A late preview is deleted by the next push's
+          # cleanup as its previous push preview.
           echo "Workers Builds did not finish after 10 minutes"
           exit 1
 
