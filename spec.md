@@ -59,12 +59,11 @@ several px over a few hundred days. The row reports its progress as a slot
 where a centred card is a whole number (the gap between cards is allowed for).
 
 On mobile only, the title is one size up (`text-8`, `lg:text-7` on desktop).
-The strip is a bridge: 42px from the title (the page's 28px row gap plus
-`mt-fl-2`) and 42px to the centred card's top edge (`gap-fl-3`, the row's
+The strip sits 35px under the title (the page's 28px row gap plus
+`mt-fl-1`) and 42px above the centred card's top edge (`gap-fl-3`, the row's
 `mt-fl-2` and its `py-2`). The space under the row is trimmed from 70px to
-28px: `Main` takes `max-lg:pb-0 max-lg:-mb-fl-4` through its `className`, which
-cancels its own bottom padding and part of the body's 56px row gap, so the
-footer's top line sits 28px under the row. The wrapper is `lg:hidden`, so
+35px: `Main` takes `max-lg:pb-0 max-lg:-mb-fl-3` through its `className`, which
+cancels its own bottom padding and part of the body's 56px row gap. The wrapper is `lg:hidden`, so
 desktop is untouched.
 
 ## Risk score
