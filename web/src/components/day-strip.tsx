@@ -57,7 +57,7 @@ export function DayStrip({ bounds, current, today, solved }: DayStripProps) {
         // A dot marks a day that's out and not played
         "[&_[data-dot]]:size-1 [&_[data-dot]]:mt-1 [&_[data-dot]]:rounded-round [&_a[data-unplayed]_[data-dot]]:bg-text-2",
         // A faint line where a month starts
-        "[&>[data-month-start]]:relative [&>[data-month-start]]:before:absolute [&>[data-month-start]]:before:inset-y-1 [&>[data-month-start]]:before:left-0 [&>[data-month-start]]:before:w-px [&>[data-month-start]]:before:bg-surface-3",
+        "[&>[data-month-start]]:relative [&>[data-month-start]]:before:absolute [&>[data-month-start]]:before:inset-y-0 [&>[data-month-start]]:before:left-0 [&>[data-month-start]]:before:w-px [&>[data-month-start]]:before:bg-surface-3",
         // Days not out yet
         "[&_[data-future]]:text-text-2 [&_[data-future]]:opacity-50",
         // The centred day's ring; today stays pink inside it
