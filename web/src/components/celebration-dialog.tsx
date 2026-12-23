@@ -69,6 +69,7 @@ export function CelebrationDialog(props: Props) {
             back={back}
             isPerfect={isPerfect}
             showRate={!isRatePrimary}
+            canSave={!!save}
           />
         }
       >
@@ -95,11 +96,12 @@ type DismissProps = {
   back: Props["back"];
   isPerfect: boolean;
   showRate: boolean;
+  canSave: boolean;
 };
 
 // One way out: close if it wasn't perfect, otherwise back. Beside it,
 // always, rating, for those who came wanting to say something.
-function Dismiss({ href, back, isPerfect, showRate }: DismissProps) {
+function Dismiss({ href, back, isPerfect, showRate, canSave }: DismissProps) {
   return (
     <div className="flex flex-wrap justify-center gap-x-fl-2 gap-y-1">
       {isPerfect ? (
@@ -107,9 +109,12 @@ function Dismiss({ href, back, isPerfect, showRate }: DismissProps) {
           {back.label}
         </a>
       ) : (
-        <a href={getCelebrationCloseHref(href)} className={DISMISS}>
-          Close
-        </a>
+        // Not while the solve is unrecorded: no closing it by accident
+        !canSave && (
+          <a href={getCelebrationCloseHref(href)} className={DISMISS}>
+            Close
+          </a>
+        )
       )}
 
       {showRate && (
