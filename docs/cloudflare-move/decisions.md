@@ -1237,6 +1237,10 @@ design in [design.md](design.md).
     don't run e2e), each branch preview when its PR closes. Builds doesn't
     delete previews, and Free caps Durable Object namespaces account-wide.
   - Build watch paths limit preview builds to `web/` and the puzzle corpus.
+  - Accepted: every open PR keeps its branch preview, about 6 Durable Object
+    namespaces each against the Free plan's account-wide cap, which bounds open
+    web PRs at roughly 15. If stacks near that, delete lower PRs' branch
+    previews early.
 - **Alternatives:** GitHub as the single home for config, with production
   deployed from Actions.
 - **Why:** production deploys through Workers Builds, and its config file owns
