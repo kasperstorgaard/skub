@@ -1,0 +1,112 @@
+name: Web preview sweep
+# Deletes previews the per-push cleanup misses: pushes of drafts, branches
+# without a PR, PRs without web/ changes, failed web runs. Names are
+# deterministic (preview-deploy.sh), so they come from GitHub, not a Cloudflare
+# list: every commit pushed in the window, across branches and recently closed
+# PRs, gives <slug>-<sha7>; each branch gives <slug>. Kept: the heads of open PRs
+# (their runs may be in flight) and the branch previews of open PRs.
+# Never touches production: main is skipped and every name is a preview name.
+# The window overlaps the daily run; after a longer miss, dispatch with a larger
+# `days`. No paths filter, like every workflow here.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Look back this many days
+        default: "3"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: web-preview-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Setup repo
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.23.5
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Name the stale previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DAYS: ${{ inputs.days || '3' }}
+        run: |
+          SLUG=../.github/scripts/preview-slug.sh
+          SINCE=$(date -u -d "$DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)
+          KEEP=$(mktemp); ALL=$(mktemp); BRANCHES=$(mktemp); OPEN=$(mktemp)
+
+          # Open PRs: keep each head's push preview and its branch preview
+          gh pr list --repo "$REPO" --state open --limit 500 \
+            --json headRefName,headRefOid --jq '.[] | "\(.headRefName) \(.headRefOid)"' |
+            while read -r branch sha; do
+              echo "$($SLUG "$branch" 40)" >> "$OPEN"
+              echo "$($SLUG "$branch" 30)-${sha:0:7}" >> "$KEEP"
+            done
+
+          # Every commit pushed in the window, on live branches
+          gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name' |
+            while read -r branch; do
+              [ "$branch" = main ] && continue
+              shas=$(gh api --paginate "repos/$REPO/commits?sha=$branch&since=$SINCE&per_page=100" --jq '.[].sha')
+              [ -n "$shas" ] || continue
+              echo "$branch" >> "$BRANCHES"
+              for sha in $shas; do echo "$($SLUG "$branch" 30)-${sha:0:7}" >> "$ALL"; done
+            done
+
+          # Branches since deleted, from PRs closed in the window (best effort)
+          gh pr list --repo "$REPO" --state closed --limit 200 \
+            --search "updated:>=${SINCE%T*}" \
+            --json number,headRefName --jq '.[] | "\(.number) \(.headRefName)"' |
+            while read -r number branch; do
+              [ "$branch" = main ] && continue
+              echo "$branch" >> "$BRANCHES"
+              for sha in $(gh api "repos/$REPO/pulls/$number/commits?per_page=100" --jq '.[].sha'); do
+                echo "$($SLUG "$branch" 30)-${sha:0:7}" >> "$ALL"
+              done
+            done
+
+          # Push previews not kept, then branch previews without an open PR
+          {
+            sort -u "$ALL" | grep -vxFf "$KEEP" || true
+            sort -u "$BRANCHES" | while read -r b; do $SLUG "$b" 40; done | sort -u | grep -vxFf "$OPEN" || true
+          } | grep -vxE 'main|skub|' > ../stale.txt || true
+          echo "Stale previews: $(wc -l < ../stale.txt)"
+
+      - name: Delete them
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # "Not found" is fine: most commits never built a preview
+          while read -r name; do
+            [ -n "$name" ] || continue
+            out=$(mktemp)
+            bunx cf previews delete "$name" --worker skub --force > "$out" 2>&1 \
+              || { cat "$out"; grep -qi "not found" "$out"; }
+            cat "$out"
+          done < ../stale.txt
