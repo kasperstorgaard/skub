@@ -15,6 +15,8 @@ type Options = {
   current: number;
   /** The centred day's card, as the row scrolls. */
   onCentre: (card: HTMLElement) => void;
+  /** Every frame the row moves: the fractional slot under its centre. */
+  onProgress?: (slot: number) => void;
   /** Fills a card's empty thumbnail box with its board's drawing. */
   draw: (box: HTMLElement, board: Board) => void;
 };
@@ -29,6 +31,7 @@ export function attachArchiveScroller({
   bounds,
   current,
   onCentre,
+  onProgress,
   draw,
 }: Options) {
   // Read once per size, not on every scroll frame
@@ -100,6 +103,7 @@ export function attachArchiveScroller({
       const card = centreCard();
       markCentred(card);
       if (card) onCentre(card);
+      onProgress?.(centreSlot());
     });
   }
 

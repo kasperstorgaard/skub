@@ -12,11 +12,14 @@ already stands for.
   becomes the month alone ("December"). It follows the centred card as it does
   today, so it changes only when the row crosses a month.
 - **Day strip under the row (mobile).** A plain endless list of every archive
-  day: weekday letter over the day number, seven in view, snapping per day. The centred day
+  day: weekday letter over the day number, seven in view, snapping per day,
+  then a few days that aren't out yet, muted and not links. The centred day
   has a ring in the link colour and `aria-current="date"`; today's number is
-  in the brand colour; a solved day carries a small quiet dot. Tapping a day
-  centres its card, and flicking the strip to rest centres the card of its
-  middle day. The strip and the row follow each other, without echoing.
+  in the brand colour. A small quiet dot marks a day that is out and not
+  played yet, like an uncleared notification; solved and future days have
+  none. Tapping a day centres its card, and flicking the strip to rest
+  centres the card of its middle day. The row drives the strip smoothly as it
+  scrolls.
 - **No JS:** each day is a link to `?date=…#…`, the same as the month links,
   so the strip works as plain navigation.
 
@@ -29,18 +32,23 @@ already stands for.
 ## As built
 
 The strip is a server-rendered component (`DayStrip`) with every archive day
-as a link in its own scroller: seven in view, snapping per day (centre
-aligned, like the row), with three spacer columns each end so the first and
-last days can centre. Its markup is static: the page's one island
-(`ArchiveHeading`) hands the strip to `client/archive-strip.ts`, which moves
-`aria-current` and the strip's scroll when the centred card changes, handles
-taps by event delegation (`goTo`), and, when a hand flick of the strip comes to rest (`scrollend`, or a 150 ms timer
-without it), centres the middle day's card. The echo stops by comparing the
-middle day with the centred day: the row's own moves leave the strip on the
-centred day, so they do nothing. The ring is styled from `aria-current`,
-today from `data-today`. The island also places the strip on mount, since
-`scroll-initial-target` alone proved unreliable. Without JS each day is a
-`?date=…#…` link.
+as a link in its own scroller, three muted not-out-yet days after the last
+(and any beyond today), and three spacer columns before the first, so the
+ends can centre. Seven are in view, snapping per day. Off-screen days use
+`content-visibility: auto` at a fixed size instead of being swapped in and
+out, so nothing in the scroller changes layout during momentum. Without JS
+each out day is a `?date=…#…` link.
+
+The island hands the strip to `client/archive-strip.ts`. The row drives the
+strip: every frame the row moves, `archive-scroller` reports its fractional
+centre slot and the strip's `scrollLeft` is set to match, with snapping off
+(`data-driven`, lifted 120 ms after the row rests), so there is no smooth
+scroll to restart and nothing to fight. A hand flick of the strip is told
+apart by the touch or wheel that starts it; once it rests (`scrollend`, or a
+150 ms timer without it) the row goes to its middle day. Row-driven writes
+never take that path, so the two never echo. Taps are event delegation
+(`goTo`). The ring is `aria-current`, today is `data-today`, the dot is
+`data-unplayed`, all styled from the `nav`.
 
 On mobile only, the title is one size up (`text-8`, `lg:text-7` on desktop)
 and the row's top margin is one step smaller (`max-lg:mt-fl-4`).

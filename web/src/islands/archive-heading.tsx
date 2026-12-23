@@ -60,6 +60,7 @@ export function ArchiveHeading({
           year: Number(card.dataset.year),
         };
       },
+      onProgress: (slot) => stripHandle.current?.progress(slot),
       draw: (box, board) =>
         render(<Thumbnail board={board} className="size-full" />, box),
     });
@@ -72,8 +73,6 @@ export function ArchiveHeading({
         centredDate: () => day.value.date,
         goTo: (number) => scroller.current?.goTo(number),
       });
-      // The browser places the strip from `scroll-initial-target` only sometimes
-      stripHandle.current.follow(day.value.date, "instant");
     }
     return () => {
       scroller.current?.detach();
