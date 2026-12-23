@@ -26,10 +26,7 @@ export function suggestName(
   pool = getDanishNames(),
 ): string {
   const free = pool.filter((name) => !taken.has(slugify(name)));
-  return (
-    free[Math.floor(Math.random() * free.length)] ??
-    pickUnusedName(new Set(pool))
-  );
+  return free[Math.floor(Math.random() * free.length)];
 }
 
 /** The next free schedule slot: one past the highest number in the corpus. */
