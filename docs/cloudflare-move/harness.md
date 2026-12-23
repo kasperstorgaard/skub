@@ -145,7 +145,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 - **What:** Workers Builds deploys a Worker Preview per push
   (`<branch-slug>-<short sha>`, via `web/scripts/preview-deploy.sh`; build watch
-  paths `web/`, the puzzle corpus and `.github/scripts/preview-slug.sh`,
+  paths `web/` and the puzzle corpus,
   [decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)),
   and e2e runs against that one. CI waits for the "Workers Builds: skub" check
   run on the head SHA, derives the URL from the name and waits for it to answer.

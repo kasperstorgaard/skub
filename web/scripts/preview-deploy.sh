@@ -10,9 +10,10 @@ BRANCH_REF="${WORKERS_CI_BRANCH:?not set: not running in Workers Builds}"
 SHA="${WORKERS_CI_COMMIT_SHA:?not set: not running in Workers Builds}"
 
 # Name limits are in preview-slug.sh: 30 + "-" + 7 stays under 40
-PUSH_NAME="$("$SLUG" "$BRANCH_REF" 30)-${SHA:0:7}"
+PUSH_SLUG="$("$SLUG" "$BRANCH_REF" 30)"
 BRANCH_NAME="$("$SLUG" "$BRANCH_REF" 40)"
-test -n "$BRANCH_NAME"
+test -n "$PUSH_SLUG" -a -n "$BRANCH_NAME"
+PUSH_NAME="$PUSH_SLUG-${SHA:0:7}"
 
 # The branch-named preview goes last: Builds reads preview URLs from the output
 npx cf previews deploy --preview-name "$PUSH_NAME"

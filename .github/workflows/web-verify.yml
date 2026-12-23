@@ -33,6 +33,7 @@ jobs:
       pull-requests: read
     outputs:
       web: ${{ steps.diff.outputs.web }}
+      build: ${{ steps.diff.outputs.build }}
       tip: ${{ steps.tip.outputs.tip }}
     steps:
       - name: Setup repo
@@ -45,10 +46,14 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # The puzzle corpus too: web/ bundles it from deno/ at build time.
-          # These are Workers Builds' watch paths: `preview` waits for a build
-          # that only they trigger.
-          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles .github/scripts/preview-slug.sh; then
+          # The puzzle corpus too: web/ bundles it from deno/ at build time
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+          # Verify also runs for a workflow edit; it triggers no build
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles .github/workflows/web-verify.yml; then
             echo "web=false" >> "$GITHUB_OUTPUT"
           else
             echo "web=true" >> "$GITHUB_OUTPUT"
@@ -120,10 +125,12 @@ jobs:
   # Workers Builds deploys the previews (web/scripts/preview-deploy.sh); this
   # job waits for its check run on the head SHA. Every PR passes through, lower
   # stack PRs too: `cleanup` must not delete a preview before its build ends.
+  # Builds applies its watch paths per push, so a push may get no build: no
+  # check run within 3 minutes, or one that skipped, means built=false.
   # Only the tip waits for the push's preview to answer, for e2e.
   preview:
     needs: [changes, web]
-    if: needs.web.result == 'success'
+    if: needs.web.result == 'success' && needs.changes.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -132,6 +139,8 @@ jobs:
     outputs:
       url: ${{ steps.name.outputs.url }}
       name: ${{ steps.name.outputs.name }}
+      previous: ${{ steps.name.outputs.previous }}
+      built: ${{ steps.wait.outputs.built }}
     steps:
       - name: Setup repo
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -144,16 +153,23 @@ jobs:
         env:
           BRANCH: ${{ github.head_ref }}
           SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
         run: |
           SLUG=$(.github/scripts/preview-slug.sh "$BRANCH" 30)
           test -n "$SLUG"
           NAME="$SLUG-${SHA:0:7}"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          # The previous push's preview, in case its own run was cancelled
+          # before cleanup. Empty on `opened`.
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            echo "previous=$SLUG-${BEFORE:0:7}" >> "$GITHUB_OUTPUT"
+          fi
           echo "url=https://$NAME-skub.skub.workers.dev" >> "$GITHUB_OUTPUT"
 
       # Builds starts a few seconds after the push and takes minutes; the check
       # run may not exist yet on the first polls
       - name: Wait for Workers Builds
+        id: wait
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -161,21 +177,30 @@ jobs:
         run: |
           for i in $(seq 1 120); do
             RUN=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
-              --jq '[.check_runs[] | select(.name == "Workers Builds: skub")] | first // empty | "\(.status) \(.conclusion // "")"')
+              --jq '[.check_runs[] | select(.name == "Workers Builds: skub")] | first // empty | "\(.status) \(.conclusion // "")"') || RUN=""
             echo "Workers Builds: ${RUN:-no check run yet}"
             case "$RUN" in
-              "completed success") exit 0 ;;
+              "completed success") echo "built=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              "completed skipped" | "completed neutral")
+                echo "built=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
               completed*) echo "Workers Builds did not succeed"; exit 1 ;;
             esac
+            if [ -z "$RUN" ] && [ "$i" -ge 12 ]; then
+              echo "No build for this push: its paths are outside the watch paths"
+              echo "built=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             sleep 15
           done
+          # A preview may still appear after this; the next push's cleanup
+          # deletes it as its previous push preview
           echo "Workers Builds did not finish after 30 minutes"
           exit 1
 
       # A fresh preview serves TLS errors and 404s for about a minute; e2e
       # starts only once it answers
       - name: Wait for preview
-        if: needs.changes.outputs.tip == 'true'
+        if: needs.changes.outputs.tip == 'true' && steps.wait.outputs.built == 'true'
         env:
           URL: ${{ steps.name.outputs.url }}
         run: |
@@ -190,7 +215,7 @@ jobs:
   # the @playwright/test pin in package.json
   e2e:
     needs: [changes, preview]
-    if: needs.preview.result == 'success' && needs.changes.outputs.tip == 'true'
+    if: needs.preview.outputs.built == 'true' && needs.changes.outputs.tip == 'true'
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.59.1-noble
     defaults:
@@ -266,17 +291,22 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
-      - name: Delete the push's preview
+      # Also the previous push's, which a cancelled run never cleaned up.
+      # "Not found" is fine: a failed or skipped build leaves nothing.
+      - name: Delete the push's previews
         env:
-          NAME: ${{ needs.preview.outputs.name }}
+          NAME: ${{ needs.preview.outputs.built != 'false' && needs.preview.outputs.name || '' }}
+          PREVIOUS: ${{ needs.preview.outputs.previous }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          # A failed build may have left nothing to delete
-          out=$(mktemp)
-          bunx cf previews delete "$NAME" --worker skub --force > "$out" 2>&1 \
-            || { cat "$out"; grep -qi "not found" "$out"; }
-          cat "$out"
+          for name in "$NAME" "$PREVIOUS"; do
+            [ -n "$name" ] || continue
+            out=$(mktemp)
+            bunx cf previews delete "$name" --worker skub --force > "$out" 2>&1 \
+              || { cat "$out"; grep -qi "not found" "$out"; }
+            cat "$out"
+          done
 
   verify-web:
     needs: [changes, web, preview, e2e]
