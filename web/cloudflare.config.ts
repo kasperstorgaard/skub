@@ -1,6 +1,6 @@
 import { bindings, defineConfig, exports } from "@cloudflare/config";
 
-// Auth0's domain and client ID are plain vars kept in Cloudflare: Workers Builds
+// Plain vars (Auth0's domain and client ID, the submissions inbox) live in Workers Builds
 // build variables (decision 69), read here at build time. Unset (the CI build
 // check, `astro dev`), they're declared like a secret and come from the local
 // env file.
@@ -37,7 +37,7 @@ export default defineConfig((ctx) => {
           ? {}
           : {
               RESEND_API_KEY: bindings.secret(),
-              SUBMISSIONS_EMAIL: bindings.secret(),
+              SUBMISSIONS_EMAIL: buildVar("SUBMISSIONS_EMAIL"),
             }),
         // Previews only: production has no such binding, so the e2e endpoints can't open there.
         ...(ctx.isPreview ? { E2E_SECRET: bindings.secret() } : {}),
