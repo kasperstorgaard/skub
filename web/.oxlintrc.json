@@ -202,9 +202,9 @@
           {
             "patterns": [
               {
-                "regex": "^@/((client|db|islands|pages)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((client|db|pages)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
-                "message": "authoring/ may import only authoring/, components/, layouts/, lib/, game/, server/ (type-only imports are fine)."
+                "message": "authoring/ may import only authoring/, components/, islands/, layouts/, lib/, game/, server/ (type-only imports are fine)."
               }
             ]
           }

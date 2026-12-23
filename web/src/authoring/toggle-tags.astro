@@ -1,0 +1,31 @@
+---
+type Props = {
+  /** Where each tag's form posts. */
+  action: string;
+  tags: readonly { value: string; label: string }[];
+  active: readonly string[];
+  /** Sent with the tag, for the route a tag belongs to. */
+  moves?: string;
+};
+
+const { action, tags, active, moves } = Astro.props;
+---
+
+<div class="flex flex-wrap gap-1">
+  {
+    tags.map((tag) => (
+      <form method="post" action={action} class="contents">
+        {moves && <input type="hidden" name="moves" value={moves} />}
+        <button
+          type="submit"
+          name="toggle"
+          value={tag.value}
+          aria-pressed={active.includes(tag.value)}
+          class="text-fl-0 rounded-1 px-fl-1 py-1 cursor-pointer border-none bg-surface-1 text-text-2 hover:bg-surface-3 aria-pressed:bg-brand aria-pressed:text-surface-1 aria-pressed:font-semibold"
+        >
+          {tag.label}
+        </button>
+      </form>
+    ))
+  }
+</div>

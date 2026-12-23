@@ -163,10 +163,10 @@ production builds, so it has no preview e2e. See
 | Flow                     | Routes                                             | E2E today | Keep?                                    | Ported | Notes                                         |
 | ------------------------ | -------------------------------------------------- | --------- | ---------------------------------------- | ------ | --------------------------------------------- |
 | Browse candidates        | `GET /candidates` (`?show=promoted`)               | none      | yes, ported before the switch (dev-only) | yes    | 404 outside dev.                              |
-| Review a candidate       | `GET /candidates/[slug]`, `GET /candidates/review` | none      | yes, ported before the switch (dev-only) |        | Ratings and route tags via `/api/candidates`. |
+| Review a candidate       | `GET /candidates/[slug]`, `GET /candidates/review` | none      | yes, ported before the switch (dev-only) | partly | `/candidates/[slug]` ported (rate, reasons, note, route tags as form posts); `/candidates/review` moves with the edit handoff. |
 | Edit a candidate         | `GET /candidates/[slug]/edit`                      | none      | yes, ported before the switch (dev-only) |        | Opens it in the editor.                       |
 | Promote                  | `POST /candidates/[slug]/promote`                  | none      | yes, ported before the switch (dev-only) |        | Writes `static/puzzles`.                      |
-| Candidate API            | `POST /api/candidates`                             | none      | yes, ported before the switch (dev-only) |        | Writes `candidates/*.md`.                     |
+| Candidate API            | `POST /api/candidates`                             | none      | yes, ported before the switch (dev-only) | yes    | Form posts `/candidates/[slug]/feedback` and `/route-tags`, 303 back; write `candidates/*.md` through the bridge. |
 | Scoring and calibration  | `scripts/` (score-corpus, check-calibration, ...)  | none      | yes, ported before the switch (dev-only) |        | Includes the metric catalog.                  |
 | List candidates (script) | `deno/scripts/list-candidates.ts`                  | none      | no: the /candidates page replaces it     |        | Not ported.                                   |
 

@@ -1,5 +1,5 @@
 import type { AstroIntegration } from "astro";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,6 +35,18 @@ export function authoring(): AstroIntegration {
         injectRoute({
           pattern: "/candidates",
           entrypoint: "./src/authoring/candidates.astro",
+        });
+        injectRoute({
+          pattern: "/candidates/[slug]",
+          entrypoint: "./src/authoring/candidate.astro",
+        });
+        injectRoute({
+          pattern: "/candidates/[slug]/feedback",
+          entrypoint: "./src/authoring/feedback.ts",
+        });
+        injectRoute({
+          pattern: "/candidates/[slug]/route-tags",
+          entrypoint: "./src/authoring/route-tags.ts",
         });
         updateConfig({
           vite: {
@@ -83,7 +95,9 @@ async function handle(
 ) {
   const path = (req.url ?? "/").split("?")[0];
   try {
-    if (req.method !== "GET") return send(res, 405, "");
+    if (req.method !== "GET" && req.method !== "PUT") {
+      return send(res, 405, "");
+    }
     if (path === "/candidates") {
       const names = (await readdir(candidatesDir))
         .filter((name) => CANDIDATE_FILE.test(name))
@@ -98,6 +112,13 @@ async function handle(
     }
     const name = basename(path);
     if (path === `/candidates/${name}` && CANDIDATE_FILE.test(name)) {
+      if (req.method === "PUT") {
+        // Whole file, atomically: the watcher ignores `*.tmp.*`, so dev doesn't reload
+        const tmp = resolve(candidatesDir, `${name}.tmp.${process.pid}`);
+        await writeFile(tmp, await readBody(req));
+        await rename(tmp, resolve(candidatesDir, name));
+        return send(res, 204, "");
+      }
       const text = await readFile(resolve(candidatesDir, name), "utf8");
       return send(res, 200, text, "text/markdown; charset=utf-8");
     }
@@ -106,6 +127,12 @@ async function handle(
     const missing = (error as { code?: string }).code === "ENOENT";
     return send(res, missing ? 404 : 500, "");
   }
+}
+
+async function readBody(req: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk);
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 // The dev server's own loopback address, never the request's host: that may be a proxy's
