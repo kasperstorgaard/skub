@@ -117,8 +117,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 - **What:** the new app's jobs in the root workflows, path-filtered to `web/**`
   (see [rollout.md](rollout.md#repo-shape)): Oxfmt, Oxlint, `tsc`, `bun test`,
-  build, CSS budget, a per-branch preview, and `web/`'s own e2e suite against
-  that preview.
+  build, CSS budget, and `web/`'s own e2e suite against the per-branch preview
+  Workers Builds deploys (CI waits for its check run).
 - **Tooling notes:**
   - Always `bunx --bun` for Playwright and Oxlint, or they silently run on Node
     through their shebang.
@@ -143,27 +143,31 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 ## Per-push previews
 
-- **What:** every push to a stack's tip (or a lone PR) deploys its own Worker
-  Preview, `<branch-slug>-<short
-  sha>`, and e2e runs against that one. Its DO
-  namespaces are new, so the store is empty by construction: no reset endpoint.
-  The only test-only code is the seeding endpoints (`POST /api/e2e/users`,
-  `POST /api/e2e/solutions`), behind `E2E_SECRET`, which is bound on previews
-  only. A second preview named after the branch is deployed too, as the stable
-  URL for humans. Lower PRs of a stack get unit checks, lint and build but no
-  preview and no e2e; the tip's e2e covers the whole stack, since it diffs
-  against main. A PR is a tip when no open PR uses its branch as base.
+- **What:** Workers Builds deploys a Worker Preview per push
+  (`<branch-slug>-<short sha>`, build watch paths `web/` and the puzzle corpus,
+  [decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-and-workers-builds-builds-previews)),
+  and e2e runs against that one. CI waits for the "Workers Builds: skub" check
+  run on the head SHA, derives the URL from the name and waits for it to answer.
+  Its DO namespaces are new, so the store is empty by construction: no reset
+  endpoint. The only test-only code is the seeding endpoints
+  (`POST /api/e2e/users`, `POST /api/e2e/solutions`), behind `E2E_SECRET`, which
+  is bound on previews only. A second preview named after the branch is deployed
+  too, as the stable URL for humans. Lower PRs of a stack get unit checks, lint
+  and build but no e2e (and CI's cleanup covers only the tip's previews); the
+  tip's e2e covers the whole stack, since it diffs against main. A PR is a tip
+  when no open PR uses its branch as base.
 - **Why:** e2e starts from clean data on every run. Today all previews share one
   database.
 - **When:** spiked, wired in step 2.
 - **Done when:** two runs can't see each other's data, and the app's only
   test-only code is those seeding endpoints, absent in production.
-- **Cleanup:** the push's preview lives only for its e2e run: a job deletes it
-  afterwards, pass or fail (`cf previews delete <name> --worker skub --force`).
-  The branch preview is deleted when the PR closes, and when a PR is stacked on
-  top of its branch (the old tip's). The binding limit is the account-wide 100
-  Durable Object namespaces on Free, about 6 per preview (one per DO class);
-  eviction at 100 previews per Worker is only a backstop.
+- **Cleanup:** Builds doesn't delete previews. The push's preview lives only for
+  its e2e run: a CI job deletes it afterwards, pass or fail
+  (`cf previews delete <name> --worker skub --force`). The branch preview is
+  deleted when the PR closes, and when a PR is stacked on top of its branch (the
+  old tip's). The binding limit is the account-wide 100 Durable Object
+  namespaces on Free, about 6 per preview (one per DO class); eviction at 100
+  previews per Worker is only a backstop.
 - Through `cf`; there is no Wrangler.
 - **Status:** done in the spike: `cf previews deploy --preview-name`, a fresh
   preview per push. The DO must be reached through `exports`; a named binding

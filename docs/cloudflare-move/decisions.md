@@ -762,6 +762,11 @@ design in [design.md](design.md).
 - **Revised 2026-12-04:** each push also gets its own preview
   (`<branch>-<short sha>`), so e2e starts on empty DOs with no reset endpoint;
   the branch preview stays for humans.
+- **Superseded in part by
+  [69](#69-deploy-config-lives-in-cloudflare-and-workers-builds-builds-previews):**
+  Workers Builds, not CI, deploys the previews (the 2026-12-04 revision's
+  per-push and branch previews stand), and their secrets come from Cloudflare,
+  not a file written from GitHub.
 - **Revised 2026-12-09:** CI deletes previews: the push's after its e2e run, the
   branch's when the PR closes. Each preview holds a Durable Object namespace per
   class, and Free caps them at 100 per account, which deploys hit after a
@@ -1078,6 +1083,10 @@ design in [design.md](design.md).
   first, as entry 61 already requires. Revises entry
   [18](#18-transition-nextskubapp-and-a-one-way-import)'s "same key", the
   design.md line and the switch runbook.
+- **Note 2026-12-23:** the preview key is a Previews Base config secret in
+  Cloudflare
+  ([69](#69-deploy-config-lives-in-cloudflare-and-workers-builds-builds-previews)),
+  still a separate key.
 
 ## 63. SQL access: typed helpers
 
@@ -1196,3 +1205,40 @@ design in [design.md](design.md).
   window where a player's own fresh solve is missing from the weekly list.
   Cloudflare doesn't promise the Cache API on `*.workers.dev`, so previews
   couldn't test it.
+
+## 69. Deploy config lives in Cloudflare; Workers Builds builds previews
+
+- **Date:** 2026-12-23
+- **Decision:**
+  - All deploy config for `web/` lives in Cloudflare. Plain vars (such as
+    `AUTH0_DOMAIN` and `AUTH0_CLIENT_ID`) are Workers Builds build variables, a
+    production set and a previews set. `web/cloudflare.config.ts` reads them
+    from `process.env` at build time and deploys them as text bindings
+    ([#467](https://github.com/kasperstorgaard/skub/pull/467)). Runtime secrets
+    are Worker secrets for production and Previews Base config secrets for
+    previews: the preview `COOKIE_SIGNING_KEY`
+    ([62](#62-the-new-app-signs-cookies-with-its-own-key) still stands: a
+    separate key), `E2E_SECRET`, the dev `AUTH0_CLIENT_SECRET` and
+    `RESEND_API_KEY`. GitHub keeps only what CI itself needs:
+    `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for cleanup, and
+    `E2E_SECRET`, which Playwright sends.
+  - Previews are built by Workers Builds (Worker Previews, non-production branch
+    builds), not by GitHub Actions. Its preview command deploys a fresh
+    `<branch>-<short sha>` preview per push, plus the branch-named one for
+    humans, as CI did, so e2e still starts on empty DOs with no reset endpoint.
+    CI waits for the "Workers Builds: skub" check run on the head SHA, derives
+    the preview URL from the name, waits for it to answer, then runs e2e.
+  - CI still deletes the push's preview after e2e, the branch's when the PR
+    closes, and the old tip's in stacks: Builds doesn't delete previews, and
+    Free caps Durable Object namespaces account-wide.
+  - Build watch paths limit preview builds to `web/` and the puzzle corpus.
+- **Alternatives:** GitHub as the single home for config, with production
+  deployed from Actions.
+- **Why:** production deploys through Workers Builds, and its config file owns
+  the Worker's runtime vars, so vars set in the dashboard conflict with the
+  deploy. Every production deploy failed from #424 to #467 for this reason.
+  Keeping preview builds in the same place means one set of config. Kasper is
+  fine with CI waiting for the deploy.
+- **Supersedes in part:**
+  [52](#52-reach-the-do-through-exports-previews-through-cf-previews)'s
+  CI-deployed previews and secrets file.

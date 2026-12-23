@@ -69,9 +69,16 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   `isDev` ("not on Deploy"). `game/` never reads it: its lint bans
   `process.env`, `Deno.env`, `Bun.env`, `import.meta.env` and `env` from
   `cloudflare:workers` ([rule 6](rules.md)).
-- Secrets are Worker secrets. `COOKIE_SIGNING_KEY` is the new app's own key;
+- Deploy config lives in Cloudflare
+  ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-and-workers-builds-builds-previews)).
+  Plain vars are Workers Builds build variables (production and previews sets),
+  read from `process.env` at build time by `cloudflare.config.ts` and deployed
+  as text bindings. Secrets are Worker secrets in production and Previews Base
+  config secrets on previews. `COOKIE_SIGNING_KEY` is the new app's own key;
   previews get a separate one
   ([decision 62](decisions.md#62-the-new-app-signs-cookies-with-its-own-key)).
+  GitHub holds only the cleanup token and account ID, and `E2E_SECRET` for
+  Playwright.
 - Workers limits: 128 MB memory per isolate, 30 s CPU by default (max 5 min),
   10k subrequests. Cron triggers on hourly or slower schedules get 15 min CPU.
 - Temporal: Bun has it natively; workerd has none, so `temporal-polyfill` loads
@@ -624,8 +631,10 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   `nodejs_compat` and secrets all live in `cloudflare.config.ts`, and the
   adapter doesn't read `wrangler.*`. The adapter's auto-added `SESSION` and
   `IMAGES` bindings are turned off.
-- Previews: every push to a stack's tip (or a lone PR) gets one, with its own
-  store, named `<branch-slug>-<short sha>`
+- Previews: Workers Builds builds them (non-production branch builds, watch
+  paths `web/` and the puzzle corpus), not GitHub Actions
+  ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-and-workers-builds-builds-previews)).
+  Every push gets one, with its own store, named `<branch-slug>-<short sha>`
   (`cf previews deploy --preview-name`), at `<name>-<worker>.skub.workers.dev`.
   e2e runs against it. Because the DOs are reached through `exports`, not a
   named binding, each preview has its own storage and so starts empty: the app
@@ -634,13 +643,17 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   because nothing outside the Worker can write a preview's DOs. They are absent
   in production: the secret is bound only on previews, `resolveEnv` drops it,
   and they refuse when it is unset. A second preview named after the branch
-  stays for humans. Lower PRs of a stack get neither, nor e2e: the tip's e2e
-  covers the whole stack. KV, D1 and R2 are shared unless bound separately. Cron
-  triggers and routes target production only.
-- Previews are deleted by CI: the push's after its e2e run, the branch's when
-  the PR closes. Free caps Durable Object namespaces account-wide at 100, about
-  6 per preview, so that binds before the 100 previews per Worker (500 on Paid),
-  where Cloudflare deletes the least recently deployed one as a backstop.
+  stays for humans. CI waits for the "Workers Builds: skub" check run on the
+  head SHA, derives the URL from the name, waits for it to answer, then runs
+  e2e. Only a stack's tip (or a lone PR) gets e2e and CI's preview cleanup;
+  lower PRs get unit checks, and the tip's e2e covers the whole stack. KV, D1
+  and R2 are shared unless bound separately. Cron triggers and routes target
+  production only.
+- Builds doesn't delete previews, so CI does: the push's after its e2e run, the
+  branch's when the PR closes. Free caps Durable Object namespaces account-wide
+  at 100, about 6 per preview, so that binds before the 100 previews per Worker
+  (500 on Paid), where Cloudflare deletes the least recently deployed one as a
+  backstop.
 - E2E suites are duplicated per app
   ([decision 53](decisions.md#53-e2e-suites-are-duplicated-per-app)). `web/`'s
   copy runs against the preview on `@playwright/test` under Bun with the base
