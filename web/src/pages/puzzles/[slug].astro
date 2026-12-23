@@ -16,6 +16,7 @@ import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/ga
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { shouldStartFlash } from "@/game/flash.ts";
+import { getLevel } from "@/game/levels.ts";
 import { isSolved, withSolve } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
@@ -51,6 +52,8 @@ if (Astro.request.method === "POST") {
     name: action.name,
     moves,
     flash: action.flash,
+    // The puzzle plays as authored until levels reach the page.
+    level: getLevel(puzzle.minMoves),
     at: Date.now(),
     puzzle,
   });

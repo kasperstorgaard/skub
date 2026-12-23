@@ -1,7 +1,7 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
 import type { Difficulty, FeedbackSource, Rating } from "@/game/feedback.ts";
-import { getLevel } from "@/game/levels.ts";
+import { getStartLength, getLevel, type Level } from "@/game/levels.ts";
 import {
   LISTED_PATHS,
   LISTED_PLAYERS,
@@ -61,6 +61,16 @@ export const puzzleMigrations: readonly Migration[] = [
   ["CREATE INDEX solution_by_path ON solution (path, created_at, id)"],
   // Feedback stored before emailing existed is not sent: the first drain stays quiet.
   ["UPDATE feedback SET pending = 0"],
+  // A solve's level. Flash solves have none; rows from before levels are set on the next solve.
+  [
+    "ALTER TABLE solution ADD COLUMN level TEXT",
+    "DROP INDEX solution_by_player_path",
+    "DROP INDEX solution_claimed_path",
+    // A player finds a path once per level, Flash apart from full.
+    "CREATE UNIQUE INDEX solution_by_player_path ON solution (player_id, COALESCE(level, ''), path, flash)",
+    // One claim per path per level; Flash never claims.
+    "CREATE UNIQUE INDEX solution_claimed_path ON solution (level, path) WHERE claimed = 1",
+  ],
 ];
 
 /** Bring a PuzzleDO's tables up to date. */
@@ -76,6 +86,8 @@ export type SolveInput = {
   /** The whole solve: a Flash start's moves included. */
   moves: Move[];
   flash: boolean;
+  /** The level played; its start's moves lead `moves`. Flash solves have none. */
+  level: Level;
   /** Epoch ms. */
   at: number;
   puzzle: Pick<Puzzle, "minMoves">;
@@ -103,19 +115,23 @@ type StoredSolution = { id: string; claimed: number } & Record<
  * `exec`: the caller wraps it in `transactionSync` and arms the alarm.
  */
 export function solve(exec: Exec, input: SolveInput): SolveResult {
-  const { id, playerId, flash, moves, puzzle } = input;
-  // The puzzle plays as authored until levels reach the page.
-  const level = getLevel(puzzle.minMoves);
-  const path = getCanonicalMoveKey(moves);
+  const { id, playerId, flash, puzzle } = input;
+  const level = flash ? null : input.level;
+  // Scored and claimed from after the level's start; a Flash solve is whole.
+  const played = flash
+    ? input.moves
+    : input.moves.slice(getStartLength(puzzle.minMoves, input.level));
+  const path = getCanonicalMoveKey(played);
+  if (!flash) setLegacyLevel(exec, getLevel(puzzle.minMoves));
 
   // Decided here, once: `first` is an event the player has already seen.
-  const claimed = !flash && isPathFree(exec, path);
-  const stars = getSolveScore(puzzle, level, {
-    moves: moves.length,
+  const claimed = !flash && isPathFree(exec, level, path);
+  const stars = getSolveScore(puzzle, input.level, {
+    moves: played.length,
     isNewPath: claimed,
     flash,
   });
-  const inserted = insertSolution(exec, input, { path, claimed, stars });
+  const inserted = insertSolution(exec, input, { level, path, claimed, stars });
 
   if (inserted) {
     return {
@@ -123,12 +139,12 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
       isNew: true,
       isNewPath: claimed,
       stars,
-      score: bestStars(exec, playerId),
+      score: bestStars(exec, playerId, input.level),
     };
   }
 
   // A redelivery returns the stored result; a repeat under a new id finds no path.
-  const stored = findSolution(exec, input, path);
+  const stored = findSolution(exec, input, { level, path });
   const isRedelivery = stored.id === id;
   return {
     id: stored.id,
@@ -136,12 +152,12 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
     isNewPath: isRedelivery && stored.claimed === 1,
     stars: isRedelivery
       ? fromStarFlags(stored)
-      : getSolveScore(puzzle, level, {
-          moves: moves.length,
+      : getSolveScore(puzzle, input.level, {
+          moves: played.length,
           isNewPath: false,
           flash,
         }),
-    score: bestStars(exec, playerId),
+    score: bestStars(exec, playerId, input.level),
   };
 }
 
@@ -149,22 +165,28 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
 function insertSolution(
   exec: Exec,
   input: SolveInput,
-  decided: { path: string; claimed: boolean; stars: ScoreKind[] },
+  decided: {
+    level: Level | null;
+    path: string;
+    claimed: boolean;
+    stars: ScoreKind[];
+  },
 ): boolean {
-  const { path, claimed, stars } = decided;
+  const { level, path, claimed, stars } = decided;
   const { id, playerId, name, moves, at } = input;
   const flags = toStarFlags(stars);
   return (
     exec(
       `INSERT INTO solution
-         (id, player_id, name, moves, move_count, path, solve, perfect, first, flash, rank, claimed, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         (id, player_id, name, moves, move_count, level, path, solve, perfect, first, flash, rank, claimed, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT DO NOTHING RETURNING id`,
       id,
       playerId,
       name,
       encodeMoves(moves),
       moves.length,
+      level,
       path,
       flags.solve,
       flags.perfect,
@@ -177,10 +199,19 @@ function insertSolution(
   );
 }
 
-/** No solve has claimed this path yet. */
-function isPathFree(exec: Exec, path: string): boolean {
+/** Rows from before levels were the authored board's: give them its level. */
+function setLegacyLevel(exec: Exec, level: Level): void {
+  exec(
+    "UPDATE solution SET level = ? WHERE level IS NULL AND flash = 0",
+    level,
+  ).toArray();
+}
+
+/** No solve has claimed this path at the level yet. */
+function isPathFree(exec: Exec, level: Level | null, path: string): boolean {
   const [row] = exec<{ free: number }>(
-    "SELECT NOT EXISTS (SELECT 1 FROM solution WHERE path = ? AND claimed = 1) AS free",
+    "SELECT NOT EXISTS (SELECT 1 FROM solution WHERE level IS ? AND path = ? AND claimed = 1) AS free",
+    level,
     path,
   ).toArray();
   return row.free === 1;
@@ -189,15 +220,16 @@ function isPathFree(exec: Exec, path: string): boolean {
 function findSolution(
   exec: Exec,
   input: SolveInput,
-  path: string,
+  { level, path }: { level: Level | null; path: string },
 ): StoredSolution {
   const { id, playerId, flash } = input;
   const [stored] = exec<StoredSolution>(
     `SELECT id, claimed, solve, perfect, first, flash FROM solution
-     WHERE id = ? OR (player_id = ? AND path = ? AND flash = ?)
+     WHERE id = ? OR (player_id = ? AND level IS ? AND path = ? AND flash = ?)
      ORDER BY id = ? DESC LIMIT 1`,
     id,
     playerId,
+    level,
     path,
     flash ? 1 : 0,
     id,
@@ -205,12 +237,17 @@ function findSolution(
   return stored;
 }
 
-/** A player's best stars on this puzzle: their best single solution's. */
-function bestStars(exec: Exec, playerId: string): ScoreKind[] {
+/**
+ * A player's best stars on this puzzle at a level: their best single
+ * solution's. Flash solves count until Flash goes.
+ */
+function bestStars(exec: Exec, playerId: string, level: Level): ScoreKind[] {
   const [best] = exec<Record<ScoreKind, number>>(
     `SELECT solve, perfect, first, flash FROM solution
-     WHERE player_id = ? ORDER BY rank DESC LIMIT 1`,
+     WHERE player_id = ? AND (level = ? OR flash = 1)
+     ORDER BY rank DESC LIMIT 1`,
     playerId,
+    level,
   ).toArray();
   return fromStarFlags(best);
 }

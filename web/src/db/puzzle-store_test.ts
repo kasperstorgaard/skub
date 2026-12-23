@@ -36,6 +36,7 @@ test("a solve claims the path and computes its stars", () => {
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -71,6 +72,7 @@ test("a solve is flagged for the outbox", () => {
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -96,6 +98,7 @@ test("a redelivered solve changes nothing and returns the same result", () => {
     ] satisfies Move[],
     flash: false,
     at: 1,
+    level: "easy" as const,
     puzzle: { minMoves: 1 },
   };
   const first = solve(
@@ -137,6 +140,7 @@ test("a second player on the same path does not claim it", () => {
       moves,
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -152,6 +156,7 @@ test("a second player on the same path does not claim it", () => {
       moves,
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -181,6 +186,7 @@ test("the same player finding the same path under a new id changes nothing", () 
       moves,
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -196,6 +202,7 @@ test("the same player finding the same path under a new id changes nothing", () 
       moves,
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -226,6 +233,7 @@ test("a Flash solve earns flash and finds no path", () => {
       ],
       flash: true,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -261,6 +269,7 @@ test("a full solve after a Flash one gives the player the full stars", () => {
       moves,
       flash: true,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -276,6 +285,7 @@ test("a full solve after a Flash one gives the player the full stars", () => {
       moves,
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -304,6 +314,7 @@ test("a longer solve after a better one keeps the better score", () => {
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -328,6 +339,7 @@ test("a longer solve after a better one keeps the better score", () => {
       ],
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -357,6 +369,7 @@ test("the same player under a new id gets no first", () => {
       moves,
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -372,6 +385,7 @@ test("the same player under a new id gets no first", () => {
       moves,
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -407,6 +421,7 @@ test("a second solve on a claimed path is not claimed", () => {
       moves,
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -422,6 +437,7 @@ test("a second solve on a claimed path is not claimed", () => {
       moves,
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -451,6 +467,7 @@ test("a Flash solve does not stop a later full solve claiming the path", () => {
       moves,
       flash: true,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -466,6 +483,7 @@ test("a Flash solve does not stop a later full solve claiming the path", () => {
       moves,
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -634,6 +652,7 @@ test("a player with several solves is listed once, with their best", () => {
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -653,6 +672,7 @@ test("a player with several solves is listed once, with their best", () => {
       ],
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -691,6 +711,7 @@ test("a Flash solve is listed under any", () => {
       ],
       flash: true,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -729,6 +750,7 @@ test("a Flash solve is listed under flash", () => {
       ],
       flash: true,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -767,6 +789,7 @@ test("a full solve is not listed under flash", () => {
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -803,6 +826,7 @@ test("a full solve outranks the same player's Flash solve under any", () => {
       moves,
       flash: true,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -817,6 +841,7 @@ test("a full solve outranks the same player's Flash solve under any", () => {
       moves,
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -853,6 +878,7 @@ test("a player on a path another claimed is listed without first", () => {
       moves,
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -867,6 +893,7 @@ test("a player on a path another claimed is listed without first", () => {
       moves,
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -913,6 +940,7 @@ test("on equal ranks, the earlier solve is the best", () => {
       ],
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -940,6 +968,7 @@ test("on equal ranks, the earlier solve is the best", () => {
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -982,6 +1011,7 @@ test("on equal ranks and times, the lower id is the best", () => {
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1009,6 +1039,7 @@ test("on equal ranks and times, the lower id is the best", () => {
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1051,6 +1082,7 @@ test("paths are listed shortest first, each with its claimer first", () => {
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1070,6 +1102,7 @@ test("paths are listed shortest first, each with its claimer first", () => {
       ],
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1089,6 +1122,7 @@ test("paths are listed shortest first, each with its claimer first", () => {
       ],
       flash: false,
       at: 3,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1132,6 +1166,7 @@ test("a path's solutions carry the stars they earned", () => {
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1151,6 +1186,7 @@ test("a path's solutions carry the stars they earned", () => {
       ],
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1190,6 +1226,7 @@ test("Flash solves are not on the full paths", () => {
       ],
       flash: true,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1230,6 +1267,7 @@ test("Flash paths are counted from the Flash start", () => {
       ],
       flash: true,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1266,6 +1304,7 @@ test("only the first six players of a path are read, in the order they found it"
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1285,6 +1324,7 @@ test("only the first six players of a path are read, in the order they found it"
       ],
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1304,6 +1344,7 @@ test("only the first six players of a path are read, in the order they found it"
       ],
       flash: false,
       at: 3,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1323,6 +1364,7 @@ test("only the first six players of a path are read, in the order they found it"
       ],
       flash: false,
       at: 4,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1342,6 +1384,7 @@ test("only the first six players of a path are read, in the order they found it"
       ],
       flash: false,
       at: 5,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1361,6 +1404,7 @@ test("only the first six players of a path are read, in the order they found it"
       ],
       flash: false,
       at: 6,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1380,6 +1424,7 @@ test("only the first six players of a path are read, in the order they found it"
       ],
       flash: false,
       at: 7,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1399,6 +1444,7 @@ test("only the first six players of a path are read, in the order they found it"
       ],
       flash: false,
       at: 8,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1442,6 +1488,7 @@ test("a player's own paths carry their stars, and the latest path its players", 
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1461,6 +1508,7 @@ test("a player's own paths carry their stars, and the latest path its players", 
       ],
       flash: false,
       at: 2,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1480,6 +1528,7 @@ test("a player's own paths carry their stars, and the latest path its players", 
       ],
       flash: false,
       at: 3,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1533,6 +1582,7 @@ test("a player's own Flash path is counted from the Flash start", () => {
       ],
       flash: true,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1584,6 +1634,7 @@ test("a solution is read by id with its moves, flash and stars", () => {
       ],
       flash: false,
       at: 1,
+      level: "easy" as const,
       puzzle: { minMoves: 1 },
     },
   );
@@ -1635,6 +1686,7 @@ test("a Flash solution is read with its whole solve and the Flash flag", () => {
       ],
       flash: true,
       at: 1,
+      level: "easy",
       puzzle: { minMoves: 2 },
     },
   );
@@ -1663,4 +1715,200 @@ test("an unknown solution id reads as nothing", () => {
   );
 
   assertEquals(result, undefined);
+});
+
+test("a solve is scored and claimed from after its level's start", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  const result = solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 1 },
+        ],
+        [
+          { x: 0, y: 1 },
+          { x: 0, y: 2 },
+        ],
+        [
+          { x: 0, y: 2 },
+          { x: 0, y: 3 },
+        ],
+        [
+          { x: 0, y: 3 },
+          { x: 0, y: 4 },
+        ],
+        [
+          { x: 0, y: 4 },
+          { x: 0, y: 5 },
+        ],
+        [
+          { x: 0, y: 5 },
+          { x: 0, y: 6 },
+        ],
+        [
+          { x: 0, y: 6 },
+          { x: 0, y: 7 },
+        ],
+      ],
+      flash: false,
+      level: "easy",
+      at: 1,
+      puzzle: { minMoves: 7 },
+    },
+  );
+
+  assertEquals(result.stars, ["solve", "perfect", "first"]);
+});
+
+test("the same path is claimed once per level", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  const played = [
+    [
+      { x: 0, y: 1 },
+      { x: 0, y: 2 },
+    ],
+    [
+      { x: 0, y: 2 },
+      { x: 0, y: 3 },
+    ],
+    [
+      { x: 0, y: 3 },
+      { x: 0, y: 4 },
+    ],
+    [
+      { x: 0, y: 4 },
+      { x: 0, y: 5 },
+    ],
+    [
+      { x: 0, y: 5 },
+      { x: 0, y: 6 },
+    ],
+    [
+      { x: 0, y: 6 },
+      { x: 0, y: 7 },
+    ],
+    [
+      { x: 0, y: 7 },
+      { x: 1, y: 7 },
+    ],
+  ] satisfies Move[];
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: played,
+      flash: false,
+      level: "medium",
+      at: 1,
+      puzzle: { minMoves: 7 },
+    },
+  );
+
+  const result = solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p2",
+      name: "Bo",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 1 },
+        ],
+        ...played,
+      ],
+      flash: false,
+      level: "easy",
+      at: 2,
+      puzzle: { minMoves: 7 },
+    },
+  );
+
+  assertEquals(result.isNewPath, true);
+});
+
+test("a Flash solve is stored without a level", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: true,
+      level: "medium",
+      at: 1,
+      puzzle: { minMoves: 7 },
+    },
+  );
+
+  const result = db.query("SELECT level FROM solution").all();
+
+  assertEquals(result, [{ level: null }]);
+});
+
+test("a solve from before levels gets the authored board's level on the next solve", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  db.run(
+    `INSERT INTO solution (id, player_id, name, moves, move_count, path, solve, perfect, first, flash, rank, claimed, created_at)
+     VALUES ('old', 'p0', 'Old', '', 7, 'old-path', 1, 0, 0, 0, 1, 0, 0)`,
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      level: "medium",
+      at: 1,
+      puzzle: { minMoves: 7 },
+    },
+  );
+
+  const result = db.query("SELECT level FROM solution WHERE id = 'old'").all();
+
+  assertEquals(result, [{ level: "medium" }]);
 });
