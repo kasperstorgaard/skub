@@ -6,8 +6,6 @@ import { getPuzzleDate, type SlotRange } from "@/game/date.ts";
 const SPACERS = 3;
 /** Days in view at once. */
 const VISIBLE = 7;
-/** How long the row must be still before the strip snaps again. */
-const IDLE = 120;
 
 type Options = {
   strip: HTMLElement;
@@ -20,8 +18,7 @@ type Options = {
 
 /**
  * The strip's own scroll and taps. The row drives the strip every frame
- * through `progress`, with snapping off, so there is no animation to restart
- * or fight; a hand flick of the strip, once it rests, moves the row to the
+ * through `progress`, so there is no animation to restart or fight; a hand flick of the strip, once it rests, moves the row to the
  * strip's middle day. Only the user's own scrolls get that far, so the two
  * never echo.
  */
@@ -104,24 +101,19 @@ function supportsScrollEnd(element: Element): boolean {
   return "onscrollend" in element;
 }
 
-/** Puts the strip under the row's centre: one write a frame, no snapping. */
+/** Puts the strip under the row's centre: one write a frame. */
 function attachDriver(strip: HTMLElement, bounds: SlotRange) {
   let width = 0;
   const onResize = () => (width = 0);
   addEventListener("resize", onResize);
-  let idle: ReturnType<typeof setTimeout> | undefined;
 
   function progress(slot: number) {
     width ||= strip.clientWidth;
-    strip.dataset.driven = "";
     strip.scrollLeft =
       (SPACERS + slot - bounds.from) * (width / VISIBLE) - width / 2;
-    clearTimeout(idle);
-    idle = setTimeout(() => delete strip.dataset.driven, IDLE);
   }
 
   function detach() {
-    clearTimeout(idle);
     removeEventListener("resize", onResize);
   }
 

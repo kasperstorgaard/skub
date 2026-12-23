@@ -27,7 +27,7 @@ const spacer = [0, 1, 2];
 const FUTURE = 3;
 
 /**
- * Every archive day in a row that snaps per day, seven in view, then a few
+ * Every archive day in a free-scrolling row, seven in view, then a few
  * that aren't out yet. Plain links, so it works without JS; the island moves
  * `aria-current` and the scroll as the cards do, and nothing here re-renders.
  */
@@ -44,11 +44,11 @@ export function DayStrip({ bounds, current, today, solved }: DayStripProps) {
       id="archive-days-strip"
       aria-label="Days"
       className={[
-        "relative grid grid-flow-col auto-cols-[calc(100%/7)] text-center overflow-x-auto overscroll-x-contain snap-x snap-mandatory data-[driven]:snap-none no-scrollbar lg:hidden",
+        "relative grid grid-flow-col auto-cols-[calc(100%/7)] text-center overflow-x-auto overscroll-x-contain no-scrollbar lg:hidden",
         // Off-screen days skip rendering; their size is fixed either way
         "[&>*]:[content-visibility:auto] [&>*]:[contain-intrinsic-size:auto_4.5rem]",
         // Every day
-        "[&>*]:snap-center [&>*]:flex [&>*]:flex-col [&>*]:items-center [&>*]:gap-1 [&>*]:no-underline [&>*]:text-text-1",
+        "[&>*]:flex [&>*]:flex-col [&>*]:items-center [&>*]:gap-1 [&>*]:no-underline [&>*]:text-text-1",
         "[&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-brand [&_a:focus-visible]:rounded-1",
         "[&_[data-letter]]:text-2 [&_[data-letter]]:text-text-2",
         "[&_[data-day]]:flex [&_[data-day]]:items-center [&_[data-day]]:justify-center [&_[data-day]]:size-9 [&_[data-day]]:rounded-round [&_[data-day]]:text-3 [&_[data-day]]:leading-none",

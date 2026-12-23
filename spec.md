@@ -12,7 +12,7 @@ already stands for.
   becomes the month alone ("December"). It follows the centred card as it does
   today, so it changes only when the row crosses a month.
 - **Day strip under the row (mobile).** A plain endless list of every archive
-  day: weekday letter over the day number, seven in view, snapping per day,
+  day: weekday letter over the day number, seven in view, scrolling freely (only the cards snap),
   then a few days that aren't out yet, muted and not links. The centred day
   has a ring in the link colour and `aria-current="date"`; today's number is
   in the brand colour. A small quiet dot marks a day that is out and not
@@ -34,16 +34,15 @@ already stands for.
 The strip is a server-rendered component (`DayStrip`) with every archive day
 as a link in its own scroller, three muted not-out-yet days after the last
 (and any beyond today), and three spacer columns before the first, so the
-ends can centre. Seven are in view, snapping per day. Off-screen days use
+ends can centre. Seven are in view; the strip scrolls freely, only the cards snap. Off-screen days use
 `content-visibility: auto` at a fixed size instead of being swapped in and
 out, so nothing in the scroller changes layout during momentum. Without JS
 each out day is a `?date=…#…` link.
 
 The island hands the strip to `client/archive-strip.ts`. The row drives the
 strip: every frame the row moves, `archive-scroller` reports its fractional
-centre slot and the strip's `scrollLeft` is set to match, with snapping off
-(`data-driven`, lifted 120 ms after the row rests), so there is no smooth
-scroll to restart and nothing to fight. A hand flick of the strip is told
+centre slot and the strip's `scrollLeft` is set to match,, so there is no smooth scroll
+to restart and nothing to fight. A hand flick of the strip is told
 apart by the touch or wheel that starts it; once it rests (`scrollend`, or a
 150 ms timer without it) the row goes to its middle day. Row-driven writes
 never take that path, so the two never echo. Taps are event delegation
