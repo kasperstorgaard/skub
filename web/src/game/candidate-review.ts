@@ -26,6 +26,9 @@ export type FeedbackInput = {
   note: string | null;
 };
 
+/** A textarea's CRLF line breaks as plain newlines. */
+const normalizeNote = (note: string) => note.replaceAll("\r\n", "\n");
+
 /** Applies the input to the stored feedback, a full overwrite of rating, reasons and note. */
 export function applyFeedback(
   stored: Feedback,
@@ -49,7 +52,7 @@ export function applyFeedback(
   return {
     rating: rating === null ? stored.rating : parseRating(rating),
     reasons: next,
-    note: note === null ? stored.note : note || undefined,
+    note: note === null ? stored.note : normalizeNote(note) || undefined,
   };
 }
 

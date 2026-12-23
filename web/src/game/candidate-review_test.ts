@@ -69,6 +69,15 @@ test("applyFeedback keeps the stored note when the form has none", () => {
   assertEquals(result.note, "Keep me");
 });
 
+test("applyFeedback stores a multi-line note with plain newlines", () => {
+  const result = applyFeedback(
+    { rating: 2 },
+    { rating: null, toggle: null, note: "One\r\nTwo" },
+  );
+
+  assertEquals(result.note, "One\nTwo");
+});
+
 test("applyFeedback clearing the rating clears reasons and note", () => {
   const result = applyFeedback(
     { rating: 2, reasons: ["ugly"], note: "No" },

@@ -1,4 +1,5 @@
 import type { AstroIntegration } from "astro";
+import { randomUUID } from "node:crypto";
 import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, resolve } from "node:path";
@@ -114,7 +115,7 @@ async function handle(
     if (path === `/candidates/${name}` && CANDIDATE_FILE.test(name)) {
       if (req.method === "PUT") {
         // Whole file, atomically: the watcher ignores `*.tmp.*`, so dev doesn't reload
-        const tmp = resolve(candidatesDir, `${name}.tmp.${process.pid}`);
+        const tmp = resolve(candidatesDir, `${name}.tmp.${randomUUID()}`);
         await writeFile(tmp, await readBody(req));
         await rename(tmp, resolve(candidatesDir, name));
         return send(res, 204, "");
