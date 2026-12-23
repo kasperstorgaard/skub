@@ -1252,7 +1252,7 @@ design in [design.md](design.md).
     PR closes. Each run's cleanup also deletes the previous push's preview.
     Builds doesn't delete previews, and Free caps Durable Object namespaces
     account-wide. What those miss (drafts, branches without a PR, PRs without
-    `web/` changes, pushes where `web` failed) a daily sweep
+    `web/` changes, pushes where `web` failed) a sweep every 6 hours
     (`web-preview-sweep.yml`, also dispatchable with a wider `days`) deletes:
     preview names are deterministic, so it derives `<slug>-<sha7>` from every
     commit pushed in the last 3 days (live branches, recently closed PRs) and

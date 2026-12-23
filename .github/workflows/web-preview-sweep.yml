@@ -6,12 +6,14 @@ name: Web preview sweep
 # PRs, gives <slug>-<sha7>; each branch gives <slug>. Kept: the heads of open PRs
 # (their runs may be in flight) and the branch previews of open PRs.
 # Never touches production: main is skipped and every name is a preview name.
-# The window overlaps the daily run; after a longer miss, dispatch with a larger
-# `days`. No paths filter, like every workflow here.
+# Fails closed: any failed GitHub call stops the sweep before it deletes.
+# The window overlaps the 6-hourly runs; after a longer miss, or rebases of old
+# commits (`since` is the commit date), dispatch with a larger `days`.
+# No paths filter, like every workflow here.
 
 on:
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
     inputs:
       days:
@@ -50,63 +52,79 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
-      - name: Name the stale previews
+      - name: Sweep
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           DAYS: ${{ inputs.days || '3' }}
-        run: |
-          SLUG=../.github/scripts/preview-slug.sh
-          SINCE=$(date -u -d "$DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)
-          KEEP=$(mktemp); ALL=$(mktemp); BRANCHES=$(mktemp); OPEN=$(mktemp)
-
-          # Open PRs: keep each head's push preview and its branch preview
-          gh pr list --repo "$REPO" --state open --limit 500 \
-            --json headRefName,headRefOid --jq '.[] | "\(.headRefName) \(.headRefOid)"' |
-            while read -r branch sha; do
-              echo "$($SLUG "$branch" 40)" >> "$OPEN"
-              echo "$($SLUG "$branch" 30)-${sha:0:7}" >> "$KEEP"
-            done
-
-          # Every commit pushed in the window, on live branches
-          gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name' |
-            while read -r branch; do
-              [ "$branch" = main ] && continue
-              shas=$(gh api --paginate "repos/$REPO/commits?sha=$branch&since=$SINCE&per_page=100" --jq '.[].sha')
-              [ -n "$shas" ] || continue
-              echo "$branch" >> "$BRANCHES"
-              for sha in $shas; do echo "$($SLUG "$branch" 30)-${sha:0:7}" >> "$ALL"; done
-            done
-
-          # Branches since deleted, from PRs closed in the window (best effort)
-          gh pr list --repo "$REPO" --state closed --limit 200 \
-            --search "updated:>=${SINCE%T*}" \
-            --json number,headRefName --jq '.[] | "\(.number) \(.headRefName)"' |
-            while read -r number branch; do
-              [ "$branch" = main ] && continue
-              echo "$branch" >> "$BRANCHES"
-              for sha in $(gh api "repos/$REPO/pulls/$number/commits?per_page=100" --jq '.[].sha'); do
-                echo "$($SLUG "$branch" 30)-${sha:0:7}" >> "$ALL"
-              done
-            done
-
-          # Push previews not kept, then branch previews without an open PR
-          {
-            sort -u "$ALL" | grep -vxFf "$KEEP" || true
-            sort -u "$BRANCHES" | while read -r b; do $SLUG "$b" 40; done | sort -u | grep -vxFf "$OPEN" || true
-          } | grep -vxE 'main|skub|' > ../stale.txt || true
-          echo "Stale previews: $(wc -l < ../stale.txt)"
-
-      - name: Delete them
-        env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          set -euo pipefail
+          SLUG=../.github/scripts/preview-slug.sh
+          SINCE=$(date -u -d "$DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)
+          ALL=$(mktemp); BRANCHES=$(mktemp); KEEP=$(mktemp); OPEN=$(mktemp); STALE=$(mktemp)
+
+          # main's history never had a branch push preview
+          MAIN=$(gh api --paginate "repos/$REPO/commits?sha=main&since=$SINCE&per_page=100" --jq '.[].sha')
+
+          # Every commit pushed in the window, on live branches
+          BRANCH_LIST=$(gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name')
+          [ -n "$BRANCH_LIST" ] || { echo "No branches listed"; exit 1; }
+          while read -r branch; do
+            [ "$branch" = main ] && continue
+            SHAS=$(gh api --paginate "repos/$REPO/commits?sha=$branch&since=$SINCE&per_page=100" --jq '.[].sha')
+            [ -n "$SHAS" ] || continue
+            echo "$branch" >> "$BRANCHES"
+            for sha in $SHAS; do
+              grep -qxF "$sha" <<< "$MAIN" && continue
+              echo "$($SLUG "$branch" 30)-${sha:0:7}" >> "$ALL"
+            done
+          done <<< "$BRANCH_LIST"
+
+          # Branches since deleted, from PRs closed in the window (best effort)
+          CLOSED=$(gh pr list --repo "$REPO" --state closed --limit 200 \
+            --search "updated:>=${SINCE%T*}" \
+            --json number,headRefName --jq '.[] | "\(.number) \(.headRefName)"')
+          while read -r number branch; do
+            [ -n "$number" ] || continue
+            [ "$branch" = main ] && continue
+            SHAS=$(gh api "repos/$REPO/pulls/$number/commits?per_page=100" --jq '.[].sha')
+            echo "$branch" >> "$BRANCHES"
+            for sha in $SHAS; do
+              grep -qxF "$sha" <<< "$MAIN" && continue
+              echo "$($SLUG "$branch" 30)-${sha:0:7}" >> "$ALL"
+            done
+          done <<< "$CLOSED"
+
+          # Open PRs last, right before deleting: a push mid-sweep stays kept.
+          # Keep each head's push preview and its branch preview.
+          PRS=$(gh pr list --repo "$REPO" --state open --limit 500 \
+            --json headRefName,headRefOid --jq '.[] | "\(.headRefName) \(.headRefOid)"')
+          COUNT=$(gh api "repos/$REPO/pulls?state=open&per_page=1" --jq 'length')
+          if [ "$COUNT" -gt 0 ] && [ -z "$PRS" ]; then
+            echo "Open PRs exist but none were listed"; exit 1
+          fi
+          while read -r branch sha; do
+            [ -n "$branch" ] || continue
+            echo "$($SLUG "$branch" 40)" >> "$OPEN"
+            echo "$($SLUG "$branch" 30)-${sha:0:7}" >> "$KEEP"
+          done <<< "$PRS"
+          if [ "$COUNT" -gt 0 ] && [ ! -s "$KEEP" ]; then
+            echo "Nothing to keep although PRs are open"; exit 1
+          fi
+
+          # Push previews not kept, then branch previews without an open PR
+          sort -u "$ALL" | { grep -vxFf "$KEEP" || true; } > "$STALE"
+          sort -u "$BRANCHES" | while read -r b; do $SLUG "$b" 40; done | sort -u \
+            | { grep -vxFf "$OPEN" || true; } >> "$STALE"
+          { grep -vxE 'main|skub|' "$STALE" || true; } | sort -u > "$STALE.final"
+          echo "Stale previews: $(wc -l < "$STALE.final")"
+
           # "Not found" is fine: most commits never built a preview
           while read -r name; do
-            [ -n "$name" ] || continue
             out=$(mktemp)
-            bunx cf previews delete "$name" --worker skub --force > "$out" 2>&1 \
+            node_modules/.bin/cf previews delete "$name" --worker skub --force > "$out" 2>&1 \
               || { cat "$out"; grep -qi "not found" "$out"; }
             cat "$out"
-          done < ../stale.txt
+          done < "$STALE.final"
