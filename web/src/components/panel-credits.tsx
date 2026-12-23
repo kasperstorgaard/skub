@@ -50,7 +50,7 @@ export function PanelCredits({ className, feedbackFrom }: PanelCreditsProps) {
           </a>
         </p>
 
-        <div className="flex flex-wrap gap-x-2 lg:flex-col text-2">
+        <div className="flex flex-wrap gap-x-2 gap-y-1 lg:flex-col text-2">
           <a
             href="https://github.com/kasperstorgaard/ricochet"
             className="flex gap-1 text-text-2"

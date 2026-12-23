@@ -77,8 +77,8 @@ const { onboardingLevel } = recommendedPuzzle;
   </Main>
 
   {stats.totalSolves > 0 && (
-      <div slot="panel" class="col-[2/3] flex flex-col items-start gap-fl-2 text-2 text-text-2 lg:col-auto lg:row-start-3 lg:self-stretch">
-        <StatsSummary stats={stats} userScore={userScore} className="lg:w-full" />
-      </div>
+    <div slot="panel" class="col-[2/3] flex flex-col items-start gap-fl-2 text-2 text-text-2 lg:col-auto lg:row-start-3 lg:self-stretch">
+      <StatsSummary stats={stats} userScore={userScore} className="lg:w-full" />
+    </div>
   )}
 </Layout>
