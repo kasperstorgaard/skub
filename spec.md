@@ -22,5 +22,7 @@ content.
 No page has a primary CTA after content yet, so only the secondary treatment
 ships in use; `kind="primary"` is there for the next one.
 
+**Look change (owner request):** the faded divider, and nudges no longer carry their own padding.
+
 **Non-goals:** copy, behaviour and flows (decision 58) stay; dialogs are not
 touched; Flash gets the minimum.

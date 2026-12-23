@@ -19,7 +19,7 @@ link (links styled as buttons are fine).
 
 ## Interactive elements
 
-Buttons can have a size variant, but there are no primary secondary buttons.
+Buttons can have a size variant. Calls to action after content are covered below.
 <a> tags can be styled as buttons using .btn className.
 
 ## Layout & spacing
@@ -68,8 +68,9 @@ levels, each about twice the one below, and nothing in between:
 
 ### Calls to action after content
 
-CTAs that follow a page's main content go through `Cta`, inside `Main`, after
-the content. Never place one ad hoc.
+CTAs that follow a page's main content go through `Cta`, right after that
+content: the board wrapper on the puzzle and editor pages, the list on the
+solutions page. Never place one ad hoc.
 
 - `kind="primary"`: the page's next step. A full `.btn`, directly after the
   content.

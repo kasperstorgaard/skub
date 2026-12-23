@@ -7,13 +7,12 @@ type EditorNudgeProps = {
   href?: string;
   /** With JS the link opens in place: it gets the href instead of a navigation. */
   onNavigate: (href: string) => void;
-  className?: string;
 };
 
 /** Under the toolbar: sending the puzzle in, enabled once the board solves. */
-export function EditorNudge({ href, onNavigate, className }: EditorNudgeProps) {
+export function EditorNudge({ href, onNavigate }: EditorNudgeProps) {
   return (
-    <Cta kind="secondary" className={className}>
+    <Cta kind="secondary">
       <p className="min-w-[16ch] text-center leading-snug">Happy with it?</p>
 
       {href ? (
