@@ -6,6 +6,8 @@ difficulty: medium
 number: 167
 minMoves: 9
 flashStart: G7G1-E1
+mediumStart: G7G1-E1
+easyStart: G7G1-E1-E3
 ---
 
 ```

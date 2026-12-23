@@ -6,6 +6,7 @@ difficulty: medium
 minMoves: 8
 number: 242
 flashStart: H8H1-G4E4
+easyStart: H8H1-G4E4
 ---
 
 ```

@@ -6,6 +6,7 @@ createdAt: 2026-12-09T19:53:48.496Z
 difficulty: medium
 minMoves: 8
 flashStart: C2H6-H1H5
+easyStart: C2H6-H1H5
 ---
 
 ```

@@ -13,9 +13,11 @@
     "test": "bun test src scripts --coverage && node --test plugins/*_test.ts",
     "check:size": "bun scripts/check-size.ts",
     "check:islands": "bun scripts/check-island-roots.ts",
+    "check:starts": "bun scripts/check-starts.ts",
+    "backfill:starts": "bun scripts/backfill-starts.ts",
     "select-e2e": "bun scripts/select-e2e-tests.ts",
     "e2e": "bunx --bun playwright test",
-    "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test && bun run check:islands"
+    "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test && bun run check:islands && bun run check:starts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "15.0.0-beta.6",

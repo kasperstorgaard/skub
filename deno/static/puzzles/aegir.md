@@ -6,6 +6,8 @@ difficulty: medium
 minMoves: 9
 number: 116
 flashStart: C4B4-B8
+mediumStart: C4B4-B8
+easyStart: C4B4-B8-E4G4
 ---
 
 ```

@@ -6,6 +6,7 @@ difficulty: medium
 number: 172
 minMoves: 8
 flashStart: E6E5-A5
+easyStart: E6E5-A5
 ---
 
 ```

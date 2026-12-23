@@ -6,6 +6,8 @@ createdAt: 2026-12-18T20:12:58.314Z
 difficulty: medium
 minMoves: 9
 flashStart: D6A6-A3
+mediumStart: D6A6-A3
+easyStart: D6A6-A3-H3
 ---
 
 ```

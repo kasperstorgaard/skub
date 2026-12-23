@@ -6,6 +6,7 @@ difficulty: medium
 minMoves: 8
 number: 206
 flashStart: H2H6-B2H2
+easyStart: H2H6-B2H2
 ---
 
 ```
