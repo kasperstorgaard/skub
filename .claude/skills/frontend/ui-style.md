@@ -19,7 +19,8 @@ link (links styled as buttons are fine).
 
 ## Interactive elements
 
-Buttons can have a size variant. Calls to action after content are covered below.
+Buttons can have a size variant. Calls to action after content are covered
+below.
 <a> tags can be styled as buttons using .btn className.
 
 ## Layout & spacing
