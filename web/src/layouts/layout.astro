@@ -1,15 +1,21 @@
 ---
 import "@/styles.css";
 import { CookieBanner } from "@/components/cookie-banner.tsx";
+import { Panel } from "@/components/panel.tsx";
 import { getThemeSection, resolveTheme } from "@/lib/themes.ts";
 import { getConsentCookie } from "@/server/cookies.ts";
 
-type Props = { title?: string; ogImage?: string };
+type Props = {
+  title?: string;
+  ogImage?: string;
+  /** Adds the panel's "Send feedback" link, opening over this page. */
+  feedback?: boolean;
+};
 
 // One stylesheet per theme; only the player's is linked.
 const themeCss = import.meta.glob<string>("../styles/themes/*.css", { query: "?url", import: "default", eager: true });
 
-const { title = "Skub", ogImage } = Astro.props;
+const { title = "Skub", ogImage, feedback } = Astro.props;
 const bodyClass = [
   "grow grid grid-cols-[minmax(var(--size-fluid-3),auto)_1fr_minmax(var(--size-fluid-3),auto)]",
   "sm:grid-cols-[minmax(var(--size-fluid-3),auto)_max-content_minmax(var(--size-fluid-3),auto)]",
@@ -40,6 +46,9 @@ const description = "Slide the puck to the target. Fewest moves wins.";
   </head>
   <body class:list={bodyClass}>
     <slot />
+    <Panel feedbackFrom={feedback ? Astro.url.href : undefined}>
+      {Astro.slots.has("panel") && <slot name="panel" />}
+    </Panel>
     {!getConsentCookie(Astro.request.headers) && <CookieBanner />}
   </body>
 </html>

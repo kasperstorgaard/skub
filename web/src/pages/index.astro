@@ -3,7 +3,6 @@ import { Header } from "@/components/header.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowRight } from "@/components/icons/arrow-right.ts";
 import { Main } from "@/components/main.tsx";
-import { Panel } from "@/components/panel.tsx";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
 import { TutorialCard } from "@/components/tutorial-card.tsx";
@@ -77,11 +76,9 @@ const { onboardingLevel } = recommendedPuzzle;
 
   </Main>
 
-  <Panel>
-    {stats.totalSolves > 0 && (
-      <div class="col-[2/3] flex flex-col items-start gap-fl-2 text-2 text-text-2 lg:col-auto lg:row-start-3 lg:self-stretch">
+  {stats.totalSolves > 0 && (
+      <div slot="panel" class="col-[2/3] flex flex-col items-start gap-fl-2 text-2 text-text-2 lg:col-auto lg:row-start-3 lg:self-stretch">
         <StatsSummary stats={stats} userScore={userScore} className="lg:w-full" />
       </div>
-    )}
-  </Panel>
+  )}
 </Layout>

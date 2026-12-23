@@ -3,6 +3,7 @@ import { clsx } from "clsx/lite";
 import { Icon } from "@/components/icon.tsx";
 import { GithubLogo } from "@/components/icons/github-logo.ts";
 import { LinkedinLogo } from "@/components/icons/linkedin-logo.ts";
+import { PencilSimple } from "@/components/icons/pencil-simple.ts";
 import { getFeedbackHref } from "@/game/actions/feedback.ts";
 
 type PanelCreditsProps = {
@@ -26,7 +27,7 @@ function FeedbackLink({ from }: { from: string }) {
 }
 
 /**
- * The credit, GitHub and LinkedIn, on every `Panel`.
+ * The credit, GitHub, LinkedIn and the builder link, on every `Panel`.
  * Mobile: one row at the foot. Desktop: the row dissolves into the panel's grid.
  */
 export function PanelCredits({ className, feedbackFrom }: PanelCreditsProps) {
@@ -49,7 +50,7 @@ export function PanelCredits({ className, feedbackFrom }: PanelCreditsProps) {
           </a>
         </p>
 
-        <div className="flex gap-2 lg:flex-col text-2">
+        <div className="flex flex-wrap gap-x-2 lg:flex-col text-2">
           <a
             href="https://github.com/kasperstorgaard/ricochet"
             className="flex gap-1 text-text-2"
@@ -63,6 +64,10 @@ export function PanelCredits({ className, feedbackFrom }: PanelCreditsProps) {
           >
             <Icon icon={LinkedinLogo} />
             LinkedIn
+          </a>
+          <a href="/puzzles/build" className="flex gap-1 text-text-2">
+            <Icon icon={PencilSimple} />
+            Create a puzzle
           </a>
         </div>
       </footer>
