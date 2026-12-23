@@ -1,5 +1,4 @@
-import { clsx } from "clsx/lite";
-
+import { Cta } from "@/components/cta.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { PaperPlaneTilt } from "@/components/icons/paper-plane-tilt.ts";
 
@@ -8,19 +7,12 @@ type EditorNudgeProps = {
   href?: string;
   /** With JS the link opens in place: it gets the href instead of a navigation. */
   onNavigate: (href: string) => void;
-  className?: string;
 };
 
 /** Under the toolbar: sending the puzzle in, enabled once the board solves. */
-export function EditorNudge({ href, onNavigate, className }: EditorNudgeProps) {
+export function EditorNudge({ href, onNavigate }: EditorNudgeProps) {
   return (
-    <aside
-      className={clsx(
-        "flex flex-col place-content-center gap-2 p-2 px-3",
-        "text-text-2 text-pretty",
-        className,
-      )}
-    >
+    <Cta kind="primary">
       <p className="min-w-[16ch] text-center leading-snug">Happy with it?</p>
 
       {href ? (
@@ -41,6 +33,6 @@ export function EditorNudge({ href, onNavigate, className }: EditorNudgeProps) {
           Send it in
         </button>
       )}
-    </aside>
+    </Cta>
   );
 }

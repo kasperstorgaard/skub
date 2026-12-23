@@ -1,6 +1,7 @@
 import type { Signal } from "@preact/signals";
 import { useEffect, useRef, useState } from "preact/hooks";
 
+import { Cta } from "@/components/cta.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { LightningFill } from "@/components/icons/lightning-fill.ts";
 import { isStuck } from "@/game/flash.ts";
@@ -37,15 +38,19 @@ export function FlashNudge({ href, minMoves, flash }: FlashNudgeProps) {
   if (!isShown || !flash || flash.isOn || flash.isExplained) return null;
 
   return (
-    <aside className="flex flex-col place-content-center gap-2 p-2 px-3 max-w-2xs mx-auto mt-fl-2 text-text-2 text-pretty animate-fade-in print:hidden">
+    <Cta kind="secondary" className="animate-fade-in">
       <p className="min-w-[16ch] text-center leading-snug">
         In a rush, or stuck?
       </p>
 
-      <a href={getFlashDialogHref(href.value)} className="btn">
+      <a
+        href={getFlashDialogHref(href.value)}
+        className="btn"
+        data-variant="quiet"
+      >
         <Icon icon={LightningFill} />
         Try Flash mode
       </a>
-    </aside>
+    </Cta>
   );
 }

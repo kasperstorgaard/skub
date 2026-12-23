@@ -91,6 +91,16 @@
     background-color: var(--color-surface-2);
   }
 
+  /* Sets a secondary CTA off from the content: short, faded at both ends */
+  .cta-divider {
+    inline-size: 50%;
+    margin: 0;
+    border: 0;
+    block-size: var(--border-size-1);
+    background-color: var(--color-surface-3);
+    mask-image: linear-gradient(to right, transparent, #000, transparent);
+  }
+
   .btn:is([disabled], [aria-disabled]),
   .icon-btn:is([disabled], [aria-disabled]) {
     filter: opacity(0.4);

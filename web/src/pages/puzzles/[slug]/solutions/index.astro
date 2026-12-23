@@ -83,7 +83,7 @@ const { paths, extra } = selectPaths(groups, { id, ...own });
         )
       }
 
-      {askRating && <RateNudge href={Astro.url.href} className="max-w-2xs mx-auto" />}
+      {askRating && <RateNudge href={Astro.url.href} />}
     </div>
   </Main>
 
