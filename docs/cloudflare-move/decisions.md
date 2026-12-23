@@ -1222,10 +1222,11 @@ design in [design.md](design.md).
     previews: the preview `COOKIE_SIGNING_KEY`
     ([62](#62-the-new-app-signs-cookies-with-its-own-key) still stands: a
     separate key), `E2E_SECRET`, and the dev `AUTH0_CLIENT_SECRET`. Production
-    also has `RESEND_API_KEY` and `SUBMISSIONS_EMAIL` as Worker secrets;
-    previews skip emails like dev and have no Resend key. GitHub keeps only what
-    CI itself needs: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for
-    cleanup, and `E2E_SECRET`, which Playwright sends.
+    also has `RESEND_API_KEY` as a Worker secret and `SUBMISSIONS_EMAIL` as a
+    production build variable; previews skip emails like dev and have no Resend
+    key. GitHub keeps only what CI itself needs: `CLOUDFLARE_API_TOKEN` and
+    `CLOUDFLARE_ACCOUNT_ID` for cleanup, and `E2E_SECRET`, which Playwright
+    sends.
   - Previews are built by Workers Builds (Worker Previews, non-production branch
     builds), not by GitHub Actions. Its preview command deploys a fresh
     `<branch>-<short sha>` preview per push, plus the branch-named one for
