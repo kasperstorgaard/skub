@@ -1,16 +1,15 @@
 import { bindings, defineConfig, exports } from "@cloudflare/config";
 
-// Auth0's domain and client ID are plain vars kept in Cloudflare: deploys read
-// them from Workers Builds' build variables, previews from the GitHub preview
-// environment, `astro dev` from the local env file like a secret.
+// Auth0's domain and client ID are plain vars kept in Cloudflare: Workers Builds
+// build variables (decision 69), read here at build time. Unset (the CI build
+// check, `astro dev`), they're declared like a secret and come from the local
+// env file.
 function buildVar(name: string) {
   const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set for this build`);
-  return bindings.text(value);
+  return value ? bindings.text(value) : bindings.secret();
 }
 
 export default defineConfig((ctx) => {
-  const isDev = ctx.mode === "development";
   return {
     worker: {
       name: "skub",
@@ -30,10 +29,8 @@ export default defineConfig((ctx) => {
         // isPreview is true under `cf previews deploy`; see server/env.ts.
         APP_ENV: bindings.text(ctx.isPreview ? "preview" : "production"),
         COOKIE_SIGNING_KEY: bindings.secret(),
-        AUTH0_DOMAIN: isDev ? bindings.secret() : buildVar("AUTH0_DOMAIN"),
-        AUTH0_CLIENT_ID: isDev
-          ? bindings.secret()
-          : buildVar("AUTH0_CLIENT_ID"),
+        AUTH0_DOMAIN: buildVar("AUTH0_DOMAIN"),
+        AUTH0_CLIENT_ID: buildVar("AUTH0_CLIENT_ID"),
         AUTH0_CLIENT_SECRET: bindings.secret(),
         RESEND_API_KEY: bindings.secret(),
         // Previews send to Resend's test inbox instead.
