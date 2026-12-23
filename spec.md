@@ -58,9 +58,14 @@ divided by seven: browsers snap column widths to 1/64 px, which drifts by
 several px over a few hundred days. The row reports its progress as a slot
 where a centred card is a whole number (the gap between cards is allowed for).
 
-On mobile only, the title is one size up (`text-8`, `lg:text-7` on desktop),
-the strip follows it at the page's own gap, and the cards sit `gap-fl-4`
-plus `mt-fl-3` below the strip; the wrapper is `lg:hidden`, so desktop is untouched.
+On mobile only, the title is one size up (`text-8`, `lg:text-7` on desktop).
+The strip is a bridge: 42px from the title (the page's 28px row gap plus
+`mt-fl-2`) and 42px to the centred card's top edge (`gap-fl-3`, the row's
+`mt-fl-2` and its `py-2`). The space under the row is trimmed from 70px to
+28px: `Main` takes `max-lg:pb-0 max-lg:-mb-fl-4` through its `className`, which
+cancels its own bottom padding and part of the body's 56px row gap, so the
+footer's top line sits 28px under the row. The wrapper is `lg:hidden`, so
+desktop is untouched.
 
 ## Risk score
 
