@@ -160,15 +160,15 @@ dev-only pages plus the dev-only filesystem integration. Excluded from
 production builds, so it has no preview e2e. See
 [design.md](design.md#authoring-tool).
 
-| Flow                    | Routes                                                             | E2E today | Keep?                                    | Ported | Notes                                         |
-| ----------------------- | ------------------------------------------------------------------ | --------- | ---------------------------------------- | ------ | --------------------------------------------- |
-| Browse candidates       | `GET /candidates` (`?show=promoted`)                               | none      | yes, ported before the switch (dev-only) | yes    | 404 outside dev.                              |
-| Review a candidate      | `GET /candidates/[slug]`, `GET /candidates/review`                 | none      | yes, ported before the switch (dev-only) |        | Ratings and route tags via `/api/candidates`. |
-| Edit a candidate        | `GET /candidates/[slug]/edit`                                      | none      | yes, ported before the switch (dev-only) |        | Opens it in the editor.                       |
-| Promote                 | `POST /candidates/[slug]/promote`                                  | none      | yes, ported before the switch (dev-only) |        | Writes `static/puzzles`.                      |
-| Candidate API           | `POST /api/candidates`                                             | none      | yes, ported before the switch (dev-only) |        | Writes `candidates/*.md`.                     |
-| Scoring and calibration | `scripts/` (score-corpus, check-calibration, ...) | none      | yes, ported before the switch (dev-only) |        | Includes the metric catalog.                  |
-| List candidates (script)  | `deno/scripts/list-candidates.ts`                                  | none      | no: the /candidates page replaces it     |        | Not ported.                                   |
+| Flow                     | Routes                                             | E2E today | Keep?                                    | Ported | Notes                                         |
+| ------------------------ | -------------------------------------------------- | --------- | ---------------------------------------- | ------ | --------------------------------------------- |
+| Browse candidates        | `GET /candidates` (`?show=promoted`)               | none      | yes, ported before the switch (dev-only) | yes    | 404 outside dev.                              |
+| Review a candidate       | `GET /candidates/[slug]`, `GET /candidates/review` | none      | yes, ported before the switch (dev-only) |        | Ratings and route tags via `/api/candidates`. |
+| Edit a candidate         | `GET /candidates/[slug]/edit`                      | none      | yes, ported before the switch (dev-only) |        | Opens it in the editor.                       |
+| Promote                  | `POST /candidates/[slug]/promote`                  | none      | yes, ported before the switch (dev-only) |        | Writes `static/puzzles`.                      |
+| Candidate API            | `POST /api/candidates`                             | none      | yes, ported before the switch (dev-only) |        | Writes `candidates/*.md`.                     |
+| Scoring and calibration  | `scripts/` (score-corpus, check-calibration, ...)  | none      | yes, ported before the switch (dev-only) |        | Includes the metric catalog.                  |
+| List candidates (script) | `deno/scripts/list-candidates.ts`                  | none      | no: the /candidates page replaces it     |        | Not ported.                                   |
 
 ## Dev-only behaviour in player routes
 
