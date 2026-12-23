@@ -1,6 +1,7 @@
 ---
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
+import { ReviewDraft } from "@/components/review-draft.tsx";
 import { player as playerStore } from "@/db/store.ts";
 import { newPuzzleDraft } from "@/game/draft.ts";
 import { parsePuzzle } from "@/game/parser.ts";
@@ -26,6 +27,9 @@ const puzzle = record?.draft ? parsePuzzle(record.draft, { validate: false }) : 
   <Main className="lg:relative">
     <Header back={{ href: "/" }} />
 
-    <EditorRoot client:load href={Astro.url.href} puzzle={puzzle} email={profile.email} review={readEnv().appEnvironment === "development"} />
+    <EditorRoot client:load href={Astro.url.href} puzzle={puzzle} email={profile.email} />
+
+    {/* Dev only: the stored draft, a beat behind the island's autosave */}
+    {readEnv().appEnvironment === "development" && record?.draft && <ReviewDraft markdown={record.draft} />}
   </Main>
 </Layout>

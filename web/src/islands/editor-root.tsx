@@ -6,7 +6,6 @@ import { replaceLocation, useLocation } from "@/client/location.ts";
 import { Board } from "@/components/board.tsx";
 import { EditableName } from "@/components/editable-name.tsx";
 import { EditorNudge } from "@/components/editor-nudge.tsx";
-import { ReviewDraft } from "@/components/review-draft.tsx";
 import { SolutionBadge } from "@/components/solution-badge.tsx";
 import { canSubmit, getSubmitHref } from "@/game/actions/submit.ts";
 import { slugify } from "@/game/draft.ts";
@@ -27,8 +26,6 @@ type EditorRootProps = {
   puzzle: Puzzle;
   /** The logged-in player's address, offered as the reply address on submissions. */
   email?: string;
-  /** Dev only: offers sending the draft to review. */
-  review?: boolean;
 };
 
 /** The page set the board inert until it hydrated: it can act now. */
@@ -164,7 +161,6 @@ export function EditorRoot(props: EditorRootProps) {
       <EditorHeader puzzle={puzzle} solveState={solveState} />
       <EditorStage {...{ puzzle, href, solveState, onNavigate }} />
       <SubmitDialog {...{ puzzle, href, solveState }} email={props.email} />
-      {props.review && <ReviewDraft puzzle={puzzle.value} />}
       <EditorSolver puzzle={puzzle} solveState={solveState} />
       <EditorAutosave puzzle={puzzle} />
       <EditorKeyboardShortcuts puzzle={puzzle} active={active} />
