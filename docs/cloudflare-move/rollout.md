@@ -96,9 +96,9 @@ web/               the new app, Bun only
   differences, recorded in [parity.md](parity.md#deliberate-test-differences).
 - **CI:** one set of workflows at the root, with path filters: Deno jobs (with
   the Deno suite) for `deno/**`, Bun jobs (Oxlint, Oxfmt, `tsc`, `bun test`,
-  build, the web suite against the preview; the job lands in step 0.5, the
-  build, preview and suite in step 2) for `web/**` and the puzzle corpus it
-  bundles (see [harness.md](harness.md#new-app-ci-pipeline)).
+  build, the web suite against the Workers Builds preview; the job lands in step
+  0.5, the build, preview and suite in step 2) for `web/**` and the puzzle
+  corpus it bundles (see [harness.md](harness.md#new-app-ci-pipeline)).
 
 ## Spikes (throwaway, done)
 
@@ -209,9 +209,13 @@ The new app boots on workerd (the toolchain and CI are already there from step
 - The repo connected to Workers Builds for production deploys from `main`: root
   directory `web/`, `cf` build and deploy commands (not the dashboard's default
   `wrangler`). Not before `web/` exists, or every PR gets a failing check.
-- Previews deployed by CI with `cf previews deploy --preview-name <branch>`, for
-  changes under `web/`; the e2e job depends on the deploy job. The DO is reached
-  through `exports`, never a named binding, so previews don't share storage
+- Deploy config in Cloudflare: build variables for plain vars, Worker and
+  Previews Base secrets for the rest
+  ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)).
+- Previews built by Workers Builds (watch paths: `web/` and the puzzle corpus),
+  not CI. CI waits for the "Workers Builds: skub" check run, then runs e2e
+  against the preview, and deletes previews. The DO is reached through
+  `exports`, never a named binding, so previews don't share storage
   ([decision 52](decisions.md#52-reach-the-do-through-exports-previews-through-cf-previews)).
 
 ### 3. Store
