@@ -9,7 +9,8 @@ export default defineConfig({
   testDir: ".",
   // Page tests beside their pages, journeys in e2e/
   testMatch: ["e2e/*_test.ts", "src/pages/**/_e2e/*_test.ts"],
-  use: { baseURL },
+  // Per attempt: a flaky test's failed first attempt keeps its trace
+  use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure" },
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   reporter: isCI ? [["github"], ["html", { open: "never" }]] : "list",
