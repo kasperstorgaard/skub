@@ -132,7 +132,7 @@ jobs:
     needs: [changes, web]
     if: needs.web.result == 'success' && needs.changes.outputs.build == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     permissions:
       contents: read
       checks: read
@@ -175,7 +175,7 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          for i in $(seq 1 120); do
+          for i in $(seq 1 40); do
             RUN=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
               --jq '[.check_runs[] | select(.name == "Workers Builds: skub")] | first // empty | "\(.status) \(.conclusion // "")"') || RUN=""
             echo "Workers Builds: ${RUN:-no check run yet}"
@@ -194,7 +194,7 @@ jobs:
           done
           # A preview may still appear after this; the next push's cleanup
           # deletes it as its previous push preview
-          echo "Workers Builds did not finish after 30 minutes"
+          echo "Workers Builds did not finish after 10 minutes"
           exit 1
 
       # A fresh preview serves TLS errors and 404s for about a minute; e2e

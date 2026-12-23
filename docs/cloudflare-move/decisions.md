@@ -1248,7 +1248,7 @@ design in [design.md](design.md).
     `build` output over the same paths, but Builds applies them per push: when
     no "Workers Builds: skub" check run appears within 3 minutes, or it skipped,
     CI treats the push as unbuilt and runs no e2e. Each run's cleanup also
-    deletes the previous push's preview, and a wait that times out after 30
+    deletes the previous push's preview, and a wait that times out after 10
     minutes can leave a late preview for that to catch.
   - Accepted: every open PR keeps its branch preview, about 6 Durable Object
     namespaces each against the Free plan's account-wide cap, which bounds open
