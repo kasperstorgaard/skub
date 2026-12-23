@@ -3,6 +3,14 @@ import type { SlotRange } from "@/game/date.ts";
 
 const letters = "MTWTFSS";
 
+/** One formatter for every link's accessible name. */
+const nameFormat = new Intl.DateTimeFormat("en", {
+  timeZone: "UTC",
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+});
+
 type DayStripProps = {
   bounds: SlotRange;
   /** The day to start centred on. */
@@ -32,7 +40,18 @@ export function DayStrip({ bounds, current, today, solved }: DayStripProps) {
     <nav
       id="archive-days-strip"
       aria-label="Days"
-      className="relative grid grid-flow-col auto-cols-[calc(100%/7)] text-center overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar lg:hidden"
+      className={[
+        "relative grid grid-flow-col auto-cols-[calc(100%/7)] text-center overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar lg:hidden",
+        // Every day link
+        "[&_a]:snap-center [&_a]:flex [&_a]:flex-col [&_a]:items-center [&_a]:gap-1 [&_a]:no-underline [&_a]:text-text-1",
+        "[&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-brand [&_a:focus-visible]:rounded-1",
+        "[&_[data-letter]]:text-2 [&_[data-letter]]:text-text-2",
+        "[&_[data-day]]:flex [&_[data-day]]:items-center [&_[data-day]]:justify-center [&_[data-day]]:size-9 [&_[data-day]]:rounded-round [&_[data-day]]:text-3 [&_[data-day]]:leading-none",
+        "[&_[data-dot]]:size-1 [&_[data-dot]]:rounded-round [&_a[data-solved]_[data-dot]]:bg-text-2",
+        // The centred day's ring; today stays pink inside it
+        "[&_a[aria-current=date]_[data-day]]:outline-2 [&_a[aria-current=date]_[data-day]]:outline-link [&_a[aria-current=date]_[data-day]]:-outline-offset-2",
+        "[&_a[aria-current=date]:not([data-today])_[data-day]]:text-link [&_a[data-today]_[data-day]]:text-brand",
+      ].join(" ")}
     >
       {spacer.map((key) => (
         <span key={key} aria-hidden="true" />
@@ -63,11 +82,7 @@ type DayProps = {
 function Day({ number, isCurrent, isToday, isSolved }: DayProps) {
   const date = getPuzzleDate(number);
   const iso = date.toString();
-  const name = date.toLocaleString("en", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
+  const name = nameFormat.format(Date.UTC(date.year, date.month - 1, date.day));
 
   return (
     <a
@@ -78,30 +93,16 @@ function Day({ number, isCurrent, isToday, isSolved }: DayProps) {
         .filter(Boolean)
         .join(", ")}
       data-today={isToday ? "" : undefined}
+      data-solved={isSolved ? "" : undefined}
       aria-current={isCurrent ? "date" : undefined}
-      className={[
-        "group snap-center flex flex-col items-center gap-1 no-underline text-text-1",
-        isCurrent ? "[scroll-initial-target:nearest]" : "",
-      ].join(" ")}
+      className={isCurrent ? "[scroll-initial-target:nearest]" : undefined}
     >
-      <span className="text-2 text-text-2" aria-hidden="true">
+      <span data-letter aria-hidden="true">
         {letters[date.dayOfWeek - 1]}
       </span>
-      <span
-        className={[
-          "flex items-center justify-center size-9 rounded-round text-3 leading-none",
-          // Today stays pink, inside the ring when centred
-          isToday ? "text-brand" : "group-aria-[current=date]:text-link",
-          "group-aria-[current=date]:outline-2 group-aria-[current=date]:outline-link group-aria-[current=date]:-outline-offset-2",
-        ].join(" ")}
-      >
-        {date.day}
-      </span>
+      <span data-day>{date.day}</span>
       {/* A dot's height either way, so the days line up */}
-      <span
-        className={`size-1 rounded-round ${isSolved ? "bg-text-2" : ""}`}
-        aria-hidden="true"
-      />
+      <span data-dot aria-hidden="true" />
     </a>
   );
 }

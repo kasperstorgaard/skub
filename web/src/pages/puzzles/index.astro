@@ -59,38 +59,37 @@ const puzzle = days.find((day) => day.number === current)?.puzzle;
 
     {/* Any spare height goes above the row and strip, not between them */}
     <div class="grid gap-fl-3 self-end lg:hidden">
-    <ol
-      id="archive-row"
-      aria-label="Puzzles by day"
-      class:list={[
-        // Full bleed, a card centred with 0.2 of each neighbour showing,
-        // capped for wide phones and tablets
-        "relative grid grid-flow-col auto-cols-(--col) gap-(--gap) w-dvw ml-[calc(50%_-_50dvw)] m-0 py-2 px-(--pad)",
-        "overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar",
-        "[--gap:var(--size-fluid-4)]",
-        "[--col:min((100dvw_-_2_*_var(--gap))_/_1.4,24rem)]",
-        // Lets the first and last cards centre too
-        "[--pad:calc((100dvw_-_var(--col))_/_2)]",
-        "max-lg:mt-fl-4",
-        "lg:hidden",
-      ]}
-    >
-      <ArchiveDays
-        days={days}
-        score={progress.score}
+      <ol
+        id="archive-row"
+        aria-label="Puzzles by day"
+        class:list={[
+          // Full bleed, a card centred with 0.2 of each neighbour showing,
+          // capped for wide phones and tablets
+          "relative grid grid-flow-col auto-cols-(--col) gap-(--gap) w-dvw ml-[calc(50%_-_50dvw)] m-0 py-2 px-(--pad)",
+          "overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar",
+          "[--gap:var(--size-fluid-4)]",
+          "[--col:min((100dvw_-_2_*_var(--gap))_/_1.4,24rem)]",
+          // Lets the first and last cards centre too
+          "[--pad:calc((100dvw_-_var(--col))_/_2)]",
+          "max-lg:mt-fl-4",
+          "lg:hidden",
+        ]}
+      >
+        <ArchiveDays
+          days={days}
+          score={progress.score}
+          current={current}
+          drawn={drawn}
+        />
+      </ol>
+
+      <DayStrip
+        bounds={bounds}
         current={current}
-        drawn={drawn}
+        today={getPuzzleNumber(today)}
+        solved={solved}
       />
-    </ol>
-
-    <DayStrip
-      bounds={bounds}
-      current={current}
-      today={getPuzzleNumber(today)}
-      solved={solved}
-    />
     </div>
-
 
     <section
       aria-label="Calendar"

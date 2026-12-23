@@ -32,9 +32,9 @@ The strip is a server-rendered component (`DayStrip`) with every archive day
 as a link in its own scroller: seven in view, snapping per day (centre
 aligned, like the row), with three spacer columns each end so the first and
 last days can centre. Its markup is static: the page's one island
-(`ArchiveHeading`) moves `aria-current` and the strip's scroll when the
-centred card changes, handles taps by event delegation (`goTo`), and, when a
-hand flick of the strip comes to rest (`scrollend`, or a 150 ms timer
+(`ArchiveHeading`) hands the strip to `client/archive-strip.ts`, which moves
+`aria-current` and the strip's scroll when the centred card changes, handles
+taps by event delegation (`goTo`), and, when a hand flick of the strip comes to rest (`scrollend`, or a 150 ms timer
 without it), centres the middle day's card. The echo stops by comparing the
 middle day with the centred day: the row's own moves leave the strip on the
 centred day, so they do nothing. The ring is styled from `aria-current`,
@@ -44,3 +44,9 @@ today from `data-today`. The island also places the strip on mount, since
 
 On mobile only, the title is one size up (`text-8`, `lg:text-7` on desktop)
 and the row's top margin is one step smaller (`max-lg:mt-fl-4`).
+
+## Risk score
+
+Scope 4 (rule 13): width 0 (one page, `/puzzles`), depth 1 (moderate UI: one
+component and one island's wiring touched, no server or store code), so
+2^(1 + 0 + 1) = 4, within the budget of 8.

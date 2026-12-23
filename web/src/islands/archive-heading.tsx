@@ -1,18 +1,16 @@
-// oxlint-disable max-lines-per-function -- ported from deno/ as is
+// oxlint-disable max-lines-per-function -- ported from deno/; only the strip is new, and it lives in client/
 import { useSignal } from "@preact/signals";
 import { render } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 
 import { attachArchiveScroller } from "@/client/archive-scroller.ts";
+import { attachArchiveStrip } from "@/client/archive-strip.ts";
 import { Icon } from "@/components/icon.tsx";
 import { CaretLeft } from "@/components/icons/caret-left.ts";
 import { CaretRight } from "@/components/icons/caret-right.ts";
 import { Thumbnail } from "@/components/thumbnail.tsx";
 import type { ArchiveMonth } from "@/game/archive.ts";
-import { getPuzzleDate, type SlotRange } from "@/game/date.ts";
-
-/** Empty columns each end of the strip, so the first and last days can centre. */
-const SPACERS = 3;
+import type { SlotRange } from "@/game/date.ts";
 
 type ArchiveHeadingDay = {
   date: string;
@@ -31,7 +29,7 @@ type Props = {
 /**
  * The page's title: the centred day's month with its year leading in, over
  * the month links. On mobile it also drives the row below and the day strip
- * under it, by id: their DOM stays the server's until the strip is redrawn.
+ * under it, by id: their DOM stays the server's.
  */
 export function ArchiveHeading({
   bounds,
@@ -41,6 +39,7 @@ export function ArchiveHeading({
 }: Props) {
   const day = useSignal(initial);
   const scroller = useRef<ReturnType<typeof attachArchiveScroller>>();
+  const stripHandle = useRef<ReturnType<typeof attachArchiveStrip>>();
 
   useEffect(() => {
     // Desktop keeps the calendar
@@ -54,7 +53,7 @@ export function ArchiveHeading({
       current,
       onCentre: (card) => {
         if (card.id === day.value.date) return;
-        followInStrip(card.id);
+        stripHandle.current?.follow(card.id);
         day.value = {
           date: card.id,
           month: card.dataset.month ?? "",
@@ -66,44 +65,19 @@ export function ArchiveHeading({
     });
 
     const strip = document.getElementById("archive-days-strip");
-    function onStripClick(event: MouseEvent) {
-      const link =
-        event.target instanceof Element ? event.target.closest("a") : null;
-      if (!link) return;
-      event.preventDefault();
-      scroller.current?.goTo(Number(link.dataset.number));
+    if (strip) {
+      stripHandle.current = attachArchiveStrip({
+        strip,
+        bounds,
+        centredDate: () => day.value.date,
+        goTo: (number) => scroller.current?.goTo(number),
+      });
+      // The browser places the strip from `scroll-initial-target` only sometimes
+      stripHandle.current.follow(day.value.date, "instant");
     }
-
-    // A hand flick, once it rests, centres the middle day's card. The row's
-    // own moves leave the strip on the centred day, so they stop here.
-    function onStripRest() {
-      if (!strip) return;
-      const slot = Math.floor(
-        (strip.scrollLeft + strip.clientWidth / 2) / (strip.clientWidth / 7),
-      );
-      const number = bounds.from + slot - SPACERS;
-      if (number < bounds.from || number > bounds.to) return;
-      if (getPuzzleDate(number).toString() === day.value.date) return;
-      scroller.current?.goTo(number);
-    }
-    let settle: ReturnType<typeof setTimeout> | undefined;
-    function onStripScroll() {
-      clearTimeout(settle);
-      settle = setTimeout(onStripRest, 150);
-    }
-    const hasScrollEnd = strip ? supportsScrollEnd(strip) : false;
-
-    // The browser places the strip from `scroll-initial-target` only sometimes
-    followInStrip(day.value.date, "instant");
-    strip?.addEventListener("click", onStripClick);
-    if (hasScrollEnd) strip?.addEventListener("scrollend", onStripRest);
-    else strip?.addEventListener("scroll", onStripScroll, { passive: true });
     return () => {
       scroller.current?.detach();
-      clearTimeout(settle);
-      strip?.removeEventListener("click", onStripClick);
-      strip?.removeEventListener("scrollend", onStripRest);
-      strip?.removeEventListener("scroll", onStripScroll);
+      stripHandle.current?.detach();
     };
   }, []);
 
@@ -172,21 +146,4 @@ function MonthLink({ month, direction, onClick }: MonthLinkProps) {
       {!isPrevious && <Icon icon={CaretRight} />}
     </a>
   );
-}
-
-/** Moves the strip's ring and scroll to a day: one-way, the strip never drives the row. */
-function followInStrip(date: string, behavior: ScrollBehavior = "smooth") {
-  const strip = document.getElementById("archive-days-strip");
-  const link = document.getElementById(`strip-${date}`);
-  if (!strip || !link) return;
-  strip.querySelector("[aria-current]")?.removeAttribute("aria-current");
-  link.setAttribute("aria-current", "date");
-  strip.scrollTo({
-    left: link.offsetLeft + link.offsetWidth / 2 - strip.clientWidth / 2,
-    behavior,
-  });
-}
-
-function supportsScrollEnd(element: Element): boolean {
-  return "onscrollend" in element;
 }
