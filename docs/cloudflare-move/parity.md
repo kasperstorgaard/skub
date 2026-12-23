@@ -167,7 +167,8 @@ production builds, so it has no preview e2e. See
 | Edit a candidate        | `GET /candidates/[slug]/edit`                                      | none      | yes, ported before the switch (dev-only) |        | Opens it in the editor.                       |
 | Promote                 | `POST /candidates/[slug]/promote`                                  | none      | yes, ported before the switch (dev-only) |        | Writes `static/puzzles`.                      |
 | Candidate API           | `POST /api/candidates`                                             | none      | yes, ported before the switch (dev-only) |        | Writes `candidates/*.md`.                     |
-| Scoring and calibration | `scripts/` (score-corpus, check-calibration, list-candidates, ...) | none      | yes, ported before the switch (dev-only) |        | Includes the metric catalog.                  |
+| Scoring and calibration | `scripts/` (score-corpus, check-calibration, ...) | none      | yes, ported before the switch (dev-only) |        | Includes the metric catalog.                  |
+| List candidates (script)  | `deno/scripts/list-candidates.ts`                                  | none      | no: the /candidates page replaces it     |        | Not ported.                                   |
 
 ## Dev-only behaviour in player routes
 
