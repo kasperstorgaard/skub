@@ -2,15 +2,18 @@
 import { readCandidate } from "@/authoring/candidate-file.ts";
 import CandidateScore from "@/authoring/candidate-score.astro";
 import FeedbackForm from "@/authoring/feedback-form.astro";
+import { PromoteDialog } from "@/authoring/promote-dialog.tsx";
+import { readPuzzles } from "@/authoring/puzzle-files.ts";
 import { readCandidates } from "@/authoring/read-candidates.ts";
 import ToggleTags from "@/authoring/toggle-tags.astro";
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { parseSolutionIndex, versionNeighbours } from "@/game/candidate-review.ts";
-import { candidateLabel, candidateSource, SOLUTION_TAGS } from "@/game/candidates.ts";
+import { candidateLabel, candidateSource, promoteTarget, SOLUTION_TAGS } from "@/game/candidates.ts";
 import { boardCharacter } from "@/game/character.ts";
 import { formatPuzzle } from "@/game/formatter.ts";
+import { getPromoteState, suggestName, takenSlugs } from "@/game/promote.ts";
 import { ReplayRoot } from "@/islands/replay-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { readEnv } from "@/server/read-env.ts";
@@ -27,7 +30,17 @@ const { slug, scoring } = candidate;
 const selected = parseSolutionIndex(Astro.url.searchParams.get("solution"), scoring?.solutions.length ?? 0);
 const route = scoring && selected !== null ? scoring.solutions[selected] : null;
 
-const { previous, next } = versionNeighbours((await readCandidates()).map((member) => member.slug), slug);
+const storedSlugs = (await readCandidates()).map((member) => member.slug);
+const { previous, next } = versionNeighbours(storedSlugs, slug);
+
+const taken = takenSlugs((await readPuzzles()).map((puzzle) => puzzle.slug), storedSlugs, slug);
+const target = promoteTarget(candidate, { takenSlugs: taken });
+const needsName = target.type === "ask" && !candidate.promotedAs;
+const promote = getPromoteState(Astro.url.searchParams, { needsName, suggestion: needsName ? suggestName(taken) : "" });
+const promoteHref = new URL(Astro.url);
+promoteHref.searchParams.set("promote", "1");
+const closeHref = new URL(Astro.url);
+for (const key of ["promote", "error", "name"]) closeHref.searchParams.delete(key);
 
 // The board plays the selected route
 const replay = new URL(Astro.url);
@@ -72,6 +85,24 @@ const editorDraft = formatPuzzle({ name, slug, createdAt, difficulty, minMoves, 
       <input type="hidden" name="markdown" value={editorDraft} />
       <button type="submit" class="btn">Edit</button>
     </form>
+
+    {
+      candidate.promotedAs || target.type === "shipped" ? (
+        <a href={`/puzzles/${candidate.promotedAs ?? slug}`} class="btn">
+          Play
+        </a>
+      ) : target.type === "ask" ? (
+        <a href={`${promoteHref.pathname}${promoteHref.search}`} class="btn">
+          Promote
+        </a>
+      ) : (
+        <form method="post" action={`/candidates/${slug}/promote`}>
+          <button type="submit" class="btn">
+            Promote
+          </button>
+        </form>
+      )
+    }
 
     <FeedbackForm candidate={candidate} action={`/candidates/${slug}/feedback${search}`} />
 
@@ -122,4 +153,15 @@ const editorDraft = formatPuzzle({ name, slug, createdAt, difficulty, minMoves, 
       )
     }
   </Main>
+
+  {
+    promote.open && (
+      <PromoteDialog
+        action={`/candidates/${slug}/promote`}
+        closeHref={`${closeHref.pathname}${closeHref.search}`}
+        name={promote.name}
+        error={promote.error}
+      />
+    )
+  }
 </Layout>

@@ -1,6 +1,13 @@
 import type { AstroIntegration } from "astro";
 import { randomUUID } from "node:crypto";
-import { readdir, readFile, rename, writeFile } from "node:fs/promises";
+import {
+  link,
+  readdir,
+  readFile,
+  rename,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +17,7 @@ const BRIDGE = "/__authoring/fs";
 const VIRTUAL = "virtual:authoring-bridge";
 const RESOLVED = `\0${VIRTUAL}`;
 const CANDIDATE_FILE = /^[\w-]+\.md$/;
+const PUZZLE_FILE = /^[\w-]+\.md$/;
 
 /**
  * Dev-only authoring tool: injects its pages and a Node-side bridge to the
@@ -18,6 +26,7 @@ const CANDIDATE_FILE = /^[\w-]+\.md$/;
 export function authoring(): AstroIntegration {
   let httpServer: ViteDevServer["httpServer"] = null;
   let candidatesDir = "";
+  let puzzlesDir = "";
 
   return {
     name: "skub-authoring",
@@ -32,6 +41,10 @@ export function authoring(): AstroIntegration {
         candidatesDir = resolve(
           fileURLToPath(config.root),
           "../deno/candidates",
+        );
+        puzzlesDir = resolve(
+          fileURLToPath(config.root),
+          "../deno/static/puzzles",
         );
         injectRoute({
           pattern: "/candidates",
@@ -48,6 +61,10 @@ export function authoring(): AstroIntegration {
         injectRoute({
           pattern: "/candidates/[slug]/feedback",
           entrypoint: "./src/authoring/feedback.ts",
+        });
+        injectRoute({
+          pattern: "/candidates/[slug]/promote",
+          entrypoint: "./src/authoring/promote.ts",
         });
         injectRoute({
           pattern: "/candidates/[slug]/route-tags",
@@ -76,7 +93,7 @@ export function authoring(): AstroIntegration {
         httpServer = server.httpServer;
 
         server.middlewares.use(BRIDGE, (req, res) =>
-          handle(req, res, candidatesDir),
+          handle(req, res, { candidatesDir, puzzlesDir }),
         );
       },
     },
@@ -96,7 +113,7 @@ function send(
 async function handle(
   req: IncomingMessage,
   res: ServerResponse,
-  candidatesDir: string,
+  { candidatesDir, puzzlesDir }: { candidatesDir: string; puzzlesDir: string },
 ) {
   const path = (req.url ?? "/").split("?")[0];
   try {
@@ -115,13 +132,49 @@ async function handle(
       );
       return send(res, 200, JSON.stringify(files), "application/json");
     }
+    if (path === "/puzzles" && req.method === "GET") {
+      const names = (await readdir(puzzlesDir))
+        .filter((name) => PUZZLE_FILE.test(name))
+        .toSorted();
+      const files = await Promise.all(
+        names.map(async (name) => ({
+          name,
+          text: await readFile(resolve(puzzlesDir, name), "utf8"),
+        })),
+      );
+      return send(res, 200, JSON.stringify(files), "application/json");
+    }
     const name = basename(path);
+    if (req.method === "PUT" && path === "/puzzles/manifest.json") {
+      await writeAtomically(resolve(puzzlesDir, name), await readBody(req));
+      return send(res, 204, "");
+    }
+    if (
+      req.method === "PUT" &&
+      path === `/puzzles/${name}` &&
+      PUZZLE_FILE.test(name)
+    ) {
+      // Exclusive: a hard link fails if the puzzle exists, and the file appears whole
+      const tmp = resolve(puzzlesDir, `${name}.tmp.${randomUUID()}`);
+      await writeFile(tmp, await readBody(req));
+      try {
+        await link(tmp, resolve(puzzlesDir, name));
+      } catch (error) {
+        if ((error as { code?: string }).code === "EEXIST")
+          return send(res, 409, "");
+        throw error;
+      } finally {
+        await unlink(tmp);
+      }
+      return send(res, 204, "");
+    }
     if (path === `/candidates/${name}` && CANDIDATE_FILE.test(name)) {
       if (req.method === "PUT") {
-        // Whole file, atomically: the watcher ignores `*.tmp.*`, so dev doesn't reload
-        const tmp = resolve(candidatesDir, `${name}.tmp.${randomUUID()}`);
-        await writeFile(tmp, await readBody(req));
-        await rename(tmp, resolve(candidatesDir, name));
+        // Whole file, atomically
+        await writeAtomically(
+          resolve(candidatesDir, name),
+          await readBody(req),
+        );
         return send(res, 204, "");
       }
       const text = await readFile(resolve(candidatesDir, name), "utf8");
@@ -132,6 +185,13 @@ async function handle(
     const missing = (error as { code?: string }).code === "ENOENT";
     return send(res, missing ? 404 : 500, "");
   }
+}
+
+// The watcher ignores `*.tmp.*`, so dev doesn't reload on the half-written file
+async function writeAtomically(file: string, body: string) {
+  const tmp = `${file}.tmp.${randomUUID()}`;
+  await writeFile(tmp, body);
+  await rename(tmp, file);
 }
 
 async function readBody(req: IncomingMessage): Promise<string> {
