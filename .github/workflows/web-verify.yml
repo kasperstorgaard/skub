@@ -2,10 +2,11 @@ name: Web verify
 # Verify the new app in web/ on ready PRs, stacked ones too; drafts skip.
 # `changes` decides; `web` verifies (unit checks, lint, build) whenever web/ or
 # the puzzle corpus changed. Only a stack's tip (a PR no open PR uses as its
-# base; a lone PR is its own tip) also runs `e2e`, which tests the push's
-# preview. Workers Builds deploys the previews, not this workflow: `preview`
-# waits for its check run on every PR, then `cleanup` deletes the push's
-# preview, e2e run or not. The tip's e2e covers the whole stack: it diffs
+# base; a lone PR is its own tip) also runs `e2e` when the PR changes web/,
+# against that push's own preview. Workers Builds builds every push (no build
+# watch paths) and deploys the previews, not this workflow: `preview` waits for
+# its check run on every PR, web/ change or not, then `cleanup` deletes the
+# push's preview, e2e run or not. The tip's e2e covers the whole stack: it diffs
 # against main.
 # `verify-web` is the one check to require: it passes when each of them passed
 # or was skipped.
@@ -124,13 +125,12 @@ jobs:
 
   # Workers Builds deploys the previews (web/scripts/preview-deploy.sh); this
   # job waits for its check run on the head SHA. Every PR passes through, lower
-  # stack PRs too: `cleanup` must not delete a preview before its build ends.
-  # Builds applies its watch paths per push, so a push may get no build: no
-  # check run within 3 minutes, or one that skipped, means built=false.
+  # stack and docs-only PRs too: Builds builds every push, and `cleanup` must
+  # not delete a preview before its build ends. No check run is a failure.
   # Only the tip waits for the push's preview to answer, for e2e.
   preview:
     needs: [changes, web]
-    if: needs.web.result == 'success' && needs.changes.outputs.build == 'true'
+    if: ${{ always() && needs.changes.result == 'success' && (needs.web.result == 'success' || needs.web.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -140,7 +140,6 @@ jobs:
       url: ${{ steps.name.outputs.url }}
       name: ${{ steps.name.outputs.name }}
       previous: ${{ steps.name.outputs.previous }}
-      built: ${{ steps.wait.outputs.built }}
     steps:
       - name: Setup repo
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -180,15 +179,12 @@ jobs:
               --jq '[.check_runs[] | select(.name == "Workers Builds: skub")] | first // empty | "\(.status) \(.conclusion // "")"') || RUN=""
             echo "Workers Builds: ${RUN:-no check run yet}"
             case "$RUN" in
-              "completed success") echo "built=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
-              "completed skipped" | "completed neutral")
-                echo "built=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              "completed success") exit 0 ;;
               completed*) echo "Workers Builds did not succeed"; exit 1 ;;
             esac
             if [ -z "$RUN" ] && [ "$i" -ge 12 ]; then
-              echo "No build for this push: its paths are outside the watch paths"
-              echo "built=false" >> "$GITHUB_OUTPUT"
-              exit 0
+              echo "No Workers Builds check run for this push after 3 minutes"
+              exit 1
             fi
             sleep 15
           done
@@ -200,7 +196,7 @@ jobs:
       # A fresh preview serves TLS errors and 404s for about a minute; e2e
       # starts only once it answers
       - name: Wait for preview
-        if: needs.changes.outputs.tip == 'true' && steps.wait.outputs.built == 'true'
+        if: needs.changes.outputs.tip == 'true' && needs.changes.outputs.build == 'true'
         env:
           URL: ${{ steps.name.outputs.url }}
         run: |
@@ -215,7 +211,7 @@ jobs:
   # the @playwright/test pin in package.json
   e2e:
     needs: [changes, preview]
-    if: needs.preview.outputs.built == 'true' && needs.changes.outputs.tip == 'true'
+    if: needs.preview.result == 'success' && needs.changes.outputs.build == 'true' && needs.changes.outputs.tip == 'true'
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.59.1-noble
     defaults:
@@ -303,10 +299,10 @@ jobs:
         run: bun install --frozen-lockfile
 
       # Also the previous push's, which a cancelled run never cleaned up.
-      # "Not found" is fine: a failed or skipped build leaves nothing.
+      # "Not found" is fine: a failed build leaves nothing.
       - name: Delete the push's previews
         env:
-          NAME: ${{ needs.preview.outputs.built != 'false' && needs.preview.outputs.name || '' }}
+          NAME: ${{ needs.preview.outputs.name }}
           PREVIOUS: ${{ needs.preview.outputs.previous }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

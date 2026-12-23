@@ -1,7 +1,6 @@
 name: Web preview cleanup
-# Deletes the PR's branch preview when it closes, merged or not. Previews of
-# branches without web/ changes don't exist: "not found" is fine. No paths
-# filter, like every workflow here.
+# Deletes the PR's branch preview when it closes, merged or not. Every push
+# builds one, docs-only PRs too. No paths filter, like every workflow here.
 
 on:
   pull_request:

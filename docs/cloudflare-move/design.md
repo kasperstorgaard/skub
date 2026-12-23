@@ -631,8 +631,8 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   `nodejs_compat` and secrets all live in `cloudflare.config.ts`, and the
   adapter doesn't read `wrangler.*`. The adapter's auto-added `SESSION` and
   `IMAGES` bindings are turned off.
-- Previews: Workers Builds builds them (non-production branch builds, watch
-  paths `web/` and the puzzle corpus), not GitHub Actions
+- Previews: Workers Builds builds them (non-production branch builds, no watch
+  paths), not GitHub Actions
   ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)).
   Every push gets one, with its own store, named `<branch-slug>-<short sha>`
   (`cf previews deploy --preview-name`), at `<name>-<worker>.skub.workers.dev`.

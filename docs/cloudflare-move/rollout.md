@@ -212,10 +212,10 @@ The new app boots on workerd (the toolchain and CI are already there from step
 - Deploy config in Cloudflare: build variables for plain vars, Worker and
   Previews Base secrets for the rest
   ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)).
-- Previews built by Workers Builds (watch paths: `web/` and the puzzle corpus),
-  not CI. CI waits for the "Workers Builds: skub" check run, then runs e2e
-  against the preview, and deletes previews. The DO is reached through
-  `exports`, never a named binding, so previews don't share storage
+- Previews built by Workers Builds (every push, no watch paths), not CI. CI
+  waits for the "Workers Builds: skub" check run, then runs e2e against the
+  preview, and deletes previews. The DO is reached through `exports`, never a
+  named binding, so previews don't share storage
   ([decision 52](decisions.md#52-reach-the-do-through-exports-previews-through-cf-previews)).
 
 ### 3. Store
