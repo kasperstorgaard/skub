@@ -59,8 +59,8 @@ several px over a few hundred days. The row reports its progress as a slot
 where a centred card is a whole number (the gap between cards is allowed for).
 
 On mobile only, the title is one size up (`text-8`, `lg:text-7` on desktop),
-the strip sits `mt-fl-3` below it, and the strip and cards are `gap-fl-4`
-apart; the wrapper is `lg:hidden`, so desktop is untouched.
+the strip follows it at the page's own gap, and the cards sit `gap-fl-4`
+plus `mt-fl-3` below the strip; the wrapper is `lg:hidden`, so desktop is untouched.
 
 ## Risk score
 
