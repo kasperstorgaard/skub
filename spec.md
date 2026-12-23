@@ -1,4 +1,4 @@
-# Archive: week strip, month title
+# Archive: day strip, month title
 
 ## Problem
 
@@ -11,11 +11,12 @@ already stands for.
 - **Title shows the month, not the day.** The year leads in as now, the `h1`
   becomes the month alone ("December"). It follows the centred card as it does
   today, so it changes only when the row crosses a month.
-- **Week strip under the row (mobile).** Seven columns, Monday first: weekday
-  letter over day number. The centred day has a ring in the link colour and
-  `aria-current="date"`. A solved day carries a small quiet dot. Tapping a day
-  centres its card. Days outside the archive bounds show but aren't links.
-  The strip follows the row: flicking into another week redraws it.
+- **Day strip under the row (mobile).** A plain endless list of every archive
+  day: just the day number, seven in view, snapping per day. The centred day
+  has a ring in the link colour and `aria-current="date"`; today's number is
+  in the brand colour; a solved day carries a small quiet dot. Tapping a day
+  centres its card, and flicking the strip to rest centres the card of its
+  middle day. The strip and the row follow each other, without echoing.
 - **No JS:** each day is a link to `?date=…#…`, the same as the month links,
   so the strip works as plain navigation.
 
@@ -27,16 +28,19 @@ already stands for.
 
 ## As built
 
-The strip is a server-rendered component (`WeekStrip`) with every archive day
+The strip is a server-rendered component (`DayStrip`) with every archive day
 as a link in its own scroller: seven in view, snapping per day (centre
 aligned, like the row), with three spacer columns each end so the first and
-last days can centre. The strip's markup is static: the existing
-`ArchiveHeading` island (the page's one island) only moves `aria-current`
-and scrolls the strip when the centred card changes, and handles taps on
-days by event delegation (`goTo`). The ring is styled from `aria-current`.
-It is one-way: row to strip, tap to row; scrolling the strip by hand moves
-nothing else. Without JS each day is a `?date=…#…` link and the current day
-is the strip's `scroll-initial-target`.
+last days can centre. Its markup is static: the page's one island
+(`ArchiveHeading`) moves `aria-current` and the strip's scroll when the
+centred card changes, handles taps by event delegation (`goTo`), and, when a
+hand flick of the strip comes to rest (`scrollend`, or a 150 ms timer
+without it), centres the middle day's card. The echo stops by comparing the
+middle day with the centred day: the row's own moves leave the strip on the
+centred day, so they do nothing. The ring is styled from `aria-current`,
+today from `data-today`. The island also places the strip on mount, since
+`scroll-initial-target` alone proved unreliable. Without JS each day is a
+`?date=…#…` link.
 
-The title is one size up (`text-8`) and the row's top margin is one step
-smaller (`mt-fl-4`), which is what sets the gap on a phone.
+On mobile only, the title is one size up (`text-8`, `lg:text-7` on desktop)
+and the row's top margin is one step smaller (`max-lg:mt-fl-4`).
