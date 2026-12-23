@@ -1,7 +1,7 @@
 import { type Candidate, stripVariant } from "@/game/candidates.ts";
 import { slugify } from "@/game/draft.ts";
 import { generateFlashStart } from "@/game/flash.ts";
-import { getDanishNames, pickUnusedName } from "@/game/names.ts";
+import { getDanishNames } from "@/game/names.ts";
 import type { Puzzle, PuzzleManifestEntry } from "@/game/types.ts";
 
 /**
@@ -21,11 +21,15 @@ export function takenSlugs(
 }
 
 /** A pool name whose slug isn't taken, to offer when a board needs a name. */
-export function suggestName(taken: Set<string>): string {
-  const used = new Set(
-    getDanishNames().filter((name) => taken.has(slugify(name))),
+export function suggestName(
+  taken: Set<string>,
+  pool = getDanishNames(),
+): string {
+  const free = pool.filter((name) => !taken.has(slugify(name)));
+  return (
+    free[Math.floor(Math.random() * free.length)] ??
+    pickUnusedName(new Set(pool))
   );
-  return pickUnusedName(used);
 }
 
 /** The next free schedule slot: one past the highest number in the corpus. */

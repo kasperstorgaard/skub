@@ -31,12 +31,14 @@ test("takenSlugs - leaves out the candidate's own family", () => {
   assertEquals(result, new Set());
 });
 
-test("suggestName - skips names taken in the corpus", () => {
-  const taken = new Set(["erik", "hans"]);
+test("suggestName - offers the one pool name that isn't taken", () => {
+  const result = suggestName(new Set(["erik", "hans"]), [
+    "Erik",
+    "Hans",
+    "Malene",
+  ]);
 
-  const result = suggestName(taken);
-
-  assertEquals(taken.has(result.toLowerCase()), false);
+  assertEquals(result, "Malene");
 });
 
 test("nextPuzzleNumber - is one past the highest number", () => {
