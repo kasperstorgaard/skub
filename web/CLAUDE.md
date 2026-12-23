@@ -55,6 +55,7 @@ Only `pages/`, `middleware.ts` and `db/` import `db/store.ts` (`skub/no-store-im
 - Journeys: `e2e/*-journey_test.ts`, spanning pages, expects anywhere; keep them from repeating page tests.
 - Locators are `getByRole` / `getByLabel` only (lint-enforced, page objects too).
 - A failed or flaky attempt leaves its trace and screenshot in the CI artifact `e2e-test-results` (7 days): `gh run download <id>`, then `bunx playwright show-trace <trace.zip>`.
+- Seed calls send `x-e2e-secret` only via Node `fetch` in `e2e/helpers.ts`, never `page.request`, `context.request` or `extraHTTPHeaders`: traces are public artifacts.
 - `bun run select-e2e` prints the tests a branch can break (config: `e2e/blast-radius.config.ts`; unclassified files fail).
 
 New lint rules grandfather existing violations in a per-file `overrides` entry that only shrinks (see `docs/cloudflare-move/harness.md#grandfathering`).
