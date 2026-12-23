@@ -1,31 +1,7 @@
-import { assertEquals, assertThrows } from "@std/assert";
+import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import {
-  feedbackRecipient,
-  gameFeedbackEmail,
-  puzzleFeedbackEmail,
-} from "./feedback-email.ts";
-
-test("previews send to Resend's test inbox", () => {
-  const result = feedbackRecipient({
-    appEnv: "preview",
-    submissionsEmail: "me@skub.app",
-  });
-  assertEquals(result, "delivered@resend.dev");
-});
-
-test("production sends to the submissions address", () => {
-  const result = feedbackRecipient({
-    appEnv: "production",
-    submissionsEmail: "me@skub.app",
-  });
-  assertEquals(result, "me@skub.app");
-});
-
-test("production without an address throws", () => {
-  assertThrows(() => feedbackRecipient({ appEnv: "production" }));
-});
+import { gameFeedbackEmail, puzzleFeedbackEmail } from "./feedback-email.ts";
 
 test("a bare rating is a Rating email", () => {
   const result = puzzleFeedbackEmail("Puzzle One", "no-1", {

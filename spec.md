@@ -1,13 +1,13 @@
-# Previews are built by Cloudflare
+# Previews send no email
 
-Records the owner's decision (2026-12-23, decision 69) that `web/`'s deploy
-config lives in Cloudflare and PR previews are built by Workers Builds.
+Previews don't use Resend. Feedback and submissions are still stored in the
+FeedbackDO and PuzzleDO; only production emails them, like local dev already
+skipped.
 
-- Plain vars are Workers Builds build variables; secrets are Worker secrets
-  (production) and Previews Base config secrets (previews). GitHub keeps only
-  the cleanup token, account ID and `E2E_SECRET`.
-- Workers Builds deploys the per-push and branch previews; CI waits for its
-  check run, runs e2e, and still deletes previews.
-- North star docs amended to match; decision 52 marked superseded in part.
+- `emailFeedback` returns early unless `readEnv().appEnvironment` is production.
+- The preview branch of `feedbackRecipient` (Resend test inbox) is gone;
+  production uses `SUBMISSIONS_EMAIL`.
+- `RESEND_API_KEY` is declared for production only, beside `SUBMISSIONS_EMAIL`.
+- Parity notes updated.
 
-Non-goals: no code or workflow changes; a later PR changes the workflow.
+Non-goals: AUTH0 bindings (#467).
