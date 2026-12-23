@@ -1,6 +1,8 @@
 import { getPuzzleDate } from "@/game/date.ts";
 import type { SlotRange } from "@/game/date.ts";
 
+const letters = "MTWTFSS";
+
 type DayStripProps = {
   bounds: SlotRange;
   /** The day to start centred on. */
@@ -82,6 +84,9 @@ function Day({ number, isCurrent, isToday, isSolved }: DayProps) {
         isCurrent ? "[scroll-initial-target:nearest]" : "",
       ].join(" ")}
     >
+      <span className="text-2 text-text-2" aria-hidden="true">
+        {letters[date.dayOfWeek - 1]}
+      </span>
       <span
         className={[
           "flex items-center justify-center size-9 rounded-round text-3 leading-none",

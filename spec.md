@@ -12,7 +12,7 @@ already stands for.
   becomes the month alone ("December"). It follows the centred card as it does
   today, so it changes only when the row crosses a month.
 - **Day strip under the row (mobile).** A plain endless list of every archive
-  day: just the day number, seven in view, snapping per day. The centred day
+  day: weekday letter over the day number, seven in view, snapping per day. The centred day
   has a ring in the link colour and `aria-current="date"`; today's number is
   in the brand colour; a solved day carries a small quiet dot. Tapping a day
   centres its card, and flicking the strip to rest centres the card of its
