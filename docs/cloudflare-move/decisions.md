@@ -1251,9 +1251,14 @@ design in [design.md](design.md).
     been skipped (lower stack PRs don't run e2e), each branch preview when its
     PR closes. Each run's cleanup also deletes the previous push's preview.
     Builds doesn't delete previews, and Free caps Durable Object namespaces
-    account-wide. Push previews of drafts, branches without a PR, PRs without
-    `web/` changes and pushes where `web` failed are not cleaned per push; a
-    scheduled sweep is meant to catch them.
+    account-wide. What those miss (drafts, branches without a PR, PRs without
+    `web/` changes, pushes where `web` failed) a daily sweep
+    (`web-preview-sweep.yml`, also dispatchable with a wider `days`) deletes:
+    preview names are deterministic, so it derives `<slug>-<sha7>` from every
+    commit pushed in the last 3 days (live branches, recently closed PRs) and
+    `<slug>` from each branch, and deletes all but open PRs' heads and branch
+    previews. It never lists Cloudflare, skips main, and names no production
+    resource.
   - Every main push now deploys production too, docs-only and deno-only ones
     included: a redeploy of the same code, accepted.
   - Accepted: every open PR keeps its branch preview, about 6 Durable Object

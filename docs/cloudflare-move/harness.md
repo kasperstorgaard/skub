@@ -165,11 +165,12 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   its e2e run: a CI job deletes it afterwards, pass or fail
   (`cf previews delete <name> --worker skub --force`). A lower stack PR's push
   preview is deleted once its e2e is skipped. Every PR's branch preview is
-  deleted when the PR closes. PRs without `web/` changes don't wait on Builds,
-  and drafts and failed runs skip cleanup, so their push previews need a
-  scheduled sweep. The binding limit is the account-wide 100 Durable Object
-  namespaces on Free, about 6 per preview (one per DO class); eviction at 100
-  previews per Worker is only a backstop.
+  deleted when the PR closes. A daily sweep (`web-preview-sweep.yml`) deletes
+  the rest: previews of drafts, branches without a PR, PRs without `web/`
+  changes and failed runs, found from GitHub's recent commits and branches since
+  preview names are deterministic. The binding limit is the account-wide 100
+  Durable Object namespaces on Free, about 6 per preview (one per DO class);
+  eviction at 100 previews per Worker is only a backstop.
 - Through `cf`; there is no Wrangler.
 - **Status:** done in the spike: `cf previews deploy --preview-name`, a fresh
   preview per push. The DO must be reached through `exports`; a named binding
