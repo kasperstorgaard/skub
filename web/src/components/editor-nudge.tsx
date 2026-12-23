@@ -12,14 +12,13 @@ type EditorNudgeProps = {
 /** Under the toolbar: sending the puzzle in, enabled once the board solves. */
 export function EditorNudge({ href, onNavigate }: EditorNudgeProps) {
   return (
-    <Cta kind="secondary">
+    <Cta kind="primary">
       <p className="min-w-[16ch] text-center leading-snug">Happy with it?</p>
 
       {href ? (
         <a
           href={href}
           className="btn"
-          data-variant="quiet"
           onClick={(event) => {
             event.preventDefault();
             onNavigate(href);
@@ -29,7 +28,7 @@ export function EditorNudge({ href, onNavigate }: EditorNudgeProps) {
           Send it in
         </a>
       ) : (
-        <button type="button" disabled className="btn" data-variant="quiet">
+        <button type="button" disabled className="btn">
           <Icon icon={PaperPlaneTilt} />
           Send it in
         </button>

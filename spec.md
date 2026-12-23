@@ -15,12 +15,11 @@ content.
 | Rate it | solutions page | secondary |
 | Learn the basics | puzzle page | secondary |
 | Try Flash mode | puzzle page (Flash is going away) | secondary |
-| Send it in | editor | secondary (open question) |
+| Send it in | editor | primary (owner decision) |
 | Edit (dev only) | unreleased puzzle page | secondary |
 | Dialog buttons, "All puzzles", profile buttons | dialogs / in-content | unchanged |
 
-No page has a primary CTA after content yet, so only the secondary treatment
-ships in use; `kind="primary"` is there for the next one.
+The editor's Send it in is the one primary; its lead line stacks above the button.
 
 **Look change (owner request):** the faded divider, and nudges no longer carry their own padding.
 

@@ -13,7 +13,10 @@ export function Cta({ kind, children, className }: CtaProps) {
   if (kind === "primary") {
     return (
       <div
-        className={clsx("flex justify-center mt-fl-2 print:hidden", className)}
+        className={clsx(
+          "grid justify-items-center gap-fl-2 mt-fl-2 print:hidden",
+          className,
+        )}
       >
         {children}
       </div>
