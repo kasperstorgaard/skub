@@ -1,7 +1,10 @@
+// oxlint-disable skub/use-at-alias -- @/ maps only src/, and the integration lives in integrations/
 import cloudflare from "@astrojs/cloudflare";
 import preact from "@astrojs/preact";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+
+import { authoring } from "./integrations/authoring.ts";
 
 const jsx = { runtime: "automatic", importSource: "preact" } as const;
 
@@ -27,7 +30,7 @@ export default defineConfig({
   // neither: images are served as-is, and state lives in our own cookies.
   adapter: cloudflare({ imageService: "passthrough" }),
   session: false,
-  integrations: [preact()],
+  integrations: [preact(), authoring()],
   vite: {
     plugins: [tailwindcss()],
     resolve: { dedupe: ["preact"] },
