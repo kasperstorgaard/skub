@@ -6,6 +6,7 @@ createdAt: 2026-11-12T20:53:03.450Z
 difficulty: medium
 minMoves: 8
 flashStart: G7G8-A8
+easyStart: G7G8-A8
 ---
 
 ```

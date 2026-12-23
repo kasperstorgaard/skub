@@ -6,6 +6,8 @@ createdAt: 2026-12-18T20:59:11.166Z
 difficulty: hard
 minMoves: 10
 flashStart: E7E4-B4-B3
+mediumStart: E7E4-B4
+easyStart: E7E4-B4-B3-A4H4
 ---
 
 ```

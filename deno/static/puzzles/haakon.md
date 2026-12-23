@@ -6,6 +6,7 @@ difficulty: medium
 number: 165
 minMoves: 7
 flashStart: C1B1
+easyStart: C1B1
 ---
 
 ```

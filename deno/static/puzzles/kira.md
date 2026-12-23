@@ -6,6 +6,7 @@ createdAt: 2026-11-30T19:37:12.421Z
 difficulty: medium
 minMoves: 8
 flashStart: C4B4-E1E4
+easyStart: C4B4-E1E4
 ---
 
 ```

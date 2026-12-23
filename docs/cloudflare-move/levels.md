@@ -157,7 +157,8 @@ difference), and design.md and rollout.md where it changes what they say.
    preview. It's always a prefix of an optimal solution, so no solver check is
    needed. The choice saves `mediumStart`/`easyStart` to the candidate's front
    matter, and promote keeps it. It needs the candidate page from flow 8. About
-   4–8.
+   4–8. **Deferred by Kasper:** not built for now; promote's generated starts
+   and the backfill cover every puzzle.
 4. **Every puzzle has its starts.** The backfill script, its output on the
    corpus, and the build check. About 4.
 5. **Stars per level.** `game/score.ts`: scoring and rank take a level; the

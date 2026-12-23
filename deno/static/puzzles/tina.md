@@ -6,6 +6,8 @@ difficulty: hard
 minMoves: 10
 number: 122
 flashStart: B2B8-G2C2-C3
+mediumStart: B2B8-G2C2
+easyStart: B2B8-G2C2-C3-H3
 ---
 
 ```

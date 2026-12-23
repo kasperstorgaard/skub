@@ -6,6 +6,8 @@ difficulty: medium
 number: 177
 minMoves: 9
 flashStart: D4B4-B8
+mediumStart: D4B4-B8
+easyStart: D4B4-B8-C8E8
 ---
 
 ```
