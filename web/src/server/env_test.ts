@@ -1,7 +1,7 @@
 import { assertEquals, assertThrows } from "@std/assert";
 import { test } from "bun:test";
 
-import { resolveEnv } from "@/server/env.ts";
+import { resolveAppEnvironment, resolveEnv } from "@/server/env.ts";
 
 test("development is flagged by isDev", () => {
   const result = resolveEnv({ isDev: true });
@@ -96,4 +96,9 @@ test("production drops the e2e secret", () => {
 test("development keeps the e2e secret", () => {
   const result = resolveEnv({ isDev: true, e2eSecret: "e" });
   assertEquals(result.e2eSecret, "e");
+});
+
+test("the app environment resolves without the signing key", () => {
+  const result = resolveAppEnvironment({ isDev: false, appEnv: "preview" });
+  assertEquals(result, "preview");
 });
