@@ -1,7 +1,6 @@
 import { ErrorAnimation } from "@/components/error-animation.tsx";
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
-import { Panel } from "@/components/panel.tsx";
 
 type Props = {
   status: number;
@@ -25,8 +24,6 @@ export function ErrorView({ status, title, message }: Props) {
           <p className="text-fl-1 text-text-2">{message}</p>
         </div>
       </Main>
-
-      <Panel />
     </>
   );
 }

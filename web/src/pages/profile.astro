@@ -5,7 +5,6 @@ import { Icon } from "@/components/icon.tsx";
 import { EnvelopeSimple } from "@/components/icons/envelope-simple.ts";
 import { Trophy } from "@/components/icons/trophy.ts";
 import { Main } from "@/components/main.tsx";
-import { Panel } from "@/components/panel.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
 import { ThemeGroup } from "@/components/theme-group.tsx";
 import { player as playerStore } from "@/db/store.ts";
@@ -52,7 +51,7 @@ const feedbackStep = getFeedbackStep(Astro.url);
 const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress.progress) : "/";
 ---
 
-<Layout title="Profile · Skub">
+<Layout feedback title="Profile · Skub">
   <Main className="max-lg:row-span-full">
     <Header back={{ href: "/" }} hideProfile />
 
@@ -135,8 +134,6 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress.p
       </section>
     </div>
   </Main>
-
-  <Panel feedbackFrom={Astro.url.href} />
 
   {
     feedbackStep && (

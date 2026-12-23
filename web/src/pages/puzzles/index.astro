@@ -4,7 +4,6 @@ import { ArchiveDays } from "@/components/archive-days.tsx";
 import { DesktopCalendar } from "@/components/desktop-calendar.tsx";
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
-import { Panel } from "@/components/panel.tsx";
 import { getArchiveMonths, getMonthName } from "@/game/archive.ts";
 import { getPuzzleDate, getPuzzleNumber, getWeekRange } from "@/game/date.ts";
 import { getArchiveDate } from "@/game/url.ts";
@@ -107,6 +106,4 @@ const puzzle = days.find((day) => day.number === current)?.puzzle;
       </div>
     </section>
   </Main>
-
-  <Panel />
 </Layout>

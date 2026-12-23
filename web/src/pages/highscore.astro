@@ -3,7 +3,6 @@ import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
 import { Header } from "@/components/header.tsx";
 import { HighscoreList } from "@/components/highscore-list.tsx";
 import { Main } from "@/components/main.tsx";
-import { Panel } from "@/components/panel.tsx";
 import { PillSwitch } from "@/components/pill-switch.tsx";
 import { highscore } from "@/db/store.ts";
 import { getWeeklyHighscore } from "@/db/weekly-highscore.ts";
@@ -44,7 +43,7 @@ const feedbackStep = getFeedbackStep(Astro.url);
 const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress.progress) : "/";
 ---
 
-<Layout title="High score · Skub">
+<Layout feedback title="High score · Skub">
   <Main className="max-lg:row-span-full justify-stretch content-start">
     <Header back={{ href: "/", label: "Back to home" }} hideHighscore />
 
@@ -86,8 +85,6 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress.p
       )}
     </div>
   </Main>
-
-  <Panel feedbackFrom={Astro.url.href} />
 
   {
     feedbackStep && (

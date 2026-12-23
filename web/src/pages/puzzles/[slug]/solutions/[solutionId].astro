@@ -2,10 +2,7 @@
 import { signal } from "@preact/signals";
 
 import { Header } from "@/components/header.tsx";
-import { Icon } from "@/components/icon.tsx";
-import { Trophy } from "@/components/icons/trophy.ts";
 import { Main } from "@/components/main.tsx";
-import { Panel } from "@/components/panel.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { Stars } from "@/components/stars.tsx";
 import { puzzle as puzzleStore } from "@/db/store.ts";
@@ -88,12 +85,4 @@ const { start, minMoves } = derivePlayRules(puzzle, play);
       }}
     />
   </Main>
-
-  <Panel>
-    <div class="col-[2/3] flex items-start lg:col-auto lg:row-start-3">
-      <a href="/highscore" class="btn">
-        <Icon icon={Trophy} /> High score
-      </a>
-    </div>
-  </Panel>
 </Layout>

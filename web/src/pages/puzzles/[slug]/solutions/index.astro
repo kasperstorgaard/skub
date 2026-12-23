@@ -2,7 +2,6 @@
 import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
-import { Panel } from "@/components/panel.tsx";
 import { PillSwitch } from "@/components/pill-switch.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { RateNudge } from "@/components/rate-nudge.tsx";
@@ -87,8 +86,6 @@ const { paths, extra } = selectPaths(groups, { id, ...own });
       {askRating && <RateNudge href={Astro.url.href} className="max-w-2xs mx-auto" />}
     </div>
   </Main>
-
-  <Panel />
 
   {
     feedbackStep && (
