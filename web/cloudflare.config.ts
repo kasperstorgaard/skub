@@ -1,5 +1,18 @@
 import { bindings, defineConfig, exports } from "@cloudflare/config";
 
+// Auth0's domain and client ID are public (they're in every login redirect),
+// so they live here. Previews and dev use the dev tenant.
+const auth0 = {
+  production: {
+    domain: "prod-skub.eu.auth0.com",
+    clientId: "vU5yTovTZmy737k2k3aXKoXqpdObgju5",
+  },
+  dev: {
+    domain: "dev-skub.eu.auth0.com",
+    clientId: "kLNOwBXZOmoMjsHnNLlzH9kKUfYE8806",
+  },
+};
+
 export default defineConfig((ctx) => ({
   worker: {
     name: "skub",
@@ -19,8 +32,8 @@ export default defineConfig((ctx) => ({
       // isPreview is true under `cf previews deploy`; see server/env.ts.
       APP_ENV: bindings.text(ctx.isPreview ? "preview" : "production"),
       COOKIE_SIGNING_KEY: bindings.secret(),
-      AUTH0_DOMAIN: bindings.secret(),
-      AUTH0_CLIENT_ID: bindings.secret(),
+      AUTH0_DOMAIN: bindings.text(tenant(ctx).domain),
+      AUTH0_CLIENT_ID: bindings.text(tenant(ctx).clientId),
       AUTH0_CLIENT_SECRET: bindings.secret(),
       RESEND_API_KEY: bindings.secret(),
       // Previews send to Resend's test inbox instead.
@@ -30,3 +43,9 @@ export default defineConfig((ctx) => ({
     },
   },
 }));
+
+function tenant(ctx: { isPreview: boolean; mode: string | undefined }) {
+  return ctx.isPreview || ctx.mode === "development"
+    ? auth0.dev
+    : auth0.production;
+}
