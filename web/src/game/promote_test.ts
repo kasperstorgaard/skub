@@ -207,6 +207,44 @@ test("buildPuzzle - leaves a short puzzle without a Flash start", () => {
   assertEquals(result.flashStart, undefined);
 });
 
+test("buildPuzzle - cuts the easy start from a 9-move puzzle's solution", () => {
+  const result = buildPuzzle(
+    {
+      difficulty: "hard",
+      minMoves: 9,
+      board: {
+        destination: { x: 3, y: 4 },
+        pieces: [
+          { x: 4, y: 1, type: "blocker" },
+          { x: 7, y: 2, type: "puck" },
+          { x: 0, y: 4, type: "blocker" },
+          { x: 3, y: 6, type: "blocker" },
+        ],
+        walls: [
+          { x: 2, y: 0, orientation: "vertical" },
+          { x: 6, y: 0, orientation: "vertical" },
+          { x: 4, y: 2, orientation: "vertical" },
+          { x: 2, y: 3, orientation: "vertical" },
+          { x: 6, y: 3, orientation: "vertical" },
+          { x: 4, y: 5, orientation: "vertical" },
+          { x: 2, y: 6, orientation: "vertical" },
+          { x: 6, y: 6, orientation: "vertical" },
+        ],
+        holes: [],
+        portals: [],
+      },
+    },
+    {
+      number: 9,
+      name: "Erik",
+      slug: "erik",
+      createdAt: new Date("2026-12-23"),
+    },
+  );
+
+  assertEquals(result.easyStart?.length, 3);
+});
+
 test("toManifestEntry - keeps the index fields only", () => {
   const board = { walls: [], pieces: [], holes: [], portals: [] };
   const puzzle = {

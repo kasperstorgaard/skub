@@ -1,6 +1,7 @@
 import { type Candidate, stripVariant } from "@/game/candidates.ts";
 import { slugify } from "@/game/draft.ts";
 import { generateFlashStart } from "@/game/flash.ts";
+import { generateStarts } from "@/game/levels.ts";
 import { getDanishNames } from "@/game/names.ts";
 import type { Puzzle, PuzzleManifestEntry } from "@/game/types.ts";
 
@@ -96,7 +97,11 @@ export function buildPuzzle(
     minMoves: candidate.minMoves,
     board: candidate.board,
   };
-  return { ...puzzle, flashStart: generateFlashStart(puzzle) };
+  return {
+    ...puzzle,
+    flashStart: generateFlashStart(puzzle),
+    ...generateStarts(puzzle),
+  };
 }
 
 /** The manifest the Deno app reads: every puzzle's entry, newest number first. */
