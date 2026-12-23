@@ -6,6 +6,7 @@ import { newPuzzleDraft } from "@/game/draft.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import { EditorRoot } from "@/islands/editor-root.tsx";
 import Layout from "@/layouts/layout.astro";
+import { readEnv } from "@/server/read-env.ts";
 
 const { id, profile } = Astro.locals.player;
 
@@ -25,6 +26,6 @@ const puzzle = record?.draft ? parsePuzzle(record.draft, { validate: false }) : 
   <Main className="lg:relative">
     <Header back={{ href: "/" }} />
 
-    <EditorRoot client:load href={Astro.url.href} puzzle={puzzle} email={profile.email} />
+    <EditorRoot client:load href={Astro.url.href} puzzle={puzzle} email={profile.email} review={readEnv().appEnvironment === "development"} />
   </Main>
 </Layout>

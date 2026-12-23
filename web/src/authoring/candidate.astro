@@ -10,6 +10,7 @@ import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { parseSolutionIndex, versionNeighbours } from "@/game/candidate-review.ts";
 import { candidateLabel, candidateSource, SOLUTION_TAGS } from "@/game/candidates.ts";
 import { boardCharacter } from "@/game/character.ts";
+import { formatPuzzle } from "@/game/formatter.ts";
 import { ReplayRoot } from "@/islands/replay-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { readEnv } from "@/server/read-env.ts";
@@ -44,6 +45,8 @@ const ranked = (scoring?.solutions ?? [])
   .map(({ score }, index) => ({ score, index }))
   .toSorted((a, b) => a.score - b.score);
 const MAX_LISTED = 8;
+const { name, createdAt, difficulty, minMoves, board } = candidate;
+const editorDraft = formatPuzzle({ name, slug, createdAt, difficulty, minMoves, board });
 ---
 
 <Layout title={`${candidateLabel(candidate)} · Candidates · Skub`}>
@@ -63,6 +66,12 @@ const MAX_LISTED = 8;
     </div>
 
     <ReplayRoot client:load href={replay.href} puzzle={candidate} />
+
+    {/* Into the editor as the draft, name and move count kept (unlike a remix) */}
+    <form method="post" action="/puzzles/build">
+      <input type="hidden" name="markdown" value={editorDraft} />
+      <button type="submit" class="btn">Edit</button>
+    </form>
 
     <FeedbackForm candidate={candidate} action={`/candidates/${slug}/feedback${search}`} />
 
