@@ -24,3 +24,10 @@ already stands for.
 - Desktop: keeps its calendar. Only the title change reaches it.
 - No streaks, counts or other scoring on the strip; the dot is a fact.
 - No change to the cards or the row's scrolling.
+
+## As built
+
+The strip is one component (`WeekStrip`) rendered twice: by the page for the
+first paint and no-JS, and by the single `ArchiveHeading` island into
+`#archive-week` once hydrated, following the centred-day signal (the island
+check allows one island per page). The row and strip share a `self-end` wrapper.

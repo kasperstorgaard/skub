@@ -4,6 +4,7 @@ import { test } from "bun:test";
 import {
   getPuzzleDate,
   getPuzzleNumber,
+  getWeekDays,
   getWeekPuzzleNumbers,
   getWeekRange,
 } from "./date.ts";
@@ -75,4 +76,29 @@ test("getWeekRange() stops the current week at the last slot", () => {
     from: 313,
     to: 313,
   });
+});
+
+test("getWeekDays() lists Monday to Sunday of a date's week", () => {
+  const bounds = { from: 1, to: 1000 };
+  const result = getWeekDays(Temporal.PlainDate.from("2026-12-15"), bounds).map(
+    ({ date }) => date.toString(),
+  );
+  assertEquals(result, [
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-19",
+    "2026-12-20",
+  ]);
+});
+
+test("getWeekDays() flags the days outside the bounds", () => {
+  // Slot 1 is Thursday 1 January 2026; slot 4 is Sunday 4 January.
+  const bounds = { from: 1, to: 3 };
+  const result = getWeekDays(Temporal.PlainDate.from("2026-01-02"), bounds).map(
+    ({ inBounds }) => inBounds,
+  );
+  assertEquals(result, [false, false, false, true, true, true, false]);
 });

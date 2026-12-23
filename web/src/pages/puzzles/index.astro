@@ -4,6 +4,7 @@ import { ArchiveDays } from "@/components/archive-days.tsx";
 import { DesktopCalendar } from "@/components/desktop-calendar.tsx";
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
+import { WeekStrip } from "@/components/week-strip.tsx";
 import { getArchiveMonths, getMonthName } from "@/game/archive.ts";
 import { getPuzzleDate, getPuzzleNumber, getWeekRange } from "@/game/date.ts";
 import { getArchiveDate } from "@/game/url.ts";
@@ -32,6 +33,9 @@ const [days, entries] = await Promise.all([
 ]);
 
 const selected = getPuzzleDate(current);
+const solved = days
+  .filter(({ puzzle }) => progress.score[puzzle.slug]?.length)
+  .map(({ number }) => number);
 const puzzle = days.find((day) => day.number === current)?.puzzle;
 ---
 
@@ -51,8 +55,11 @@ const puzzle = days.find((day) => day.number === current)?.puzzle;
         year: selected.year,
       }}
       months={getArchiveMonths(bounds)}
+      solved={solved}
     />
 
+    {/* Any spare height goes above the row and strip, not between them */}
+    <div class="grid gap-fl-3 self-end lg:hidden">
     <ol
       id="archive-row"
       aria-label="Puzzles by day"
@@ -66,8 +73,6 @@ const puzzle = days.find((day) => day.number === current)?.puzzle;
         // Lets the first and last cards centre too
         "[--pad:calc((100dvw_-_var(--col))_/_2)]",
         "max-lg:mt-fl-5",
-        // Any spare height goes above the row, not between it and the panel
-        "self-end",
         "lg:hidden",
       ]}
     >
@@ -78,6 +83,12 @@ const puzzle = days.find((day) => day.number === current)?.puzzle;
         drawn={drawn}
       />
     </ol>
+
+    <div id="archive-week">
+      <WeekStrip date={selected.toString()} bounds={bounds} solved={solved} />
+    </div>
+    </div>
+
 
     <section
       aria-label="Calendar"
