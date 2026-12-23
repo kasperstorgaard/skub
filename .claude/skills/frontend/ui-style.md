@@ -65,3 +65,13 @@ levels, each about twice the one below, and nothing in between:
 - Between stacked lines of text (a lead over a title), the line-height is the
   spacing: no gap, and let the type role's line-height do the work rather than
   forcing leading.
+
+### Calls to action after content
+
+CTAs that follow a page's main content go through `Cta`, inside `Main`, after
+the content. Never place one ad hoc.
+
+- `kind="primary"`: the page's next step. A full `.btn`, directly after the
+  content.
+- `kind="secondary"`: a nudge ("How was it? Rate it"). A quiet `.btn`
+  (`data-variant="quiet"`) under a short faded divider (`.cta-divider`).

@@ -132,7 +132,6 @@ function EditorStage({
       />
 
       <EditorNudge
-        className="max-w-2xs mx-auto mt-fl-2 print:hidden"
         href={
           canSubmit(puzzle.value, solveState.value)
             ? getSubmitHref(href.value, "compose")
