@@ -226,7 +226,7 @@ test, the assertion, and why.
   assertion is dropped and the "See solutions" link kept, since the headline
   varies (Solved!, Perfect!, Amazing!) while the link only shows on a
   celebration.
-- Celebration: an imperfect solve's Close link is `?closed=1` (an independent sub-state param, decision 59), where Deno closes with local island state (its dialog is JS-only), so a Deno reload celebrates again while web stays closed. Web hides Close while the "Save solve" form shows.
+- Celebration: the dismiss row is "Back" and "Play again" for every solve, and Rate shows only as the rotation's action (Deno #483 makes the same change). A click outside closes the celebration to `?closed=1` (an independent sub-state param, decision 59), with a link behind the dialog without JS; Deno closes with local island state (its dialog is JS-only), so a Deno reload celebrates again while web stays closed. Neither closes while the "Save solve" form shows.
 - `solutions_test.ts`, the list test: the Watch half is its own test, since a
   page test has one `goto` and expects only at the end. The solutions page has
   no rating nudge until the feedback dialog (step 7).

@@ -1,5 +1,3 @@
-import { clsx } from "clsx/lite";
-
 import { DialogActions } from "@/components/dialog-actions.tsx";
 import { Dialog } from "@/components/dialog.tsx";
 import { DISMISS } from "@/components/dismiss.ts";
@@ -11,7 +9,11 @@ import { Stars } from "@/components/stars.tsx";
 import type { CelebrationAction } from "@/game/celebration.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import type { Move } from "@/game/types.ts";
-import { flashQuery, getCelebrationCloseHref } from "@/game/url.ts";
+import {
+  flashQuery,
+  getCelebrationCloseHref,
+  getResetHref,
+} from "@/game/url.ts";
 
 type Props = {
   slug: string;
@@ -31,10 +33,10 @@ type Props = {
   save?: { id: string; name: string; moves: Move[] };
 };
 
-function getRateHref(href: string, from: "prompted" | "celebration") {
+function getRateHref(href: string) {
   const url = new URL(href);
   url.searchParams.set("dialog", "feedback");
-  url.searchParams.set("from", from);
+  url.searchParams.set("from", "prompted");
   return url.href;
 }
 
@@ -51,7 +53,7 @@ export function CelebrationDialog(props: Props) {
   const headline = getHeadline(isPerfect, stars);
 
   return (
-    <Dialog>
+    <Dialog closeHref={save ? undefined : getCelebrationCloseHref(href)}>
       <div className="flex flex-col gap-fl-2">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-fl-2 font-semibold text-text-1">{headline}</h2>
@@ -63,15 +65,7 @@ export function CelebrationDialog(props: Props) {
       </div>
 
       <DialogActions
-        dismiss={
-          <Dismiss
-            href={href}
-            back={back}
-            isPerfect={isPerfect}
-            showRate={!isRatePrimary}
-            canSave={!!save}
-          />
-        }
+        dismiss={<Dismiss href={href} back={back} canSave={!!save} />}
       >
         <a
           href={`/puzzles/${slug}/solutions${flashQuery(flash)}`}
@@ -94,43 +88,22 @@ export function CelebrationDialog(props: Props) {
 type DismissProps = {
   href: string;
   back: Props["back"];
-  isPerfect: boolean;
-  showRate: boolean;
   canSave: boolean;
 };
 
-// One way out: close if it wasn't perfect, otherwise back. Beside it,
-// always, rating, for those who came wanting to say something.
-function Dismiss({ href, back, isPerfect, showRate, canSave }: DismissProps) {
+// Two ways out: back, or the board again. Not while the solve is unrecorded.
+function Dismiss({ href, back, canSave }: DismissProps) {
+  if (canSave) return null;
+
   return (
     <div className="flex flex-wrap justify-center gap-x-fl-2 gap-y-1">
-      {isPerfect ? (
-        <a href={back.href} className={DISMISS}>
-          {back.label}
-        </a>
-      ) : (
-        // Not while the solve is unrecorded: no closing it by accident
-        !canSave && (
-          <a href={getCelebrationCloseHref(href)} className={DISMISS}>
-            Close
-          </a>
-        )
-      )}
+      <a href={back.href} className={DISMISS}>
+        Back
+      </a>
 
-      {showRate && (
-        <a
-          href={getRateHref(href, "celebration")}
-          // Drawn underline: text-decoration skips the icon, this spans it
-          className={clsx(
-            DISMISS,
-            "inline-flex items-center gap-1 pb-[3px] no-underline",
-            "bg-[linear-gradient(currentColor,currentColor)] bg-no-repeat",
-            "bg-bottom bg-[length:100%_1px] hover:bg-[length:100%_2px]",
-          )}
-        >
-          <Icon icon={ChatCircleDots} /> Rate it
-        </a>
-      )}
+      <a href={getResetHref(href)} className={DISMISS}>
+        Play again
+      </a>
     </div>
   );
 }
@@ -150,7 +123,7 @@ function SecondAction({
 }: SecondActionProps) {
   if (isRatePrimary) {
     return (
-      <a href={getRateHref(href, "prompted")} className="btn">
+      <a href={getRateHref(href)} className="btn">
         <Icon icon={ChatCircleDots} /> Rate it
       </a>
     );
