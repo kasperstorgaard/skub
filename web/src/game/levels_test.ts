@@ -6,6 +6,7 @@ import {
   getLevel,
   getLevels,
   getMovesLeft,
+  getPlayedLevel,
   getStartLength,
   getStarts,
 } from "@/game/levels.ts";
@@ -240,4 +241,33 @@ test("getMovesLeft() leaves 7 moves of a 9-move puzzle at medium", () => {
   const result = getMovesLeft(9, "medium");
 
   assertEquals(result, 7);
+});
+
+test("getPlayedLevel() plays the asked level when the puzzle has its start", () => {
+  const result = getPlayedLevel(
+    {
+      minMoves: 10,
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+    "easy",
+  );
+
+  assertEquals(result, "easy");
+});
+
+test("getPlayedLevel() plays the authored level when the start is missing", () => {
+  const result = getPlayedLevel({ minMoves: 10 }, "easy");
+
+  assertEquals(result, "hard");
+});
+
+test("getPlayedLevel() plays the authored level when none is asked", () => {
+  const result = getPlayedLevel({ minMoves: 8 }, null);
+
+  assertEquals(result, "medium");
 });

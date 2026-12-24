@@ -1,41 +1,43 @@
-# A level board plays
+# A solve is stored at its level
 
-Levels stack item 9, part 1 ([levels.md](docs/cloudflare-move/levels.md)). Item
-9 is too big for one PR (risk 16, budget 8), so it is three parts: the board
-plays (this PR), a solve is stored at its level, and the Flash switch lands on a
-level.
+Levels stack item 9, part 2 ([levels.md](docs/cloudflare-move/levels.md)). Part
+1 let a level board play and held its solves back; this stores them.
 
 ## Problem
 
-A puzzle has lower levels with their own starts (`mediumStart`, `easyStart`),
-but the page only knows Flash's start. Nothing can play a level board yet.
+A solve on a level board was checked but not recorded, because the store would
+have scored it as a full solve of the authored board and handed out stars never
+earned. The celebration also showed the stars of the player's top level, not the
+board's.
 
 ## Approach
 
-`?level=easy|medium|hard` on the puzzle URL starts the board after that level's
-start, the way `?variant=flash` does after Flash's: the play state, the shortest
-path from the start and the moves animation all follow it. The level survives
-moves, undo, redo, reset and active-piece links, and rides along on the hint and
-solve posts, the name and celebration forms and the queued solve's post address.
-A level that is the authored board, or that the puzzle has no start for, plays
-as authored; Flash wins over a level. Nothing links to `?level=` yet.
+The page POST scores and stores a solve at the level it was played: the URL's,
+when the puzzle has that level's start, else the authored board's. The store
+already takes the whole moves with the level and cuts the start off for scoring
+and path claims, so a level solve's `perfect` and `first` are at its level.
+`withSolveResult` folds it into the cookie at that level: a higher level
+replaces the result, the same level keeps the fewer moves, a lower one changes
+nothing. Autosave, the queued solve and the celebration's save offer work on
+level boards again.
 
-A solve on a level board is not recorded yet. The page's autosave skips the
-post, the celebration offers no save, and the server ignores such a solve (a
-forged post stores nothing and leaves the progress cookie and skill alone; a
-name sent with it is still set). Storing it as a full solve of the authored
-board would give stars never earned: the hard perfect, a `first` and path claim
-for a path not found, a full-length best, and a skill boost, all kept for good.
-Part 2 lifts this, scoring and storing a solve at the URL's level.
+A player sees one result per puzzle (decision 70), so every board shows the top
+level's stars and best from the cookie; the page reads nothing from the store.
+The save offer follows what the solve would change: a board above the top level
+offers it (a higher level replaces the result), one at the top level offers it
+while the result lacks the star, and one below offers it too, so no-JS stores
+what autosave stores: per-level high scores count below-top solves. The post is
+idempotent, and `withSolveResult` leaves the shown result as it is. Below the
+top level the cookie can't say a solve is saved, so the stored solve's landing
+carries `?saved=1` (from the page POST, so JS autosave gets it too), and a
+`saved` board offers no save. Reset drops it, a new move rebuilds the URL
+without it (a new position is a new solve), and undo and redo, which change only
+the cursor, keep it: a stale `saved` on an unsolved position is harmless.
+
+Only an authored-level solve feeds the skill assessment: a lower level plays the
+end of the puzzle, as Flash does.
 
 ## Non-goals
 
-- Scoring or storing a solve at its level, and the queued solve carrying the
-  level in its payload (part 2).
-- The Flash switch landing on a level, and the Flash-to-level mapping (part 3).
-- The picker, old-link redirects, the level label and Flash's removal (items 10
-  to 12).
-
-Undo and redo change only the cursor: they keep every other part of the URL
-(`?variant=flash`, `?level=`, any other param), and clear a hint, which belongs
-to one position. This also stops undo dropping Flash's variant.
+- The Flash switch landing on a level and the Flash-to-level mapping (part 3).
+- The picker, old-link redirects, the level label and Flash's removal.

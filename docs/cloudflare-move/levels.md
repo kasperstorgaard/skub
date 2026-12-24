@@ -207,8 +207,11 @@ difference), and design.md and rollout.md where it changes what they say.
      not recorded until the next part. About 8.
    - **Then: a solve is stored at its level.** The solve descriptor, queued
      solve and page POST pass post-start moves and the URL's level to scoring,
-     the PuzzleDO and the cookie; the celebration and name dialogs, and the e2e
-     helpers. About 8.
+     the PuzzleDO and the cookie; every board shows the top level's result from
+     the cookie, with the save offered on any other level and, at the top level,
+     while the result lacks the star (JS and no-JS store the same), until
+     `?saved=1` on the landing says it is saved, and only authored-level solves
+     feed the skill assessment. Landed in this part. About 8.
    - **Then: the Flash switch lands on a level.** The pure moves-left to level
      mapping in `game/levels.ts` (clamped to easy or medium, 4 left counting as
      easy), its first caller, and `?variant=flash` gives way to `?level=`. About

@@ -223,8 +223,9 @@ test, the assertion, and why.
   solutions page. The page derives the name form or celebration from the board
   and the player on every render (design.md alignment items 1 and 6).
 - `?level=` has no Deno counterpart: it starts the board after a level's start
-  (levels.md). Until a solve is stored at its level, a solve on a level board is
-  checked but not recorded.
+  (levels.md). A solve on a level board is scored and stored at that level; a
+  lower level's solve feeds no skill assessment, and every board shows the top
+  level's result.
 - `puzzle_test.ts`, the JS celebration and duplicate-solve tests: the heading
   assertion is dropped and the "See solutions" link kept, since the headline
   varies (Solved!, Perfect!, Amazing!) while the link only shows on a

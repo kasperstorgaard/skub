@@ -1,3 +1,4 @@
+import { getLevelStart } from "@/game/level-start.ts";
 import { solveSync } from "@/game/solver.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
@@ -14,6 +15,19 @@ export function getLevel(minMoves: number): Level {
   if (minMoves >= 9) return "hard";
   if (minMoves >= 7) return "medium";
   return "easy";
+}
+
+/**
+ * The level a board plays at: the one asked for, when the puzzle has its
+ * start, else the authored board's.
+ */
+export function getPlayedLevel(
+  puzzle: Pick<Puzzle, "minMoves" | "mediumStart" | "easyStart">,
+  asked: Level | null,
+): Level {
+  return asked && getLevelStart(puzzle, asked).length
+    ? asked
+    : getLevel(puzzle.minMoves);
 }
 
 /** The levels a puzzle offers: its authored level and every one below it. */

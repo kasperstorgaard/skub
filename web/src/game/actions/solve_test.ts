@@ -2,6 +2,7 @@ import { assertEquals, assertThrows } from "@std/assert";
 import { test } from "bun:test";
 
 import {
+  getSavedHref,
   getSolveErrorHref,
   getSolveForm,
   getSolveHref,
@@ -370,4 +371,15 @@ test("getSolveErrorHref keeps the level", () => {
   });
 
   assertEquals(result, "/puzzles/karla?error=invalid+solve&level=easy");
+});
+
+test("getSavedHref lands on the solved board marked saved", () => {
+  const result = getSavedHref({
+    slug: "karla",
+    moves: [],
+    flash: false,
+    level: "easy",
+  });
+
+  assertEquals(result, "/puzzles/karla?level=easy&saved=1");
 });

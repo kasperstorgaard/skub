@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { getSolveHref } from "@/game/actions/solve.ts";
+import type { Level } from "@/game/levels.ts";
 import { encodeMoves } from "@/game/strings.ts";
 import type { Move } from "@/game/types.ts";
 
@@ -20,10 +21,8 @@ export class PuzzlePage {
   }
 
   /** The solved board, as a recorded solve lands on it. */
-  gotoSolved(slug: string, moves: Move[]) {
-    return this.page.goto(
-      getSolveHref({ slug, moves, flash: false, level: null }),
-    );
+  gotoSolved(slug: string, moves: Move[], level: Level | null = null) {
+    return this.page.goto(getSolveHref({ slug, moves, flash: false, level }));
   }
 
   /** The lightbulb tool; its name flips to "Hint used" once the hint is spent. */
@@ -89,6 +88,13 @@ export class PuzzlePage {
     return this.page
       .getByRole("dialog")
       .getByRole("link", { name: /See solutions/i });
+  }
+
+  // Hidden while the celebration still offers to save the solve
+  get playAgainLink() {
+    return this.page
+      .getByRole("dialog")
+      .getByRole("link", { name: "Play again" });
   }
 
   // The celebration's second call to action

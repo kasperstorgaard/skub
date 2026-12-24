@@ -2,6 +2,7 @@ import { getFeedbackStep, type FeedbackStep } from "@/game/actions/feedback.ts";
 import { isLooped, isValidSolution, resolveMoves } from "@/game/board.ts";
 import { getLevelStart } from "@/game/level-start.ts";
 import type { Level } from "@/game/levels.ts";
+import type { LevelVsTop } from "@/game/progress.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import { decodeMoves } from "@/game/strings.ts";
 import type { Board, Move, Puzzle } from "@/game/types.ts";
@@ -115,6 +116,8 @@ export type PuzzleState =
   | { kind: "celebrate"; stars: ScoreKind[]; save: boolean };
 
 type StatePlayer = {
+  /** The board's level against the player's top level. */
+  levelVsTop?: LevelVsTop;
   name: string | null;
   /** The stars earned on this puzzle: a variant's star is there once its solve is recorded. */
   stars: ScoreKind[];
@@ -125,14 +128,14 @@ type StatePlayer = {
  * dialog asked for by `?dialog=feedback` (or its answer), over a solved board
  * too; a solved board, as the name form for a player without a name, and the
  * celebration for one with, which offers to save while the solve isn't
- * recorded yet (no star for the variant viewed), or play when `?closed=1` closed it; the hint asked for by
+ * recorded yet (no star for the variant viewed) and `?saved=1` isn't set, or play when `?closed=1` closed it; the hint asked for by
  * `?hint=1`; the Flash dialog asked for by `?flash=1`; otherwise play. Solved is derived from the board, never from a param, so a reload
  * lands on the same state.
  */
 export function getPuzzleState(
   url: URL,
   player: StatePlayer,
-  play: Pick<PlayState, "solved" | "flash" | "level" | "error">,
+  play: Pick<PlayState, "solved" | "flash" | "error">,
 ): PuzzleState {
   if (play.error) return { kind: "error", message: play.error };
   const feedback = getFeedbackStep(url);
@@ -140,9 +143,11 @@ export function getPuzzleState(
   if (play.solved) {
     if (!player.name) return { kind: "name" };
     if (url.searchParams.get("closed") === "1") return { kind: "play" };
-    // A level board's solve isn't recorded yet, so there is nothing to save.
-    const save =
-      !play.level && !player.stars.includes(play.flash ? "flash" : "solve");
+    // Another level's solve is always offered; the same level's only while the result lacks the star.
+    const lacks = !player.stars.includes(play.flash ? "flash" : "solve");
+    const other =
+      player.levelVsTop === "above" || player.levelVsTop === "below";
+    const save = url.searchParams.get("saved") !== "1" && (other || lacks);
     return { kind: "celebrate", stars: player.stars, save };
   }
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };

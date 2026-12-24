@@ -26,6 +26,7 @@ const { url } = Astro;
       slug={puzzle.slug}
       name={null}
       stars={[]}
+      levelVsTop="same"
       href={url.href}
       puzzle={{ board: puzzle.board, minMoves: puzzle.minMoves }}
       hasSolved={puzzle.minMoves > 0}
