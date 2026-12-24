@@ -181,8 +181,11 @@ difference), and design.md and rollout.md where it changes what they say.
 7. **Progress at the top level.** The progress cookie holds each puzzle's
    highest level solved, with its moves and stars there; the rebuild from the
    store and `getProgress` follow. About 4–8.
-8. **History lands on a level.** The import maps full and Flash solves by moves
-   left. About 4.
+8. **History lands on a level.** Lands with the KV import (rollout step 6),
+   which doesn't exist yet, so it waits for it. The full-solve case is already
+   covered: a null level reads as the authored level. What's left is mapping
+   Flash solves by moves left, with a pure mapper in `game/levels.ts` that item
+   9 writes for the Flash switch and the import then calls. About 4.
 9. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across the
    puzzle page, the solve descriptor and queued solve, the celebration and name
    dialogs, and the e2e helpers. From here until PR 12, the Flash switch lands
