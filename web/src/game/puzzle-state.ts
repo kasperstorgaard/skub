@@ -102,6 +102,17 @@ export function derivePlayRules(
   };
 }
 
+/**
+ * Whether the board played is Flash's: the Flash variant, or the level Flash
+ * maps to.
+ */
+export function isOnFlashBoard(
+  play: Pick<PlayState, "flash" | "level">,
+  flashLevel?: Level,
+): boolean {
+  return play.flash || (!!flashLevel && play.level === flashLevel);
+}
+
 /** The one thing a puzzle page shows beside the board. */
 export type PuzzleState =
   | { kind: "play" }
@@ -116,8 +127,6 @@ export type PuzzleState =
   | { kind: "celebrate"; stars: ScoreKind[]; save: boolean };
 
 type StatePlayer = {
-  /** Flash is on through a level board: Flash's level is the one played. */
-  flashOn?: boolean;
   /** The board's level against the player's top level. */
   levelVsTop?: LevelVsTop;
   name: string | null;
@@ -137,7 +146,10 @@ type StatePlayer = {
 export function getPuzzleState(
   url: URL,
   player: StatePlayer,
-  play: Pick<PlayState, "solved" | "flash" | "error">,
+  play: Pick<PlayState, "solved" | "flash" | "error"> & {
+    /** The board is Flash's, by variant or by its level. */
+    onFlashBoard?: boolean;
+  },
 ): PuzzleState {
   if (play.error) return { kind: "error", message: play.error };
   const feedback = getFeedbackStep(url);
@@ -154,6 +166,6 @@ export function getPuzzleState(
   }
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };
   if (url.searchParams.get("flash") === "1")
-    return { kind: "flash", on: play.flash || !!player.flashOn };
+    return { kind: "flash", on: play.flash || !!play.onFlashBoard };
   return { kind: "play" };
 }

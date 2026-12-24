@@ -18,7 +18,7 @@ import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { shouldStartFlash } from "@/game/flash.ts";
 import { getLevel, getOfferedFlashLevel, getPlayedLevel, getStartLength } from "@/game/levels.ts";
 import { getLevelVsTop, isSolved, withSolveResult } from "@/game/progress.ts";
-import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
+import { derivePlayRules, derivePlayState, getPuzzleState, isOnFlashBoard } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { assessSkillLevel } from "@/game/skill.ts";
 import { getFlashCloseHref, getFlashHref, getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
@@ -104,7 +104,7 @@ if (shouldStartFlash(url, { flashOn: isFlashOn(Astro.request.headers), flashLeve
   return Astro.redirect(getFlashLandingHref({ slug: slug!, on: true, level: flashLevel }), 303);
 }
 const play = derivePlayState(url, puzzle);
-const isFlashOnBoard = play.flash || (!!flashLevel && play.level === flashLevel);
+const onFlashBoard = isOnFlashBoard(play, flashLevel);
 const { minMoves } = derivePlayRules(puzzle, play);
 const name = profile.name ?? null;
 // A player sees the top level's result on every board (decision 70).
@@ -116,7 +116,7 @@ const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.
 const hintUsed = !isDev && hintAsked;
 const flashExplained = isFlashExplained(Astro.request.headers);
-const state = getPuzzleState(url, { name, stars, levelVsTop, flashOn: isFlashOnBoard }, play);
+const state = getPuzzleState(url, { name, stars, levelVsTop }, { ...play, onFlashBoard });
 
 // No archive date (no number): home, and say so
 const archiveHref = isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle);

@@ -27,6 +27,7 @@ import type { LevelVsTop } from "@/game/progress.ts";
 import {
   derivePlayRules,
   derivePlayState,
+  isOnFlashBoard,
   type PlayState,
 } from "@/game/puzzle-state.ts";
 import type { ScoreKind } from "@/game/score.ts";
@@ -106,7 +107,7 @@ function getFlashTool(
   play: Pick<PlayState, "flash" | "level">,
 ) {
   const { flashLevel, flashExplained: isExplained } = props;
-  const isOn = play.flash || (!!flashLevel && play.level === flashLevel);
+  const isOn = isOnFlashBoard(play, flashLevel);
   return flashLevel || play.flash ? { isOn, isExplained } : undefined;
 }
 
