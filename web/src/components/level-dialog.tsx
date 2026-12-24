@@ -34,11 +34,9 @@ const LEVEL = {
 
 const ALL = ["easy", "medium", "hard"] as const;
 
-// A level the puzzle lacks: dimmed, a faint slash around its label that skips behind the word, not clickable.
+// A level the puzzle lacks: dimmed, not clickable.
 const OFF =
   "has-disabled:opacity-40 has-disabled:cursor-not-allowed has-disabled:hover:text-text-2";
-const SLASH =
-  "bg-[linear-gradient(to_bottom_right,transparent_calc(50%-1px),color-mix(in_oklab,currentColor_50%,transparent)_calc(50%-1px)_calc(50%+1px),transparent_calc(50%+1px))]";
 
 /** One level's radio; a level the puzzle lacks is disabled. */
 function Segment({
@@ -60,15 +58,7 @@ function Segment({
         defaultChecked={isTop}
         className={radio}
       />
-      <span className={clsx("inline-block px-2 py-1", !isOffered && SLASH)}>
-        <span
-          className={clsx(
-            "relative inline-block px-1",
-            !isOffered && "bg-surface-2",
-          )}
-        >
-          {LEVEL[level].label}
-        </span>
+      {LEVEL[level].label}
       </span>
     </label>
   );
