@@ -108,10 +108,12 @@ has exactly the starts its `minMoves` calls for.
 
 - **The only lasting setting;** there is no permanent easy or medium. One
   contract for both PRs that touch it: `hardMode: boolean` in the signed profile
-  cookie and the PlayerDO profile, written by the existing profile POST. A
-  checkbox-like "Hard mode" control sits in the picker's form, sent with the
-  pick, so it works without JS. The profile page switches it on or off. It lives
-  in the signed profile cookie and the PlayerDO profile, so it follows a login.
+  cookie and the PlayerDO profile, written by the existing profile POST and by
+  the level POST. A checkbox-like "Hard mode" control sits in the picker's form,
+  sent with the pick, so it works without JS. It shows only while Hard is
+  checked, and a lower pick ignores it. The profile page switches it on or off.
+  It lives in the signed profile cookie and the PlayerDO profile, so it follows
+  a login.
 - **Nobody starts in hard mode,** existing players included: everyone picks.
 - **With hard mode on,** the bare URL 303s to `?level=hard`, or to the top level
   the puzzle has, so a bare URL never renders a board. The player can still step
