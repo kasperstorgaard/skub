@@ -227,10 +227,18 @@ difference), and design.md and rollout.md where it changes what they say.
 10. **Old links land on a level.** No-level links with moves, `?variant=flash`
     and `?tab=flash` 303 to their level; the og-image draws the URL's level.
     About 4.
-11. **Pick a level before playing.** The picker sub-state,
-    `POST
-    /puzzles/[slug]/level`, the lock cookie and the redirect down, and
-    the toolbar label. About 8.
+11. **Pick a level before playing.** Too big for one PR (16), so two parts, each
+    its own goal:
+
+    - **A player picks a level before playing.** The picker sub-state on a bare
+      URL with no lock, its dialog, `POST /puzzles/[slug]/level` setting the
+      lock, a bare URL with a lock 303ing to its level, and the offline submit.
+      About 8.
+    - **Then: the toolbar opens the picker.** The level label replacing the
+      Flash switch, `?pick=1`, levels above the lock disabled, and a board URL
+      above the lock 303ing down. Flash stays reachable through its nudge and
+      `?flash=1` until item 12. About 8.
+
 12. **Flash is gone.** The Flash dialog, nudge, switch,
     `POST
     /puzzles/[slug]/flash`, `flash_on` and `flash_explained`, and

@@ -8,6 +8,7 @@ import { ArrowRight } from "@/components/icons/arrow-right.ts";
 import { HandsClapping } from "@/components/icons/hands-clapping.ts";
 import { PaperPlaneTilt } from "@/components/icons/paper-plane-tilt.ts";
 import { SmileyMeh } from "@/components/icons/smiley-meh.ts";
+import { SEGMENT_STYLES } from "@/components/segment-styles.ts";
 import type { FeedbackStep } from "@/game/actions/feedback.ts";
 import type { FeedbackSource } from "@/game/feedback.ts";
 
@@ -26,31 +27,12 @@ type Props = {
   nextHref: string;
 };
 
-// Full width, equal segments, so the two rating rows line up as one block
-const SEGMENTS = clsx(
-  "grid grid-flow-col auto-cols-fr gap-1 p-1 m-0 min-w-0",
-  "rounded-round bg-surface-2 border-0",
-);
-// Overlays, not sr-only: Playwright can't click a clipped 1px radio.
-// Invisible but full size over its segment, so a click lands on it
-const RADIO = "absolute inset-0 m-0 opacity-0 cursor-pointer";
-// A segment lights up in its own colour once picked
-const SEGMENT = clsx(
-  "relative flex items-center justify-center gap-2 py-2 px-2 rounded-round",
-  "text-2 whitespace-nowrap cursor-pointer",
-  "text-text-2 hover:text-text-1 has-checked:text-text-1",
-  "has-focus-visible:outline-2 has-focus-visible:outline-brand",
-);
-
-// Liked reads teal, not for me a shrugging amber rather than a red "bad";
-// difficulty runs teal, violet, orange. Full class names, so Tailwind finds them.
-const TONES = {
-  good: "has-checked:bg-teal-4/30 [&_svg]:text-teal-4",
-  bad: "has-checked:bg-yellow-7/30 [&_svg]:text-yellow-7",
-  easy: "has-checked:bg-teal-4/30",
-  right: "has-checked:bg-violet-5/35",
-  hard: "has-checked:bg-orange-6/30",
-};
+const {
+  group: SEGMENTS,
+  radio: RADIO,
+  segment: SEGMENT,
+  tones: TONES,
+} = SEGMENT_STYLES;
 
 const DIFFICULTY = [
   ["easy", "Easy"],

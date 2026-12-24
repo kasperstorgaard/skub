@@ -4,6 +4,7 @@ import { EditPuzzle } from "@/components/edit-puzzle.tsx";
 import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
 import { FlashDialog } from "@/components/flash-dialog.tsx";
 import { Header } from "@/components/header.tsx";
+import { LevelDialog } from "@/components/level-dialog.tsx";
 import { Main } from "@/components/main.tsx";
 import { NameDialog } from "@/components/name-dialog.tsx";
 import { PuzzleError } from "@/components/puzzle-error.tsx";
@@ -16,7 +17,8 @@ import { getSavedHref, getSolveErrorHref, getSolveMoves, parseSolve } from "@/ga
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { shouldStartFlash } from "@/game/flash.ts";
-import { getLevel, getOfferedFlashLevel, getPlayedLevel, getStartLength } from "@/game/levels.ts";
+import { getLockHref } from "@/game/level-lock.ts";
+import { getLevel, getOfferedFlashLevel, getOfferedLevels, getPlayedLevel, getStartLength } from "@/game/levels.ts";
 import { getLevelVsTop, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getPuzzleState, isOnFlashBoard } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
@@ -24,7 +26,7 @@ import { assessSkillLevel } from "@/game/skill.ts";
 import { getFlashCloseHref, getFlashHref, getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
-import { clearProgressCookie, encodeProfile, isFlashExplained, isFlashOn, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
+import { clearProgressCookie, encodeProfile, getLevelLock, isFlashExplained, isFlashOn, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
 import { getNextHref } from "@/server/next-href.ts";
 import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
@@ -103,6 +105,9 @@ const flashLevel = getOfferedFlashLevel(puzzle);
 if (shouldStartFlash(url, { flashOn: isFlashOn(Astro.request.headers), flashLevel })) {
   return Astro.redirect(getFlashLandingHref({ slug: slug!, on: true, level: flashLevel }), 303);
 }
+// A level picked for the puzzle sends a bare URL to its board.
+const lockHref = getLockHref(url, puzzle, getLevelLock(Astro.request.headers));
+if (lockHref) return Astro.redirect(lockHref, 303);
 const play = derivePlayState(url, puzzle);
 const onFlashBoard = isOnFlashBoard(play, flashLevel);
 const { minMoves } = derivePlayRules(puzzle, play);
@@ -116,7 +121,9 @@ const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.
 const hintUsed = !isDev && hintAsked;
 const flashExplained = isFlashExplained(Astro.request.headers);
-const state = getPuzzleState(url, { name, stars, levelVsTop }, { ...play, onFlashBoard });
+// Onboarding puzzles play as authored.
+const levels = puzzle.onboardingLevel ? [] : getOfferedLevels(puzzle);
+const state = getPuzzleState(url, { name, stars, levelVsTop }, { ...play, onFlashBoard, levels });
 
 // No archive date (no number): home, and say so
 const archiveHref = isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle);
@@ -177,6 +184,8 @@ startOver.searchParams.delete("error");
 
   {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} level={play.level} moves={play.moves} backHref={back.href} />}
 
+  {state.kind === "pick" && <LevelDialog slug={slug!} levels={state.levels} />}
+
   {state.kind === "flash" && (!!flashLevel || play.flash) && (
     <FlashDialog action={getFlashHref(url.href)} search={url.search} isOn={state.on} closeHref={getFlashCloseHref(url.href)} />
   )}
@@ -212,6 +221,15 @@ startOver.searchParams.delete("error");
 <script>
   import { openAsModal } from "@/lib/modal-dialog";
 
-  // The Name, Flash, Feedback and Celebration dialogs render outside the island.
+  // The Name, Level, Flash, Feedback and Celebration dialogs render outside the island.
   document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
+
+  // Offline there is no cookie to set and the POST isn't queued: go to the level.
+  const levelForm = document.querySelector<HTMLFormElement>("form[data-level-form]");
+  levelForm?.addEventListener("submit", (event) => {
+    if (navigator.onLine) return;
+    event.preventDefault();
+    const level = new FormData(levelForm).get("level");
+    location.assign(`${location.pathname}?level=${level}`);
+  });
 </script>

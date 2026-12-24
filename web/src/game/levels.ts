@@ -30,6 +30,28 @@ export function getPlayedLevel(
     : getLevel(puzzle.minMoves);
 }
 
+/** A level from text (a cookie or form value), or null when it isn't one. */
+export function parseLevel(value: string | null | undefined): Level | null {
+  return LEVELS.find((level) => level === value) ?? null;
+}
+
+/** The lock after a pick: the lowest level picked so far. */
+export function lowerLevel(current: Level | null, picked: Level): Level {
+  return current && LEVELS.indexOf(current) < LEVELS.indexOf(picked)
+    ? current
+    : picked;
+}
+
+/** The levels a puzzle can be played at: the authored one and each lower one with a start. */
+export function getOfferedLevels(
+  puzzle: Pick<Puzzle, "minMoves" | "mediumStart" | "easyStart">,
+): Level[] {
+  const authored = getLevel(puzzle.minMoves);
+  return getLevels(puzzle.minMoves).filter(
+    (level) => level === authored || getLevelStart(puzzle, level).length,
+  );
+}
+
 const FLASH_MEDIUM_LEFT = 7;
 
 /**

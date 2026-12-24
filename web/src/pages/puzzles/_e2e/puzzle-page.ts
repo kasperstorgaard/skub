@@ -8,8 +8,32 @@ import type { Move } from "@/game/types.ts";
 export class PuzzlePage {
   constructor(private readonly page: Page) {}
 
-  goto(slug: string) {
+  /** The puzzle's board: a level is locked first, so the picker stays out of the way. */
+  async goto(slug: string) {
+    // Locked at the highest level, as picking it does, scoped to the puzzle.
+    await this.page.context().addCookies([
+      {
+        name: "level_lock",
+        value: "hard",
+        url: new URL(`/puzzles/${slug}`, process.env.E2E_BASE_URL).href,
+      },
+    ]);
     return this.page.goto(`/puzzles/${slug}`);
+  }
+
+  /** The bare puzzle URL of a player who hasn't picked a level. */
+  gotoUnpicked(slug: string) {
+    return this.page.goto(`/puzzles/${slug}`);
+  }
+
+  /** The level picker's radio for a level. */
+  levelRadio(name: string) {
+    return this.page.getByRole("radio", { name });
+  }
+
+  /** The picker's Play button. */
+  get playButton() {
+    return this.page.getByRole("dialog").getByRole("button", { name: "Play" });
   }
 
   gotoWithMoves(slug: string, moves: string) {

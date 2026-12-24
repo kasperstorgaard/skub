@@ -710,3 +710,38 @@ test("isOnFlashBoard is false when the puzzle has no Flash level", () => {
 
   assertEquals(result, false);
 });
+
+test("getPuzzleState: a bare URL with levels on offer is the picker", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x"),
+    { name: "Ada", stars: [] },
+    {
+      solved: false,
+      flash: false,
+      error: null,
+      levels: ["easy", "hard"],
+    },
+  );
+
+  assertEquals(result, { kind: "pick", levels: ["easy", "hard"] });
+});
+
+test("getPuzzleState: a puzzle with one level is play", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x"),
+    { name: "Ada", stars: [] },
+    { solved: false, flash: false, error: null, levels: ["hard"] },
+  );
+
+  assertEquals(result, { kind: "play" });
+});
+
+test("getPuzzleState: a URL with a param is play, not the picker", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x?level=easy"),
+    { name: "Ada", stars: [] },
+    { solved: false, flash: false, error: null, levels: ["easy", "hard"] },
+  );
+
+  assertEquals(result, { kind: "play" });
+});

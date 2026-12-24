@@ -123,6 +123,8 @@ export type PuzzleState =
   /** `on`: Flash is already on, so the dialog only explains it. */
   | { kind: "flash"; on: boolean }
   | { kind: "name" }
+  /** The level picker, on a bare URL with no lock. */
+  | { kind: "pick"; levels: Level[] }
   /** `save`: a named player whose solve of the viewed variant isn't recorded. */
   | { kind: "celebrate"; stars: ScoreKind[]; save: boolean };
 
@@ -140,7 +142,7 @@ type StatePlayer = {
  * too; a solved board, as the name form for a player without a name, and the
  * celebration for one with, which offers to save while the solve isn't
  * recorded yet (no star for the variant viewed) and `?saved=1` isn't set, or play when `?closed=1` closed it; the hint asked for by
- * `?hint=1`; the Flash dialog asked for by `?flash=1`; otherwise play. Solved is derived from the board, never from a param, so a reload
+ * `?hint=1`; the Flash dialog asked for by `?flash=1`; the level picker on a bare URL; otherwise play. Solved is derived from the board, never from a param, so a reload
  * lands on the same state.
  */
 export function getPuzzleState(
@@ -149,6 +151,8 @@ export function getPuzzleState(
   play: Pick<PlayState, "solved" | "flash" | "error"> & {
     /** The board is Flash's, by variant or by its level. */
     onFlashBoard?: boolean;
+    /** The levels on offer; with two or more, a bare URL asks which to play. */
+    levels?: Level[];
   },
 ): PuzzleState {
   if (play.error) return { kind: "error", message: play.error };
@@ -167,5 +171,8 @@ export function getPuzzleState(
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };
   if (url.searchParams.get("flash") === "1")
     return { kind: "flash", on: play.flash || !!play.onFlashBoard };
+  // A bare URL with a lock was redirected to its level before it got here.
+  if (url.search === "" && play.levels && play.levels.length > 1)
+    return { kind: "pick", levels: play.levels };
   return { kind: "play" };
 }
