@@ -84,13 +84,21 @@ has exactly the starts its `minMoves` calls for.
   `?pick=1`. It only shows with no moves in the URL, so it never competes with
   the celebration or the name form; an explicit param (`?hint=1`) wins over the
   derived picker.
-- **Each level is a form POST** to `/puzzles/[slug]/level` that sets the lock
-  and 303s to its `?level=`. Works without JS. From the toolbar it offers only
+- **The pick is a form POST** to `/puzzles/[slug]/level` that sets the lock and
+  303s to its `?level=`. Works without JS. From the toolbar it offers only
   levels at or below the lock.
-- **Copy states facts:** each level shows its moves ("Hard · 10 moves"). No
-  grading, no "the puzzle you always played".
-- **Offline,** the pick can't set a cookie, so the picker's levels are plain
-  links to each `?level=`, unlocked.
+- **A small dialog, styled like the rating dialog:** a title, one row of
+  segments (Easy, Medium, Hard, in the rating's teal, violet and orange), one
+  line of explainer below that follows the selection, and Play. The segments are
+  radios in one form; CSS shows the checked level's line, so it works without
+  JS. The puzzle's top level is preselected. A puzzle without hard shows only
+  the levels it has; from the toolbar, levels above the lock are disabled.
+- **The explainer says what the level is, never its move count:** hard is the
+  puzzle as designed, medium a slightly shorter variant, easy a quick one.
+  Wording is a placeholder, tuned in the PR (e.g. "The full puzzle.", "A little
+  shorter.", "A quick one."). No grading, no "the puzzle you always played".
+- **Offline,** the pick can't set a cookie, so it goes straight to its
+  `?level=`, unlocked.
 - **Minimal UI:** the toolbar's Flash switch becomes the level label linking to
   the picker. The Flash dialog, the stuck-player nudge, and the `flash_on` and
   `flash_explained` cookies go. A nudge toward an easier level can come back
