@@ -175,8 +175,8 @@ test("a beginner's first solve offers Play one more, which opens the next onboar
   await expect(page).toHaveURL(/\/puzzles\/lone$/);
 });
 
-// The offer disappears once the solve is saved, on a lower level too.
-test("a named player saves a solve on a lower level, then sees it celebrated", async ({
+// The save offer hides Play again; saving a lower level's solve lifts it.
+test("a named player saves a solve on a lower level, and the offer is gone", async ({
   page,
   context,
 }) => {
@@ -188,5 +188,5 @@ test("a named player saves a solve on a lower level, then sees it celebrated", a
 
   await puzzle.saveSolve();
 
-  await expect(puzzle.seeSolutionsLink).toBeVisible();
+  await expect(puzzle.playAgainLink).toBeVisible();
 });

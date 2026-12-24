@@ -1,6 +1,7 @@
 import type { BrowserContext } from "@playwright/test";
 import { readdir, readFile } from "node:fs/promises";
 
+import { resolveMoves } from "@/game/board.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { withFlashStart } from "@/game/flash.ts";
 import { parsePuzzle } from "@/game/parser.ts";
@@ -202,7 +203,7 @@ export async function getLevelPuzzleSolution(
   const puzzle = await readPuzzle(slug);
   const start = level === "easy" ? puzzle.easyStart : puzzle.mediumStart;
   if (!start) throw new Error(`No ${level} start: ${slug}`);
-  return solveSync(withFlashStart(puzzle, start));
+  return solveSync(resolveMoves(puzzle.board, start));
 }
 
 let releasedSlugs: Promise<string[]> | undefined;

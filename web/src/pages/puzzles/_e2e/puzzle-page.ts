@@ -90,6 +90,13 @@ export class PuzzlePage {
       .getByRole("link", { name: /See solutions/i });
   }
 
+  // Hidden while the celebration still offers to save the solve
+  get playAgainLink() {
+    return this.page
+      .getByRole("dialog")
+      .getByRole("link", { name: "Play again" });
+  }
+
   // The celebration's second call to action
   get playOneMoreLink() {
     return this.page
