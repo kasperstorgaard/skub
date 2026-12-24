@@ -545,3 +545,13 @@ test("getPuzzleState: the rating dialog shows over a solved board", () => {
   );
   assertEquals(result, { kind: "feedback", step: "ask" });
 });
+
+test("getPuzzleState: a solved board with ?closed=1 is back to play", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x?closed=1"),
+    { name: "Ada", stars: ["solve"] },
+    { solved: true, flash: false, error: null },
+  );
+
+  assertEquals(result, { kind: "play" });
+});

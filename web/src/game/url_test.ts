@@ -7,6 +7,7 @@ import {
   encodeState,
   getActiveHref,
   getDifficulty,
+  getCelebrationCloseHref,
   getFlashCloseHref,
   getFlashDialogHref,
   getFlashHref,
@@ -475,4 +476,12 @@ test("getHintOpenHref() opens the hint on the same board", () => {
   const result = getHintOpenHref("http://example.com/p?moves=A1A6&cursor=1");
 
   assertEquals(result, "http://example.com/p?moves=A1A6&cursor=1&hint=1");
+});
+
+test("getCelebrationCloseHref() keeps the solved board", () => {
+  const result = getCelebrationCloseHref(
+    "https://skub.app/puzzles/alice?moves=abc",
+  );
+
+  assertEquals(result, "https://skub.app/puzzles/alice?moves=abc&closed=1");
 });

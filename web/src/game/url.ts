@@ -229,6 +229,13 @@ export function getHintCloseHref(href: string) {
   return url.href;
 }
 
+/** The same solved board with the celebration closed (`?closed=1`). */
+export function getCelebrationCloseHref(href: string) {
+  const url = new URL(href);
+  url.searchParams.set("closed", "1");
+  return url.href;
+}
+
 /** The puzzle's Flash route, which turns Flash on and plays the Flash start. */
 export function getFlashHref(href: string) {
   const url = new URL(href);
