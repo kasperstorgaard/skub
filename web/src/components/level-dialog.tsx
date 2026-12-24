@@ -32,6 +32,41 @@ const LEVEL = {
   },
 } as const;
 
+const ALL = ["easy", "medium", "hard"] as const;
+
+// A level the puzzle lacks: dimmed, a thin slash behind its label, not clickable.
+const OFF =
+  "has-disabled:opacity-40 has-disabled:cursor-not-allowed has-disabled:hover:text-text-2";
+const SLASH =
+  "bg-[linear-gradient(to_top_right,transparent_calc(50%-1px),currentColor_calc(50%-1px)_calc(50%+1px),transparent_calc(50%+1px))]";
+
+/** One level's radio; a level the puzzle lacks is disabled. */
+function Segment({
+  level,
+  isOffered,
+  isTop,
+}: {
+  level: Level;
+  isOffered: boolean;
+  isTop: boolean;
+}) {
+  return (
+    <label className={clsx(segment, LEVEL[level].tone, OFF)}>
+      <input
+        type="radio"
+        name="level"
+        value={level}
+        disabled={!isOffered}
+        defaultChecked={isTop}
+        className={radio}
+      />
+      <span className={clsx("inline-block px-2", !isOffered && SLASH)}>
+        {LEVEL[level].label}
+      </span>
+    </label>
+  );
+}
+
 /** Asks which level to play, the highest on offer preselected. Works without JS. */
 export function LevelDialog({ slug, levels }: Props) {
   const top = levels[levels.length - 1];
@@ -48,17 +83,13 @@ export function LevelDialog({ slug, levels }: Props) {
       >
         <fieldset className={group}>
           <legend className="sr-only">Level</legend>
-          {levels.map((level) => (
-            <label key={level} className={clsx(segment, LEVEL[level].tone)}>
-              <input
-                type="radio"
-                name="level"
-                value={level}
-                defaultChecked={level === top}
-                className={radio}
-              />
-              {LEVEL[level].label}
-            </label>
+          {ALL.map((level) => (
+            <Segment
+              key={level}
+              level={level}
+              isOffered={levels.includes(level)}
+              isTop={level === top}
+            />
           ))}
         </fieldset>
 

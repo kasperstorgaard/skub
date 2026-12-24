@@ -90,8 +90,9 @@ has exactly the starts its `minMoves` calls for.
   segments (Easy, Medium, Hard, in the rating's teal, violet and orange), one
   line of explainer below that follows the selection, and Play. The segments are
   radios in one form; CSS shows the checked level's line, so it works without
-  JS. A puzzle without hard shows only the levels it has; from the toolbar,
-  levels above the lock are disabled. The highest level on offer is preselected.
+  JS. All three levels always show; one the puzzle lacks is disabled, dimmed
+  with a thin slash through its label. From the toolbar, levels above the lock
+  are disabled the same way. The highest level on offer is preselected.
 - **The explainer says what the level is, never its move count:** hard is the
   puzzle as designed, medium a slightly shorter variant, easy a quick one.
   Wording is a placeholder, tuned in the PR (e.g. "The full puzzle.", "A little
