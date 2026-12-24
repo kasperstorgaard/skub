@@ -1,5 +1,5 @@
-# Celebration dialog: Close, not reset
+# Celebration dialog: Back, Play again, click away to close
 
-An imperfect solve's dismiss link used to read "Play it again" and wiped the board. It now reads "Close" and only closes the dialog, leaving the solved board in place.
+The dismiss row always offers two quiet links: "Back" (to where the player came from) and "Play again" (resets the board). The always-there Rate link is gone: rating shows only when the server's rotation picks it for the main slot, so the `celebration` feedback source no longer exists.
 
-Close is island state, not a `?dialog=` URL: the dialog is already JS-only (it opens after a JS timer), so no-JS needs nothing. Undoing across the solve clears the flag, so the next solve celebrates again. A reload re-celebrates, as before. Perfect solves keep the back link; Rate is unchanged.
+Clicking the backdrop or pressing Escape closes the dialog and leaves the solved board in place. `Dialog` gets an `onDismiss` for both, so the celebration's local `closed` state can't drift from the native dialog. The dialog is already JS-only, so no-JS needs nothing. Undoing across the solve clears `closed`; a reload re-celebrates.

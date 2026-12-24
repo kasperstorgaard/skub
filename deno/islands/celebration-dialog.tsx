@@ -1,5 +1,4 @@
 import { type Signal } from "@preact/signals";
-import { clsx } from "clsx/lite";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
 import { DialogActions, DISMISS } from "#/components/dialog-actions.tsx";
@@ -14,7 +13,7 @@ import { isValidSolution, resolveMoves } from "#/game/board.ts";
 import type { CelebrationAction } from "#/game/celebration.ts";
 import { getSolveScore, type ScoreKind } from "#/game/score.ts";
 import { Puzzle } from "#/game/types.ts";
-import { decodeState } from "#/game/url.ts";
+import { decodeState, getResetHref } from "#/game/url.ts";
 import { Dialog } from "#/islands/dialog.tsx";
 import { getBoardRippleDuration } from "#/lib/board-ripple.ts";
 
@@ -113,12 +112,12 @@ export function CelebrationDialog(
       isNewPath: false,
       flash: !!isFlash,
     });
-  const getRateHref = (from: "prompted" | "celebration") => {
+  const rateHref = (() => {
     const url = new URL(href.value);
     url.searchParams.set("dialog", "feedback");
-    url.searchParams.set("from", from);
+    url.searchParams.set("from", "prompted");
     return url.href;
-  };
+  })();
   // Rate holds the main slot until it's rated; then the link is enough
   const isRatePrimary = action === "rate" && !isRated.value;
   const headline = !isPerfect
@@ -128,7 +127,11 @@ export function CelebrationDialog(
     : "Perfect!";
 
   return (
-    <Dialog open={isOpen} className="w-full overflow-visible">
+    <Dialog
+      open={isOpen}
+      onDismiss={() => setClosed(true)}
+      className="w-full overflow-visible"
+    >
       {/* Overflow visible: the stars fly in from outside the dialog */}
       <div className="flex flex-col gap-fl-2">
         {/* The payoff, beside the headline so nothing shifts when it lands */}
@@ -165,41 +168,13 @@ export function CelebrationDialog(
       </div>
 
       <DialogActions
-        // One way out: close if it wasn't perfect, otherwise back. Beside
-        // it, always, rating, for those who came wanting to say something.
+        // Back to where they came from, or another go.
         dismiss={
           <div className="flex flex-wrap justify-center gap-x-fl-2 gap-y-1">
-            {isPerfect
-              ? (
-                <a href={back.href} className={DISMISS}>
-                  {back.label}
-                </a>
-              )
-              : (
-                <button
-                  type="button"
-                  onClick={() => setClosed(true)}
-                  className={DISMISS}
-                >
-                  Close
-                </button>
-              )}
-
-            {!isRatePrimary && (
-              <a
-                href={getRateHref("celebration")}
-                data-router
-                // Drawn underline: text-decoration skips the icon, this spans it
-                className={clsx(
-                  DISMISS,
-                  "inline-flex items-center gap-1 pb-[3px] no-underline",
-                  "bg-[linear-gradient(currentColor,currentColor)] bg-no-repeat",
-                  "bg-bottom bg-[length:100%_1px] hover:bg-[length:100%_2px]",
-                )}
-              >
-                <Icon icon={ChatCircleDots} /> Rate it
-              </a>
-            )}
+            <a href={back.href} className={DISMISS}>Back</a>
+            <a href={getResetHref(href.value)} className={DISMISS}>
+              Play again
+            </a>
           </div>
         }
       >
@@ -216,7 +191,7 @@ export function CelebrationDialog(
         {isRatePrimary
           ? (
             <a
-              href={getRateHref("prompted")}
+              href={rateHref}
               data-router
               className="btn"
               autoFocus
