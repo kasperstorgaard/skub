@@ -193,8 +193,8 @@ difference), and design.md and rollout.md where it changes what they say.
    parts, each its own goal:
 
    - **A level board plays.** `?level=` starts the board after the level's start
-     and survives moves, undo, hints and the forms. A solve keeps the start in
-     front, so the store sees a full solve at the authored level. About 8.
+     and survives moves, undo, hints and the forms. A solve there is checked but
+     not recorded until the next part. About 8.
    - **Then: a solve is stored at its level.** The solve descriptor, queued
      solve and page POST pass post-start moves and the URL's level to scoring,
      the PuzzleDO and the cookie; the celebration and name dialogs, and the e2e

@@ -54,8 +54,7 @@ export function parseSolve(
 /**
  * The whole solve, Flash or level start first, when the moves replay to a
  * solved board; otherwise `null`. Flash needs a puzzle that has a Flash start.
- * A level's start is whole too, so the store sees a full solve of the authored
- * board.
+ * A level's start is checked the same way, though that solve isn't recorded yet.
  */
 export function getSolveMoves(
   action: Pick<SolveAction, "moves" | "flash" | "level">,
