@@ -18,7 +18,6 @@ import {
 type Props = {
   slug: string;
   href: string;
-  back: { href: string; label: string };
   stars: ScoreKind[];
   isPerfect: boolean;
   /** A Flash solve: its solutions are their own tab. */
@@ -46,8 +45,7 @@ function getHeadline(isPerfect: boolean, stars: ScoreKind[]) {
 }
 
 export function CelebrationDialog(props: Props) {
-  const { slug, href, back, stars, isPerfect, flash, action, isRated, save } =
-    props;
+  const { slug, href, stars, isPerfect, flash, action, isRated, save } = props;
   // Rate holds the main slot until it's rated; then the link is enough
   const isRatePrimary = action === "rate" && !isRated;
   const headline = getHeadline(isPerfect, stars);
@@ -64,9 +62,7 @@ export function CelebrationDialog(props: Props) {
         <p className="text-3 text-text-2">Thanks for playing. What's next?</p>
       </div>
 
-      <DialogActions
-        dismiss={<Dismiss href={href} back={back} canSave={!!save} />}
-      >
+      <DialogActions dismiss={<Dismiss href={href} canSave={!!save} />}>
         <a
           href={`/puzzles/${slug}/solutions${flashQuery(flash)}`}
           className="btn"
@@ -87,18 +83,17 @@ export function CelebrationDialog(props: Props) {
 
 type DismissProps = {
   href: string;
-  back: Props["back"];
   canSave: boolean;
 };
 
-// Two ways out: back, or the board again. Not while the solve is unrecorded.
-function Dismiss({ href, back, canSave }: DismissProps) {
+// Two ways out: close, or the board again. Not while the solve is unrecorded.
+function Dismiss({ href, canSave }: DismissProps) {
   if (canSave) return null;
 
   return (
     <div className="flex flex-wrap justify-center gap-x-fl-2 gap-y-1">
-      <a href={back.href} className={DISMISS}>
-        Back
+      <a href={getCelebrationCloseHref(href)} className={DISMISS}>
+        Close
       </a>
 
       <a href={getResetHref(href)} className={DISMISS}>
