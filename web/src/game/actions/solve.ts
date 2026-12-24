@@ -4,11 +4,10 @@ import type { Level } from "@/game/levels.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 import {
   encodeState,
-  flashQuery,
   getLevelParam,
   isFlashVariant,
-  levelQuery,
-  setFlashVariant,
+  setVariant,
+  variantQuery,
 } from "@/game/url.ts";
 
 const NAME_MAX = 30;
@@ -84,8 +83,7 @@ export function getSolveHref({
   level,
 }: Pick<SolveAction, "slug" | "moves" | "flash" | "level">): string {
   const params = new URLSearchParams(encodeState({ moves }));
-  if (flash) setFlashVariant(params);
-  else if (level) params.set("level", level);
+  setVariant(params, { flash, level });
   const query = params.toString();
   return `/puzzles/${slug}${query ? `?${query}` : ""}`;
 }
@@ -109,7 +107,7 @@ export function getSolvePostHref({
   flash,
   level,
 }: Pick<SolveAction, "slug" | "flash" | "level">): string {
-  return `/puzzles/${slug}${flash ? flashQuery(flash) : levelQuery(level)}`;
+  return `/puzzles/${slug}${variantQuery({ flash, level })}`;
 }
 
 /** Where a solve that doesn't replay goes: the puzzle, with the error. */
@@ -119,7 +117,6 @@ export function getSolveErrorHref({
   level,
 }: Pick<SolveAction, "slug" | "flash" | "level">): string {
   const params = new URLSearchParams({ error: "invalid solve" });
-  if (flash) setFlashVariant(params);
-  else if (level) params.set("level", level);
+  setVariant(params, { flash, level });
   return `/puzzles/${slug}?${params}`;
 }

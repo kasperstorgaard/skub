@@ -20,11 +20,13 @@ solve posts, the name and celebration forms and the queued solve's post address.
 A level that is the authored board, or that the puzzle has no start for, plays
 as authored; Flash wins over a level. Nothing links to `?level=` yet.
 
-A solve on a level board keeps the level's start in front of the moves, like
-Flash's, so the store sees a full solve of the authored board and stores it at
-the authored level with the whole path. That is a correct result with no change
-to the store, scoring or progress cookie; part 2 replaces it with a solve scored
-and stored at the URL's level.
+A solve on a level board is not recorded yet. The page's autosave skips the
+post, the celebration offers no save, and the server ignores such a solve (a
+forged post stores nothing and leaves the progress cookie and skill alone; a
+name sent with it is still set). Storing it as a full solve of the authored
+board would give stars never earned: the hard perfect, a `first` and path claim
+for a path not found, a full-length best, and a skill boost, all kept for good.
+Part 2 lifts this, scoring and storing a solve at the URL's level.
 
 ## Non-goals
 

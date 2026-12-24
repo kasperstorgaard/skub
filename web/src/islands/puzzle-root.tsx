@@ -349,8 +349,8 @@ function useAutosave(
 
     const isSaved = stars.includes(flash ? "flash" : "solve");
     const save = async () => {
-      // No name, or already saved: nothing to post, the server derives the dialog.
-      if (!name || isSaved) return land(location.href);
+      // No name, already saved, or a level board (recorded with part 2): nothing to post, the server derives the dialog.
+      if (!name || isSaved || level) return land(location.href);
 
       try {
         const form = getSolveForm({ id: crypto.randomUUID(), name, moves });

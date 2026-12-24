@@ -16,6 +16,7 @@ import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/ga
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { shouldStartFlash } from "@/game/flash.ts";
+import { getLevelStart } from "@/game/level-start.ts";
 import { getLevel, getStartLength } from "@/game/levels.ts";
 import { isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
@@ -47,31 +48,36 @@ if (Astro.request.method === "POST") {
   if (!moves) return Astro.redirect(getSolveErrorHref(action), 303);
 
   const level = getLevel(puzzle.minMoves);
-  const result = await puzzleStore(slug!).solve({
-    id: action.id,
-    playerId: id,
-    name: action.name,
-    moves,
-    flash: action.flash,
-    // A level's start is in `moves`: it stores as a full solve of the authored board.
-    level,
-    at: Date.now(),
-    puzzle,
-  });
-
-  // Flash has no level: your best and level stay the full solve's.
-  const next = withSolveResult(progress, {
-    slug: slug!,
-    level,
-    moves: moves.length - getStartLength(puzzle.minMoves, level),
-    flash: action.flash,
-    stars: result.score,
-  });
   const headers = new Headers({ location: getSolveHref(action) });
   const { cookieSigningKey: secret, secure } = readEnv();
-  const signed = await signProgress(next, id, { secret, manifest: await getPuzzleManifest() });
-  if (signed) setProgressCookie(headers, signed, secure);
-  else clearProgressCookie(headers);
+  // A lower level's solve is recorded once the store scores it at its level.
+  const isRecorded = getLevelStart(puzzle, action.level).length === 0;
+  let result: Awaited<ReturnType<ReturnType<typeof puzzleStore>["solve"]>> | undefined;
+
+  if (isRecorded) {
+    result = await puzzleStore(slug!).solve({
+      id: action.id,
+      playerId: id,
+      name: action.name,
+      moves,
+      flash: action.flash,
+      level,
+      at: Date.now(),
+      puzzle,
+    });
+
+    // Flash has no level: your best and level stay the full solve's.
+    const next = withSolveResult(progress, {
+      slug: slug!,
+      level,
+      moves: moves.length - getStartLength(puzzle.minMoves, level),
+      flash: action.flash,
+      stars: result.score,
+    });
+    const signed = await signProgress(next, id, { secret, manifest: await getPuzzleManifest() });
+    if (signed) setProgressCookie(headers, signed, secure);
+    else clearProgressCookie(headers);
+  }
 
   // Names are permanent: a player without one is named, and a stored name wins.
   let nextProfile = profile;
@@ -83,7 +89,7 @@ if (Astro.request.method === "POST") {
   }
 
   // Only a new solve can move the skill level.
-  const skillLevel = result.isNew
+  const skillLevel = result?.isNew
     ? assessSkillLevel(puzzle, moves, { current: profile.skillLevel, flash: action.flash })
     : profile.skillLevel;
   if (skillLevel !== profile.skillLevel) {
@@ -195,7 +201,7 @@ startOver.searchParams.delete("error");
       action={celebrationAction}
       nextHref={nextHref}
       isRated={progress.rated.includes(slug!)}
-      save={state.save ? { id: crypto.randomUUID(), name: name!, moves: play.moves } : undefined}
+      save={state.save && !play.level ? { id: crypto.randomUUID(), name: name!, moves: play.moves } : undefined}
     />
   )}
 </Layout>

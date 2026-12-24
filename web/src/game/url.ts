@@ -297,6 +297,23 @@ export function isFlashVariant(params: URLSearchParams): boolean {
   return params.get("variant") === "flash";
 }
 
+/** The query string for a board: Flash's variant, else the level, or empty. */
+export function variantQuery(board: {
+  flash?: boolean;
+  level?: Level | null;
+}): string {
+  return board.flash ? flashQuery(true) : levelQuery(board.level);
+}
+
+/** Marks the params with a board's Flash variant, or else its level. */
+export function setVariant(
+  params: URLSearchParams,
+  board: { flash?: boolean; level?: Level | null },
+): void {
+  if (board.flash) setFlashVariant(params);
+  else if (board.level) params.set("level", board.level);
+}
+
 /** Marks the params as the Flash variant. */
 export function setFlashVariant(params: URLSearchParams): void {
   params.set("variant", "flash");

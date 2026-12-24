@@ -14,7 +14,7 @@ import {
   flashQuery,
   getCelebrationCloseHref,
   getResetHref,
-  levelQuery,
+  variantQuery,
 } from "@/game/url.ts";
 
 type Props = {
@@ -165,7 +165,7 @@ function Outcome({ slug, flash, level, stars, save }: OutcomeProps) {
 
   return (
     <form
-      action={`/puzzles/${slug}${flash ? flashQuery(flash) : levelQuery(level)}`}
+      action={`/puzzles/${slug}${variantQuery({ flash, level })}`}
       method="post"
     >
       <input type="hidden" name="name" value={save.name} />

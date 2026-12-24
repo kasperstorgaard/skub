@@ -367,3 +367,37 @@ test("getHintLanding() keeps the hint when the board has no puck", () => {
 
   assertEquals(result.spent, false);
 });
+
+test("getServerHintHref() hints from a level's board", () => {
+  const result = getServerHintHref(
+    {
+      slug: "p",
+      moves: null,
+      cursor: null,
+      flash: false,
+      level: "easy",
+      hint: null,
+    },
+    {
+      board: {
+        pieces: [{ x: 0, y: 0, type: "puck" }],
+        walls: [],
+        holes: [],
+        portals: [],
+        destination: { x: 7, y: 7 },
+      },
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+      minMoves: 2,
+    },
+  );
+
+  assertEquals(
+    result,
+    "/puzzles/p?level=easy&hint=1&hint_move=H1H8&hint_left=1",
+  );
+});

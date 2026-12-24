@@ -1,10 +1,9 @@
 import type { Level } from "@/game/levels.ts";
 import {
-  flashQuery,
   getLevelParam,
   isFlashVariant,
-  levelQuery,
-  setFlashVariant,
+  setVariant,
+  variantQuery,
 } from "@/game/url.ts";
 
 /** A hint spend as the request carries it: the board to come back to. */
@@ -58,7 +57,7 @@ export function getHintPostHref({
   flash,
   level,
 }: Pick<HintAction, "slug" | "flash" | "level">): string {
-  return `/puzzles/${slug}/hint${flash ? flashQuery(flash) : levelQuery(level)}`;
+  return `/puzzles/${slug}/hint${variantQuery({ flash, level })}`;
 }
 
 /** Where a spend lands: the same board, same variant, with the hint open and its move if posted. */
@@ -73,8 +72,7 @@ export function getHintHref({
   const params = new URLSearchParams();
   if (moves) params.set("moves", moves);
   if (cursor) params.set("cursor", cursor);
-  if (flash) setFlashVariant(params);
-  else if (level) params.set("level", level);
+  setVariant(params, { flash, level });
   params.set("hint", "1");
   if (hint) {
     params.set("hint_move", hint.move);

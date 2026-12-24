@@ -89,12 +89,6 @@ test("getLevelStart() plays no level as authored", () => {
   assertEquals(result, []);
 });
 
-test("getLevelStart() plays a level with no start as authored", () => {
-  const result = getLevelStart({}, "medium");
-
-  assertEquals(result, []);
-});
-
 test("getLevelStart() plays easy with no start as authored", () => {
   const result = getLevelStart({}, "easy");
 

@@ -3,7 +3,7 @@ import { Dialog } from "@/components/dialog.tsx";
 import { DISMISS } from "@/components/dismiss.ts";
 import type { Level } from "@/game/levels.ts";
 import type { Move } from "@/game/types.ts";
-import { flashQuery, levelQuery } from "@/game/url.ts";
+import { variantQuery } from "@/game/url.ts";
 
 type Props = {
   slug: string;
@@ -30,7 +30,7 @@ export function NameDialog({ slug, id, moves, flash, level, backHref }: Props) {
       <form
         id="solution"
         className="flex flex-col gap-fl-2"
-        action={`/puzzles/${slug}${flash ? flashQuery(flash) : levelQuery(level)}`}
+        action={`/puzzles/${slug}${variantQuery({ flash, level })}`}
         method="post"
       >
         <label className="flex flex-col">
