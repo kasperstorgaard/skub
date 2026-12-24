@@ -132,7 +132,7 @@ type StatePlayer = {
 export function getPuzzleState(
   url: URL,
   player: StatePlayer,
-  play: Pick<PlayState, "solved" | "flash" | "error">,
+  play: Pick<PlayState, "solved" | "flash" | "level" | "error">,
 ): PuzzleState {
   if (play.error) return { kind: "error", message: play.error };
   const feedback = getFeedbackStep(url);
@@ -140,7 +140,9 @@ export function getPuzzleState(
   if (play.solved) {
     if (!player.name) return { kind: "name" };
     if (url.searchParams.get("closed") === "1") return { kind: "play" };
-    const save = !player.stars.includes(play.flash ? "flash" : "solve");
+    // A level board's solve isn't recorded yet, so there is nothing to save.
+    const save =
+      !play.level && !player.stars.includes(play.flash ? "flash" : "solve");
     return { kind: "celebrate", stars: player.stars, save };
   }
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };

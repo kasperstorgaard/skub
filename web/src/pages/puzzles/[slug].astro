@@ -52,20 +52,20 @@ if (Astro.request.method === "POST") {
   const { cookieSigningKey: secret, secure } = readEnv();
   // A lower level's solve is recorded once the store scores it at its level.
   const isRecorded = getLevelStart(puzzle, action.level).length === 0;
-  let result: Awaited<ReturnType<ReturnType<typeof puzzleStore>["solve"]>> | undefined;
+  const result = isRecorded
+    ? await puzzleStore(slug!).solve({
+        id: action.id,
+        playerId: id,
+        name: action.name,
+        moves,
+        flash: action.flash,
+        level,
+        at: Date.now(),
+        puzzle,
+      })
+    : undefined;
 
-  if (isRecorded) {
-    result = await puzzleStore(slug!).solve({
-      id: action.id,
-      playerId: id,
-      name: action.name,
-      moves,
-      flash: action.flash,
-      level,
-      at: Date.now(),
-      puzzle,
-    });
-
+  if (result) {
     // Flash has no level: your best and level stay the full solve's.
     const next = withSolveResult(progress, {
       slug: slug!,
@@ -201,7 +201,7 @@ startOver.searchParams.delete("error");
       action={celebrationAction}
       nextHref={nextHref}
       isRated={progress.rated.includes(slug!)}
-      save={state.save && !play.level ? { id: crypto.randomUUID(), name: name!, moves: play.moves } : undefined}
+      save={state.save ? { id: crypto.randomUUID(), name: name!, moves: play.moves } : undefined}
     />
   )}
 </Layout>
