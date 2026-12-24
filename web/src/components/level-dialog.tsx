@@ -59,7 +59,6 @@ function Segment({
         className={radio}
       />
       {LEVEL[level].label}
-      </span>
     </label>
   );
 }
