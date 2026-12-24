@@ -9,7 +9,8 @@ export const SEGMENT_STYLES = {
   ),
   // Overlays, not sr-only: Playwright can't click a clipped 1px radio.
   // Invisible but full size over its segment, so a click lands on it
-  radio: "absolute inset-0 m-0 opacity-0 cursor-pointer",
+  radio:
+    "absolute inset-0 m-0 opacity-0 cursor-pointer disabled:cursor-not-allowed",
   // A segment lights up in its own colour once picked
   segment: clsx(
     "relative flex items-center justify-center gap-2 py-2 px-2 rounded-round",
