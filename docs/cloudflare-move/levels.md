@@ -187,6 +187,12 @@ difference), and design.md and rollout.md where it changes what they say.
    puzzle page, the solve descriptor and queued solve, the celebration and name
    dialogs, and the e2e helpers. From here until PR 12, the Flash switch lands
    on the level its Flash solves map to. About 8.
+
+   **Then: listings show the level beside the stars.** A solved puzzle's card
+   (archive, calendar, home) shows the level its stars are from, bottom right;
+   an unsolved puzzle shows no label. It replaces the authored `difficulty`
+   label wherever web/ shows one. About 4.
+
 10. **Old links land on a level.** No-level links with moves, `?variant=flash`
     and `?tab=flash` 303 to their level; the og-image draws the URL's level.
     About 4.
