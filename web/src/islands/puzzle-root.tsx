@@ -14,6 +14,7 @@ import { Board as BoardView } from "@/components/board.tsx";
 import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
+import type { Level } from "@/game/levels.ts";
 import {
   type FallingPiece,
   getFallingPiece,
@@ -26,6 +27,7 @@ import type { LevelVsTop } from "@/game/progress.ts";
 import {
   derivePlayRules,
   derivePlayState,
+  isOnFlashBoard,
   type PlayState,
 } from "@/game/puzzle-state.ts";
 import type { ScoreKind } from "@/game/score.ts";
@@ -63,6 +65,8 @@ type PuzzleRootProps = {
   hasSkillLevel: boolean;
   /** The Flash dialog was answered before. */
   flashExplained: boolean;
+  /** The level the Flash switch lands on; none when the puzzle has no lower level to land on. */
+  flashLevel?: Level;
   /** The player's best, in place of the shortest. */
   bestMoves?: number;
   /** The board shows but takes no moves, as the tutorial's does until it is tried. */
@@ -97,13 +101,14 @@ function getSlideMove(src: Position, slide: Slide): Move {
     : [src, slide.target];
 }
 
-/** The Flash switch's state, for puzzles that have a Flash start. */
+/** The Flash switch's state: offered where it has a level to land on, or while Flash is on. */
 function getFlashTool(
-  { flashStart }: Pick<Puzzle, "flashStart">,
-  isOn: boolean,
-  isExplained: boolean,
+  props: Pick<PuzzleRootProps, "flashLevel" | "flashExplained">,
+  play: Pick<PlayState, "flash" | "level">,
 ) {
-  return flashStart ? { isOn, isExplained } : undefined;
+  const { flashLevel, flashExplained: isExplained } = props;
+  const isOn = isOnFlashBoard(play, flashLevel);
+  return flashLevel || play.flash ? { isOn, isExplained } : undefined;
 }
 
 /** The hint tool: a form post, so it works without JS too. */
@@ -464,7 +469,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const rules = derivePlayRules(puzzle, play);
   const { start, minMoves } = rules;
   const locked = rules.locked || !!props.readonly;
-  const flash = getFlashTool(puzzle, play.flash, props.flashExplained);
+  const flash = getFlashTool(props, play);
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
   const replay = useReplay(start, play.moves, isHydrated && !!props.replay);

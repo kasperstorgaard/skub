@@ -1,4 +1,5 @@
-import { flashQuery } from "@/game/url.ts";
+import type { Level } from "@/game/levels.ts";
+import { levelQuery } from "@/game/url.ts";
 
 /** A switch or dialog answer as the request carries it. */
 export type FlashAction = {
@@ -26,17 +27,21 @@ export function parseFlash(slug: string, form: FormData): FlashAction {
 }
 
 /**
- * Where an answer lands: the bare puzzle, with the variant when turned on, or
+ * Where an answer lands: the bare puzzle, on Flash's level when turned on, or
  * back on the board it came from for "Not now".
  */
 export function getFlashLandingHref({
   slug,
   on,
+  level,
   notNow = false,
   search = "",
 }: Pick<FlashAction, "slug" | "on"> &
-  Partial<Pick<FlashAction, "notNow" | "search">>): string {
-  if (!notNow) return `/puzzles/${slug}${flashQuery(on)}`;
+  Partial<Pick<FlashAction, "notNow" | "search">> & {
+    /** Flash's level for the puzzle, when it has one. */
+    level?: Level;
+  }): string {
+  if (!notNow) return `/puzzles/${slug}${on ? levelQuery(level) : ""}`;
 
   const params = new URLSearchParams(search);
   params.delete("flash");

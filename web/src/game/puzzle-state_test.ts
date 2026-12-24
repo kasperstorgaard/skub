@@ -5,6 +5,7 @@ import {
   derivePlayRules,
   derivePlayState,
   getPuzzleState,
+  isOnFlashBoard,
 } from "@/game/puzzle-state.ts";
 import type { Move } from "@/game/types.ts";
 
@@ -674,4 +675,38 @@ test("getPuzzleState offers no save once the solve is saved, with no star yet", 
   );
 
   assertEquals(result, { kind: "celebrate", stars: [], save: false });
+});
+
+test("getPuzzleState explains Flash as on when its level board is played", () => {
+  const result = getPuzzleState(
+    new URL("http://x/puzzles/p?flash=1"),
+    { name: "Ada", stars: [] },
+    { solved: false, flash: false, error: null, onFlashBoard: true },
+  );
+
+  assertEquals(result, { kind: "flash", on: true });
+});
+
+test("isOnFlashBoard is true on the Flash variant", () => {
+  const result = isOnFlashBoard({ flash: true, level: null });
+
+  assertEquals(result, true);
+});
+
+test("isOnFlashBoard is true on Flash's level", () => {
+  const result = isOnFlashBoard({ flash: false, level: "easy" }, "easy");
+
+  assertEquals(result, true);
+});
+
+test("isOnFlashBoard is false on another level", () => {
+  const result = isOnFlashBoard({ flash: false, level: "medium" }, "easy");
+
+  assertEquals(result, false);
+});
+
+test("isOnFlashBoard is false when the puzzle has no Flash level", () => {
+  const result = isOnFlashBoard({ flash: false, level: null });
+
+  assertEquals(result, false);
 });

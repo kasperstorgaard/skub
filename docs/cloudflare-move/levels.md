@@ -214,8 +214,10 @@ difference), and design.md and rollout.md where it changes what they say.
      feed the skill assessment. Landed in this part. About 8.
    - **Then: the Flash switch lands on a level.** The pure moves-left to level
      mapping in `game/levels.ts` (clamped to easy or medium, 4 left counting as
-     easy), its first caller, and `?variant=flash` gives way to `?level=`. About
-     4.
+     easy), its first caller, and `?variant=flash` gives way to `?level=`: the
+     switch, dialog and remembered mode (`flash_on`) land on the mapped level,
+     offered only where the puzzle has that level's start. Landed in this part.
+     About 4.
 
    **Then: listings show the level beside the stars.** A solved puzzle's card
    (archive, calendar, home) shows the level its stars are from, bottom right;

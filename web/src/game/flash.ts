@@ -1,4 +1,5 @@
 import { resolveMoves } from "@/game/board.ts";
+import type { Level } from "@/game/levels.ts";
 import { solveSync } from "@/game/solver.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
@@ -57,11 +58,11 @@ export function isStuck(
 
 /**
  * Whether opening the URL should start Flash: the bare puzzle URL, with Flash
- * left on and a Flash start to play. Any param, moves or variant, keeps it.
+ * left on and a level to land on. Any param, moves or variant, keeps it.
  */
 export function shouldStartFlash(
   url: Pick<URL, "search">,
-  { flashOn, flashStart }: { flashOn: boolean; flashStart?: Move[] },
+  { flashOn, flashLevel }: { flashOn: boolean; flashLevel?: Level },
 ): boolean {
-  return flashOn && !!flashStart?.length && url.search === "";
+  return flashOn && !!flashLevel && url.search === "";
 }

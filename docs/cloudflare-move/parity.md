@@ -226,6 +226,11 @@ test, the assertion, and why.
   (levels.md). A solve on a level board is scored and stored at that level; a
   lower level's solve feeds no skill assessment, and every board shows the top
   level's result.
+- `flash_test.ts`: turning Flash on (the dialog, the switch, or the remembered
+  mode on the bare URL) lands on `?level=` (the level the Flash start maps to),
+  not `?variant=flash`, and a Flash solve is a solve at that level.
+  `?variant=flash` still parses for old links. The Flash tool is offered only
+  where the puzzle has a lower level to land on (not on 5 and 6 move puzzles).
 - `puzzle_test.ts`, the JS celebration and duplicate-solve tests: the heading
   assertion is dropped and the "See solutions" link kept, since the headline
   varies (Solved!, Perfect!, Amazing!) while the link only shows on a
