@@ -192,10 +192,14 @@ and the [spike](spikes/entity-dos.md).
   the PuzzleDO, not the PlayerDO. Profile and the all-time high score may lag by
   the drain. The progress-cookie rebuild (middleware, only when the cookie is
   missing or fails verification) reads the PlayerDO projection; lag is
-  acceptable there. Progress-cookie writes merge with the incoming cookie: best
-  moves take the fewer, score kinds and rated puzzles are a union; nothing is
-  dropped. No GET mints or reads a store object for a new visitor
-  ([rule 4](rules.md)); "no record yet" lives in the cookie.
+  acceptable there. The cookie holds each puzzle's highest level solved, with
+  the best moves played and the stars at it (a Flash star has no level); a solve
+  stored with no level counts at the puzzle's authored level. Progress-cookie
+  writes merge with the incoming cookie: a higher level replaces a puzzle's
+  result, the same level takes the fewer moves and the union of stars, a lower
+  level changes nothing; rated puzzles are a union. No GET mints or reads a
+  store object for a new visitor ([rule 4](rules.md)); "no record yet" lives in
+  the cookie.
 - **Cross-object changes** (a first name onto earlier solves, login merge) are
   outbox fan-outs from the PlayerDO to PuzzleDO rows and the HighscoreDO, not
   only the PlayerDO. Login merge is this design's clearest extra cost against

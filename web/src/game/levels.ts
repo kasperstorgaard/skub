@@ -4,7 +4,7 @@ import type { Move, Puzzle } from "@/game/types.ts";
 export type Level = "easy" | "medium" | "hard";
 
 // Lowest first.
-const LEVELS: Level[] = ["easy", "medium", "hard"];
+export const LEVELS: Level[] = ["easy", "medium", "hard"];
 
 const EASY_LEFT = 6;
 const MEDIUM_LEFT_MAX = 8;

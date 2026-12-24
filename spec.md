@@ -1,21 +1,30 @@
-# A player's solves keep their level
+# Progress at the top level
 
-Levels stack item 6b ([levels.md](docs/cloudflare-move/levels.md)).
+Levels stack item 7 ([levels.md](docs/cloudflare-move/levels.md)).
 
 ## Problem
 
-A solve is stored at its level in the PuzzleDO (#482), but the PlayerDO's copy
-of it, which the progress cookie is rebuilt from, drops the level. Progress per
-level can't be rebuilt from the store without it.
+Progress is one result per puzzle, but a puzzle now plays at three levels and a
+solve is stored at its level (#482, #485). A player should see the stars at the
+highest level they've solved, with that level; an easier solve must not replace
+it.
 
 ## Approach
 
-The PlayerDO's solve rows get a nullable `level`, passed along when a solution
-is delivered. Flash solves have none, and rows from before levels stay null;
-the next item reads a null on a full solve as the authored board's level. The
-progress cookie and `readProgress` are unchanged.
+The store keeps stars and path claims per level. The progress cookie keeps its
+two bytes per puzzle number: the best moves played at the top level solved
+(after that level's start, matching scoring), and the score byte gains the level
+in two spare bits next to the kinds and the rated bit. A solve at a higher level
+replaces the result, at the same level it keeps the fewer moves and both sets of
+stars, and at a lower level it changes nothing. Flash has no level: it stays out
+of best moves and its star stands alone until a full solve takes its place.
+
+The version is bumped, so devices rebuild from the store, where a solve with no
+level counts at the puzzle's authored level. Pages read what they read today;
+callers still pass the authored board's level, so nothing changes for players
+until `?level=` reaches the page.
 
 ## Non-goals
 
-- The progress cookie's per-level encoding and `getProgress` (item 7).
-- Backfilling old rows.
+- Showing the level next to the stars, and `?level=` in the URL (item 9).
+- The history import (item 8); listings and high scores per level (items 15-17).

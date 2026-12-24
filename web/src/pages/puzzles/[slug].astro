@@ -16,8 +16,8 @@ import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/ga
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { shouldStartFlash } from "@/game/flash.ts";
-import { getLevel } from "@/game/levels.ts";
-import { isSolved, withSolve } from "@/game/progress.ts";
+import { getLevel, getStartLength } from "@/game/levels.ts";
+import { isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { assessSkillLevel } from "@/game/skill.ts";
@@ -46,6 +46,7 @@ if (Astro.request.method === "POST") {
   const moves = getSolveMoves(action, puzzle);
   if (!moves) return Astro.redirect(getSolveErrorHref(action), 303);
 
+  const level = getLevel(puzzle.minMoves);
   const result = await puzzleStore(slug!).solve({
     id: action.id,
     playerId: id,
@@ -53,17 +54,19 @@ if (Astro.request.method === "POST") {
     moves,
     flash: action.flash,
     // The puzzle plays as authored until levels reach the page.
-    level: getLevel(puzzle.minMoves),
+    level,
     at: Date.now(),
     puzzle,
   });
 
-  // Flash is a variant with its own shortest: your best stays Regular's.
-  const next = {
-    ...progress,
-    progress: action.flash ? progress.progress : withSolve(progress.progress, slug!, moves.length),
-    score: result.score.length > 0 ? { ...progress.score, [slug!]: result.score } : progress.score,
-  };
+  // Flash has no level: your best and level stay the full solve's.
+  const next = withSolveResult(progress, {
+    slug: slug!,
+    level,
+    moves: moves.length - getStartLength(puzzle.minMoves, level),
+    flash: action.flash,
+    stars: result.score,
+  });
   const headers = new Headers({ location: getSolveHref(action) });
   const { cookieSigningKey: secret, secure } = readEnv();
   const signed = await signProgress(next, id, { secret, manifest: await getPuzzleManifest() });
