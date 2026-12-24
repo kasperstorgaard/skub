@@ -63,6 +63,7 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
       slug={puzzle.slug}
       name="tutorial"
       stars={[]}
+      levelVsTop="same"
       href={url.href}
       puzzle={{ board: puzzle.board, minMoves: puzzle.minMoves }}
       hasSolved={false}

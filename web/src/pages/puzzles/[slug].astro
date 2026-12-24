@@ -16,9 +16,8 @@ import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/ga
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { shouldStartFlash } from "@/game/flash.ts";
-import { getLevelStart } from "@/game/level-start.ts";
-import { getLevel, getStartLength } from "@/game/levels.ts";
-import { isSolved, withSolveResult } from "@/game/progress.ts";
+import { getLevel, getPlayedLevel, getStartLength } from "@/game/levels.ts";
+import { getLevelVsTop, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { assessSkillLevel } from "@/game/skill.ts";
@@ -47,37 +46,32 @@ if (Astro.request.method === "POST") {
   const moves = getSolveMoves(action, puzzle);
   if (!moves) return Astro.redirect(getSolveErrorHref(action), 303);
 
-  const level = getLevel(puzzle.minMoves);
+  // Scored and stored at the level played; the store cuts that level's start off.
+  const level = getPlayedLevel(puzzle, action.level);
+  const result = await puzzleStore(slug!).solve({
+    id: action.id,
+    playerId: id,
+    name: action.name,
+    moves,
+    flash: action.flash,
+    level,
+    at: Date.now(),
+    puzzle,
+  });
+
+  // Flash has no level: your best and level stay the full solve's.
+  const next = withSolveResult(progress, {
+    slug: slug!,
+    level,
+    moves: moves.length - getStartLength(puzzle.minMoves, level),
+    flash: action.flash,
+    stars: result.score,
+  });
   const headers = new Headers({ location: getSolveHref(action) });
   const { cookieSigningKey: secret, secure } = readEnv();
-  // A lower level's solve is recorded once the store scores it at its level.
-  const isRecorded = getLevelStart(puzzle, action.level).length === 0;
-  const result = isRecorded
-    ? await puzzleStore(slug!).solve({
-        id: action.id,
-        playerId: id,
-        name: action.name,
-        moves,
-        flash: action.flash,
-        level,
-        at: Date.now(),
-        puzzle,
-      })
-    : undefined;
-
-  if (result) {
-    // Flash has no level: your best and level stay the full solve's.
-    const next = withSolveResult(progress, {
-      slug: slug!,
-      level,
-      moves: moves.length - getStartLength(puzzle.minMoves, level),
-      flash: action.flash,
-      stars: result.score,
-    });
-    const signed = await signProgress(next, id, { secret, manifest: await getPuzzleManifest() });
-    if (signed) setProgressCookie(headers, signed, secure);
-    else clearProgressCookie(headers);
-  }
+  const signed = await signProgress(next, id, { secret, manifest: await getPuzzleManifest() });
+  if (signed) setProgressCookie(headers, signed, secure);
+  else clearProgressCookie(headers);
 
   // Names are permanent: a player without one is named, and a stored name wins.
   let nextProfile = profile;
@@ -89,7 +83,8 @@ if (Astro.request.method === "POST") {
   }
 
   // Only a new solve can move the skill level.
-  const skillLevel = result?.isNew
+  // Only an authored-level solve feeds it: a lower level plays the end of the puzzle.
+  const skillLevel = result.isNew && level === getLevel(puzzle.minMoves)
     ? assessSkillLevel(puzzle, moves, { current: profile.skillLevel, flash: action.flash })
     : profile.skillLevel;
   if (skillLevel !== profile.skillLevel) {
@@ -110,12 +105,16 @@ if (shouldStartFlash(url, { flashOn: isFlashOn(Astro.request.headers), flashStar
 const play = derivePlayState(url, puzzle);
 const { minMoves } = derivePlayRules(puzzle, play);
 const name = profile.name ?? null;
+// A player sees the top level's result on every board (decision 70).
 const stars = progress.score[slug!] ?? [];
+const levelVsTop = play.flash
+  ? "same"
+  : getLevelVsTop(progress.levels[slug!], play.level ?? getLevel(puzzle.minMoves));
 const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.
 const hintUsed = !isDev && hintAsked;
 const flashExplained = isFlashExplained(Astro.request.headers);
-const state = getPuzzleState(url, { name, stars }, play);
+const state = getPuzzleState(url, { name, stars, levelVsTop }, play);
 
 // No archive date (no number): home, and say so
 const archiveHref = isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle);
@@ -148,6 +147,7 @@ startOver.searchParams.delete("error");
       slug={slug!}
       name={name}
       stars={stars}
+      levelVsTop={levelVsTop}
       href={url.href}
       puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves }}
       hasSolved={isSolved(slug!, progress)}

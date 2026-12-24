@@ -6,6 +6,7 @@ import {
   decodeProgress,
   encodeProgress,
   getProgress,
+  getLevelVsTop,
   isSolved,
   withRated,
   withSolveResult,
@@ -463,4 +464,28 @@ test("isSolved() doesn't count a puzzle with neither", () => {
   const result = isSolved("a", { progress: {}, score: {} });
 
   assertEquals(result, false);
+});
+
+test("getLevelVsTop is the same at the top level", () => {
+  const result = getLevelVsTop("medium", "medium");
+
+  assertEquals(result, "same");
+});
+
+test("getLevelVsTop is the same with no level solved", () => {
+  const result = getLevelVsTop(undefined, "hard");
+
+  assertEquals(result, "same");
+});
+
+test("getLevelVsTop is above a lower top level", () => {
+  const result = getLevelVsTop("easy", "hard");
+
+  assertEquals(result, "above");
+});
+
+test("getLevelVsTop is below a higher top level", () => {
+  const result = getLevelVsTop("hard", "easy");
+
+  assertEquals(result, "below");
 });

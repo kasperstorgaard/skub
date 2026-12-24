@@ -22,6 +22,7 @@ import {
   getReplay,
   trackPieces,
 } from "@/game/move-animation.ts";
+import type { LevelVsTop } from "@/game/progress.ts";
 import {
   derivePlayRules,
   derivePlayState,
@@ -42,8 +43,10 @@ type PuzzleRootProps = {
   slug: string;
   /** The player's name, once they have one. */
   name: string | null;
-  /** The stars earned on this puzzle. */
+  /** The stars earned on this puzzle, at the highest level solved. */
   stars: ScoreKind[];
+  /** This board's level against that top level: only the same level's result says what is saved. */
+  levelVsTop: LevelVsTop;
   /** The page's URL: moves are applied to it in place. */
   href: string;
   puzzle: Pick<
@@ -312,6 +315,10 @@ function useMoveAnimations(
   };
 }
 
+type AutosaveProps = Pick<PuzzleRootProps, "slug" | "name"> & {
+  isSaved: boolean;
+};
+
 /**
  * A solve made here saves itself, then the page shows the server's answer for
  * the landing URL: its dialogs come from the URL and the player, as without JS.
@@ -319,7 +326,7 @@ function useMoveAnimations(
  */
 function useAutosave(
   { solved, moves, flash, level, board }: PlayState,
-  { slug, name, stars }: Pick<PuzzleRootProps, "slug" | "name" | "stars">,
+  { slug, name, isSaved }: AutosaveProps,
   isPreview = false, // a draft is never saved, nor reloaded
 ) {
   const wasSolved = useRef(solved);
@@ -347,10 +354,9 @@ function useAutosave(
       location.replace(href);
     };
 
-    const isSaved = stars.includes(flash ? "flash" : "solve");
     const save = async () => {
-      // No name, already saved, or a level board (recorded with part 2): nothing to post, the server derives the dialog.
-      if (!name || isSaved || level) return land(location.href);
+      // No name, or already saved: nothing to post, the server derives the dialog.
+      if (!name || isSaved) return land(location.href);
 
       try {
         const form = getSolveForm({ id: crypto.randomUUID(), name, moves });
@@ -468,7 +474,11 @@ export function PuzzleRoot(props: PuzzleRootProps) {
     isEnabled: isHydrated && !play.solved && !locked,
     onNavigate,
   });
-  useAutosave(play, { slug, name, stars }, props.preview);
+  // Only the top level's own result says it is saved; other boards post.
+  const isSaved =
+    props.levelVsTop === "same" &&
+    stars.includes(play.flash ? "flash" : "solve");
+  useAutosave(play, { slug, name, isSaved }, props.preview);
 
   return (
     <>
