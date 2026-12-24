@@ -38,7 +38,7 @@ const ALL = ["easy", "medium", "hard"] as const;
 const OFF =
   "has-disabled:opacity-40 has-disabled:cursor-not-allowed has-disabled:hover:text-text-2";
 const SLASH =
-  "bg-[linear-gradient(to_top_right,transparent_calc(50%-1px),currentColor_calc(50%-1px)_calc(50%+1px),transparent_calc(50%+1px))]";
+  "bg-[linear-gradient(to_bottom_right,transparent_calc(50%-1px),currentColor_calc(50%-1px)_calc(50%+1px),transparent_calc(50%+1px))]";
 
 /** One level's radio; a level the puzzle lacks is disabled. */
 function Segment({
