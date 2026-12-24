@@ -27,6 +27,7 @@ test("a redelivered solve projection changes nothing", () => {
     slug: "a",
     moveCount: 5,
     flash: false,
+    level: "hard",
     stars: ["solve"],
     at: 1,
   };
@@ -63,6 +64,7 @@ test("an older solve arriving late doesn't lower the best stars", () => {
       slug: "a",
       moveCount: 4,
       flash: false,
+      level: "hard",
       stars: ["solve", "perfect"],
       at: 2,
     },
@@ -77,6 +79,7 @@ test("an older solve arriving late doesn't lower the best stars", () => {
       slug: "a",
       moveCount: 6,
       flash: false,
+      level: "hard",
       stars: ["solve"],
       at: 1,
     },
@@ -90,6 +93,32 @@ test("an older solve arriving late doesn't lower the best stars", () => {
     score: { a: ["solve", "perfect"] },
     rated: [],
   });
+});
+
+test("a solve projection keeps its level", () => {
+  const db = new Database(":memory:");
+  migratePlayer((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      slug: "a",
+      moveCount: 6,
+      flash: false,
+      level: "medium",
+      stars: ["solve"],
+      at: 1,
+    },
+  );
+
+  const result = db
+    .query<{ level: string }, []>("SELECT level FROM solve")
+    .get();
+  assertEquals(result, { level: "medium" });
 });
 
 test("a name can be set once but not changed", () => {
@@ -199,6 +228,7 @@ test("the cookie rebuild read returns the projected progress", () => {
       slug: "a",
       moveCount: 5,
       flash: false,
+      level: "hard",
       stars: ["solve"],
       at: 1,
     },
@@ -212,6 +242,7 @@ test("the cookie rebuild read returns the projected progress", () => {
       slug: "a",
       moveCount: 3,
       flash: true,
+      level: null,
       stars: ["flash"],
       at: 2,
     },

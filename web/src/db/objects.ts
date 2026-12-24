@@ -22,6 +22,7 @@ import { registryMigrations } from "@/db/registry-store.ts";
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags } from "@/db/stars.ts";
 import * as store from "@/db/store.ts";
+import type { Level } from "@/game/levels.ts";
 import {
   gameFeedbackEmail,
   puzzleFeedbackEmail,
@@ -494,6 +495,7 @@ async function deliverSolution(
         slug,
         moveCount: Number(row.move_count),
         flash: row.flash === 1,
+        level: row.level === null ? null : (String(row.level) as Level),
         stars,
         at: Number(row.created_at),
       }),
