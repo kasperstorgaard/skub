@@ -169,10 +169,10 @@ and the [spike](spikes/entity-dos.md).
   One store accessor reaches all of them; page and route code never names an
   object.
 - **Solve:** one transaction in the PuzzleDO, in one synchronous turn: decide
-  the path claim (no non-Flash solution on that path at the level yet), compute the solve's
-  stars with the existing `game/` score functions, then one insert with the
-  final values (unique on the client-made id, `ON CONFLICT DO NOTHING`, never
-  `INSERT OR IGNORE`, which swallows NOT NULL violations), flagged for the
+  the path claim (no non-Flash solution on that path at the level yet), compute
+  the solve's stars with the existing `game/` score functions, then one insert
+  with the final values (unique on the client-made id, `ON CONFLICT DO NOTHING`,
+  never `INSERT OR IGNORE`, which swallows NOT NULL violations), flagged for the
   outbox, and arm the alarm (no awaited `getAlarm` first). The claim is decided
   once and stored on the row, never recomputed: the `first` star is an event the
   player saw. Stars are 0/1 columns plus a comparable `rank`; bits exist only in
