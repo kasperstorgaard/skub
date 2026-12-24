@@ -1,5 +1,6 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
+import type { Level } from "@/game/levels.ts";
 import type { Progress } from "@/game/progress.ts";
 import type { ScoreKind, ScoreProgress } from "@/game/score.ts";
 import type { SkillLevel } from "@/game/types.ts";
@@ -46,6 +47,8 @@ export const playerMigrations: readonly Migration[] = [
     )`,
     "INSERT INTO registration (id) VALUES (1)",
   ],
+  // A solve's level. Flash solves and rows from before levels have none.
+  ["ALTER TABLE solve ADD COLUMN level TEXT"],
 ];
 
 /** Bring a PlayerDO's tables up to date. */
@@ -154,6 +157,8 @@ export type SolveProjection = {
   /** The move count, Flash start included. */
   moveCount: number;
   flash: boolean;
+  /** The level played; unset for Flash solves and solves from before levels. */
+  level?: Level | null;
   /** The solution's stars. */
   stars: ScoreKind[];
   /** Epoch ms. */
@@ -168,11 +173,12 @@ export function projectSolve(exec: Exec, row: SolveProjection): void {
   const flags = toStarFlags(row.stars);
   exec(
     `INSERT INTO solve
-       (id, slug, move_count, solve, perfect, first, flash, rank, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+       (id, slug, move_count, level, solve, perfect, first, flash, rank, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
     row.id,
     row.slug,
     row.moveCount,
+    row.level ?? null,
     flags.solve,
     flags.perfect,
     flags.first,

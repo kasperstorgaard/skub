@@ -167,6 +167,9 @@ difference), and design.md and rollout.md where it changes what they say.
    and best stars; old Flash rows stay out of path claims. It passes post-start
    moves with the URL's level to scoring, and keys path claims by (level,
    post-start path). About 8.
+6b. **A player's solves keep their level.** The PlayerDO `solve` table gets a
+    nullable `level`, carried by the delivery; Flash and old rows stay null, and
+    the next item reads null as the authored level. About 2.
 7. **Progress per level.** The progress cookie's per-level encoding and
    `getProgress`. About 4–8.
 8. **History lands on a level.** The import maps full and Flash solves by moves

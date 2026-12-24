@@ -92,6 +92,32 @@ test("an older solve arriving late doesn't lower the best stars", () => {
   });
 });
 
+test("a solve projection keeps its level", () => {
+  const db = new Database(":memory:");
+  migratePlayer((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      slug: "a",
+      moveCount: 6,
+      flash: false,
+      level: "medium",
+      stars: ["solve"],
+      at: 1,
+    },
+  );
+
+  const result = db
+    .query<{ level: string }, []>("SELECT level FROM solve")
+    .get();
+  assertEquals(result, { level: "medium" });
+});
+
 test("a name can be set once but not changed", () => {
   const db = new Database(":memory:");
   migratePlayer((sql, ...p) => ({
