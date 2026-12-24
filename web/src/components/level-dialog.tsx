@@ -34,7 +34,7 @@ const LEVEL = {
 
 const ALL = ["easy", "medium", "hard"] as const;
 
-// A level the puzzle lacks: dimmed, a thin slash behind its label, not clickable.
+// A level the puzzle lacks: dimmed, a thin slash across the segment that skips behind its label, not clickable.
 const OFF =
   "has-disabled:opacity-40 has-disabled:cursor-not-allowed has-disabled:hover:text-text-2";
 const SLASH =
@@ -51,7 +51,9 @@ function Segment({
   isTop: boolean;
 }) {
   return (
-    <label className={clsx(segment, LEVEL[level].tone, OFF)}>
+    <label
+      className={clsx(segment, LEVEL[level].tone, OFF, !isOffered && SLASH)}
+    >
       <input
         type="radio"
         name="level"
@@ -60,7 +62,9 @@ function Segment({
         defaultChecked={isTop}
         className={radio}
       />
-      <span className={clsx("inline-block px-2", !isOffered && SLASH)}>
+      <span
+        className={clsx("inline-block px-1.5", !isOffered && "bg-surface-2")}
+      >
         {LEVEL[level].label}
       </span>
     </label>
