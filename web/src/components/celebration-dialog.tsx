@@ -7,12 +7,14 @@ import { ChatCircleDots } from "@/components/icons/chat-circle-dots.ts";
 import { Ranking } from "@/components/icons/ranking.ts";
 import { Stars } from "@/components/stars.tsx";
 import type { CelebrationAction } from "@/game/celebration.ts";
+import type { Level } from "@/game/levels.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import type { Move } from "@/game/types.ts";
 import {
   flashQuery,
   getCelebrationCloseHref,
   getResetHref,
+  variantQuery,
 } from "@/game/url.ts";
 
 type Props = {
@@ -22,6 +24,8 @@ type Props = {
   isPerfect: boolean;
   /** A Flash solve: its solutions are their own tab. */
   flash?: boolean;
+  /** A lower level's solve: saved with `?level=`. */
+  level?: Level | null;
   /** The second call to action: picked by the server per player and puzzle. */
   action: CelebrationAction;
   /** Where Play one more goes: the server's recommended puzzle. */
@@ -45,7 +49,8 @@ function getHeadline(isPerfect: boolean, stars: ScoreKind[]) {
 }
 
 export function CelebrationDialog(props: Props) {
-  const { slug, href, stars, isPerfect, flash, action, isRated, save } = props;
+  const { slug, href, stars, isPerfect, flash, level, action, isRated, save } =
+    props;
   // Rate holds the main slot until it's rated; then the link is enough
   const isRatePrimary = action === "rate" && !isRated;
   const headline = getHeadline(isPerfect, stars);
@@ -56,7 +61,13 @@ export function CelebrationDialog(props: Props) {
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-fl-2 font-semibold text-text-1">{headline}</h2>
 
-          <Outcome slug={slug} flash={flash} stars={stars} save={save} />
+          <Outcome
+            slug={slug}
+            flash={flash}
+            level={level}
+            stars={stars}
+            save={save}
+          />
         </div>
 
         <p className="text-3 text-text-2">Thanks for playing. What's next?</p>
@@ -139,10 +150,10 @@ function SecondAction({
   );
 }
 
-type OutcomeProps = Pick<Props, "slug" | "flash" | "stars" | "save">;
+type OutcomeProps = Pick<Props, "slug" | "flash" | "level" | "stars" | "save">;
 
 // The stars once the solve is recorded; until then the form that records it.
-function Outcome({ slug, flash, stars, save }: OutcomeProps) {
+function Outcome({ slug, flash, level, stars, save }: OutcomeProps) {
   if (!save) {
     return (
       <Stars
@@ -153,7 +164,10 @@ function Outcome({ slug, flash, stars, save }: OutcomeProps) {
   }
 
   return (
-    <form action={`/puzzles/${slug}${flashQuery(flash)}`} method="post">
+    <form
+      action={`/puzzles/${slug}${variantQuery({ flash, level })}`}
+      method="post"
+    >
       <input type="hidden" name="name" value={save.name} />
       <input type="hidden" name="id" value={save.id} />
       <input type="hidden" name="moves" value={JSON.stringify(save.moves)} />

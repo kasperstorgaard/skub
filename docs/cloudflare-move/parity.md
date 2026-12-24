@@ -222,6 +222,9 @@ test, the assertion, and why.
   lands on the solved-board URL (`?moves=…`, `?variant=flash` kept), not the
   solutions page. The page derives the name form or celebration from the board
   and the player on every render (design.md alignment items 1 and 6).
+- `?level=` has no Deno counterpart: it starts the board after a level's start
+  (levels.md). Until a solve is stored at its level, a solve on a level board is
+  checked but not recorded.
 - `puzzle_test.ts`, the JS celebration and duplicate-solve tests: the heading
   assertion is dropped and the "See solutions" link kept, since the headline
   varies (Solved!, Perfect!, Amazing!) while the link only shows on a

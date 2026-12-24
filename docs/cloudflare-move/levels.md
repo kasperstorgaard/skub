@@ -191,12 +191,28 @@ difference), and design.md and rollout.md where it changes what they say.
 7. **Progress at the top level.** The progress cookie holds each puzzle's
    highest level solved, with its moves and stars there; the rebuild from the
    store and `getProgress` follow. About 4–8.
-8. **History lands on a level.** The import maps full and Flash solves by moves
-   left. About 4.
+8. **History lands on a level.** Lands with the KV import (rollout step 6),
+   which doesn't exist yet, so it waits for it. The full-solve case is already
+   covered: a null level reads as the authored level. What's left is mapping
+   Flash solves by moves left, with a pure mapper in `game/levels.ts` that item
+   9 writes for the Flash switch and the import then calls. About 4.
 9. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across the
    puzzle page, the solve descriptor and queued solve, the celebration and name
    dialogs, and the e2e helpers. From here until PR 12, the Flash switch lands
-   on the level its Flash solves map to. About 8.
+   on the level its Flash solves map to. Too big for one PR (16), so three
+   parts, each its own goal:
+
+   - **A level board plays.** `?level=` starts the board after the level's start
+     and survives moves, undo, hints and the forms. A solve there is checked but
+     not recorded until the next part. About 8.
+   - **Then: a solve is stored at its level.** The solve descriptor, queued
+     solve and page POST pass post-start moves and the URL's level to scoring,
+     the PuzzleDO and the cookie; the celebration and name dialogs, and the e2e
+     helpers. About 8.
+   - **Then: the Flash switch lands on a level.** The pure moves-left to level
+     mapping in `game/levels.ts` (clamped to easy or medium, 4 left counting as
+     easy), its first caller, and `?variant=flash` gives way to `?level=`. About
+     4.
 
    **Then: listings show the level beside the stars.** A solved puzzle's card
    (archive, calendar, home) shows the level its stars are from, bottom right;

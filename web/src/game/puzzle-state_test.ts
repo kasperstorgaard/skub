@@ -6,6 +6,7 @@ import {
   derivePlayState,
   getPuzzleState,
 } from "@/game/puzzle-state.ts";
+import type { Move } from "@/game/types.ts";
 
 test("derivePlayRules: Flash starts from the board after the Flash start", () => {
   const result = derivePlayRules(
@@ -25,7 +26,7 @@ test("derivePlayRules: Flash starts from the board after the Flash start", () =>
       ],
       minMoves: 5,
     },
-    { moves: [], flash: true },
+    { moves: [], flash: true, level: null },
   );
 
   assertEquals(result.start.pieces, [{ x: 7, y: 0, type: "puck" }]);
@@ -49,7 +50,7 @@ test("derivePlayRules: Flash's shortest path leaves out the Flash start", () => 
       ],
       minMoves: 5,
     },
-    { moves: [], flash: true },
+    { moves: [], flash: true, level: null },
   );
 
   assertEquals(result.minMoves, 4);
@@ -73,7 +74,7 @@ test("derivePlayRules: the shortest path is the puzzle's when Flash is off", () 
       ],
       minMoves: 5,
     },
-    { moves: [], flash: false },
+    { moves: [], flash: false, level: null },
   );
 
   assertEquals(result.minMoves, 5);
@@ -102,6 +103,7 @@ test("derivePlayRules: a move into a portal loop locks the board", () => {
         ],
       ],
       flash: false,
+      level: null,
     },
   );
 
@@ -130,6 +132,7 @@ test("derivePlayState: no moves is the start board, unsolved", () => {
     },
     solved: false,
     flash: false,
+    level: null,
     error: null,
   });
 });
@@ -377,7 +380,7 @@ test("getPuzzleState: an unsolved board is play", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
     { name: "Ada", stars: [] },
-    { solved: false, flash: false, error: null },
+    { solved: false, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "play" });
@@ -387,7 +390,7 @@ test("getPuzzleState: an error beats everything", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?hint=1"),
     { name: "Ada", stars: [] },
-    { solved: true, flash: false, error: "invalid move" },
+    { solved: true, flash: false, level: null, error: "invalid move" },
   );
 
   assertEquals(result, { kind: "error", message: "invalid move" });
@@ -397,7 +400,7 @@ test("getPuzzleState: a solved board with no name asks for one", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
     { name: null, stars: [] },
-    { solved: true, flash: false, error: null },
+    { solved: true, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "name" });
@@ -407,7 +410,7 @@ test("getPuzzleState: a solved board with a name celebrates with the stars", () 
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
     { name: "Ada", stars: ["solve", "perfect"] },
-    { solved: true, flash: false, error: null },
+    { solved: true, flash: false, level: null, error: null },
   );
 
   assertEquals(result, {
@@ -421,7 +424,7 @@ test("getPuzzleState: a reloaded solved board celebrates despite ?hint=1", () =>
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?hint=1"),
     { name: "Ada", stars: ["solve"] },
-    { solved: true, flash: false, error: null },
+    { solved: true, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "celebrate", stars: ["solve"], save: false });
@@ -431,7 +434,7 @@ test("getPuzzleState: ?hint=1 on an unsolved board is the hint", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?hint=1"),
     { name: "Ada", stars: [] },
-    { solved: false, flash: false, error: null },
+    { solved: false, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "hint" });
@@ -441,7 +444,7 @@ test("getPuzzleState: the hint knows it was spent", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?hint=1"),
     { name: "Ada", stars: [] },
-    { solved: false, flash: false, error: null },
+    { solved: false, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "hint" });
@@ -451,7 +454,7 @@ test("getPuzzleState: any other hint value is play", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?hint=A1B2"),
     { name: "Ada", stars: [] },
-    { solved: false, flash: false, error: null },
+    { solved: false, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "play" });
@@ -461,7 +464,7 @@ test("getPuzzleState: a solved board with a name and no stars celebrates with a 
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
     { name: "Ada", stars: [] },
-    { solved: true, flash: false, error: null },
+    { solved: true, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "celebrate", stars: [], save: true });
@@ -471,7 +474,7 @@ test("getPuzzleState: a Flash-only player's full solve celebrates with a save", 
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
     { name: "Ada", stars: ["flash"] },
-    { solved: true, flash: false, error: null },
+    { solved: true, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "celebrate", stars: ["flash"], save: true });
@@ -481,7 +484,7 @@ test("getPuzzleState: a Flash solve with the flash star celebrates", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?variant=flash"),
     { name: "Ada", stars: ["flash"] },
-    { solved: true, flash: true, error: null },
+    { solved: true, flash: true, level: null, error: null },
   );
 
   assertEquals(result, { kind: "celebrate", stars: ["flash"], save: false });
@@ -491,7 +494,7 @@ test("getPuzzleState: ?flash=1 on an unsolved board is the Flash dialog", () => 
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?flash=1"),
     { name: "Ada", stars: [] },
-    { solved: false, flash: false, error: null },
+    { solved: false, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "flash", on: false });
@@ -501,7 +504,7 @@ test("getPuzzleState: the Flash dialog knows Flash is on", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?variant=flash&flash=1"),
     { name: "Ada", stars: [] },
-    { solved: false, flash: true, error: null },
+    { solved: false, flash: true, level: null, error: null },
   );
 
   assertEquals(result, { kind: "flash", on: true });
@@ -511,7 +514,7 @@ test("getPuzzleState: a solved board celebrates despite ?flash=1", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?flash=1"),
     { name: "Ada", stars: ["solve"] },
-    { solved: true, flash: false, error: null },
+    { solved: true, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "celebrate", stars: ["solve"], save: false });
@@ -521,7 +524,7 @@ test("getPuzzleState: the hint wins over ?flash=1, one sub-state at a time", () 
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?hint=1&flash=1"),
     { name: "Ada", stars: [] },
-    { solved: false, flash: false, error: null },
+    { solved: false, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "hint" });
@@ -531,7 +534,7 @@ test("getPuzzleState: any other flash value is play", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?flash=0"),
     { name: "Ada", stars: [] },
-    { solved: false, flash: false, error: null },
+    { solved: false, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "play" });
@@ -541,7 +544,7 @@ test("getPuzzleState: the rating dialog shows over a solved board", () => {
   const result = getPuzzleState(
     new URL("https://skub.test/puzzles/karla?dialog=feedback"),
     { name: "Ada", stars: [] },
-    { solved: true, flash: false, error: null },
+    { solved: true, flash: false, level: null, error: null },
   );
   assertEquals(result, { kind: "feedback", step: "ask" });
 });
@@ -550,8 +553,95 @@ test("getPuzzleState: a solved board with ?closed=1 is back to play", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?closed=1"),
     { name: "Ada", stars: ["solve"] },
-    { solved: true, flash: false, error: null },
+    { solved: true, flash: false, level: null, error: null },
   );
 
   assertEquals(result, { kind: "play" });
+});
+
+test("derivePlayState starts a level's board after its start", () => {
+  const right: Move = [
+    { x: 0, y: 0 },
+    { x: 7, y: 0 },
+  ];
+  const result = derivePlayState(new URL("http://x/p?level=easy"), {
+    board: {
+      destination: { x: 7, y: 7 },
+      walls: [],
+      pieces: [{ x: 0, y: 0, type: "puck" }],
+      holes: [],
+      portals: [],
+    },
+    easyStart: [right],
+  });
+
+  assertEquals(result.board.pieces, [{ x: 7, y: 0, type: "puck" }]);
+});
+
+test("derivePlayState plays a level with no start as authored", () => {
+  const result = derivePlayState(new URL("http://x/p?level=easy"), {
+    board: {
+      destination: { x: 7, y: 7 },
+      walls: [],
+      pieces: [{ x: 0, y: 0, type: "puck" }],
+      holes: [],
+      portals: [],
+    },
+  });
+
+  assertEquals(result.level, null);
+});
+
+test("derivePlayState names the level it plays", () => {
+  const result = derivePlayState(new URL("http://x/p?level=medium"), {
+    board: {
+      destination: { x: 7, y: 7 },
+      walls: [],
+      pieces: [{ x: 0, y: 0, type: "puck" }],
+      holes: [],
+      portals: [],
+    },
+    mediumStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+    ],
+  });
+
+  assertEquals(result.level, "medium");
+});
+
+test("derivePlayRules: a level's shortest path leaves out its start", () => {
+  const result = derivePlayRules(
+    {
+      board: {
+        destination: { x: 7, y: 7 },
+        walls: [],
+        pieces: [{ x: 0, y: 0, type: "puck" }],
+        holes: [],
+        portals: [],
+      },
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+      minMoves: 5,
+    },
+    { moves: [], flash: false, level: "easy" },
+  );
+
+  assertEquals(result.minMoves, 4);
+});
+
+test("getPuzzleState offers no save on a level board", () => {
+  const result = getPuzzleState(
+    new URL("http://x/puzzles/p?level=easy"),
+    { name: "Ada", stars: [] },
+    { solved: true, flash: false, level: "easy", error: null },
+  );
+
+  assertEquals(result, { kind: "celebrate", stars: [], save: false });
 });

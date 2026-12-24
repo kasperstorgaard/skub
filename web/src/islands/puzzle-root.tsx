@@ -46,7 +46,10 @@ type PuzzleRootProps = {
   stars: ScoreKind[];
   /** The page's URL: moves are applied to it in place. */
   href: string;
-  puzzle: Pick<Puzzle, "board" | "flashStart" | "minMoves">;
+  puzzle: Pick<
+    Puzzle,
+    "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
+  >;
   /** The player has solved before: the target shows, not a dash. */
   hasSolved: boolean;
   /** The puzzle's hint is spent (never in dev). */
@@ -106,7 +109,7 @@ function getHintTool(
   { play, locked, used }: { play: PlayState; locked: boolean; used: boolean },
 ) {
   return {
-    action: getHintPostHref({ slug, flash: play.flash }),
+    action: getHintPostHref({ slug, flash: play.flash, level: play.level }),
     used,
     // Nothing to hint from a solved board or a piece circling between portals
     disabled: locked || play.solved,
@@ -150,7 +153,11 @@ function Asides({
         <HintDialog
           href={href}
           hintUsed={props.hasHintLimit ? hintUsed : undefined}
-          action={getHintPostHref({ slug: props.slug, flash: play.flash })}
+          action={getHintPostHref({
+            slug: props.slug,
+            flash: play.flash,
+            level: play.level,
+          })}
           {...{ start, minMoves, onNavigate }}
           board={play.board}
           moves={play.moves}
@@ -258,10 +265,11 @@ function useHref(initial: string) {
  */
 function useMoveAnimations(
   start: Board,
-  { moves, solved, flash }: Pick<PlayState, "moves" | "solved" | "flash">,
+  play: Pick<PlayState, "moves" | "solved" | "flash" | "level">,
 ) {
-  // `start` is rebuilt each render; Flash is what changes it
-  const movesKey = `${flash}:${encodeMoves(moves)}`;
+  const { moves, solved } = play;
+  // `start` is rebuilt each render; Flash and the level change it
+  const movesKey = `${play.flash}:${play.level}:${encodeMoves(moves)}`;
   const solvedOnArrival = useRef(solved);
   const hasMounted = useRef(false);
   const playedCount = useRef(moves.length);
@@ -310,7 +318,7 @@ function useMoveAnimations(
  * Leaving a solved board reloads it, so the server drops the dialog.
  */
 function useAutosave(
-  { solved, moves, flash, board }: PlayState,
+  { solved, moves, flash, level, board }: PlayState,
   { slug, name, stars }: Pick<PuzzleRootProps, "slug" | "name" | "stars">,
   isPreview = false, // a draft is never saved, nor reloaded
 ) {
@@ -341,13 +349,13 @@ function useAutosave(
 
     const isSaved = stars.includes(flash ? "flash" : "solve");
     const save = async () => {
-      // No name, or already saved: nothing to post, the server derives the dialog.
-      if (!name || isSaved) return land(location.href);
+      // No name, already saved, or a level board (recorded with part 2): nothing to post, the server derives the dialog.
+      if (!name || isSaved || level) return land(location.href);
 
       try {
         const form = getSolveForm({ id: crypto.randomUUID(), name, moves });
         const result = await submitForm(
-          getSolvePostHref({ slug, flash }),
+          getSolvePostHref({ slug, flash, level }),
           form,
         );
         await land(result.href);

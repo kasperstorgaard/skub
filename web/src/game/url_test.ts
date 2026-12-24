@@ -15,6 +15,7 @@ import {
   getHintNoneHref,
   getHintOpenHref,
   getHintResultHref,
+  getLevelParam,
   getMovesHref,
   getPage,
   getRedoHref,
@@ -22,6 +23,7 @@ import {
   getResetHref,
   isHintNone,
   isSameBoard,
+  levelQuery,
   getUndoHref,
 } from "@/game/url.ts";
 
@@ -158,7 +160,7 @@ test("getActiveHref() should set active position", () => {
 });
 
 test("getUndoHref() should decrement cursor", () => {
-  const result = getUndoHref("http://example.com", {
+  const result = getUndoHref("http://example.com/?moves=A1A6-F6&cursor=2", {
     moves: [
       [
         { x: 0, y: 0 },
@@ -176,7 +178,7 @@ test("getUndoHref() should decrement cursor", () => {
 });
 
 test("getUndoHref() should not go below zero", () => {
-  const result = getUndoHref("http://example.com", {
+  const result = getUndoHref("http://example.com/?moves=A1A6&cursor=0", {
     moves: [
       [
         { x: 0, y: 0 },
@@ -190,7 +192,7 @@ test("getUndoHref() should not go below zero", () => {
 });
 
 test("getRedoHref() should increment cursor", () => {
-  const result = getRedoHref("http://example.com", {
+  const result = getRedoHref("http://example.com/?moves=A1A6-F6&cursor=0", {
     moves: [
       [
         { x: 0, y: 0 },
@@ -208,7 +210,7 @@ test("getRedoHref() should increment cursor", () => {
 });
 
 test("getRedoHref() should not exceed moves length", () => {
-  const result = getRedoHref("http://example.com", {
+  const result = getRedoHref("http://example.com/?moves=A1A6&cursor=1", {
     moves: [
       [
         { x: 0, y: 0 },
@@ -272,43 +274,49 @@ test("getActiveHref() should preserve hint", () => {
 });
 
 test("getUndoHref() should not include hint", () => {
-  const result = getUndoHref("http://example.com", {
-    moves: [
-      [
-        { x: 0, y: 0 },
-        { x: 0, y: 5 },
+  const result = getUndoHref(
+    "http://example.com/?moves=A1A6&cursor=1&hint_move=B2B8&hint_left=2",
+    {
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
       ],
-    ],
-    cursor: 1,
-    hint: {
-      move: [
-        { x: 1, y: 1 },
-        { x: 1, y: 7 },
-      ],
-      left: 2,
+      cursor: 1,
+      hint: {
+        move: [
+          { x: 1, y: 1 },
+          { x: 1, y: 7 },
+        ],
+        left: 2,
+      },
     },
-  });
+  );
 
   assertEquals(result.includes("hint"), false);
 });
 
 test("getRedoHref() should not include hint", () => {
-  const result = getRedoHref("http://example.com", {
-    moves: [
-      [
-        { x: 0, y: 0 },
-        { x: 0, y: 5 },
+  const result = getRedoHref(
+    "http://example.com/?moves=A1A6&cursor=0&hint_move=B2B8&hint_left=2",
+    {
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
       ],
-    ],
-    cursor: 0,
-    hint: {
-      move: [
-        { x: 1, y: 1 },
-        { x: 1, y: 7 },
-      ],
-      left: 2,
+      cursor: 0,
+      hint: {
+        move: [
+          { x: 1, y: 1 },
+          { x: 1, y: 7 },
+        ],
+        left: 2,
+      },
     },
-  });
+  );
 
   assertEquals(result.includes("hint"), false);
 });
@@ -484,4 +492,104 @@ test("getCelebrationCloseHref() keeps the solved board", () => {
   );
 
   assertEquals(result, "https://skub.app/puzzles/alice?moves=abc&closed=1");
+});
+
+test("getMovesHref() keeps the level", () => {
+  const result = getMovesHref(
+    [
+      [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+    ],
+    { href: "http://x/puzzles/karla?level=easy", moves: [] },
+  );
+
+  assertEquals(new URL(result).searchParams.get("level"), "easy");
+});
+
+test("getUndoHref() keeps the level", () => {
+  const result = getUndoHref("http://x/puzzles/karla?level=medium&moves=A1A6", {
+    moves: [],
+    cursor: 1,
+  });
+
+  assertEquals(new URL(result).searchParams.get("level"), "medium");
+});
+
+test("getUndoHref() keeps the Flash variant", () => {
+  const result = getUndoHref(
+    "http://x/puzzles/karla?variant=flash&moves=A1A6",
+    {
+      moves: [],
+      cursor: 1,
+    },
+  );
+
+  assertEquals(new URL(result).searchParams.get("variant"), "flash");
+});
+
+test("getUndoHref() keeps an unrelated param", () => {
+  const result = getUndoHref("http://x/puzzles/karla?other=kept&moves=A1A6", {
+    moves: [],
+    cursor: 1,
+  });
+
+  assertEquals(new URL(result).searchParams.get("other"), "kept");
+});
+
+test("getRedoHref() keeps the Flash variant", () => {
+  const result = getRedoHref(
+    "http://x/puzzles/karla?variant=flash&moves=A1A6",
+    {
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      cursor: 0,
+    },
+  );
+
+  assertEquals(new URL(result).searchParams.get("variant"), "flash");
+});
+
+test("getResetHref() keeps the level", () => {
+  const result = getResetHref("http://x/puzzles/karla?level=easy&moves=a");
+
+  assertEquals(new URL(result).search, "?level=easy");
+});
+
+test("isSameBoard() tells levels apart", () => {
+  const result = isSameBoard(
+    "http://x/puzzles/karla?level=easy",
+    "http://x/puzzles/karla?level=medium",
+  );
+
+  assertEquals(result, false);
+});
+
+test("getLevelParam() reads a level", () => {
+  const result = getLevelParam(new URLSearchParams("level=medium"));
+
+  assertEquals(result, "medium");
+});
+
+test("getLevelParam() ignores an unknown level", () => {
+  const result = getLevelParam(new URLSearchParams("level=insane"));
+
+  assertEquals(result, null);
+});
+
+test("levelQuery() is the level's query", () => {
+  const result = levelQuery("easy");
+
+  assertEquals(result, "?level=easy");
+});
+
+test("levelQuery() is empty with no level", () => {
+  const result = levelQuery(null);
+
+  assertEquals(result, "");
 });

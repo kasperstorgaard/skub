@@ -1,9 +1,11 @@
 import { getFeedbackStep, type FeedbackStep } from "@/game/actions/feedback.ts";
 import { isLooped, isValidSolution, resolveMoves } from "@/game/board.ts";
+import { getLevelStart } from "@/game/level-start.ts";
+import type { Level } from "@/game/levels.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import { decodeMoves } from "@/game/strings.ts";
 import type { Board, Move, Puzzle } from "@/game/types.ts";
-import { isFlashVariant } from "@/game/url.ts";
+import { getLevelParam, isFlashVariant } from "@/game/url.ts";
 
 /** The board a URL describes, derived from the moves in it. */
 export type PlayState = {
@@ -14,24 +16,34 @@ export type PlayState = {
   solved: boolean;
   /** Flash is on: the board starts after the puzzle's Flash start. */
   flash: boolean;
+  /** A lower level is on: the board starts after that level's start. */
+  level: Level | null;
   /** The moves in the URL don't play, or a write reported `?error=`. */
   error: string | null;
 };
 
-type PlayPuzzle = Pick<Puzzle, "board" | "flashStart">;
+type PlayPuzzle = Pick<
+  Puzzle,
+  "board" | "flashStart" | "mediumStart" | "easyStart"
+>;
 
 /**
- * What the URL's moves, cursor and `?variant=flash` come to on the puzzle. Moves
- * that don't decode or play give the start board and an error. Flash only
- * applies to a puzzle that has a Flash start.
+ * What the URL's moves, cursor, `?variant=flash` and `?level=` come to on the
+ * puzzle. Moves that don't decode or play give the start board and an error.
+ * Flash only applies to a puzzle that has a Flash start, and a level to one
+ * that has its start; Flash wins over a level.
  */
 export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
   const { searchParams } = url;
   const flashStart = isFlashVariant(searchParams) && puzzle.flashStart;
-  const start = flashStart
-    ? resolveMoves(puzzle.board, flashStart)
-    : puzzle.board;
   const flash = !!flashStart;
+  const asked = flash ? null : getLevelParam(searchParams);
+  const levelStart = getLevelStart(puzzle, asked);
+  const level = levelStart.length ? asked : null;
+  const opening = flashStart || levelStart;
+  const start = opening.length
+    ? resolveMoves(puzzle.board, opening)
+    : puzzle.board;
   const reported = searchParams.get("error") || null;
 
   try {
@@ -46,6 +58,7 @@ export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
       board,
       solved: isValidSolution(board),
       flash,
+      level,
       error: reported,
     };
   } catch {
@@ -55,6 +68,7 @@ export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
       board: start,
       solved: false,
       flash,
+      level,
       error: "invalid move",
     };
   }
@@ -66,19 +80,24 @@ export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
  * from that start.
  */
 export function derivePlayRules(
-  puzzle: Pick<Puzzle, "board" | "flashStart" | "minMoves">,
-  play: Pick<PlayState, "moves" | "flash">,
+  puzzle: Pick<
+    Puzzle,
+    "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
+  >,
+  play: Pick<PlayState, "moves" | "flash" | "level">,
 ) {
-  const flashStart = play.flash ? (puzzle.flashStart ?? []) : [];
-  const start = flashStart.length
-    ? resolveMoves(puzzle.board, flashStart)
+  const opening = play.flash
+    ? (puzzle.flashStart ?? [])
+    : getLevelStart(puzzle, play.level);
+  const start = opening.length
+    ? resolveMoves(puzzle.board, opening)
     : puzzle.board;
 
   return {
     start,
     locked: isLooped(start, play.moves),
-    // Flash plays a shorter puzzle: its shortest is the rest after the start.
-    minMoves: puzzle.minMoves - flashStart.length,
+    // A start plays a shorter puzzle: its shortest is the rest after it.
+    minMoves: puzzle.minMoves - opening.length,
   };
 }
 
@@ -113,7 +132,7 @@ type StatePlayer = {
 export function getPuzzleState(
   url: URL,
   player: StatePlayer,
-  play: Pick<PlayState, "solved" | "flash" | "error">,
+  play: Pick<PlayState, "solved" | "flash" | "level" | "error">,
 ): PuzzleState {
   if (play.error) return { kind: "error", message: play.error };
   const feedback = getFeedbackStep(url);
@@ -121,7 +140,9 @@ export function getPuzzleState(
   if (play.solved) {
     if (!player.name) return { kind: "name" };
     if (url.searchParams.get("closed") === "1") return { kind: "play" };
-    const save = !player.stars.includes(play.flash ? "flash" : "solve");
+    // A level board's solve isn't recorded yet, so there is nothing to save.
+    const save =
+      !play.level && !player.stars.includes(play.flash ? "flash" : "solve");
     return { kind: "celebrate", stars: player.stars, save };
   }
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };

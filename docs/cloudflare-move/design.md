@@ -311,15 +311,15 @@ The client and server never diverge on what a request means or where it lands
    the write is queued, and the page stays in place with `submitForm()` still on
    it (see [offline](#writes)). The action descriptor builds the redirect.
 2. **The URL is the only navigational state:** moves, cursor, the Flash variant
-   (`?variant=flash`) and independent sub-states. The hint is one: the `?hint=1`
-   sub-state (item 6). Client state may mirror the URL: a signal may mirror it.
-   Nothing the server reads may exist only in client state, or in an httpOnly
-   cookie the client has to shadow: whether the hint is spent is server-rendered
-   into props, not mirrored in a signal.
+   (`?variant=flash`), the level (`?level=`) and independent sub-states. The
+   hint is one: the `?hint=1` sub-state (item 6). Client state may mirror the
+   URL: a signal may mirror it. Nothing the server reads may exist only in
+   client state, or in an httpOnly cookie the client has to shadow: whether the
+   hint is spent is server-rendered into props, not mirrored in a signal.
 3. **Requests are self-contained.** A write carries everything the server needs:
-   for a solve, puzzle, moves, name, the Flash variant (`?variant=flash`) and a
-   client-made id. The server verifies on its own terms, for example by
-   replaying the moves.
+   for a solve, puzzle, moves, name, the Flash variant (`?variant=flash`) or
+   level (`?level=`) and a client-made id. The server verifies on its own terms,
+   for example by replaying the moves.
    - It never reads a cookie to decide what a request means; write handlers take
      only the parsed request.
    - Cookies hold only identity (the signed session, plus the legacy `user_id`

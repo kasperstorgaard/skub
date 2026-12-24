@@ -21,7 +21,9 @@ export class PuzzlePage {
 
   /** The solved board, as a recorded solve lands on it. */
   gotoSolved(slug: string, moves: Move[]) {
-    return this.page.goto(getSolveHref({ slug, moves, flash: false }));
+    return this.page.goto(
+      getSolveHref({ slug, moves, flash: false, level: null }),
+    );
   }
 
   /** The lightbulb tool; its name flips to "Hint used" once the hint is spent. */

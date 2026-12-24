@@ -1,3 +1,4 @@
+import type { Level } from "@/game/levels.ts";
 import {
   decodeMove,
   decodeMoves,
@@ -23,6 +24,27 @@ export type GameState = {
   // The hinted move to show on the board, and the moves left from it
   hint?: { move: Move; left: number };
 };
+
+/** The level a URL asks for (`?level=`), or null when absent or unknown. */
+export function getLevelParam(params: URLSearchParams): Level | null {
+  const level = params.get("level");
+  return level === "easy" || level === "medium" || level === "hard"
+    ? level
+    : null;
+}
+
+/** The query string that keeps a level, or empty. */
+export function levelQuery(level?: Level | null): string {
+  return level ? `?level=${level}` : "";
+}
+
+/** Rebuilds the state params of `url`, keeping its level. */
+function setState(url: URL, state: GameState) {
+  const level = getLevelParam(url.searchParams);
+  const params = new URLSearchParams(encodeState(state));
+  if (level) params.set("level", level);
+  url.search = params.toString();
+}
 
 /**
  * Encodes all the game state into URL parameters
@@ -111,7 +133,7 @@ export function getMovesHref(
   const updatedMoves = [...moves.slice(0, cursor ?? moves.length), ...newMoves];
   const url = new URL(href);
 
-  url.search = encodeState({
+  setState(url, {
     moves: updatedMoves,
     cursor: updatedMoves.length,
     active: newMoves[newMoves.length - 1][1],
@@ -132,7 +154,7 @@ export function getActiveHref(
 ) {
   const url = new URL(href);
 
-  url.search = encodeState({
+  setState(url, {
     ...state,
     active,
   });
@@ -140,30 +162,34 @@ export function getActiveHref(
   return url.href;
 }
 
-// Builds an href with the cursor moved back one step. Clears the hint.
-export function getUndoHref(href: string, state: GameState) {
+/** The same URL with the cursor moved and the hint, which is of one position, cleared. */
+function setCursor(href: string, cursor: number) {
   const url = new URL(href);
+  url.searchParams.set("cursor", cursor.toString());
+  for (const key of ["hint", "hint_move", "hint_left", "hint_none"]) {
+    url.searchParams.delete(key);
+  }
+  return url.href;
+}
+
+// Builds an href with the cursor moved back one step; nothing else changes. Clears the hint.
+export function getUndoHref(href: string, state: GameState) {
   const cursor =
     state.cursor != null
       ? Math.max(state.cursor - 1, 0)
       : state.moves.length - 2;
 
-  url.search = encodeState({ ...state, cursor, hint: undefined });
-
-  return url.href;
+  return setCursor(href, cursor);
 }
 
-// Builds an href with the cursor moved forward one step. Clears the hint.
+// Builds an href with the cursor moved forward one step; nothing else changes. Clears the hint.
 export function getRedoHref(href: string, state: GameState) {
-  const url = new URL(href);
   const cursor =
     state.cursor != null
       ? Math.min(state.cursor + 1, state.moves.length)
       : state.moves.length;
 
-  url.search = encodeState({ ...state, cursor, hint: undefined });
-
-  return url.href;
+  return setCursor(href, cursor);
 }
 
 // Strips all game-state params (moves, active, cursor, hint) from the URL.
@@ -213,10 +239,10 @@ export function isHintNone(href: string) {
   return new URL(href).searchParams.get("hint_none") === "1";
 }
 
-/** Whether two URLs describe the same board: same moves, cursor and variant. */
+/** Whether two URLs describe the same board: same moves, cursor, variant and level. */
 export function isSameBoard(a: string, b: string) {
   const [first, second] = [new URL(a).searchParams, new URL(b).searchParams];
-  return ["moves", "cursor", "variant"].every(
+  return ["moves", "cursor", "variant", "level"].every(
     (key) => first.get(key) === second.get(key),
   );
 }
@@ -269,6 +295,23 @@ export function getFlashCloseHref(href: string) {
 /** Whether the URL asks for the Flash variant (`?variant=flash`). */
 export function isFlashVariant(params: URLSearchParams): boolean {
   return params.get("variant") === "flash";
+}
+
+/** The query string for a board: Flash's variant, else the level, or empty. */
+export function variantQuery(board: {
+  flash?: boolean;
+  level?: Level | null;
+}): string {
+  return board.flash ? flashQuery(true) : levelQuery(board.level);
+}
+
+/** Marks the params with a board's Flash variant, or else its level. */
+export function setVariant(
+  params: URLSearchParams,
+  board: { flash?: boolean; level?: Level | null },
+): void {
+  if (board.flash) setFlashVariant(params);
+  else if (board.level) params.set("level", board.level);
 }
 
 /** Marks the params as the Flash variant. */

@@ -312,6 +312,9 @@ conventions. Login seeds a session rather than driving Auth0.
   and score totals. The one-way import cron runs it hourly from the backup,
   keeping `next.skub.app` in sync with the Deno app as the testing period before
   the switch. It comes only once the app works standalone: basics before data.
+  The import also lands history on levels ([levels.md](levels.md), item 8): a
+  full solve keeps a null level, which reads as the authored one; a Flash solve
+  takes the level its moves left map to.
 - The cron that creates the next daily's PuzzleDO before release.
 - OTLP tracing.
 - PostHog via `waitUntil`, with the `/ph` proxy kept.

@@ -75,13 +75,13 @@ test("getHintForm leaves out what isn't there", () => {
 });
 
 test("getHintPostHref posts to the puzzle's hint", () => {
-  const result = getHintPostHref({ slug: "karla", flash: false });
+  const result = getHintPostHref({ slug: "karla", flash: false, level: null });
 
   assertEquals(result, "/puzzles/karla/hint");
 });
 
 test("getHintPostHref keeps the Flash variant", () => {
-  const result = getHintPostHref({ slug: "karla", flash: true });
+  const result = getHintPostHref({ slug: "karla", flash: true, level: null });
 
   assertEquals(result, "/puzzles/karla/hint?variant=flash");
 });
@@ -92,6 +92,7 @@ test("getHintHref opens the hint on the same board", () => {
     moves: "A1B2",
     cursor: "1",
     flash: true,
+    level: null,
     hint: null,
   });
 
@@ -107,6 +108,7 @@ test("getHintHref on a fresh board is just the hint", () => {
     moves: null,
     cursor: null,
     flash: false,
+    level: null,
     hint: null,
   });
 
@@ -152,8 +154,42 @@ test("getHintHref carries a posted hint", () => {
     moves: null,
     cursor: null,
     flash: false,
+    level: null,
     hint: { move: "A1D1", left: "3" },
   });
 
   assertEquals(result, "/puzzles/karla?hint=1&hint_move=A1D1&hint_left=3");
+});
+
+test("getHintPostHref keeps the level", () => {
+  const result = getHintPostHref({
+    slug: "karla",
+    flash: false,
+    level: "easy",
+  });
+
+  assertEquals(result, "/puzzles/karla/hint?level=easy");
+});
+
+test("getHintHref keeps the level", () => {
+  const result = getHintHref({
+    slug: "karla",
+    moves: null,
+    cursor: null,
+    flash: false,
+    level: "medium",
+    hint: null,
+  });
+
+  assertEquals(result, "/puzzles/karla?level=medium&hint=1");
+});
+
+test("parseHint reads the level from the URL", () => {
+  const result = parseHint(
+    "karla",
+    new FormData(),
+    new URL("http://x/p?level=easy"),
+  );
+
+  assertEquals(result.level, "easy");
 });
