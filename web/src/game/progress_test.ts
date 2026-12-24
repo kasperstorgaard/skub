@@ -2,200 +2,465 @@ import { assertEquals, assertStrictEquals } from "@std/assert";
 import { test } from "bun:test";
 
 import {
+  buildProgress,
   decodeProgress,
   encodeProgress,
   getProgress,
+  isSolved,
   withRated,
-  withSolve,
+  withSolveResult,
 } from "@/game/progress.ts";
-import type { Move } from "@/game/types.ts";
-
-// A daily schedule plus the unnumbered onboarding puzzles, like the manifest
-function manifest(dailies: number) {
-  const numbered = Array.from({ length: dailies }, (_, i) => ({
-    slug: `daily-${i + 1}`,
-    number: i + 1,
-  }));
-  const onboarding = ["tutorial", "lars", "lone", "loke"].map((slug) => ({
-    slug,
-    number: undefined,
-  }));
-  return [...numbered, ...onboarding];
-}
-
-function solves(numbers: number[], moves = 7) {
-  return Object.fromEntries(numbers.map((n) => [`daily-${n}`, moves]));
-}
-
-function roundTrip(progress: Record<string, number>, entries = manifest(300)) {
-  return decodeProgress(encodeProgress(progress, entries), entries).progress;
-}
-
-const m: Move = [
-  { x: 0, y: 0 },
-  { x: 1, y: 0 },
-];
-
-function solution(puzzleSlug: string, moveCount: number) {
-  return { puzzleSlug, moves: Array.from({ length: moveCount }, () => m) };
-}
 
 // getProgress
 
-test("getProgress() leaves a Flash solve out of the best", () => {
-  const solutions = [
-    solution("daily-4", 9),
-    { ...solution("daily-4", 6), flash: true },
-  ];
+test("getProgress() leaves a Flash solve out", () => {
+  const result = getProgress([
+    { puzzleSlug: "a", level: "hard", moves: [1, 2, 3] },
+    { puzzleSlug: "a", level: "hard", moves: [1], flash: true },
+  ]);
 
-  assertEquals(getProgress(solutions), { "daily-4": 9 });
+  assertEquals(result, { progress: { a: 3 }, levels: { a: "hard" } });
 });
 
-test("getProgress() keeps the fewest moves across attempts", () => {
-  const solutions = [
-    solution("daily-4", 9),
-    solution("daily-4", 6),
-    solution("daily-4", 8),
-    solution("daily-5", 5),
-  ];
+test("getProgress() keeps the fewest moves at the highest level", () => {
+  const result = getProgress([
+    { puzzleSlug: "a", level: "easy", moves: [1] },
+    { puzzleSlug: "a", level: "hard", moves: [1, 2, 3] },
+    { puzzleSlug: "a", level: "hard", moves: [1, 2] },
+    { puzzleSlug: "a", level: "medium", moves: [1, 2, 3, 4] },
+  ]);
 
-  assertEquals(getProgress(solutions), { "daily-4": 6, "daily-5": 5 });
+  assertEquals(result, { progress: { a: 2 }, levels: { a: "hard" } });
 });
 
-// withSolve
+// withSolveResult
 
-test("withSolve() adds a first solve", () => {
-  assertEquals(withSolve({ "daily-1": 5 }, "daily-2", 8), {
-    "daily-1": 5,
-    "daily-2": 8,
+test("withSolveResult() sets the best, level and stars of a first solve", () => {
+  const result = withSolveResult(
+    { progress: {}, score: {}, levels: {}, rated: ["b"] },
+    {
+      slug: "a",
+      level: "medium",
+      moves: 7,
+      flash: false,
+      stars: ["solve", "perfect"],
+    },
+  );
+
+  assertEquals(result, {
+    progress: { a: 7 },
+    score: { a: ["solve", "perfect"] },
+    levels: { a: "medium" },
+    rated: ["b"],
   });
 });
 
-test("withSolve() replaces a best score with a better one", () => {
-  assertEquals(withSolve({ "daily-1": 9 }, "daily-1", 6), { "daily-1": 6 });
+test("withSolveResult() lets a higher level replace the result", () => {
+  const result = withSolveResult(
+    {
+      progress: { a: 5 },
+      score: { a: ["solve", "perfect"] },
+      levels: { a: "easy" },
+      rated: [],
+    },
+    { slug: "a", level: "hard", moves: 12, flash: false, stars: ["solve"] },
+  );
+
+  assertEquals(result, {
+    progress: { a: 12 },
+    score: { a: ["solve"] },
+    levels: { a: "hard" },
+    rated: [],
+  });
 });
 
-test("withSolve() returns the same progress for a worse score", () => {
-  const progress = { "daily-1": 6 };
+test("withSolveResult() keeps the fewer moves and the better solution's stars at the same level", () => {
+  const result = withSolveResult(
+    {
+      progress: { a: 9 },
+      score: { a: ["solve", "first"] },
+      levels: { a: "hard" },
+      rated: [],
+    },
+    {
+      slug: "a",
+      level: "hard",
+      moves: 10,
+      flash: false,
+      stars: ["solve", "perfect"],
+    },
+  );
 
-  assertStrictEquals(withSolve(progress, "daily-1", 9), progress);
+  assertEquals(result, {
+    progress: { a: 9 },
+    score: { a: ["solve", "first"] },
+    levels: { a: "hard" },
+    rated: [],
+  });
+});
+
+test("withSolveResult() takes the better moves at the same level", () => {
+  const result = withSolveResult(
+    {
+      progress: { a: 11 },
+      score: { a: ["solve"] },
+      levels: { a: "hard" },
+      rated: [],
+    },
+    { slug: "a", level: "hard", moves: 10, flash: false, stars: ["solve"] },
+  );
+
+  assertEquals(result.progress, { a: 10 });
+});
+
+test("withSolveResult() returns the same progress for a lower level", () => {
+  const current = {
+    progress: { a: 12 },
+    score: { a: ["solve" as const] },
+    levels: { a: "hard" as const },
+    rated: [],
+  };
+
+  const result = withSolveResult(current, {
+    slug: "a",
+    level: "easy",
+    moves: 5,
+    flash: false,
+    stars: ["solve", "perfect"],
+  });
+
+  assertStrictEquals(result, current);
+});
+
+test("withSolveResult() gives a Flash solve a Flash star and no best or level", () => {
+  const result = withSolveResult(
+    { progress: {}, score: {}, levels: {}, rated: [] },
+    { slug: "a", level: "hard", moves: 4, flash: true, stars: ["flash"] },
+  );
+
+  assertEquals(result, {
+    progress: {},
+    score: { a: ["flash"] },
+    levels: {},
+    rated: [],
+  });
+});
+
+test("withSolveResult() leaves a solved puzzle alone for a Flash solve", () => {
+  const current = {
+    progress: { a: 12 },
+    score: { a: ["solve" as const] },
+    levels: { a: "hard" as const },
+    rated: [],
+  };
+
+  const result = withSolveResult(current, {
+    slug: "a",
+    level: "hard",
+    moves: 4,
+    flash: true,
+    stars: ["solve"],
+  });
+
+  assertStrictEquals(result, current);
+});
+
+test("withSolveResult() puts a full solve in place of a Flash star", () => {
+  const result = withSolveResult(
+    { progress: {}, score: { a: ["flash"] }, levels: {}, rated: [] },
+    { slug: "a", level: "hard", moves: 12, flash: false, stars: ["solve"] },
+  );
+
+  assertEquals(result.score, { a: ["solve"] });
 });
 
 // encode / decode
 
 test("decodeProgress() round trips no solves", () => {
-  assertEquals(roundTrip({}), {});
+  const result = decodeProgress(encodeProgress({}, []), []);
+
+  assertEquals(result, { progress: {}, score: {}, levels: {}, rated: [] });
 });
 
-test("decodeProgress() round trips dailies with gaps and the reserved puzzles", () => {
-  const progress = {
-    tutorial: 4,
-    lars: 6,
-    lone: 9,
-    loke: 21,
-    "daily-1": 7,
-    "daily-2": 12,
-    "daily-90": 5,
-    "daily-300": 14,
+test("decodeProgress() round trips moves, stars and level", () => {
+  const entries = [
+    { slug: "a", number: 1 },
+    { slug: "b", number: 2 },
+  ];
+  const progress = { a: 6, b: 11 };
+  const score = {
+    a: ["solve" as const],
+    b: ["solve" as const, "perfect" as const, "first" as const],
   };
+  const levels = { a: "easy" as const, b: "hard" as const };
 
-  assertEquals(roundTrip(progress), progress);
-});
-
-test("decodeProgress() resolves against a manifest that gained puzzles", () => {
-  const bytes = encodeProgress(solves([1, 2, 40]), manifest(40));
-
-  assertEquals(
-    decodeProgress(bytes, manifest(60)).progress,
-    solves([1, 2, 40]),
+  const result = decodeProgress(
+    encodeProgress(progress, entries, { score, levels }),
+    entries,
   );
+
+  assertEquals(result, { progress, score, levels, rated: [] });
 });
 
-test("decodeProgress() skips a number the manifest no longer has", () => {
-  const bytes = encodeProgress(solves([1, 2, 40]), manifest(40));
+test("decodeProgress() round trips the medium level", () => {
+  const entries = [{ slug: "a", number: 1 }];
 
-  assertEquals(decodeProgress(bytes, manifest(30)).progress, solves([1, 2]));
+  const result = decodeProgress(
+    encodeProgress({ a: 8 }, entries, { levels: { a: "medium" } }),
+    entries,
+  );
+
+  assertEquals(result.levels, { a: "medium" });
 });
 
-test("encodeProgress() drops a slug with no number or reserved slot", () => {
-  assertEquals(roundTrip({ "retired-board": 8, "daily-3": 6 }), {
-    "daily-3": 6,
+test("decodeProgress() round trips a Flash star with no level", () => {
+  const entries = [{ slug: "a", number: 1 }];
+
+  const result = decodeProgress(
+    encodeProgress({}, entries, { score: { a: ["flash"] } }),
+    entries,
+  );
+
+  assertEquals(result, {
+    progress: {},
+    score: { a: ["flash"] },
+    levels: {},
+    rated: [],
   });
 });
 
-test("encodeProgress() takes two bytes per puzzle number up to the highest solved", () => {
-  const bytes = encodeProgress(solves([2_700]), manifest(2_700));
+test("decodeProgress() round trips dailies with gaps and the reserved puzzles", () => {
+  const entries = [
+    { slug: "daily-1", number: 1 },
+    { slug: "daily-90", number: 90 },
+  ];
+  const progress = { tutorial: 4, loke: 21, "daily-1": 7, "daily-90": 5 };
 
-  // Slot 0 is unused; dailies start at 1
-  assertEquals(bytes.length, 2_701 * 2);
-});
+  const result = decodeProgress(encodeProgress(progress, entries), entries);
 
-test("decodeProgress() round trips solution score beside best moves", () => {
-  const entries = manifest(300);
-  const progress = { "daily-1": 7, "daily-2": 12, tutorial: 4 };
-  // Flash only on daily-3: a solution score with no full solve's moves.
-  const score = {
-    "daily-1": ["solve" as const, "perfect" as const],
-    "daily-2": ["solve" as const, "first" as const],
-    "daily-3": ["flash" as const],
-    tutorial: ["solve" as const],
-  };
-
-  assertEquals(
-    decodeProgress(encodeProgress(progress, entries, { score }), entries),
-    { progress, score, rated: [] },
-  );
+  assertEquals(result.progress, progress);
 });
 
 test("decodeProgress() round trips rated puzzles, solved or not", () => {
   const entries = [
-    { slug: "daily-1", number: 1 },
-    { slug: "daily-2", number: 2 },
-    { slug: "daily-3", number: 3 },
+    { slug: "a", number: 1 },
+    { slug: "b", number: 2 },
   ];
-  const bytes = encodeProgress({ "daily-1": 7 }, entries, {
-    rated: ["daily-1", "daily-3"],
-  });
+  const bytes = encodeProgress({ a: 7 }, entries, { rated: ["a", "b"] });
 
-  assertEquals(decodeProgress(bytes, entries).rated, ["daily-1", "daily-3"]);
+  const result = decodeProgress(bytes, entries);
+
+  assertEquals(result.rated, ["a", "b"]);
 });
 
-test("decodeProgress() keeps the solution score of a rated puzzle", () => {
-  const entries = [{ slug: "daily-1", number: 1 }];
-  const bytes = encodeProgress({ "daily-1": 7 }, entries, {
-    score: { "daily-1": ["solve", "flash"] },
-    rated: ["daily-1"],
+test("decodeProgress() keeps the stars of a rated puzzle", () => {
+  const entries = [{ slug: "a", number: 1 }];
+  const bytes = encodeProgress({ a: 7 }, entries, {
+    score: { a: ["solve", "first"] },
+    levels: { a: "hard" },
+    rated: ["a"],
   });
 
-  assertEquals(decodeProgress(bytes, entries).score, {
-    "daily-1": ["solve", "flash"],
-  });
-});
+  const result = decodeProgress(bytes, entries);
 
-test("decodeProgress() gives a rated, unscored puzzle no solution score", () => {
-  const entries = [{ slug: "daily-1", number: 1 }];
-  const bytes = encodeProgress({ "daily-1": 7 }, entries, {
-    rated: ["daily-1"],
-  });
-
-  assertEquals(decodeProgress(bytes, entries).score, {});
+  assertEquals(result.score, { a: ["solve", "first"] });
 });
 
 test("decodeProgress() doesn't count a rated, unsolved puzzle as solved", () => {
-  const entries = [{ slug: "daily-1", number: 1 }];
-  const bytes = encodeProgress({}, entries, { rated: ["daily-1"] });
+  const entries = [{ slug: "a", number: 1 }];
 
-  assertEquals(decodeProgress(bytes, entries).progress, {});
+  const result = decodeProgress(
+    encodeProgress({}, entries, { rated: ["a"] }),
+    entries,
+  );
+
+  assertEquals(result.progress, {});
+});
+
+test("decodeProgress() skips a number the manifest no longer has", () => {
+  const bytes = encodeProgress({ a: 7, b: 8 }, [
+    { slug: "a", number: 1 },
+    { slug: "b", number: 2 },
+  ]);
+
+  const result = decodeProgress(bytes, [{ slug: "a", number: 1 }]);
+
+  assertEquals(result.progress, { a: 7 });
+});
+
+test("encodeProgress() drops a slug with no number or reserved slot", () => {
+  const entries = [{ slug: "a", number: 1 }];
+  const bytes = encodeProgress({ gone: 8, a: 6 }, entries, {
+    score: { gone: ["solve"] },
+    levels: { gone: "hard" },
+    rated: ["gone"],
+  });
+
+  const result = decodeProgress(bytes, entries);
+
+  assertEquals(result.progress, { a: 6 });
+});
+
+test("encodeProgress() takes two bytes per puzzle number up to the highest solved", () => {
+  const result = encodeProgress({ a: 6 }, [{ slug: "a", number: 2_700 }]);
+
+  // Slot 0 is unused; dailies start at 1
+  assertEquals(result.length, 2_701 * 2);
+});
+
+test("encodeProgress() clamps moves into a byte", () => {
+  const entries = [{ slug: "a", number: 1 }];
+
+  const result = decodeProgress(encodeProgress({ a: 900 }, entries), entries);
+
+  assertEquals(result.progress, { a: 255 });
+});
+
+// buildProgress
+
+test("buildProgress() counts a solve with no level at the authored level", () => {
+  const result = buildProgress(
+    {
+      best: [{ slug: "a", level: null, moves: 10 }],
+      stars: [{ slug: "a", level: null, kinds: ["solve", "perfect"] }],
+      flash: [],
+      rated: [],
+    },
+    [{ slug: "a", minMoves: 10 }],
+  );
+
+  assertEquals(result, {
+    progress: { a: 10 },
+    score: { a: ["solve", "perfect"] },
+    levels: { a: "hard" },
+    rated: [],
+  });
+});
+
+test("buildProgress() takes the highest level, and the moves played after its start", () => {
+  const result = buildProgress(
+    {
+      best: [
+        { slug: "a", level: "easy", moves: 10 },
+        { slug: "a", level: "medium", moves: 9 },
+      ],
+      stars: [
+        { slug: "a", level: "easy", kinds: ["solve", "perfect"] },
+        { slug: "a", level: "medium", kinds: ["solve"] },
+      ],
+      flash: [],
+      rated: [],
+    },
+    [{ slug: "a", minMoves: 10 }],
+  );
+
+  assertEquals(result, {
+    progress: { a: 7 },
+    score: { a: ["solve"] },
+    levels: { a: "medium" },
+    rated: [],
+  });
+});
+
+test("buildProgress() joins a level and an old solve at the authored level", () => {
+  const result = buildProgress(
+    {
+      best: [
+        { slug: "a", level: null, moves: 12 },
+        { slug: "a", level: "hard", moves: 11 },
+      ],
+      stars: [
+        { slug: "a", level: null, kinds: ["solve"] },
+        { slug: "a", level: "hard", kinds: ["solve", "first"] },
+      ],
+      flash: [],
+      rated: [],
+    },
+    [{ slug: "a", minMoves: 10 }],
+  );
+
+  assertEquals(result.score, { a: ["solve", "first"] });
+});
+
+test("buildProgress() gives a puzzle with only a Flash solve a Flash star", () => {
+  const result = buildProgress(
+    { best: [], stars: [], flash: ["a"], rated: [] },
+    [{ slug: "a", minMoves: 10 }],
+  );
+
+  assertEquals(result, {
+    progress: {},
+    score: { a: ["flash"] },
+    levels: {},
+    rated: [],
+  });
+});
+
+test("buildProgress() lets a full solve take the place of a Flash star", () => {
+  const result = buildProgress(
+    {
+      best: [{ slug: "a", level: "hard", moves: 11 }],
+      stars: [{ slug: "a", level: "hard", kinds: ["solve"] }],
+      flash: ["a"],
+      rated: [],
+    },
+    [{ slug: "a", minMoves: 10 }],
+  );
+
+  assertEquals(result.score, { a: ["solve"] });
+});
+
+test("buildProgress() leaves out puzzles the manifest lacks", () => {
+  const result = buildProgress(
+    {
+      best: [{ slug: "gone", level: "hard", moves: 9 }],
+      stars: [{ slug: "gone", level: "hard", kinds: ["solve"] }],
+      flash: ["gone"],
+      rated: ["gone"],
+    },
+    [{ slug: "a", minMoves: 10 }],
+  );
+
+  assertEquals(result, {
+    progress: {},
+    score: {},
+    levels: {},
+    rated: ["gone"],
+  });
 });
 
 // withRated
 
 test("withRated() adds a rated puzzle", () => {
-  assertEquals(withRated(["daily-1"], "daily-2"), ["daily-1", "daily-2"]);
+  const result = withRated(["daily-1"], "daily-2");
+
+  assertEquals(result, ["daily-1", "daily-2"]);
 });
 
 test("withRated() returns the same array for a puzzle already rated", () => {
   const rated = ["daily-1"];
 
-  assertStrictEquals(withRated(rated, "daily-1"), rated);
+  const result = withRated(rated, "daily-1");
+
+  assertStrictEquals(result, rated);
+});
+
+// isSolved
+
+test("isSolved() counts a best", () => {
+  const result = isSolved("a", { progress: { a: 5 }, score: {} });
+
+  assertEquals(result, true);
+});
+
+test("isSolved() counts any star", () => {
+  const result = isSolved("a", { progress: {}, score: { a: ["flash"] } });
+
+  assertEquals(result, true);
+});
+
+test("isSolved() doesn't count a puzzle with neither", () => {
+  const result = isSolved("a", { progress: {}, score: {} });
+
+  assertEquals(result, false);
 });

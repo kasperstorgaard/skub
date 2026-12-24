@@ -1275,3 +1275,19 @@ design in [design.md](design.md).
 - **Supersedes in part:**
   [52](#52-reach-the-do-through-exports-previews-through-cf-previews)'s
   CI-deployed previews and secrets file.
+
+## 70. A player sees the highest level solved
+
+- **Date:** 2026-12-24
+- **Decision:** a player sees one result per puzzle: the stars at the highest
+  level they've solved it at, shown with that level. The store keeps per-level
+  stars and path claims; the progress cookie and the pages carry only the top
+  level, its moves and its stars. A solve at a higher level replaces the result,
+  at the same level it keeps the fewer moves and the better solution's stars, at
+  a lower level it changes nothing. Amends
+  [67](#67-levels-replace-flash-and-skill-before-the-switch) (stars per level).
+- **Alternatives:** a result per level in the cookie, at three times the
+  encoding and a collapse at every page.
+- **Why:** Kasper's product call: three results per puzzle made difficulty
+  unclear; one result, its level and its stars, reads plainly. It also keeps the
+  cookie at two bytes per puzzle and the pages as they are.

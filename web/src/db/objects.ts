@@ -23,6 +23,7 @@ import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags } from "@/db/stars.ts";
 import * as store from "@/db/store.ts";
 import type { Level } from "@/game/levels.ts";
+import type { StoredProgress } from "@/game/progress.ts";
 import {
   gameFeedbackEmail,
   puzzleFeedbackEmail,
@@ -250,9 +251,9 @@ export class PlayerDO extends StoreObject {
     return this.write((exec) => player.projectSolve(exec, row));
   }
 
-  readProgress(): player.ProgressRead {
+  readProgress(): StoredProgress {
     return this.read(
-      { progress: {}, score: {}, rated: [] },
+      { best: [], stars: [], flash: [], rated: [] },
       player.readProgress,
     );
   }

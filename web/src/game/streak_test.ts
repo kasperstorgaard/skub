@@ -1,74 +1,49 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { getProgress } from "@/game/progress.ts";
 import { computeUserStats } from "@/game/streak.ts";
-import type { Move } from "@/game/types.ts";
 
 // Helpers — entries are newest-first (index 0 = today)
 function entry(slug: string, minMoves = 3) {
   return { slug, minMoves };
 }
 
-// A dummy move pair — the specific positions don't matter for streak logic
-const m: Move = [
-  { x: 0, y: 0 },
-  { x: 1, y: 0 },
-];
-
-function solution(puzzleSlug: string, moveCount: number) {
-  return { puzzleSlug, moves: Array.from({ length: moveCount }, () => m) };
-}
-
 // currentStreak
 
 test("currentStreak — consecutive solves from today", () => {
   const entries = [entry("c"), entry("b"), entry("a")];
-  const solutions = [solution("c", 3), solution("b", 4), solution("a", 5)];
+  const progress = { c: 3, b: 4, a: 5 };
 
-  assertEquals(
-    computeUserStats(entries, getProgress(solutions)).currentStreak,
-    3,
-  );
+  assertEquals(computeUserStats(entries, progress).currentStreak, 3);
 });
 
 test("currentStreak — skips today if unsolved, counts from yesterday", () => {
   const entries = [entry("c"), entry("b"), entry("a")];
-  const solutions = [solution("b", 4), solution("a", 5)];
+  const progress = { b: 4, a: 5 };
 
-  assertEquals(
-    computeUserStats(entries, getProgress(solutions)).currentStreak,
-    2,
-  );
+  assertEquals(computeUserStats(entries, progress).currentStreak, 2);
 });
 
 test("currentStreak — gap in the middle breaks the streak", () => {
   const entries = [entry("d"), entry("c"), entry("b"), entry("a")];
-  const solutions = [solution("d", 3), solution("b", 4), solution("a", 5)];
+  const progress = { d: 3, b: 4, a: 5 };
 
-  assertEquals(
-    computeUserStats(entries, getProgress(solutions)).currentStreak,
-    1,
-  );
+  assertEquals(computeUserStats(entries, progress).currentStreak, 1);
 });
 
 test("currentStreak — a future puzzle doesn't break the streak", () => {
   const entries = [{ ...entry("d"), isFuture: true }, entry("c"), entry("b")];
-  const solutions = [solution("c", 3), solution("b", 3)];
+  const progress = { c: 3, b: 3 };
 
-  assertEquals(
-    computeUserStats(entries, getProgress(solutions)).currentStreak,
-    2,
-  );
+  assertEquals(computeUserStats(entries, progress).currentStreak, 2);
 });
 
 test("currentStreak — a Flash solve counts toward the streak", () => {
   const entries = [entry("c"), entry("b")];
-  const solutions = [solution("b", 3)];
+  const progress = { b: 3 };
 
   assertEquals(
-    computeUserStats(entries, getProgress(solutions), { c: ["flash"] })
-      .currentStreak,
+    computeUserStats(entries, progress, { c: ["flash"] }).currentStreak,
     2,
   );
 });
@@ -95,30 +70,24 @@ test("bestStreak — tracks longest consecutive run across full history", () => 
     entry("b"),
     entry("a"),
   ];
-  const solutions = [
-    solution("f", 3),
-    solution("e", 3),
-    solution("b", 3),
-    solution("a", 3),
-    solution("d", 3),
-  ];
+  const progress = { f: 3, e: 3, b: 3, a: 3, d: 3 };
 
-  assertEquals(computeUserStats(entries, getProgress(solutions)).bestStreak, 3);
+  assertEquals(computeUserStats(entries, progress).bestStreak, 3);
 });
 
 test("bestStreak — single solve counts as 1", () => {
   const entries = [entry("c"), entry("b"), entry("a")];
-  const solutions = [solution("b", 4)];
+  const progress = { b: 4 };
 
-  assertEquals(computeUserStats(entries, getProgress(solutions)).bestStreak, 1);
+  assertEquals(computeUserStats(entries, progress).bestStreak, 1);
 });
 
 test("bestStreak — current streak can equal best streak", () => {
   const entries = [entry("d"), entry("c"), entry("b"), entry("a")];
-  const solutions = [solution("d", 3), solution("c", 3), solution("a", 3)];
+  const progress = { d: 3, c: 3, a: 3 };
 
   // Current streak is 2 (d, c), best is also 2
-  const stats = computeUserStats(entries, getProgress(solutions));
+  const stats = computeUserStats(entries, progress);
   assertEquals(stats.currentStreak, 2);
   assertEquals(stats.bestStreak, 2);
 });
@@ -128,51 +97,32 @@ test("bestStreak — current streak can equal best streak", () => {
 test("totalSolves — counts unique puzzles, not total solutions", () => {
   const entries = [entry("b"), entry("a")];
   // Two solutions for the same puzzle
-  const solutions = [solution("a", 3), solution("a", 5)];
+  const progress = { a: 3 };
 
-  assertEquals(
-    computeUserStats(entries, getProgress(solutions)).totalSolves,
-    1,
-  );
+  assertEquals(computeUserStats(entries, progress).totalSolves, 1);
 });
 
 // optimalSolves
 
 test("optimalSolves — counts puzzles solved in minMoves", () => {
   const entries = [entry("c", 3), entry("b", 4), entry("a", 5)];
-  const solutions = [
-    solution("c", 3), // optimal
-    solution("b", 6), // not optimal
-    solution("a", 5), // optimal
-  ];
+  const progress = { c: 3, b: 6, a: 5 };
 
-  assertEquals(
-    computeUserStats(entries, getProgress(solutions)).optimalSolves,
-    2,
-  );
+  assertEquals(computeUserStats(entries, progress).optimalSolves, 2);
 });
 
 test("optimalSolves — counts puzzle as optimal if any attempt matches", () => {
   const entries = [entry("a", 3)];
-  const solutions = [
-    solution("a", 5), // not optimal
-    solution("a", 3), // optimal
-  ];
+  const progress = { a: 3 };
 
-  assertEquals(
-    computeUserStats(entries, getProgress(solutions)).optimalSolves,
-    1,
-  );
+  assertEquals(computeUserStats(entries, progress).optimalSolves, 1);
 });
 
 test("optimalSolves — ignores solutions for puzzles not in entries", () => {
   const entries = [entry("a", 3)];
-  const solutions = [solution("unknown", 3)];
+  const progress = { unknown: 3 };
 
-  assertEquals(
-    computeUserStats(entries, getProgress(solutions)).optimalSolves,
-    0,
-  );
+  assertEquals(computeUserStats(entries, progress).optimalSolves, 0);
 });
 
 // Full scenario
@@ -187,15 +137,9 @@ test("full scenario — realistic 5-day history with mixed solves", () => {
     entry("day1", 6),
   ];
 
-  const solutions = [
-    solution("day5", 4), // today, optimal
-    solution("day4", 3), // optimal
-    solution("day3", 7), // not optimal
-    // day2: skipped
-    solution("day1", 6), // optimal
-  ];
+  const progress = { day5: 4, day4: 3, day3: 7, day1: 6 };
 
-  const stats = computeUserStats(entries, getProgress(solutions));
+  const stats = computeUserStats(entries, progress);
 
   assertEquals(stats, {
     currentStreak: 3, // day5, day4, day3 — consecutive from today

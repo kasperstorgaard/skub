@@ -1,8 +1,8 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
 import type { Level } from "@/game/levels.ts";
-import type { Progress } from "@/game/progress.ts";
-import type { ScoreKind, ScoreProgress } from "@/game/score.ts";
+import type { StoredProgress } from "@/game/progress.ts";
+import type { ScoreKind } from "@/game/score.ts";
 import type { SkillLevel } from "@/game/types.ts";
 
 /** The PlayerDO's schema; `deleteAll()` drops it, and it runs again. */
@@ -209,43 +209,51 @@ export function projectRated(exec: Exec, row: FeedbackProjection): void {
   ).toArray();
 }
 
-export type ProgressRead = {
-  progress: Progress;
-  score: ScoreProgress;
-  rated: string[];
-};
-
 /**
- * What the progress cookie is rebuilt from: best moves per puzzle (Flash
- * apart), best stars, rated puzzles. A read; it writes nothing.
+ * What the progress cookie is rebuilt from: the fewest moves and best stars
+ * per puzzle and level (Flash apart), the Flash stars, rated puzzles. A level
+ * of null is a solve from before levels. A read; it writes nothing.
  */
-export function readProgress(exec: Exec): ProgressRead {
-  const progress: Progress = {};
-  const best = exec<{ slug: string; moves: number }>(
-    `SELECT slug, MIN(move_count) AS moves FROM solve
-     WHERE flash = 0 GROUP BY slug`,
+export function readProgress(exec: Exec): StoredProgress {
+  const best = exec<{ slug: string; level: Level | null; moves: number }>(
+    `SELECT slug, level, MIN(move_count) AS moves FROM solve
+     WHERE flash = 0 GROUP BY slug, level`,
   ).toArray();
-  for (const { slug, moves } of best) progress[slug] = moves;
 
   // Equal ranks are the same star set, so a tie repeats the same flags.
-  const score: ScoreProgress = {};
   const stars = exec<{
     slug: string;
+    level: Level | null;
     solve: number;
     perfect: number;
     first: number;
     flash: number;
   }>(
-    `SELECT slug, solve, perfect, first, flash FROM solve AS s
-     WHERE rank = (SELECT MAX(rank) FROM solve WHERE slug = s.slug)`,
+    `SELECT slug, level, solve, perfect, first, flash FROM solve AS s
+     WHERE flash = 0 AND rank = (
+       SELECT MAX(rank) FROM solve
+       WHERE flash = 0 AND slug = s.slug AND level IS s.level
+     )`,
   ).toArray();
-  for (const row of stars) score[row.slug] = fromStarFlags(row);
+
+  const flash = exec<{ slug: string }>(
+    "SELECT DISTINCT slug FROM solve WHERE flash = 1 ORDER BY slug",
+  ).toArray();
 
   const rated = exec<{ slug: string }>(
     "SELECT slug FROM rated_puzzle ORDER BY slug",
   ).toArray();
 
-  return { progress, score, rated: rated.map((row) => row.slug) };
+  return {
+    best,
+    stars: stars.map((row) => ({
+      slug: row.slug,
+      level: row.level,
+      kinds: fromStarFlags(row),
+    })),
+    flash: flash.map((row) => row.slug),
+    rated: rated.map((row) => row.slug),
+  };
 }
 
 /** True until the registration is delivered to the RegistryDO. */

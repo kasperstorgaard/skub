@@ -111,9 +111,15 @@ has exactly the starts its `minMoves` calls for.
 
 ### Stars and the high score per level
 
-- Path claims and best stars are per puzzle per level, in the store and in the
-  progress cookie. The cookie encoding is decided in its PR, with an eye on
-  cookie size.
+- Path claims and best stars are per puzzle per level in the store. A player
+  sees one result per puzzle: the stars at the highest level they've solved it
+  at, with that level
+  ([decision 70](decisions.md#70-a-player-sees-the-highest-level-solved)). The
+  progress cookie holds each puzzle's top level, its best moves played at it
+  (after the level's start) and its stars, in the same two bytes per puzzle
+  number: the score byte gains the level in two bits. A higher level replaces
+  the result, the same level keeps the fewer moves and the better solution's
+  stars, a lower one changes nothing. Listings show stars at that level.
 - **Each level has its own high score,** weekly and all-time: a second row of
   links beside week/all time, `/highscore?level=easy|medium|hard`, defaulting to
   hard. Server-rendered, works without JS.
@@ -172,14 +178,21 @@ difference), and design.md and rollout.md where it changes what they say.
    a nullable `level`, carried by the delivery; Flash and old rows stay null,
    and item 7 reads null as the authored level. About 8.
 
-7. **Progress per level.** The progress cookie's per-level encoding and
-   `getProgress`. About 4–8.
+7. **Progress at the top level.** The progress cookie holds each puzzle's
+   highest level solved, with its moves and stars there; the rebuild from the
+   store and `getProgress` follow. About 4–8.
 8. **History lands on a level.** The import maps full and Flash solves by moves
    left. About 4.
 9. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across the
    puzzle page, the solve descriptor and queued solve, the celebration and name
    dialogs, and the e2e helpers. From here until PR 12, the Flash switch lands
    on the level its Flash solves map to. About 8.
+
+   **Then: listings show the level beside the stars.** A solved puzzle's card
+   (archive, calendar, home) shows the level its stars are from, bottom right;
+   an unsolved puzzle shows no label. It replaces the authored `difficulty`
+   label wherever web/ shows one. About 4.
+
 10. **Old links land on a level.** No-level links with moves, `?variant=flash`
     and `?tab=flash` 303 to their level; the og-image draws the URL's level.
     About 4.

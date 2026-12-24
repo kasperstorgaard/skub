@@ -1,6 +1,8 @@
 import { defineMiddleware } from "astro:middleware";
 
 import { auth, newPlayerId, player } from "@/db/store.ts";
+import { buildProgress } from "@/game/progress.ts";
+import type { PuzzleManifestEntry } from "@/game/types.ts";
 import {
   clearLegacyAuthSession,
   type ProgressCookie,
@@ -60,7 +62,11 @@ async function identify(request: Request, secret: string) {
 /** Reads the PlayerDO only for what the cookies lack; a new player has no record. */
 async function rebuild(
   playerId: string,
-  { source, sessionId }: { source: string; sessionId?: string },
+  {
+    source,
+    sessionId,
+    manifest,
+  }: { source: string; sessionId?: string; manifest: PuzzleManifestEntry[] },
   cookies: { profile: Profile | null; progress: ProgressCookie | null },
 ) {
   const hasProfile = isProfileFor(cookies.profile, playerId);
@@ -80,7 +86,9 @@ async function rebuild(
           sessionId,
           now: Date.now(),
         }),
-    progress: cookies.progress ?? record?.[1] ?? emptyProgress,
+    progress:
+      cookies.progress ??
+      (record ? buildProgress(record[1], manifest) : emptyProgress),
   };
 }
 
@@ -135,6 +143,7 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
     {
       source,
       sessionId: source === "legacy-session" ? authSessionId : undefined,
+      manifest,
     },
     { profile, progress },
   );

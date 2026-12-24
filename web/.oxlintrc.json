@@ -398,7 +398,6 @@
         "src/game/flash_test.ts",
         "src/game/metric-catalog_test.ts",
         "src/game/paths_test.ts",
-        "src/game/progress_test.ts",
         "src/game/recommendation_test.ts",
         "src/game/score_test.ts",
         "src/game/scoring_test.ts",
@@ -423,7 +422,6 @@
         "src/game/parser_test.ts",
         "src/game/scoring_test.ts",
         "src/game/solver_test.ts",
-        "src/game/streak_test.ts",
         "src/lib/themes_test.ts"
       ],
       "rules": {

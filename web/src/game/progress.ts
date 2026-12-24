@@ -1,14 +1,43 @@
+import { getLevel, getStartLength, LEVELS, type Level } from "@/game/levels.ts";
 import {
   decodeScoreKinds,
   encodeScoreKinds,
+  type ScoreKind,
   type ScoreProgress,
+  withEarned,
 } from "@/game/score.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 
-/** A player's best move count per solved puzzle, by slug. */
+/**
+ * A player's best move count per solved puzzle, by slug: the moves played at
+ * the highest level they've solved it at, after that level's start.
+ */
 export type Progress = Record<string, number>;
 
+/** The highest level each puzzle is solved at, by slug; Flash has none. */
+export type Levels = Record<string, Level>;
+
+/** What the progress cookie carries. */
+export type PlayerProgress = {
+  progress: Progress;
+  /** The stars at the highest level; a Flash star stands alone, with no level. */
+  score: ScoreProgress;
+  levels: Levels;
+  rated: string[];
+};
+
+/** What the store holds, before the manifest says what a null level means. */
+export type StoredProgress = {
+  /** The fewest moves stored per level, the level's start included. */
+  best: { slug: string; level: Level | null; moves: number }[];
+  /** The best solution's kinds per level, never Flash. */
+  stars: { slug: string; level: Level | null; kinds: ScoreKind[] }[];
+  flash: string[];
+  rated: string[];
+};
+
 type Entry = Pick<PuzzleManifestEntry, "slug" | "number">;
+type LevelEntry = Pick<PuzzleManifestEntry, "slug" | "minMoves">;
 
 // Unnumbered puzzles get fixed numbers far past the dailies; never reuse one.
 const RESERVED_NUMBERS: Record<string, number> = {
@@ -20,36 +49,88 @@ const RESERVED_NUMBERS: Record<string, number> = {
 
 // Move counts are stored in one byte, 0 meaning unsolved.
 const MAX_MOVES = 255;
-// Top bit of the score byte, clear of the score kinds' bits.
+// The score byte: the score kinds' bits, then the level (0 none, else its
+// place in {@link LEVELS}), clear of the rated bit.
+const KINDS_MASK = 0x0f;
+const LEVEL_SHIFT = 4;
+const LEVEL_MASK = 0x03;
 const RATED_BIT = 0x80;
 
-/**
- * Best move count per puzzle from a list of solutions. Regular solves only:
- * Flash is a variant of its own, with its own shortest.
- */
-export function getProgress(
-  solutions: { puzzleSlug: string; moves: unknown[]; flash?: boolean }[],
-): Progress {
-  const progress: Progress = {};
-  for (const { puzzleSlug, moves, flash } of solutions) {
-    if (flash) continue;
-    const best = progress[puzzleSlug];
-    if (best === undefined || moves.length < best) {
-      progress[puzzleSlug] = moves.length;
-    }
-  }
-  return progress;
+function rank(level: Level | undefined): number {
+  return level ? LEVELS.indexOf(level) : -1;
 }
 
-/** Progress with a solve added, or the same object when it's no improvement. */
-export function withSolve(
-  progress: Progress,
-  slug: string,
-  moves: number,
-): Progress {
-  const best = progress[slug];
-  if (best !== undefined && best <= moves) return progress;
-  return { ...progress, [slug]: moves };
+/**
+ * The cookie after a solve. A higher level replaces the puzzle's result; the
+ * same level keeps the fewer moves and the better solution's stars; a lower
+ * one changes nothing. A Flash solve has no level: it leaves a Flash star, until a full
+ * solve takes its place.
+ */
+export function withSolveResult(
+  current: PlayerProgress,
+  solve: {
+    slug: string;
+    level: Level;
+    /** Moves played after the level's start. */
+    moves: number;
+    flash: boolean;
+    /** The stars at the level, as the store counted them. */
+    stars: ScoreKind[];
+  },
+): PlayerProgress {
+  const { slug, level, moves, flash, stars } = solve;
+  if (flash) {
+    if (slug in current.levels) return current;
+    return { ...current, score: { ...current.score, [slug]: ["flash"] } };
+  }
+
+  const diff = rank(level) - rank(current.levels[slug]);
+  if (diff < 0) return current;
+  const best = current.progress[slug];
+  const same = diff === 0;
+  return {
+    ...current,
+    progress: {
+      ...current.progress,
+      [slug]: same ? Math.min(best, moves) : moves,
+    },
+    levels: { ...current.levels, [slug]: level },
+    score: {
+      ...current.score,
+      [slug]: same ? withEarned(current.score[slug] ?? [], stars) : stars,
+    },
+  };
+}
+
+/**
+ * Best moves and highest level per puzzle from a list of solutions, `moves`
+ * being the ones played after the level's start. Flash has neither.
+ */
+export function getProgress(
+  solutions: {
+    puzzleSlug: string;
+    level: Level;
+    moves: unknown[];
+    flash?: boolean;
+  }[],
+): Pick<PlayerProgress, "progress" | "levels"> {
+  let result: PlayerProgress = {
+    progress: {},
+    score: {},
+    levels: {},
+    rated: [],
+  };
+  for (const { puzzleSlug, level, moves, flash = false } of solutions) {
+    if (flash) continue;
+    result = withSolveResult(result, {
+      slug: puzzleSlug,
+      level,
+      moves: moves.length,
+      flash,
+      stars: ["solve"],
+    });
+  }
+  return { progress: result.progress, levels: result.levels };
 }
 
 /** Rated puzzles with one added, or the same array when it's already there. */
@@ -57,24 +138,33 @@ export function withRated(rated: string[], slug: string): string[] {
   return rated.includes(slug) ? rated : [...rated, slug];
 }
 
-type EncodeOptions = { score?: ScoreProgress; rated?: string[] };
+type EncodeOptions = {
+  score?: ScoreProgress;
+  levels?: Levels;
+  rated?: string[];
+};
 
 /**
- * Packs progress into two bytes per puzzle number: best moves, 0 meaning
- * unsolved, then the solution score as bits plus a rated bit. Puzzles with
- * neither a number nor a reserved one are dropped.
+ * Packs progress into two bytes per puzzle number: best moves at the highest
+ * level, 0 meaning unsolved, then the stars as bits, the level and a rated
+ * bit. Puzzles with neither a number nor a reserved one are dropped.
  */
 export function encodeProgress(
   progress: Progress,
   entries: Entry[],
-  { score = {}, rated = [] }: EncodeOptions = {},
+  { score = {}, levels = {}, rated = [] }: EncodeOptions = {},
 ): Uint8Array {
   const numberBySlug = new Map(entries.map((e) => [e.slug, e.number]));
   const getSlot = (slug: string) =>
     RESERVED_NUMBERS[slug] ?? numberBySlug.get(slug);
 
   let length = 0;
-  const slugs = [...Object.keys(progress), ...Object.keys(score), ...rated];
+  const slugs = [
+    ...Object.keys(progress),
+    ...Object.keys(score),
+    ...Object.keys(levels),
+    ...rated,
+  ];
   for (const slug of slugs) {
     const number = getSlot(slug);
     if (number) length = Math.max(length, number + 1);
@@ -89,6 +179,12 @@ export function encodeProgress(
     const number = getSlot(slug);
     if (number) bytes[number * 2 + 1] = encodeScoreKinds(kinds);
   }
+  for (const [slug, level] of Object.entries(levels)) {
+    const number = getSlot(slug);
+    if (number) {
+      bytes[number * 2 + 1] |= (LEVELS.indexOf(level) + 1) << LEVEL_SHIFT;
+    }
+  }
   for (const slug of rated) {
     const number = getSlot(slug);
     if (number) bytes[number * 2 + 1] |= RATED_BIT;
@@ -101,13 +197,14 @@ export function encodeProgress(
 export function decodeProgress(
   bytes: Uint8Array,
   entries: Entry[],
-): { progress: Progress; score: ScoreProgress; rated: string[] } {
+): PlayerProgress {
   const slugByNumber = new Map(entries.map((e) => [e.number, e.slug]));
   for (const [slug, number] of Object.entries(RESERVED_NUMBERS)) {
     slugByNumber.set(number, slug);
   }
   const progress: Progress = {};
   const score: ScoreProgress = {};
+  const levels: Levels = {};
   const rated: string[] = [];
 
   for (let number = 0; number * 2 < bytes.length; number++) {
@@ -116,13 +213,90 @@ export function decodeProgress(
 
     const moves = bytes[number * 2];
     const bits = bytes[number * 2 + 1] ?? 0;
-    const kindBits = bits & ~RATED_BIT;
+    const kindBits = bits & KINDS_MASK;
+    const level = LEVELS[((bits >> LEVEL_SHIFT) & LEVEL_MASK) - 1];
     if (moves) progress[slug] = moves;
     if (kindBits) score[slug] = decodeScoreKinds(kindBits);
+    if (level) levels[slug] = level;
     if (bits & RATED_BIT) rated.push(slug);
   }
 
-  return { progress, score, rated };
+  return { progress, score, levels, rated };
+}
+
+type AtLevel = {
+  slug: string;
+  level: Level;
+  moves: number;
+  kinds: ScoreKind[];
+};
+
+/** The store's rows joined per puzzle and level, a null level at the authored one. */
+function groupByLevel(
+  stored: StoredProgress,
+  minMovesBySlug: Map<string, number>,
+): AtLevel[] {
+  const atLevel = new Map<string, AtLevel>();
+  const getAt = (slug: string, level: Level | null) => {
+    const at = level ?? getLevel(minMovesBySlug.get(slug)!);
+    const found = atLevel.get(`${slug}/${at}`);
+    if (found) return found;
+    const created = { slug, level: at, moves: MAX_MOVES, kinds: [] };
+    atLevel.set(`${slug}/${at}`, created);
+    return created;
+  };
+
+  for (const { slug, level, moves } of stored.best) {
+    const minMoves = minMovesBySlug.get(slug);
+    if (minMoves === undefined) continue;
+    const at = getAt(slug, level);
+    const played = Math.max(moves - getStartLength(minMoves, at.level), 1);
+    at.moves = Math.min(at.moves, played);
+  }
+  for (const { slug, level, kinds } of stored.stars) {
+    if (!minMovesBySlug.has(slug)) continue;
+    const at = getAt(slug, level);
+    at.kinds = withEarned(at.kinds, kinds);
+  }
+
+  return [...atLevel.values()];
+}
+
+/**
+ * The cookie's progress built from what the store holds: each puzzle at the
+ * highest level solved, with its best moves and stars. A solve with no level,
+ * from before levels, counts at the puzzle's authored level; moves are those
+ * played after the level's start. Puzzles the manifest lacks are left out.
+ */
+export function buildProgress(
+  stored: StoredProgress,
+  entries: LevelEntry[],
+): PlayerProgress {
+  const minMovesBySlug = new Map(entries.map((e) => [e.slug, e.minMoves]));
+  let result: PlayerProgress = {
+    progress: {},
+    score: {},
+    levels: {},
+    rated: stored.rated,
+  };
+  for (const { slug, level, moves, kinds } of groupByLevel(
+    stored,
+    minMovesBySlug,
+  )) {
+    result = withSolveResult(result, {
+      slug,
+      level,
+      moves,
+      flash: false,
+      stars: kinds,
+    });
+  }
+  for (const slug of stored.flash) {
+    if (!minMovesBySlug.has(slug) || slug in result.levels) continue;
+    result = { ...result, score: { ...result.score, [slug]: ["flash"] } };
+  }
+
+  return result;
 }
 
 /** Whether a puzzle is solved in either variant: a best, or any star. */
