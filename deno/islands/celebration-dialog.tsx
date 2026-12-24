@@ -37,7 +37,6 @@ export type CelebrationData = {
 type Props = {
   href: Signal<string>;
   puzzle: Signal<Puzzle>;
-  back: { href: string; label: string };
   celebrationData: Signal<CelebrationData | null>;
   celebrationError: Signal<boolean>;
   /** A Flash solve: off the leaderboard, so no link to it. */
@@ -52,7 +51,6 @@ export function CelebrationDialog(
   {
     href,
     puzzle,
-    back,
     celebrationData,
     celebrationError,
     isFlash,
@@ -168,10 +166,16 @@ export function CelebrationDialog(
       </div>
 
       <DialogActions
-        // Back to where they came from, or another go.
+        // Close it and look at the board, or another go.
         dismiss={
           <div className="flex flex-wrap justify-center gap-x-fl-2 gap-y-1">
-            <a href={back.href} className={DISMISS}>Back</a>
+            <button
+              type="button"
+              onClick={() => setClosed(true)}
+              className={DISMISS}
+            >
+              Close
+            </button>
             <a href={getResetHref(href.value)} className={DISMISS}>
               Play again
             </a>
