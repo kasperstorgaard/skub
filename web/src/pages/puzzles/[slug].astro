@@ -18,7 +18,7 @@ import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { shouldStartFlash } from "@/game/flash.ts";
 import { getLockHref } from "@/game/level-lock.ts";
-import { getLevel, getOfferedFlashLevel, getOfferedLevels, getPlayedLevel, getStartLength } from "@/game/levels.ts";
+import { getLevel, getOfferedFlashLevel, getPickerLevels, getPlayedLevel, getStartLength } from "@/game/levels.ts";
 import { getLevelVsTop, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getPuzzleState, isOnFlashBoard } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
@@ -121,8 +121,7 @@ const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.
 const hintUsed = !isDev && hintAsked;
 const flashExplained = isFlashExplained(Astro.request.headers);
-// Onboarding puzzles play as authored.
-const levels = puzzle.onboardingLevel ? [] : getOfferedLevels(puzzle);
+const levels = getPickerLevels(puzzle);
 const state = getPuzzleState(url, { name, stars, levelVsTop }, { ...play, onFlashBoard, levels });
 
 // No archive date (no number): home, and say so

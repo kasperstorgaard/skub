@@ -150,6 +150,24 @@ export async function addFlashCookie(context: BrowserContext, slug: string) {
   ]);
 }
 
+/** Locks a puzzle at a level, the highest by default, as picking it does: the cookie is scoped to the puzzle's path. */
+export async function addLevelLockCookie(
+  context: BrowserContext,
+  slug: string,
+  level: "easy" | "medium" | "hard" = "hard",
+) {
+  const { hostname, pathname } = new URL(`/puzzles/${slug}`, baseURL);
+  await context.addCookies([
+    {
+      name: "level_lock",
+      value: level,
+      domain: hostname,
+      path: pathname,
+      httpOnly: true,
+    },
+  ]);
+}
+
 /** Spends a puzzle's hint: the cookie is scoped to the puzzle's path. */
 export async function addHintCookie(context: BrowserContext, slug: string) {
   const { hostname, pathname } = new URL(`/puzzles/${slug}`, baseURL);

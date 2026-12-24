@@ -1,5 +1,7 @@
+// oxlint-disable skub/use-at-alias -- e2e/ is outside the @/ alias
 import type { Page } from "@playwright/test";
 
+import { addLevelLockCookie } from "../../../../e2e/helpers.ts";
 import { getSolveHref } from "@/game/actions/solve.ts";
 import type { Level } from "@/game/levels.ts";
 import { encodeMoves } from "@/game/strings.ts";
@@ -10,14 +12,7 @@ export class PuzzlePage {
 
   /** The puzzle's board: a level is locked first, so the picker stays out of the way. */
   async goto(slug: string) {
-    // Locked at the highest level, as picking it does, scoped to the puzzle.
-    await this.page.context().addCookies([
-      {
-        name: "level_lock",
-        value: "hard",
-        url: new URL(`/puzzles/${slug}`, process.env.E2E_BASE_URL).href,
-      },
-    ]);
+    await addLevelLockCookie(this.page.context(), slug);
     return this.page.goto(`/puzzles/${slug}`);
   }
 

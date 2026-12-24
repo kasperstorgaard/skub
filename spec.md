@@ -18,7 +18,7 @@ player is asked which level to play first.
 - Play is a form POST to `/puzzles/[slug]/level`: it sets the `level_lock`
   cookie (path-scoped, 24 h, the lowest level picked) and 303s to `?level=`.
   Works without JS. Offline, a small script navigates to the checked level
-  instead of posting.
+  instead of posting. This is scaffolding until web/'s service worker lands.
 - A bare URL with a lock 303s to the lock's level (or the authored one, when the
   puzzle lacks it). The cookie only picks where the player is sent.
 - E2E: `PuzzlePage.goto` seeds a lock so existing tests land on a board;

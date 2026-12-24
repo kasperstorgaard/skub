@@ -3,7 +3,7 @@ import { clsx } from "clsx/lite";
 import { DialogActions } from "@/components/dialog-actions.tsx";
 import { Dialog } from "@/components/dialog.tsx";
 import { SEGMENT_STYLES } from "@/components/segment-styles.ts";
-import type { Level } from "@/game/levels.ts";
+import { getLevelLine, type Level } from "@/game/levels.ts";
 
 type Props = {
   slug: string;
@@ -18,19 +18,16 @@ const LEVEL = {
   easy: {
     label: "Easy",
     tone: tones.easy,
-    line: "A quick one.",
     show: "group-has-[input[value=easy]:checked]:block",
   },
   medium: {
     label: "Medium",
     tone: tones.right,
-    line: "A little shorter.",
     show: "group-has-[input[value=medium]:checked]:block",
   },
   hard: {
     label: "Hard",
     tone: tones.hard,
-    line: "The full puzzle.",
     show: "group-has-[input[value=hard]:checked]:block",
   },
 } as const;
@@ -68,7 +65,7 @@ export function LevelDialog({ slug, levels }: Props) {
         <div className="text-text-2 text-center">
           {levels.map((level) => (
             <p key={level} className={clsx("hidden", LEVEL[level].show)}>
-              {LEVEL[level].line}
+              {getLevelLine(levels, level)}
             </p>
           ))}
         </div>
