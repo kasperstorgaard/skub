@@ -33,3 +33,7 @@ and stored at the URL's level.
 - The Flash switch landing on a level, and the Flash-to-level mapping (part 3).
 - The picker, old-link redirects, the level label and Flash's removal (items 10
   to 12).
+
+Undo and redo change only the cursor: they keep every other part of the URL
+(`?variant=flash`, `?level=`, any other param), and clear a hint, which belongs
+to one position. This also stops undo dropping Flash's variant.

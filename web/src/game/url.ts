@@ -162,30 +162,34 @@ export function getActiveHref(
   return url.href;
 }
 
-// Builds an href with the cursor moved back one step. Clears the hint.
-export function getUndoHref(href: string, state: GameState) {
+/** The same URL with the cursor moved and the hint, which is of one position, cleared. */
+function setCursor(href: string, cursor: number) {
   const url = new URL(href);
+  url.searchParams.set("cursor", cursor.toString());
+  for (const key of ["hint", "hint_move", "hint_left", "hint_none"]) {
+    url.searchParams.delete(key);
+  }
+  return url.href;
+}
+
+// Builds an href with the cursor moved back one step; nothing else changes. Clears the hint.
+export function getUndoHref(href: string, state: GameState) {
   const cursor =
     state.cursor != null
       ? Math.max(state.cursor - 1, 0)
       : state.moves.length - 2;
 
-  setState(url, { ...state, cursor, hint: undefined });
-
-  return url.href;
+  return setCursor(href, cursor);
 }
 
-// Builds an href with the cursor moved forward one step. Clears the hint.
+// Builds an href with the cursor moved forward one step; nothing else changes. Clears the hint.
 export function getRedoHref(href: string, state: GameState) {
-  const url = new URL(href);
   const cursor =
     state.cursor != null
       ? Math.min(state.cursor + 1, state.moves.length)
       : state.moves.length;
 
-  setState(url, { ...state, cursor, hint: undefined });
-
-  return url.href;
+  return setCursor(href, cursor);
 }
 
 // Strips all game-state params (moves, active, cursor, hint) from the URL.
