@@ -15,6 +15,7 @@ import {
   getHintNoneHref,
   getHintOpenHref,
   getHintResultHref,
+  getLevelParam,
   getMovesHref,
   getPage,
   getRedoHref,
@@ -22,6 +23,7 @@ import {
   getResetHref,
   isHintNone,
   isSameBoard,
+  levelQuery,
   getUndoHref,
 } from "@/game/url.ts";
 
@@ -484,4 +486,66 @@ test("getCelebrationCloseHref() keeps the solved board", () => {
   );
 
   assertEquals(result, "https://skub.app/puzzles/alice?moves=abc&closed=1");
+});
+
+test("getMovesHref() keeps the level", () => {
+  const result = getMovesHref(
+    [
+      [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+    ],
+    { href: "http://x/puzzles/karla?level=easy", moves: [] },
+  );
+
+  assertEquals(new URL(result).searchParams.get("level"), "easy");
+});
+
+test("getUndoHref() keeps the level", () => {
+  const result = getUndoHref("http://x/puzzles/karla?level=medium&moves=a", {
+    moves: [],
+    cursor: 1,
+  });
+
+  assertEquals(new URL(result).searchParams.get("level"), "medium");
+});
+
+test("getResetHref() keeps the level", () => {
+  const result = getResetHref("http://x/puzzles/karla?level=easy&moves=a");
+
+  assertEquals(new URL(result).search, "?level=easy");
+});
+
+test("isSameBoard() tells levels apart", () => {
+  const result = isSameBoard(
+    "http://x/puzzles/karla?level=easy",
+    "http://x/puzzles/karla?level=medium",
+  );
+
+  assertEquals(result, false);
+});
+
+test("getLevelParam() reads a level", () => {
+  const result = getLevelParam(new URLSearchParams("level=medium"));
+
+  assertEquals(result, "medium");
+});
+
+test("getLevelParam() ignores an unknown level", () => {
+  const result = getLevelParam(new URLSearchParams("level=insane"));
+
+  assertEquals(result, null);
+});
+
+test("levelQuery() is the level's query", () => {
+  const result = levelQuery("easy");
+
+  assertEquals(result, "?level=easy");
+});
+
+test("levelQuery() is empty with no level", () => {
+  const result = levelQuery(null);
+
+  assertEquals(result, "");
 });

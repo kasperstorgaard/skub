@@ -53,7 +53,7 @@ if (Astro.request.method === "POST") {
     name: action.name,
     moves,
     flash: action.flash,
-    // The puzzle plays as authored until levels reach the page.
+    // A level's start is in `moves`: it stores as a full solve of the authored board.
     level,
     at: Date.now(),
     puzzle,
@@ -143,7 +143,7 @@ startOver.searchParams.delete("error");
       name={name}
       stars={stars}
       href={url.href}
-      puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, minMoves: puzzle.minMoves }}
+      puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves }}
       hasSolved={isSolved(slug!, progress)}
       hintUsed={hintUsed}
       hasHintLimit={!isDev}
@@ -166,7 +166,7 @@ startOver.searchParams.delete("error");
     </PuzzleRoot>
   </Main>
 
-  {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} moves={play.moves} backHref={back.href} />}
+  {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} level={play.level} moves={play.moves} backHref={back.href} />}
 
   {state.kind === "flash" && !!puzzle.flashStart?.length && (
     <FlashDialog action={getFlashHref(url.href)} search={url.search} isOn={state.on} closeHref={getFlashCloseHref(url.href)} />
@@ -191,6 +191,7 @@ startOver.searchParams.delete("error");
       stars={state.stars}
       isPerfect={play.moves.length === minMoves}
       flash={play.flash}
+      level={play.level}
       action={celebrationAction}
       nextHref={nextHref}
       isRated={progress.rated.includes(slug!)}

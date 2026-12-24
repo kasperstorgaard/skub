@@ -6,6 +6,7 @@ import {
   derivePlayState,
   getPuzzleState,
 } from "@/game/puzzle-state.ts";
+import type { Move } from "@/game/types.ts";
 
 test("derivePlayRules: Flash starts from the board after the Flash start", () => {
   const result = derivePlayRules(
@@ -25,7 +26,7 @@ test("derivePlayRules: Flash starts from the board after the Flash start", () =>
       ],
       minMoves: 5,
     },
-    { moves: [], flash: true },
+    { moves: [], flash: true, level: null },
   );
 
   assertEquals(result.start.pieces, [{ x: 7, y: 0, type: "puck" }]);
@@ -49,7 +50,7 @@ test("derivePlayRules: Flash's shortest path leaves out the Flash start", () => 
       ],
       minMoves: 5,
     },
-    { moves: [], flash: true },
+    { moves: [], flash: true, level: null },
   );
 
   assertEquals(result.minMoves, 4);
@@ -73,7 +74,7 @@ test("derivePlayRules: the shortest path is the puzzle's when Flash is off", () 
       ],
       minMoves: 5,
     },
-    { moves: [], flash: false },
+    { moves: [], flash: false, level: null },
   );
 
   assertEquals(result.minMoves, 5);
@@ -102,6 +103,7 @@ test("derivePlayRules: a move into a portal loop locks the board", () => {
         ],
       ],
       flash: false,
+      level: null,
     },
   );
 
@@ -130,6 +132,7 @@ test("derivePlayState: no moves is the start board, unsolved", () => {
     },
     solved: false,
     flash: false,
+    level: null,
     error: null,
   });
 });
@@ -554,4 +557,81 @@ test("getPuzzleState: a solved board with ?closed=1 is back to play", () => {
   );
 
   assertEquals(result, { kind: "play" });
+});
+
+test("derivePlayState starts a level's board after its start", () => {
+  const right: Move = [
+    { x: 0, y: 0 },
+    { x: 7, y: 0 },
+  ];
+  const result = derivePlayState(new URL("http://x/p?level=easy"), {
+    board: {
+      destination: { x: 7, y: 7 },
+      walls: [],
+      pieces: [{ x: 0, y: 0, type: "puck" }],
+      holes: [],
+      portals: [],
+    },
+    easyStart: [right],
+  });
+
+  assertEquals(result.board.pieces, [{ x: 7, y: 0, type: "puck" }]);
+});
+
+test("derivePlayState plays a level with no start as authored", () => {
+  const result = derivePlayState(new URL("http://x/p?level=easy"), {
+    board: {
+      destination: { x: 7, y: 7 },
+      walls: [],
+      pieces: [{ x: 0, y: 0, type: "puck" }],
+      holes: [],
+      portals: [],
+    },
+  });
+
+  assertEquals(result.level, null);
+});
+
+test("derivePlayState names the level it plays", () => {
+  const result = derivePlayState(new URL("http://x/p?level=medium"), {
+    board: {
+      destination: { x: 7, y: 7 },
+      walls: [],
+      pieces: [{ x: 0, y: 0, type: "puck" }],
+      holes: [],
+      portals: [],
+    },
+    mediumStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+    ],
+  });
+
+  assertEquals(result.level, "medium");
+});
+
+test("derivePlayRules: a level's shortest path leaves out its start", () => {
+  const result = derivePlayRules(
+    {
+      board: {
+        destination: { x: 7, y: 7 },
+        walls: [],
+        pieces: [{ x: 0, y: 0, type: "puck" }],
+        holes: [],
+        portals: [],
+      },
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+      minMoves: 5,
+    },
+    { moves: [], flash: false, level: "easy" },
+  );
+
+  assertEquals(result.minMoves, 4);
 });

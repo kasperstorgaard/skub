@@ -5,7 +5,14 @@ import { getHintLanding, getServerHintHref } from "./server-hint.ts";
 
 test("getServerHintHref() lands on the same board with the hinted move", () => {
   const result = getServerHintHref(
-    { slug: "p", moves: null, cursor: null, flash: false, hint: null },
+    {
+      slug: "p",
+      moves: null,
+      cursor: null,
+      flash: false,
+      level: null,
+      hint: null,
+    },
     {
       board: {
         pieces: [
@@ -26,7 +33,14 @@ test("getServerHintHref() lands on the same board with the hinted move", () => {
 
 test("getServerHintHref() keeps the moves and cursor", () => {
   const result = getServerHintHref(
-    { slug: "p", moves: "A1A1", cursor: "0", flash: false, hint: null },
+    {
+      slug: "p",
+      moves: "A1A1",
+      cursor: "0",
+      flash: false,
+      level: null,
+      hint: null,
+    },
     {
       board: {
         pieces: [
@@ -50,7 +64,14 @@ test("getServerHintHref() keeps the moves and cursor", () => {
 
 test("getServerHintHref() marks no hint when the budget runs out", () => {
   const result = getServerHintHref(
-    { slug: "p", moves: null, cursor: null, flash: false, hint: null },
+    {
+      slug: "p",
+      moves: null,
+      cursor: null,
+      flash: false,
+      level: null,
+      hint: null,
+    },
     {
       board: {
         pieces: [
@@ -72,7 +93,14 @@ test("getServerHintHref() marks no hint when the budget runs out", () => {
 
 test("getServerHintHref() marks no hint when the puck can't reach the goal", () => {
   const result = getServerHintHref(
-    { slug: "p", moves: null, cursor: null, flash: false, hint: null },
+    {
+      slug: "p",
+      moves: null,
+      cursor: null,
+      flash: false,
+      level: null,
+      hint: null,
+    },
     {
       board: {
         pieces: [{ x: 0, y: 0, type: "puck" }],
@@ -90,7 +118,14 @@ test("getServerHintHref() marks no hint when the puck can't reach the goal", () 
 
 test("getServerHintHref() leaves a board with no puck to the dialog", () => {
   const result = getServerHintHref(
-    { slug: "p", moves: null, cursor: null, flash: false, hint: null },
+    {
+      slug: "p",
+      moves: null,
+      cursor: null,
+      flash: false,
+      level: null,
+      hint: null,
+    },
     {
       board: {
         pieces: [{ x: 4, y: 0, type: "blocker" }],
@@ -108,7 +143,14 @@ test("getServerHintHref() leaves a board with no puck to the dialog", () => {
 
 test("getServerHintHref() hints from the Flash board under the variant", () => {
   const result = getServerHintHref(
-    { slug: "p", moves: null, cursor: null, flash: true, hint: null },
+    {
+      slug: "p",
+      moves: null,
+      cursor: null,
+      flash: true,
+      level: null,
+      hint: null,
+    },
     {
       board: {
         pieces: [
@@ -138,7 +180,14 @@ test("getServerHintHref() hints from the Flash board under the variant", () => {
 
 test("getServerHintHref() gives the same landing for the same board", () => {
   const first = getServerHintHref(
-    { slug: "p", moves: null, cursor: null, flash: false, hint: null },
+    {
+      slug: "p",
+      moves: null,
+      cursor: null,
+      flash: false,
+      level: null,
+      hint: null,
+    },
     {
       board: {
         pieces: [
@@ -155,7 +204,14 @@ test("getServerHintHref() gives the same landing for the same board", () => {
   );
 
   const second = getServerHintHref(
-    { slug: "p", moves: null, cursor: null, flash: false, hint: null },
+    {
+      slug: "p",
+      moves: null,
+      cursor: null,
+      flash: false,
+      level: null,
+      hint: null,
+    },
     {
       board: {
         pieces: [
@@ -176,7 +232,14 @@ test("getServerHintHref() gives the same landing for the same board", () => {
 
 test("getServerHintHref() marks no hint on a board too big to solve here", () => {
   const result = getServerHintHref(
-    { slug: "p", moves: null, cursor: null, flash: false, hint: null },
+    {
+      slug: "p",
+      moves: null,
+      cursor: null,
+      flash: false,
+      level: null,
+      hint: null,
+    },
     {
       board: {
         pieces: [
@@ -207,6 +270,7 @@ test("getHintLanding() spends a hint the browser found, without solving", () => 
       moves: null,
       cursor: null,
       flash: false,
+      level: null,
       hint: { move: "A1D1", left: "3" },
     },
     {
@@ -228,7 +292,14 @@ test("getHintLanding() spends a hint the browser found, without solving", () => 
 
 test("getHintLanding() spends a hint the server found", () => {
   const result = getHintLanding(
-    { slug: "p", moves: null, cursor: null, flash: false, hint: null },
+    {
+      slug: "p",
+      moves: null,
+      cursor: null,
+      flash: false,
+      level: null,
+      hint: null,
+    },
     {
       board: {
         pieces: [
@@ -249,7 +320,14 @@ test("getHintLanding() spends a hint the server found", () => {
 
 test("getHintLanding() keeps the hint when none was found", () => {
   const result = getHintLanding(
-    { slug: "p", moves: null, cursor: null, flash: false, hint: null },
+    {
+      slug: "p",
+      moves: null,
+      cursor: null,
+      flash: false,
+      level: null,
+      hint: null,
+    },
     {
       board: {
         pieces: [{ x: 0, y: 0, type: "puck" }],
@@ -267,7 +345,14 @@ test("getHintLanding() keeps the hint when none was found", () => {
 
 test("getHintLanding() keeps the hint when the board has no puck", () => {
   const result = getHintLanding(
-    { slug: "p", moves: null, cursor: null, flash: false, hint: null },
+    {
+      slug: "p",
+      moves: null,
+      cursor: null,
+      flash: false,
+      level: null,
+      hint: null,
+    },
     {
       board: {
         pieces: [{ x: 4, y: 0, type: "blocker" }],
