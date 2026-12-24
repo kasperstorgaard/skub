@@ -2,9 +2,9 @@ import { getLevel, getStartLength, LEVELS, type Level } from "@/game/levels.ts";
 import {
   decodeScoreKinds,
   encodeScoreKinds,
-  SCORE_KINDS,
   type ScoreKind,
   type ScoreProgress,
+  withEarned,
 } from "@/game/score.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 
@@ -62,8 +62,8 @@ function rank(level: Level | undefined): number {
 
 /**
  * The cookie after a solve. A higher level replaces the puzzle's result; the
- * same level keeps the fewer moves and the stars of both; a lower one changes
- * nothing. A Flash solve has no level: it leaves a Flash star, until a full
+ * same level keeps the fewer moves and the better solution's stars; a lower
+ * one changes nothing. A Flash solve has no level: it leaves a Flash star, until a full
  * solve takes its place.
  */
 export function withSolveResult(
@@ -79,7 +79,6 @@ export function withSolveResult(
   },
 ): PlayerProgress {
   const { slug, level, moves, flash, stars } = solve;
-  const earned = current.score[slug] ?? [];
   if (flash) {
     if (slug in current.levels) return current;
     return { ...current, score: { ...current.score, [slug]: ["flash"] } };
@@ -98,11 +97,7 @@ export function withSolveResult(
     levels: { ...current.levels, [slug]: level },
     score: {
       ...current.score,
-      [slug]: same
-        ? SCORE_KINDS.filter(
-            (kind) => earned.includes(kind) || stars.includes(kind),
-          )
-        : stars,
+      [slug]: same ? withEarned(current.score[slug] ?? [], stars) : stars,
     },
   };
 }
@@ -261,9 +256,7 @@ function groupByLevel(
   for (const { slug, level, kinds } of stored.stars) {
     if (!minMovesBySlug.has(slug)) continue;
     const at = getAt(slug, level);
-    at.kinds = SCORE_KINDS.filter(
-      (kind) => at.kinds.includes(kind) || kinds.includes(kind),
-    );
+    at.kinds = withEarned(at.kinds, kinds);
   }
 
   return [...atLevel.values()];
@@ -299,14 +292,8 @@ export function buildProgress(
     });
   }
   for (const slug of stored.flash) {
-    if (!minMovesBySlug.has(slug)) continue;
-    result = withSolveResult(result, {
-      slug,
-      level: "easy",
-      moves: 0,
-      flash: true,
-      stars: ["flash"],
-    });
+    if (!minMovesBySlug.has(slug) || slug in result.levels) continue;
+    result = { ...result, score: { ...result.score, [slug]: ["flash"] } };
   }
 
   return result;

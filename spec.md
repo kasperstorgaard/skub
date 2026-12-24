@@ -15,9 +15,10 @@ The store keeps stars and path claims per level. The progress cookie keeps its
 two bytes per puzzle number: the best moves played at the top level solved
 (after that level's start, matching scoring), and the score byte gains the level
 in two spare bits next to the kinds and the rated bit. A solve at a higher level
-replaces the result, at the same level it keeps the fewer moves and both sets of
-stars, and at a lower level it changes nothing. Flash has no level: it stays out
-of best moves and its star stands alone until a full solve takes its place.
+replaces the result, at the same level it keeps the fewer moves and the better
+solution's stars, and at a lower level it changes nothing. Flash has no level:
+it stays out of best moves and its star stands alone until a full solve takes
+its place.
 
 The version is bumped, so devices rebuild from the store, where a solve with no
 level counts at the puzzle's authored level. Pages read what they read today;

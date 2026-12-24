@@ -1283,7 +1283,8 @@ design in [design.md](design.md).
   level they've solved it at, shown with that level. The store keeps per-level
   stars and path claims; the progress cookie and the pages carry only the top
   level, its moves and its stars. A solve at a higher level replaces the result,
-  at the same level it merges, at a lower level it changes nothing. Amends
+  at the same level it keeps the fewer moves and the better solution's stars, at
+  a lower level it changes nothing. Amends
   [67](#67-levels-replace-flash-and-skill-before-the-switch) (stars per level).
 - **Alternatives:** a result per level in the cookie, at three times the
   encoding and a collapse at every page.

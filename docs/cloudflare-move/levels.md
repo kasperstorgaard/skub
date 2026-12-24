@@ -118,8 +118,8 @@ has exactly the starts its `minMoves` calls for.
   progress cookie holds each puzzle's top level, its best moves played at it
   (after the level's start) and its stars, in the same two bytes per puzzle
   number: the score byte gains the level in two bits. A higher level replaces
-  the result, the same level merges, a lower one changes nothing. Listings show
-  stars at that level.
+  the result, the same level keeps the fewer moves and the better solution's
+  stars, a lower one changes nothing. Listings show stars at that level.
 - **Each level has its own high score,** weekly and all-time: a second row of
   links beside week/all time, `/highscore?level=easy|medium|hard`, defaulting to
   hard. Server-rendered, works without JS.

@@ -74,7 +74,7 @@ test("withSolveResult() lets a higher level replace the result", () => {
   });
 });
 
-test("withSolveResult() keeps the fewer moves and both stars at the same level", () => {
+test("withSolveResult() keeps the fewer moves and the better solution's stars at the same level", () => {
   const result = withSolveResult(
     {
       progress: { a: 9 },
@@ -93,7 +93,7 @@ test("withSolveResult() keeps the fewer moves and both stars at the same level",
 
   assertEquals(result, {
     progress: { a: 9 },
-    score: { a: ["solve", "perfect", "first"] },
+    score: { a: ["solve", "first"] },
     levels: { a: "hard" },
     rated: [],
   });
