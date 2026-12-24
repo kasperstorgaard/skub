@@ -47,7 +47,8 @@ export const playerMigrations: readonly Migration[] = [
     )`,
     "INSERT INTO registration (id) VALUES (1)",
   ],
-  // A solve's level. Flash solves and rows from before levels have none.
+  // A solve's level. Flash solves and rows from before levels have none;
+  // redelivery never overwrites, so old rows stay null.
   ["ALTER TABLE solve ADD COLUMN level TEXT"],
 ];
 
@@ -158,7 +159,7 @@ export type SolveProjection = {
   moveCount: number;
   flash: boolean;
   /** The level played; unset for Flash solves and solves from before levels. */
-  level?: Level | null;
+  level: Level | null;
   /** The solution's stars. */
   stars: ScoreKind[];
   /** Epoch ms. */
@@ -178,7 +179,7 @@ export function projectSolve(exec: Exec, row: SolveProjection): void {
     row.id,
     row.slug,
     row.moveCount,
-    row.level ?? null,
+    row.level,
     flags.solve,
     flags.perfect,
     flags.first,
