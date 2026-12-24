@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 
 import { puzzle as puzzleStore } from "@/db/store.ts";
+import { getLevel } from "@/game/levels.ts";
 import type { Move } from "@/game/types.ts";
 import { isE2eAuthorized } from "@/server/e2e-auth.ts";
 import { getPuzzle } from "@/server/puzzles.ts";
@@ -44,6 +45,7 @@ export const POST: APIRoute = async ({ request }) => {
     name: body.name,
     moves: body.moves,
     flash: body.flash ?? false,
+    level: getLevel(puzzle.minMoves),
     at: Date.now(),
     puzzle,
   });

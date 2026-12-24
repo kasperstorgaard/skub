@@ -162,7 +162,7 @@ difference), and design.md and rollout.md where it changes what they say.
 4. **Every puzzle has its starts.** The backfill script, its output on the
    corpus, and the build check. About 4.
 5. **Stars per level.** `game/score.ts`: scoring and rank take a level; the
-   `flash` kind is kept only to read history. About 4.
+   `flash` kind is kept only to read history. About 4. Landed in #462.
 6. **A solve is stored at its level.** The `level` column, per-level path claims
    and best stars; old Flash rows stay out of path claims. It passes post-start
    moves with the URL's level to scoring, and keys path claims by (level,
