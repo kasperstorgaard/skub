@@ -675,3 +675,13 @@ test("getPuzzleState offers no save once the solve is saved, with no star yet", 
 
   assertEquals(result, { kind: "celebrate", stars: [], save: false });
 });
+
+test("getPuzzleState explains Flash as on when its level board is played", () => {
+  const result = getPuzzleState(
+    new URL("http://x/puzzles/p?flash=1"),
+    { name: "Ada", stars: [], flashOn: true },
+    { solved: false, flash: false, error: null },
+  );
+
+  assertEquals(result, { kind: "flash", on: true });
+});

@@ -3,7 +3,6 @@ import { readdir, readFile } from "node:fs/promises";
 
 import { resolveMoves } from "@/game/board.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
-import { withFlashStart } from "@/game/flash.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import { solveSync } from "@/game/solver.ts";
 import type { Move, SkillLevel } from "@/game/types.ts";
@@ -180,16 +179,6 @@ export async function addFlashExplainedCookie(context: BrowserContext) {
 /** The optimal solution of a puzzle. Throws if it doesn't exist. */
 export async function getPuzzleSolution(slug: string): Promise<Move[]> {
   return solveSync(await readPuzzle(slug));
-}
-
-/**
- * The optimal solution of the shorter puzzle Flash plays, from the puzzle's
- * stored Flash start. Throws if the puzzle has none.
- */
-export async function getFlashPuzzleSolution(slug: string): Promise<Move[]> {
-  const puzzle = await readPuzzle(slug);
-  if (!puzzle.flashStart) throw new Error(`No Flash start: ${slug}`);
-  return solveSync(withFlashStart(puzzle, puzzle.flashStart));
 }
 
 /**

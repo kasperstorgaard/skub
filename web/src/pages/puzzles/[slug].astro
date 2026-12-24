@@ -16,7 +16,7 @@ import { getSavedHref, getSolveErrorHref, getSolveMoves, parseSolve } from "@/ga
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { shouldStartFlash } from "@/game/flash.ts";
-import { getLevel, getPlayedLevel, getStartLength } from "@/game/levels.ts";
+import { getLevel, getOfferedFlashLevel, getPlayedLevel, getStartLength } from "@/game/levels.ts";
 import { getLevelVsTop, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
@@ -99,10 +99,12 @@ if (Astro.request.method === "POST") {
   return new Response(null, { status: 303, headers });
 }
 // Flash left on starts a bare puzzle on the Flash board.
-if (shouldStartFlash(url, { flashOn: isFlashOn(Astro.request.headers), flashStart: puzzle.flashStart })) {
-  return Astro.redirect(getFlashLandingHref({ slug: slug!, on: true }), 303);
+const flashLevel = getOfferedFlashLevel(puzzle);
+if (shouldStartFlash(url, { flashOn: isFlashOn(Astro.request.headers), flashLevel })) {
+  return Astro.redirect(getFlashLandingHref({ slug: slug!, on: true, level: flashLevel }), 303);
 }
 const play = derivePlayState(url, puzzle);
+const isFlashOnBoard = play.flash || (!!flashLevel && play.level === flashLevel);
 const { minMoves } = derivePlayRules(puzzle, play);
 const name = profile.name ?? null;
 // A player sees the top level's result on every board (decision 70).
@@ -114,7 +116,7 @@ const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.
 const hintUsed = !isDev && hintAsked;
 const flashExplained = isFlashExplained(Astro.request.headers);
-const state = getPuzzleState(url, { name, stars, levelVsTop }, play);
+const state = getPuzzleState(url, { name, stars, levelVsTop, flashOn: isFlashOnBoard }, play);
 
 // No archive date (no number): home, and say so
 const archiveHref = isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle);
@@ -155,6 +157,7 @@ startOver.searchParams.delete("error");
       hasHintLimit={!isDev}
       hasSkillLevel={profile.skillLevel !== null}
       flashExplained={flashExplained}
+      flashLevel={flashLevel}
       bestMoves={play.flash ? undefined : progress.progress[slug!]}
     >
       <h1 slot="title" class="text-text-1">
@@ -174,7 +177,7 @@ startOver.searchParams.delete("error");
 
   {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} level={play.level} moves={play.moves} backHref={back.href} />}
 
-  {state.kind === "flash" && !!puzzle.flashStart?.length && (
+  {state.kind === "flash" && (!!flashLevel || play.flash) && (
     <FlashDialog action={getFlashHref(url.href)} search={url.search} isOn={state.on} closeHref={getFlashCloseHref(url.href)} />
   )}
 

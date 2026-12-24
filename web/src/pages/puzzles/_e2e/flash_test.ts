@@ -5,7 +5,7 @@ import {
   addFlashCookie,
   addFlashExplainedCookie,
   addUserCookie,
-  getFlashPuzzleSolution,
+  getLevelPuzzleSolution,
   getPuzzleSolution,
   seedUser,
   uniqueName,
@@ -14,10 +14,11 @@ import { PuzzlePage } from "./puzzle-page.ts";
 import { SolutionsPage } from "./solutions-page.ts";
 
 // Forms, links and 303s, so these run with and without JS.
+// Flash lands on the level its start maps to: easy for alice.
 test("a player solves a puzzle with Flash", async ({ page, context }) => {
   const user = await seedUser({ name: uniqueName("e2eflash") });
   await addUserCookie(context, user.id);
-  const moves = await getFlashPuzzleSolution("alice");
+  const moves = await getLevelPuzzleSolution("alice", "easy");
   const puzzle = new PuzzlePage(page);
   await puzzle.goto("alice");
   await puzzle.turnOnFlash();
@@ -28,13 +29,13 @@ test("a player solves a puzzle with Flash", async ({ page, context }) => {
 });
 
 // Without JS the solve is saved through a form first; the link is the same.
-test("a Flash solver finds their solve on the Flash tab @js-only", async ({
+test("a Flash solver finds their solve on the solutions page @js-only", async ({
   page,
   context,
 }) => {
   const user = await seedUser({ name: uniqueName("e2efie") });
   await addUserCookie(context, user.id);
-  const moves = await getFlashPuzzleSolution("alice");
+  const moves = await getLevelPuzzleSolution("alice", "easy");
   const puzzle = new PuzzlePage(page);
   await puzzle.goto("alice");
   await puzzle.turnOnFlash();

@@ -112,7 +112,7 @@ test("isStuck() offers Flash after three times back", () => {
 test("shouldStartFlash() starts on the bare URL with Flash left on", () => {
   const result = shouldStartFlash(new URL("https://skub.app/puzzles/corner"), {
     flashOn: true,
-    flashStart: solution,
+    flashLevel: "medium",
   });
 
   assertEquals(result, true);
@@ -121,7 +121,7 @@ test("shouldStartFlash() starts on the bare URL with Flash left on", () => {
 test("shouldStartFlash() leaves a URL with moves alone", () => {
   const result = shouldStartFlash(
     new URL("https://skub.app/puzzles/corner?moves=A1B2"),
-    { flashOn: true, flashStart: solution },
+    { flashOn: true, flashLevel: "medium" },
   );
 
   assertEquals(result, false);
@@ -130,7 +130,7 @@ test("shouldStartFlash() leaves a URL with moves alone", () => {
 test("shouldStartFlash() leaves a URL with a variant alone", () => {
   const result = shouldStartFlash(
     new URL("https://skub.app/puzzles/corner?variant=flash"),
-    { flashOn: true, flashStart: solution },
+    { flashOn: true, flashLevel: "medium" },
   );
 
   assertEquals(result, false);
@@ -139,7 +139,7 @@ test("shouldStartFlash() leaves a URL with a variant alone", () => {
 test("shouldStartFlash() leaves a URL with other state alone", () => {
   const result = shouldStartFlash(
     new URL("https://skub.app/puzzles/corner?hint=1"),
-    { flashOn: true, flashStart: solution },
+    { flashOn: true, flashLevel: "medium" },
   );
 
   assertEquals(result, false);
@@ -148,7 +148,7 @@ test("shouldStartFlash() leaves a URL with other state alone", () => {
 test("shouldStartFlash() stays off without the cookie", () => {
   const result = shouldStartFlash(new URL("https://skub.app/puzzles/corner"), {
     flashOn: false,
-    flashStart: solution,
+    flashLevel: "medium",
   });
 
   assertEquals(result, false);

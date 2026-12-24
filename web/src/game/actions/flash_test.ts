@@ -31,10 +31,20 @@ test("parseFlash turns off for anything else", () => {
   });
 });
 
-test("getFlashLandingHref lands on a fresh Flash board when turned on", () => {
+test("getFlashLandingHref lands on Flash's level when turned on", () => {
+  const result = getFlashLandingHref({
+    slug: "alice",
+    on: true,
+    level: "medium",
+  });
+
+  assertEquals(result, "/puzzles/alice?level=medium");
+});
+
+test("getFlashLandingHref lands on the bare puzzle when it has no Flash level", () => {
   const result = getFlashLandingHref({ slug: "alice", on: true });
 
-  assertEquals(result, "/puzzles/alice?variant=flash");
+  assertEquals(result, "/puzzles/alice");
 });
 
 test("getFlashLandingHref lands on the bare puzzle when turned off", () => {

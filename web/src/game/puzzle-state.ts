@@ -116,6 +116,8 @@ export type PuzzleState =
   | { kind: "celebrate"; stars: ScoreKind[]; save: boolean };
 
 type StatePlayer = {
+  /** Flash is on through a level board: Flash's level is the one played. */
+  flashOn?: boolean;
   /** The board's level against the player's top level. */
   levelVsTop?: LevelVsTop;
   name: string | null;
@@ -152,6 +154,6 @@ export function getPuzzleState(
   }
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };
   if (url.searchParams.get("flash") === "1")
-    return { kind: "flash", on: play.flash };
+    return { kind: "flash", on: play.flash || !!player.flashOn };
   return { kind: "play" };
 }

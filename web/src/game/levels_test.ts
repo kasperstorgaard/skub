@@ -4,7 +4,9 @@ import { test } from "bun:test";
 import {
   generateStarts,
   getLevel,
+  getFlashLevel,
   getLevels,
+  getOfferedFlashLevel,
   getMovesLeft,
   getPlayedLevel,
   getStartLength,
@@ -270,4 +272,108 @@ test("getPlayedLevel() plays the authored level when none is asked", () => {
   const result = getPlayedLevel({ minMoves: 8 }, null);
 
   assertEquals(result, "medium");
+});
+
+test("getFlashLevel() maps 7 moves left to medium", () => {
+  const result = getFlashLevel(10, [
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+    [
+      { x: 1, y: 0 },
+      { x: 2, y: 0 },
+    ],
+    [
+      { x: 2, y: 0 },
+      { x: 3, y: 0 },
+    ],
+  ]);
+
+  assertEquals(result, "medium");
+});
+
+test("getFlashLevel() clamps a long puzzle to medium, never hard", () => {
+  const result = getFlashLevel(12, [
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+  ]);
+
+  assertEquals(result, "medium");
+});
+
+test("getFlashLevel() maps 6 moves left to easy", () => {
+  const result = getFlashLevel(8, [
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+    [
+      { x: 1, y: 0 },
+      { x: 2, y: 0 },
+    ],
+  ]);
+
+  assertEquals(result, "easy");
+});
+
+test("getFlashLevel() counts 4 moves left as easy", () => {
+  const result = getFlashLevel(5, [
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+  ]);
+
+  assertEquals(result, "easy");
+});
+
+test("getOfferedFlashLevel() is the Flash level when the puzzle has its start", () => {
+  const result = getOfferedFlashLevel({
+    minMoves: 8,
+    flashStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ],
+      [
+        { x: 1, y: 0 },
+        { x: 2, y: 0 },
+      ],
+    ],
+    easyStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ],
+      [
+        { x: 1, y: 0 },
+        { x: 2, y: 0 },
+      ],
+    ],
+  });
+
+  assertEquals(result, "easy");
+});
+
+test("getOfferedFlashLevel() is none without a Flash start", () => {
+  const result = getOfferedFlashLevel({ minMoves: 8 });
+
+  assertEquals(result, undefined);
+});
+
+test("getOfferedFlashLevel() is none when the Flash level is the authored board", () => {
+  const result = getOfferedFlashLevel({
+    minMoves: 5,
+    flashStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ],
+    ],
+  });
+
+  assertEquals(result, undefined);
 });

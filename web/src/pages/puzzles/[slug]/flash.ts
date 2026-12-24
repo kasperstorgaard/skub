@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 
 import { getFlashLandingHref, parseFlash } from "@/game/actions/flash.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
+import { getOfferedFlashLevel } from "@/game/levels.ts";
 import {
   clearFlashOn,
   setFlashExplained,
@@ -23,7 +24,12 @@ export const POST: APIRoute = async ({ params, request }) => {
   }
 
   const action = parseFlash(slug, await request.formData());
-  const headers = new Headers({ location: getFlashLandingHref(action) });
+  const headers = new Headers({
+    location: getFlashLandingHref({
+      ...action,
+      level: getOfferedFlashLevel(puzzle),
+    }),
+  });
   // Any answer explains Flash; "Not now" switches nothing.
   setFlashExplained(headers, secure);
   if (action.on) setFlashOn(headers, { slug, secure });
