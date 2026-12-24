@@ -85,20 +85,20 @@ has exactly the starts its `minMoves` calls for.
   the celebration or the name form; an explicit param (`?hint=1`) wins over the
   derived picker.
 - **The pick is a form POST** to `/puzzles/[slug]/level` that sets the lock and
-  303s to its `?level=`. Works without JS. From the toolbar it offers only
-  levels at or below the lock.
+  303s to its `?level=`. Works without JS.
 - **A small dialog, styled like the rating dialog:** a title, one row of
   segments (Easy, Medium, Hard, in the rating's teal, violet and orange), one
   line of explainer below that follows the selection, and Play. The segments are
   radios in one form; CSS shows the checked level's line, so it works without
-  JS. The puzzle's top level is preselected. A puzzle without hard shows only
-  the levels it has; from the toolbar, levels above the lock are disabled.
+  JS. A puzzle without hard shows only the levels it has; from the toolbar,
+  levels above the lock are disabled. The highest level on offer is preselected.
 - **The explainer says what the level is, never its move count:** hard is the
   puzzle as designed, medium a slightly shorter variant, easy a quick one.
   Wording is a placeholder, tuned in the PR (e.g. "The full puzzle.", "A little
   shorter.", "A quick one."). No grading, no "the puzzle you always played".
-- **Offline,** the pick can't set a cookie, so it goes straight to its
-  `?level=`, unlocked.
+- **Offline,** the pick can't set a cookie, and the service worker never
+  redirects, so the level POST isn't queued: the page navigates to the checked
+  level's `?level=` instead of posting, unlocked.
 - **Minimal UI:** the toolbar's Flash switch becomes the level label linking to
   the picker. The Flash dialog, the stuck-player nudge, and the `flash_on` and
   `flash_explained` cookies go. A nudge toward an easier level can come back
@@ -109,9 +109,9 @@ has exactly the starts its `minMoves` calls for.
 - **The only lasting setting;** there is no permanent easy or medium. One
   contract for both PRs that touch it: `hardMode: boolean` in the signed profile
   cookie and the PlayerDO profile, written by the existing profile POST. A
-  checkbox-like "Hard mode" control sits inside the hard choice's form, so it
-  works without JS. The profile page switches it on or off. It lives in the
-  signed profile cookie and the PlayerDO profile, so it follows a login.
+  checkbox-like "Hard mode" control sits in the picker's form, sent with the
+  pick, so it works without JS. The profile page switches it on or off. It lives
+  in the signed profile cookie and the PlayerDO profile, so it follows a login.
 - **Nobody starts in hard mode,** existing players included: everyone picks.
 - **With hard mode on,** the bare URL 303s to `?level=hard`, or to the top level
   the puzzle has, so a bare URL never renders a board. The player can still step
@@ -237,7 +237,7 @@ difference), and design.md and rollout.md where it changes what they say.
   makes room for it with explicit level URLs and old-link redirects.
 - **Measured difficulty.** Difficulty isn't length: a 10-move puzzle can be easy
   and an 8-move one hard. Levels are move bands because moves are what the
-  solver can guarantee, and the picker only claims moves. Grading levels by a
+  solver can guarantee, and the picker only claims length. Grading levels by a
   difficulty score waits for the scoring revamp (TODO.md, Scoring).
 - A nudge toward an easier level, level analytics (step 6), and anything shown
   during play beyond the level label.
