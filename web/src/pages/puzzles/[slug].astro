@@ -12,7 +12,7 @@ import { TutorialNudge } from "@/components/tutorial-nudge.tsx";
 import { player as playerStore, puzzle as puzzleStore } from "@/db/store.ts";
 import { getFeedbackCloseHref, getFeedbackSource } from "@/game/actions/feedback.ts";
 import { getFlashLandingHref } from "@/game/actions/flash.ts";
-import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
+import { getSavedHref, getSolveErrorHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { shouldStartFlash } from "@/game/flash.ts";
@@ -67,7 +67,7 @@ if (Astro.request.method === "POST") {
     flash: action.flash,
     stars: result.score,
   });
-  const headers = new Headers({ location: getSolveHref(action) });
+  const headers = new Headers({ location: getSavedHref(action) });
   const { cookieSigningKey: secret, secure } = readEnv();
   const signed = await signProgress(next, id, { secret, manifest: await getPuzzleManifest() });
   if (signed) setProgressCookie(headers, signed, secure);

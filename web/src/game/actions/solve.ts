@@ -54,7 +54,7 @@ export function parseSolve(
 /**
  * The whole solve, Flash or level start first, when the moves replay to a
  * solved board; otherwise `null`. Flash needs a puzzle that has a Flash start.
- * A level's start is checked the same way, though that solve isn't recorded yet.
+ * A level's start is checked the same way.
  */
 export function getSolveMoves(
   action: Pick<SolveAction, "moves" | "flash" | "level">,
@@ -85,6 +85,15 @@ export function getSolveHref({
   setVariant(params, { flash, level });
   const query = params.toString();
   return `/puzzles/${slug}${query ? `?${query}` : ""}`;
+}
+
+/** Where a stored solve lands: the solved board, marked saved so it offers no save again. */
+export function getSavedHref(
+  action: Pick<SolveAction, "slug" | "moves" | "flash" | "level">,
+): string {
+  const href = new URL(getSolveHref(action), "https://skub.app");
+  href.searchParams.set("saved", "1");
+  return href.pathname + href.search;
 }
 
 /** The form a solve posts: the fields `parseSolve` reads. */

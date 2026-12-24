@@ -204,6 +204,7 @@ export function getResetHref(href: string) {
   url.searchParams.delete("hint_left");
   url.searchParams.delete("hint_none");
   url.searchParams.delete("dialog");
+  url.searchParams.delete("saved");
   url.searchParams.delete("flash");
 
   return url.href;

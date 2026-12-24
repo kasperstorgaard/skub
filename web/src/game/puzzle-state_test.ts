@@ -655,3 +655,23 @@ test("getPuzzleState offers a save on a board below the top level", () => {
 
   assertEquals(result, { kind: "celebrate", stars: ["solve"], save: true });
 });
+
+test("getPuzzleState offers no save once the solve is saved, below the top level", () => {
+  const result = getPuzzleState(
+    new URL("http://x/puzzles/p?saved=1"),
+    { name: "Ada", stars: ["solve"], levelVsTop: "below" },
+    { solved: true, flash: false, error: null },
+  );
+
+  assertEquals(result, { kind: "celebrate", stars: ["solve"], save: false });
+});
+
+test("getPuzzleState offers no save once the solve is saved, with no star yet", () => {
+  const result = getPuzzleState(
+    new URL("http://x/puzzles/p?saved=1"),
+    { name: "Ada", stars: [] },
+    { solved: true, flash: false, error: null },
+  );
+
+  assertEquals(result, { kind: "celebrate", stars: [], save: false });
+});

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   addUserCookie,
+  getLevelPuzzleSolution,
   getPuzzleSolution,
   seedSolution,
   seedUser,
@@ -172,4 +173,20 @@ test("a beginner's first solve offers Play one more, which opens the next onboar
   await puzzle.playOneMoreLink.click();
 
   await expect(page).toHaveURL(/\/puzzles\/lone$/);
+});
+
+// The offer disappears once the solve is saved, on a lower level too.
+test("a named player saves a solve on a lower level, then sees it celebrated", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2elvl") });
+  await addUserCookie(context, user.id);
+  const moves = await getLevelPuzzleSolution("alba", "easy");
+  const puzzle = new PuzzlePage(page);
+  await puzzle.gotoSolved("alba", moves, "easy");
+
+  await puzzle.saveSolve();
+
+  await expect(puzzle.seeSolutionsLink).toBeVisible();
 });

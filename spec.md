@@ -27,7 +27,12 @@ The save offer follows what the solve would change: a board above the top level
 offers it (a higher level replaces the result), one at the top level offers it
 while the result lacks the star, and one below offers it too, so no-JS stores
 what autosave stores: per-level high scores count below-top solves. The post is
-idempotent, and `withSolveResult` leaves the shown result as it is.
+idempotent, and `withSolveResult` leaves the shown result as it is. Below the
+top level the cookie can't say a solve is saved, so the stored solve's landing
+carries `?saved=1` (from the page POST, so JS autosave gets it too), and a
+`saved` board offers no save. Reset drops it, a new move rebuilds the URL
+without it (a new position is a new solve), and undo and redo, which change only
+the cursor, keep it: a stale `saved` on an unsolved position is harmless.
 
 Only an authored-level solve feeds the skill assessment: a lower level plays the
 end of the puzzle, as Flash does.
