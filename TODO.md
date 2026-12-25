@@ -326,6 +326,13 @@ PR finishes only part of an item, trim the item to what is left.
   of truth, since the browser can evict IndexedDB at any time, and reading it
   may be too slow per move, so the copy might load into memory on page load.
 
+- **A solve says what it did.** Easy's one star reads like a participation
+  trophy. Kasper is tempted to drop stars on easy, its celebration stating plain
+  facts, and to explore facts about the solve itself instead: "You moved 3
+  blockers", or a mid-move block, where a blocker stops a piece partway, his
+  favourite kind of puzzle moment. Facts, not points or badges. Needs an idea
+  pass and a sketch. Exploring, not agreed.
+
 ## Login
 
 - **Logging in on a second device should bring that device's solves along.**
