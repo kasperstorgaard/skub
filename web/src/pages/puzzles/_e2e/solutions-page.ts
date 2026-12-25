@@ -3,10 +3,12 @@ import type { Page } from "@playwright/test";
 export class SolutionsPage {
   constructor(private readonly page: Page) {}
 
-  goto(slug: string, variant?: "flash") {
-    return this.page.goto(
-      `/puzzles/${slug}/solutions${variant ? `?variant=${variant}` : ""}`,
-    );
+  goto(slug: string, query = "") {
+    return this.page.goto(`/puzzles/${slug}/solutions${query}`);
+  }
+
+  levelTab(name: "Easy" | "Medium" | "Hard") {
+    return this.page.getByRole("link", { name, exact: true });
   }
 
   get watchFirst() {

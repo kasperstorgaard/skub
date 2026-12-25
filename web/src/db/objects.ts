@@ -172,13 +172,19 @@ export class PuzzleDO extends StoreObject {
     return this.read([], (exec) => puzzle.listBestSolves(exec, level, stored));
   }
 
-  listPathGroups(variant: puzzle.SolveVariant, skip: number) {
-    return this.read([], (exec) => puzzle.listPathGroups(exec, variant, skip));
+  listPathGroups(board: puzzle.LevelBoard) {
+    return this.read([], (exec) => puzzle.listPathGroups(exec, board));
   }
 
-  readOwnPaths(playerId: string, variant: puzzle.SolveVariant, skip: number) {
+  readOwnPaths(playerId: string, board: puzzle.LevelBoard) {
     return this.read({ found: [], latest: null }, (exec) =>
-      puzzle.readOwnPaths(exec, { playerId, variant, skip }),
+      puzzle.readOwnPaths(exec, { playerId, ...board }),
+    );
+  }
+
+  readOwnFlashPaths(playerId: string, skip: number) {
+    return this.read([], (exec) =>
+      puzzle.readOwnFlashPaths(exec, { playerId, skip }),
     );
   }
 

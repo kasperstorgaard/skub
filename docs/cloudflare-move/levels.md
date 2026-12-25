@@ -63,8 +63,8 @@ has exactly the starts its `minMoves` calls for.
   the og-image draws the board at that level.
 - **Old Flash links:** a puzzle URL with `?variant=flash` 303s to the level its
   Flash solves map to (see History), dropping its moves since the boards differ.
-  The solutions page keeps its Flash tab (`?variant=flash`) and Flash replays
-  until the level tabs replace it (item 15).
+  The solutions page's old Flash tab link 303s to the tab its Flash solves map
+  to; Flash replays keep `?variant=flash`.
 - **A URL with moves and no level is an old link:** its moves are on the
   authored board, so it 303s to the authored board's level with the moves kept.
   Old shared links and replays keep working even after a puzzle gains a hard
@@ -140,7 +140,9 @@ has exactly the starts its `minMoves` calls for.
   board differs from their level's (a 10-move puzzle's Flash leaves 7, its
   medium leaves 8), so they stay out of path claims and board-grouped solutions,
   and show only in the player's own solutions.
-- Solutions get level tabs (`?level=`), replacing `?tab=flash`.
+- Solutions get level tabs (`?level=`), replacing `?tab=flash`. The bare URL
+  shows the viewer's top solved level, else the puzzle's top one. A player's own
+  Flash solves are listed apart, on the tab their Flash board maps to.
 - The hint stays one per puzzle across levels; hint code is untouched.
 
 ### Skill and the difficulty label are retired
@@ -244,7 +246,7 @@ difference), and design.md and rollout.md where it changes what they say.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. Landed. About 8.
 14. **Hard mode on the profile page.** The switch. Landed. About 4.
-15. **Solutions by level.** Level tabs replace the Flash tab. About 4.
+15. **Solutions by level.** Level tabs replace the Flash tab. Landed. About 4.
 16. **High score totals per level.** The store side, weekly and all-time. About
     4–8. Landed: on both boards a solve stored without a level counts at the
     authored one and a Flash solve at its mapped one, and `/highscore` shows the

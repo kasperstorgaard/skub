@@ -8,7 +8,7 @@ import { Stars } from "@/components/stars.tsx";
 import { puzzle as puzzleStore } from "@/db/store.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { getLevelStart } from "@/game/level-start.ts";
-import { getLevel } from "@/game/levels.ts";
+import { getLevel, getOfferedFlashLevel, getOfferedLevels } from "@/game/levels.ts";
 import { derivePlayRules, derivePlayState } from "@/game/puzzle-state.ts";
 import {
   getReplayLandingHref,
@@ -50,13 +50,18 @@ if (!url.searchParams.has("moves") || (!flash && asked !== level)) {
   );
 }
 
+// A Flash solve's list is the tab its board maps to.
+const listLevel = flash
+  ? getOfferedFlashLevel(getOfferedLevels(puzzle), { minMoves: puzzle.minMoves, flashStart: puzzle.flashStart! })
+  : level;
+
 const play = derivePlayState(url, puzzle);
 const { start, minMoves } = derivePlayRules(puzzle, play);
 ---
 
 <Layout title={`Solution by ${solution.name} · ${puzzle.name} · Skub`}>
   <Main>
-    <Header back={{ href: getSolutionsBackHref(slug!, flash) }} />
+    <Header back={{ href: getSolutionsBackHref(slug!, listLevel) }} />
 
     <div class="flex items-end justify-between gap-fl-1 w-full flex-wrap">
       <h1 class="text-text-1">
