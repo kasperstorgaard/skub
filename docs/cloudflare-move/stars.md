@@ -45,10 +45,10 @@ it offers). Perfect is solving in the level's moves left.
 Rule 13 estimates, counting code reach as well as pages
 ([decision 64](decisions.md#64-width-is-the-larger-of-runtime-reach-and-code-reach));
 each PR runs the risk-score skill when it opens and splits by goal if it scores
-over 8. Item 8 is over budget and needs Kasper's agreement first. Each PR
+over 8. Items 3 and 6 are over budget and need Kasper's agreement first. Each PR
 updates design.md and parity.md where it changes what they say; an assertion
 that differs from the Deno suite is a deliberate test difference. The PR that
-lands last, item 9 as listed, deletes the TODO item.
+lands last, item 7 as listed, deletes the TODO item.
 
 1. **A puzzle shows your best stars.** A solve with more stars replaces the
    puzzle's stars whatever its level, one with fewer never does: progress
@@ -56,22 +56,22 @@ lands last, item 9 as listed, deletes the TODO item.
    question 4.
 2. **Pioneer takes a hard-earned path.** A new path earns it only at the
    puzzle's top level, within 1 move of perfect. It still shows as a star until
-   item 5. About 4.
-3. **The high score never loses a pioneer.** A better-starred solve without it
-   no longer drops it from a player's weekly or all-time total. About 8.
-4. **Your puzzle keeps your pioneer.** The same for the result a player sees on
-   a puzzle. About 8.
-5. **Pioneer has its own mark.** It is the `path` icon and no longer a star. A
-   puzzle tops out at 2 stars until item 8. About 8. Needs open questions 2, 3
-   and 5.
-6. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
+   item 3. About 4.
+3. **Pioneer has its own mark.** It is the `path` icon and no longer a star, and
+   a better-starred solve without it no longer drops it, from the puzzle's
+   result or the high score. A puzzle tops out at 2 stars until item 6. About
+   16, possibly 32: the three stores, the cookie and the pages change, and
+   splitting the storage from the mark would leave halves. Needs open questions
+   1, 2, 3 and 5.
+4. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
    after the celebration's stars land. About 4.
-7. **Easy below the top is one star.** About 4.
-8. **The top level gives three stars.** Perfect earns 3, within 1–2 moves 2,
+5. **Easy below the top is one star.** About 4. Needs open question 3.
+6. **The top level gives three stars.** Perfect earns 3, within 1–2 moves 2,
    otherwise 1; stars already stored keep their count. It replaces what a star
    is in the score functions, the three stores, the cookie and the pages, and
-   has no smaller goal that stands on its own. About 16. Needs open question 3.
-9. **Kasper widens pioneer by hand.** The first X players on a path earn it,
+   has no smaller goal that stands on its own. About 16, possibly 32. Needs open
+   question 3.
+7. **Kasper widens pioneer by hand.** The first X players on a path earn it,
    with X read from the variable and passed into the PuzzleDO's claim, which
    today allows one per path. About 8. Needs open question 6.
 
@@ -79,15 +79,15 @@ lands last, item 9 as listed, deletes the TODO item.
 
 Not agreed. Each needs an answer before the items that name it.
 
-1. **What is one pioneer** (items 3 and 4)? A player can find two paths on a
-   puzzle: 50 points once per puzzle and level, as stars count today, or once
-   per path? And does a player's repeat on a path someone else opened count
-   towards X only once?
-2. **Where and how does pioneer show** (item 5): the celebration, puzzle cards,
+1. **What is one pioneer** (item 3)? A player can find two paths on a puzzle: 50
+   points once per puzzle and level, as stars count today, or once per path? And
+   does a player's repeat on a path someone else opened count towards X only
+   once?
+2. **Where and how does pioneer show** (item 3): the celebration, puzzle cards,
    the archive calendar, the solutions list and replay, the high score rows, the
    profile and home stats? Does it sit beside the stars? With X above 1, does a
    path on the solutions page mark every pioneer? Does it need a label?
-3. **What do the counts read now** (items 5 and 8)? High score rows and stats
+3. **What do the counts read now** (items 3, 5 and 6)? High score rows and stats
    break a score into Solved, Perfect and Pioneer, and ties go to most pioneers,
    then most perfects. Is it still that, or a star count plus pioneers? Is a
    perfect on easy below the top (1 star) counted as a perfect?
@@ -95,12 +95,12 @@ Not agreed. Each needs an answer before the items that name it.
    holds the highest level solved and the moves there. Do those stay as they are
    while the stars take the best, or follow the solve that earned the stars? The
    save offer reads them: on which boards is a solve still offered for saving?
-5. **What happens to pioneer already earned** (item 5, and the history import)?
+5. **What happens to pioneer already earned** (item 3, and the history import)?
    This covers solves `web/` has stored with `first`, including those from item
    2 on, and Deno solves the import brings in. Does such a solve keep its star,
    turn it into the mark, or count as both? Are Deno solves made after this
    ships still "past", scored by the old rule?
-6. **Do stored solves fill a path's pioneer places** (item 9)? When X is raised,
+6. **Do stored solves fill a path's pioneer places** (item 7)? When X is raised,
    are players who took a path before counted among its first X, and can a path
    that was full open again for new players?
 7. **Is this built before the switch?**
