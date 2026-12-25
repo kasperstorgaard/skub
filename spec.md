@@ -1,23 +1,30 @@
-# A replay starts from its solve's level
+# Solutions show per level
 
-Part of levels stack item 15 (`docs/cloudflare-move/levels.md`), at the bottom.
+Levels stack item 15 (`docs/cloudflare-move/levels.md`), on top of "A replay
+starts from its solve's level".
 
 ## Problem
 
-A replay of an easy or medium solve plays the authored board with the level
-start's moves included, and counts them all against the full puzzle's shortest.
-The player who solved it never played those moves.
+Solves are stored per level, but the solutions page still splits them into
+Regular and Flash. Every level's solves land in one list, though each is played
+from a different start and can't be compared.
 
 ## Approach
 
-- A replay starts from the level its solve was stored at, and counts only the
-  moves after it, against that level's shortest.
-- The replay URL names the level (`?level=…&moves=…`), like any board URL. A
-  URL without the right one 303s to it.
-- A row from before levels is the authored level's. A Flash solve replays from
-  its Flash start, as before.
+- Level tabs (`?level=`) on the solutions page, only for the levels the puzzle
+  offers, replacing the Flash tab. Server-rendered links, so no JS needed. Each
+  tab lists its level's paths, counted from the level's start.
+- The bare URL shows the highest level the viewer has solved (decision 70),
+  counting Flash solves at the level they map to, else the top level on offer.
+- Onboarding puzzles play as authored, so they get no tabs.
+- Past Flash solves stay out of the shared paths. The viewer's own are listed
+  under "Your Flash solves" on the tab their Flash board maps to, and a replay's
+  back link returns there. All of them are listed.
+- An old `?variant=flash` solutions link 303s to that same tab.
+- The celebration's "See solutions" opens the tab for the level just played.
 
 ## Non-goals
 
-- Level tabs on the solutions page: the next PR up.
-- Naming the level on the replay.
+- Naming the level on the board, cards or replay.
+- A Flash list of other players' solves.
+- Per-level high scores (items 16 and 17).

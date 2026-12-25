@@ -1,8 +1,8 @@
 import {
-  getFlashLevel,
   getLevel,
+  getOfferedFlashLevel,
   getOfferedLevels,
-  LEVELS,
+  type Level,
 } from "@/game/levels.ts";
 import type { Puzzle } from "@/game/types.ts";
 import { getLevelParam, getResetHref, isFlashVariant } from "@/game/url.ts";
@@ -18,10 +18,10 @@ export function getOldLinkHref(
   puzzle: Pick<Puzzle, "minMoves" | "flashStart" | "mediumStart" | "easyStart">,
 ): string | null {
   if (isFlashVariant(url.searchParams) && puzzle.flashStart) {
-    const mapped = getFlashLevel(puzzle.minMoves, puzzle.flashStart);
-    const level = getOfferedLevels(puzzle).find(
-      (offered) => LEVELS.indexOf(offered) >= LEVELS.indexOf(mapped),
-    )!;
+    const level = getOfferedFlashLevel(getOfferedLevels(puzzle), {
+      minMoves: puzzle.minMoves,
+      flashStart: puzzle.flashStart,
+    });
     const next = new URL(getResetHref(url.href));
     for (const key of ["variant", "closed", "error"]) {
       next.searchParams.delete(key);
@@ -35,5 +35,14 @@ export function getOldLinkHref(
   }
   const next = new URL(url);
   next.searchParams.set("level", getLevel(puzzle.minMoves));
+  return next.href;
+}
+
+/** Where an old Flash tab link to the solutions goes, or null when it isn't one. */
+export function getOldSolutionsHref(url: URL, level: Level): string | null {
+  if (!isFlashVariant(url.searchParams)) return null;
+  const next = new URL(url);
+  next.searchParams.delete("variant");
+  next.searchParams.set("level", level);
   return next.href;
 }

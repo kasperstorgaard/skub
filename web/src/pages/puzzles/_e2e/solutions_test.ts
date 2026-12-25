@@ -30,6 +30,35 @@ test("a player's solve is on the solutions page", async ({ page, context }) => {
   await expect(solutions.ownSolve(user.name)).toBeVisible();
 });
 
+test("a level tab lists the solves at that level", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eeasy") });
+  await addUserCookie(context, user.id);
+  await seedSolution({
+    puzzleSlug: "alba",
+    userId: user.id,
+    name: user.name,
+    level: "easy",
+    moves: await getLevelPuzzleSolution("alba", "easy"),
+  });
+  const solutions = new SolutionsPage(page);
+  await solutions.goto("alba");
+
+  await solutions.levelTab("Easy").click();
+
+  await expect(solutions.ownSolve(user.name)).toBeVisible();
+});
+
+test("an old Flash tab link lands on a level tab", async ({ page }) => {
+  const solutions = new SolutionsPage(page);
+
+  await solutions.goto("alba", "?variant=flash");
+
+  await expect(page).toHaveURL(/\/puzzles\/alba\/solutions\?level=easy$/);
+});
+
 test("Watch opens a solution's replay", async ({ page, context }) => {
   const user = await seedUser({ name: uniqueName("e2ewatcher") });
   await addUserCookie(context, user.id);

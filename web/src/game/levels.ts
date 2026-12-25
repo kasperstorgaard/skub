@@ -85,6 +85,42 @@ export function getSolveLevel(
   return solve.level ?? (solve.flash ? stored.flash : stored.full);
 }
 
+/**
+ * The solutions tab to show: the one asked for, else the highest the viewer has
+ * solved, `flash` being where their Flash solves show, else the top one.
+ */
+export function getSolutionsLevel(
+  levels: Level[],
+  {
+    asked,
+    solved,
+    flash,
+  }: { asked: Level | null; solved?: Level; flash?: Level },
+): Level {
+  if (asked && levels.includes(asked)) return asked;
+  return (
+    levels.findLast((level) => level === solved || level === flash) ??
+    levels.at(-1)!
+  );
+}
+
+/** Whether a level is above another. */
+export function isAboveLevel(level: Level, other: Level): boolean {
+  return LEVELS.indexOf(level) > LEVELS.indexOf(other);
+}
+
+/** Where a Flash solve shows: the level its board maps to, or the next one up on offer. */
+export function getOfferedFlashLevel(
+  levels: Level[],
+  { minMoves, flashStart }: { minMoves: number; flashStart: Move[] },
+): Level {
+  const mapped = getFlashLevel(minMoves, flashStart);
+  // The authored level is always on offer, and never below Flash's.
+  return levels.find(
+    (level) => LEVELS.indexOf(level) >= LEVELS.indexOf(mapped),
+  )!;
+}
+
 /** The levels a puzzle offers: its authored level and every one below it. */
 export function getLevels(minMoves: number): Level[] {
   return LEVELS.slice(0, LEVELS.indexOf(getLevel(minMoves)) + 1);

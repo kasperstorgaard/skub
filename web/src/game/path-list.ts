@@ -43,6 +43,18 @@ export type PathViewer<T> = {
   latest: PathSummary<T> | null;
 };
 
+/** A player's own solves as paths of one, every one listed. */
+export function listOwnPaths<T>(groups: PathSummary<T>[]): ListedPath<T>[] {
+  return groups.map(({ canonicalKey, moves, solutions: [claimer] }) => ({
+    canonicalKey,
+    moves,
+    claimer,
+    others: [],
+    more: 0,
+    you: null,
+  }));
+}
+
 /**
  * The list's paths: the first `LISTED_PATHS` of the ranked groups, and the
  * viewer's latest path as an extra when it isn't one of them.

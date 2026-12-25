@@ -11,9 +11,9 @@ import type { Level } from "@/game/levels.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import type { Move } from "@/game/types.ts";
 import {
-  flashQuery,
   getCelebrationCloseHref,
   getResetHref,
+  levelQuery,
   variantQuery,
 } from "@/game/url.ts";
 
@@ -22,9 +22,9 @@ type Props = {
   href: string;
   stars: ScoreKind[];
   isPerfect: boolean;
-  /** A Flash solve: its solutions are their own tab. */
+  /** A Flash solve: saved with `?variant=flash`. */
   flash?: boolean;
-  /** A lower level's solve: saved with `?level=`. */
+  /** The level played: saved with `?level=`, and its solutions tab. */
   level?: Level | null;
   /** The second call to action: picked by the server per player and puzzle. */
   action: CelebrationAction;
@@ -75,7 +75,7 @@ export function CelebrationDialog(props: Props) {
 
       <DialogActions dismiss={<Dismiss href={href} canSave={!!save} />}>
         <a
-          href={`/puzzles/${slug}/solutions${flashQuery(flash)}`}
+          href={`/puzzles/${slug}/solutions${levelQuery(level)}`}
           className="btn"
         >
           <Icon icon={Ranking} /> See solutions

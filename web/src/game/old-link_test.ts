@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { getOldLinkHref } from "./old-link.ts";
+import { getOldLinkHref, getOldSolutionsHref } from "./old-link.ts";
 
 test("moves with no level land on the authored level, kept", () => {
   const result = getOldLinkHref(
@@ -90,6 +90,24 @@ test("a bare URL needs no redirect", () => {
   const result = getOldLinkHref(new URL("https://skub.app/puzzles/x"), {
     minMoves: 8,
   });
+
+  assertEquals(result, null);
+});
+
+test("an old Flash tab link to the solutions goes to the level's tab", () => {
+  const result = getOldSolutionsHref(
+    new URL("https://skub.app/puzzles/karla/solutions?variant=flash"),
+    "easy",
+  );
+
+  assertEquals(result, "https://skub.app/puzzles/karla/solutions?level=easy");
+});
+
+test("a solutions link without the Flash tab needs no redirect", () => {
+  const result = getOldSolutionsHref(
+    new URL("https://skub.app/puzzles/karla/solutions?level=hard"),
+    "easy",
+  );
 
   assertEquals(result, null);
 });

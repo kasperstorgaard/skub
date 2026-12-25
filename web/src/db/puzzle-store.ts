@@ -308,15 +308,6 @@ export function latestRating(exec: Exec, playerId: string): Rating | undefined {
   };
 }
 
-/** Which solves a path read counts: full ones or Flash ones. */
-export type SolveVariant = "full" | "flash";
-
-/** The SQL predicate for each variant, the one place that maps it. */
-const variantPredicate: Record<SolveVariant, string> = {
-  full: "flash = 0",
-  flash: "flash = 1",
-};
-
 export type BestSolve = {
   playerId: string;
   name: string;
@@ -391,21 +382,26 @@ function toPathSolution(
   };
 }
 
+/** Full solves at a level; a row from before levels counts at the authored one. */
+function levelPredicate(level: Level, minMoves: number): string {
+  return `flash = 0 AND COALESCE(level, '${getLevel(minMoves)}') = '${level}'`;
+}
+
+/** A level's board: its solves, and the start moves left out of their count. */
+export type LevelBoard = { level: Level; minMoves: number };
+
 /**
- * The variant's shortest paths, each with its first players, in one query;
- * `path` narrows it to that one path. `skip` is the Flash start's length: it
- * leads every Flash path (one start per puzzle), so it is left out of the count.
+ * The level's shortest paths, each with its first players, in one query;
+ * `path` narrows it to that one path.
  */
 function listPathRows(
   exec: Exec,
-  variant: SolveVariant,
-  {
-    path = null,
-    paths,
-    skip,
-  }: { path?: string | null; paths: number; skip: number },
+  { level, minMoves }: LevelBoard,
+  { path = null, paths }: { path?: string | null; paths: number },
 ): PathSummary<PathSolution>[] {
-  const predicate = variantPredicate[variant];
+  const predicate = levelPredicate(level, minMoves);
+  // Every solve at a level shares its start.
+  const skip = getStartLength(minMoves, level);
   const rows = exec<PathRow>(
     `WITH grouped AS (
        SELECT path, MIN(move_count) AS move_count, MIN(created_at) AS found_at,
@@ -443,40 +439,62 @@ function listPathRows(
   return [...summaries.values()];
 }
 
-/** The variant's paths, shortest first, ties by who found theirs first, each with its first players. */
+/** The level's paths, shortest first, ties by who found theirs first, each with its first players. */
 export function listPathGroups(
   exec: Exec,
-  variant: SolveVariant,
-  skip: number,
+  board: LevelBoard,
 ): PathSummary<PathSolution>[] {
-  return listPathRows(exec, variant, { paths: LISTED_PATHS, skip });
+  return listPathRows(exec, board, { paths: LISTED_PATHS });
 }
 
-/** The paths a player found in the variant, with their stars, and the latest path with its players. */
+/** The paths a player found at the level, with their stars, and the latest path with its players. */
 export function readOwnPaths(
   exec: Exec,
-  {
-    playerId,
-    variant,
-    skip,
-  }: { playerId: string; variant: SolveVariant; skip: number },
+  { playerId, ...board }: LevelBoard & { playerId: string },
 ): { found: FoundPath[]; latest: PathSummary<PathSolution> | null } {
   const found = exec<{ path: string } & Record<ScoreKind, number>>(
     `SELECT path, solve, perfect, first, flash FROM solution
-     WHERE player_id = ? AND ${variantPredicate[variant]}
+     WHERE player_id = ? AND ${levelPredicate(board.level, board.minMoves)}
      ORDER BY created_at, id`,
     playerId,
   )
     .toArray()
     .map((row) => ({ canonicalKey: row.path, stars: fromStarFlags(row) }));
   const [latest] = found.length
-    ? listPathRows(exec, variant, {
-        path: found.at(-1)?.canonicalKey,
-        paths: 1,
-        skip,
-      })
+    ? listPathRows(exec, board, { path: found.at(-1)?.canonicalKey, paths: 1 })
     : [];
   return { found, latest: latest ?? null };
+}
+
+/**
+ * A player's own Flash solves as one-player paths, shortest first. `skip` is
+ * the Flash start's length, left out of the count.
+ */
+export function readOwnFlashPaths(
+  exec: Exec,
+  { playerId, skip }: { playerId: string; skip: number },
+): PathSummary<PathSolution>[] {
+  return exec<
+    {
+      id: string;
+      player_id: string;
+      name: string;
+      path: string;
+      move_count: number;
+    } & Record<ScoreKind, number>
+  >(
+    `SELECT id, player_id, name, path, move_count, solve, perfect, first, flash
+     FROM solution WHERE player_id = ? AND flash = 1
+     ORDER BY move_count, created_at, id`,
+    playerId,
+  )
+    .toArray()
+    .map((row) => ({
+      canonicalKey: row.path,
+      moves: row.move_count - skip,
+      count: 1,
+      solutions: [toPathSolution(row)],
+    }));
 }
 
 export type StoredSolve = {

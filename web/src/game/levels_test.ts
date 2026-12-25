@@ -10,11 +10,14 @@ import {
   getOfferedLevels,
   getPickerLevels,
   getMovesLeft,
+  getOfferedFlashLevel,
   getPlayedLevel,
+  getSolutionsLevel,
   getSolveLevel,
   getStartLength,
   getStoredLevels,
   getStarts,
+  isAboveLevel,
 } from "@/game/levels.ts";
 
 test("getLevel() puts 10 moves at hard", () => {
@@ -439,4 +442,105 @@ test("a Flash solve stored without a level counts at Flash's mapped one", () => 
   );
 
   assertEquals(result, "medium");
+});
+
+test("the solutions show the level asked for", () => {
+  const result = getSolutionsLevel(["easy", "medium", "hard"], {
+    asked: "easy",
+    solved: "medium",
+  });
+
+  assertEquals(result, "easy");
+});
+
+test("the solutions default to the viewer's solved level", () => {
+  const result = getSolutionsLevel(["easy", "medium", "hard"], {
+    asked: null,
+    solved: "medium",
+  });
+
+  assertEquals(result, "medium");
+});
+
+test("the solutions default to the top level for a viewer who has not solved it", () => {
+  const result = getSolutionsLevel(["easy", "medium", "hard"], { asked: null });
+
+  assertEquals(result, "hard");
+});
+
+test("a level the puzzle lacks shows the top one", () => {
+  const result = getSolutionsLevel(["easy", "medium"], { asked: "hard" });
+
+  assertEquals(result, "medium");
+});
+
+test("a Flash solve shows at the level its board maps to", () => {
+  const result = getOfferedFlashLevel(["easy", "medium", "hard"], {
+    minMoves: 10,
+    flashStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 0, y: 5 },
+      ],
+      [
+        { x: 0, y: 5 },
+        { x: 3, y: 5 },
+      ],
+      [
+        { x: 3, y: 5 },
+        { x: 3, y: 0 },
+      ],
+    ],
+  });
+
+  assertEquals(result, "medium");
+});
+
+test("a Flash solve shows one level up when its own is not offered", () => {
+  const result = getOfferedFlashLevel(["medium"], {
+    minMoves: 7,
+    flashStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 0, y: 5 },
+      ],
+    ],
+  });
+
+  assertEquals(result, "medium");
+});
+
+test("the solutions default to the level a viewer's Flash solves show at", () => {
+  const result = getSolutionsLevel(["easy", "medium", "hard"], {
+    asked: null,
+    flash: "medium",
+  });
+
+  assertEquals(result, "medium");
+});
+
+test("the solutions default to a Flash solve's level above the solved one", () => {
+  const result = getSolutionsLevel(["easy", "medium", "hard"], {
+    asked: null,
+    solved: "easy",
+    flash: "medium",
+  });
+
+  assertEquals(result, "medium");
+});
+
+test("the solutions default to the solved level above a Flash solve's", () => {
+  const result = getSolutionsLevel(["easy", "medium", "hard"], {
+    asked: null,
+    solved: "hard",
+    flash: "medium",
+  });
+
+  assertEquals(result, "hard");
+});
+
+test("medium is above easy", () => {
+  const result = isAboveLevel("medium", "easy");
+
+  assertEquals(result, true);
 });
