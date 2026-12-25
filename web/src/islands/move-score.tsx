@@ -29,14 +29,27 @@ export function MoveScore({
   // No moves yet reads as a dash, not a zero.
   const count = moves === undefined ? played || "–" : (moves ?? "–");
 
+  const target = hideMinMoves ? "–" : (best ?? (minMoves || "–"));
+
+  // Like a price's cents: the slash and target a step smaller, top-aligned.
+  if (smallTarget) {
+    return (
+      <span className="tabular-nums tracking-widest">
+        {count}
+        <span className="align-top text-[0.65em] leading-none opacity-50">
+          <span className="mx-[0.1em]">/</span>
+          {target}
+        </span>
+      </span>
+    );
+  }
+
   return (
     <span className="tabular-nums tracking-widest">
       {count}
       <span className="mx-[0.1em]">/</span>
       {/* The player's count leads; the target sits back */}
-      <span className={smallTarget ? "text-[0.8em] opacity-50" : "opacity-50"}>
-        {hideMinMoves ? "–" : (best ?? (minMoves || "–"))}
-      </span>
+      <span className="opacity-50">{target}</span>
     </span>
   );
 }

@@ -395,7 +395,7 @@ function TitleRow({ title, level, look, badge }: HeaderProps) {
       {isStat && look === "2" && (
         <p className="w-full flex items-baseline gap-fl-1">
           {level && <LevelLabel level={level} />}
-          <ScoreBadge {...badge} bare />
+          <ScoreBadge {...badge} bare smallTarget />
         </p>
       )}
     </div>
@@ -407,7 +407,7 @@ function StatusBar({ level, badge }: Pick<HeaderProps, "level" | "badge">) {
   return (
     <div className="flex items-baseline justify-between gap-fl-1 mt-fl-2">
       {level ? <LevelLabel level={level} /> : <span />}
-      <ScoreBadge {...badge} bare />
+      <ScoreBadge {...badge} bare smallTarget />
     </div>
   );
 }
