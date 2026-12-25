@@ -15,11 +15,12 @@ import { getSavedHref, getSolveErrorHref, getSolveMoves, parseSolve } from "@/ga
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { getLevel, getPickerLevels, getPlayedLevel, getStartLength } from "@/game/levels.ts";
+import { getOldLinkHref } from "@/game/old-link.ts";
 import { getLevelVsTop, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getBoardUrl, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { assessSkillLevel } from "@/game/skill.ts";
-import { getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
+import { getLevelParam, getPuzzleArchiveHref, getResetHref, levelQuery } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { clearProgressCookie, encodeProfile, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
@@ -96,6 +97,10 @@ if (Astro.request.method === "POST") {
   }
   return new Response(null, { status: 303, headers });
 }
+// A link from before levels moves to the level it was made on.
+const oldLink = getOldLinkHref(url, puzzle);
+if (oldLink) return Astro.redirect(oldLink, 303);
+
 // Links and forms are built from this, so they all name the level.
 const boardUrl = getBoardUrl(url, puzzle);
 const play = derivePlayState(boardUrl, puzzle);
@@ -134,7 +139,7 @@ startOver.searchParams.delete("error");
 
 ---
 
-<Layout title={`${puzzle.name} · Skub`} ogImage={`${url.origin}/puzzles/${slug}/og-image`}>
+<Layout title={`${puzzle.name} · Skub`} ogImage={`${url.origin}/puzzles/${slug}/og-image${levelQuery(getLevelParam(url.searchParams))}`}>
   <Main>
     <Header back={back} />
 

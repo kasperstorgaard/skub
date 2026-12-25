@@ -222,3 +222,26 @@ test("a board opened on the bare URL names its level once played", async ({
 
   await expect(page).toHaveURL(/level=easy/);
 });
+
+// A read redirect, so this runs with and without JS.
+test("an old link with moves lands on the authored level, moves kept", async ({
+  page,
+}) => {
+  const [firstMove] = await getPuzzleSolution("karla");
+  const puzzle = new PuzzlePage(page);
+
+  await puzzle.gotoWithPlayed("karla", [firstMove]);
+
+  await expect(page).toHaveURL(/\/puzzles\/karla\?moves=[^&]+&level=easy$/);
+});
+
+// Alba's Flash leaves 7 moves: medium, its authored level.
+test("an old Flash link lands on its level, without its moves", async ({
+  page,
+}) => {
+  const puzzle = new PuzzlePage(page);
+
+  await puzzle.gotoFlash("alba", "A1A2");
+
+  await expect(page).toHaveURL(/\/puzzles\/alba\?level=medium$/);
+});
