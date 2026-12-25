@@ -1,22 +1,20 @@
-# Flash is gone
+# The board shows its level
 
-Item 12 of the levels stack (`docs/cloudflare-move/levels.md`). The level picker
-is now the only level choice, so Flash's switch, dialog and nudge have nothing
-left to do. web/ drops them.
+Part of the levels stack (`docs/cloudflare-move/levels.md`). Since decision 71
+there is no level control in play, so nothing says which level a board is.
 
 ## Approach
 
-- Delete the Flash dialog (`?flash=1`), the stuck-player nudge, the toolbar
-  switch, `POST /puzzles/[slug]/flash`, the `flash_on` and `flash_explained`
-  cookies with the bare-URL redirect, the landing helpers and their tests, and
-  the Flash e2e. The toolbar keeps no level control.
-- Keep `?variant=flash` parsing and playing, stored Flash solves, the `flash`
-  star and the `flashStart` front matter (Deno reads it): old links work until
-  item 10 redirects them, and history is never deleted.
-- `getFlashLevel` lost its only caller with `getOfferedFlashLevel`, so it is
-  deleted; item 8 (the KV import) brings it back if it needs it.
+- The puzzle page names the level played in the title row, beside the score
+  badge: quiet muted text ("Medium"), a status rather than a control, so no
+  link.
+- The level is `?level=` when the puzzle has that start, else the authored level
+  (`getPlayedLevel`). Nothing shows on a `?variant=flash` board, on an
+  onboarding puzzle, on the tutorial and preview, or on the bare picker URL.
+- One `LevelLabel` component, server-rendered with the island's first paint, so
+  it works without JS and the listings' label can reuse it later.
+- One e2e: `?level=easy` says "Easy".
 
 ## Non-goals
 
-Redirecting old Flash links (10), Flash tabs on solutions (15), and any change
-to the Deno app.
+The listings' level label, and any level control while playing.

@@ -226,6 +226,8 @@ test, the assertion, and why.
   (levels.md). A solve on a level board is scored and stored at that level; a
   lower level's solve feeds no skill assessment, and every board shows the top
   level's result.
+- The puzzle page names the level played beside the score (`puzzle_test.ts`: a
+  `?level=easy` board says "Easy"); Deno shows no level.
 - The level picker has no Deno counterpart (levels.md). A bare puzzle URL on a
   puzzle with two or more levels shows it as a dialog (`puzzle_test.ts`: a
   player picks a level and lands on that board, run with and without JS); its

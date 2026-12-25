@@ -11,9 +11,11 @@ import {
   useSwipe,
 } from "@/client/swipe.ts";
 import { Board as BoardView } from "@/components/board.tsx";
+import { LevelLabel } from "@/components/level-label.tsx";
 import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
+import type { Level } from "@/game/levels.ts";
 import {
   type FallingPiece,
   getFallingPiece,
@@ -58,6 +60,8 @@ type PuzzleRootProps = {
   hintUsed: boolean;
   /** Dev has no hint limit: nothing marks the hint spent. */
   hasHintLimit: boolean;
+  /** The level the board is played at, shown beside the name; none shows nothing. */
+  level?: Level;
   /** The player's best, in place of the shortest. */
   bestMoves?: number;
   /** The board shows but takes no moves, as the tutorial's does until it is tried. */
@@ -358,15 +362,25 @@ function useAutosave(
 /** The puzzle's name, and its score beside it. */
 function TitleRow({
   title,
-  badge,
+  level,
+  href,
+  hasSolved,
+  ...badge
 }: {
   title: ComponentChildren;
-  badge: ComponentChildren;
+  level?: Level;
+  href: Signal<string>;
+  minMoves: number;
+  hasSolved: boolean;
+  bestMoves?: number;
 }) {
   return (
     <div className="flex items-end justify-between gap-fl-1 flex-wrap">
       {title}
-      {badge}
+      <div className="flex items-end gap-fl-1">
+        {level && <LevelLabel level={level} />}
+        <ScoreBadge {...badge} hideMinMoves={!hasSolved} href={href} />
+      </div>
     </div>
   );
 }
@@ -434,15 +448,13 @@ function BoardPlay({
  * the links do without JS.
  */
 export function PuzzleRoot(props: PuzzleRootProps) {
-  const { slug, name, stars, puzzle, hasSolved, bestMoves, title, error } =
-    props;
+  const { slug, name, stars, puzzle, error } = props;
   const { href, onNavigate } = useHref(props.href);
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
   const rules = derivePlayRules(puzzle, play);
   const { start, minMoves } = rules;
   const locked = rules.locked || !!props.readonly;
-  const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
   const replay = useReplay(start, play.moves, isHydrated && !!props.replay);
   // Spent in place: the page's flag is stale until it reloads
@@ -459,7 +471,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
 
   return (
     <>
-      <TitleRow title={title} badge={<ScoreBadge {...badge} href={href} />} />
+      <TitleRow {...props} {...{ href, minMoves }} />
 
       {play.error && error}
 

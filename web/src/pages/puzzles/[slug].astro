@@ -110,6 +110,10 @@ const hintUsed = !isDev && hintAsked;
 const levels = getPickerLevels(puzzle);
 const state = getPuzzleState(url, { name, stars, levelVsTop }, { ...play, levels });
 
+// The level played; no level to name on Flash, an onboarding puzzle or the picker.
+const shownLevel =
+  play.flash || puzzle.onboardingLevel || state.kind === "pick" ? undefined : getPlayedLevel(puzzle, play.level);
+
 // No archive date (no number): home, and say so
 const archiveHref = isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle);
 const back = archiveHref
@@ -147,6 +151,7 @@ startOver.searchParams.delete("error");
       hasSolved={isSolved(slug!, progress)}
       hintUsed={hintUsed}
       hasHintLimit={!isDev}
+      level={shownLevel}
       bestMoves={play.flash ? undefined : progress.progress[slug!]}
     >
       <h1 slot="title" class="text-text-1">

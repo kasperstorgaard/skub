@@ -216,6 +216,12 @@ difference), and design.md and rollout.md where it changes what they say.
      (removed by item 12), offered only where the puzzle has that level's start.
      Landed in this part. About 4.
 
+   **Then: the board shows its level.** The puzzle page names the level played
+   in the title row, beside the score: quiet text, server-rendered, not a
+   control ([decision 71](decisions.md#71-the-picker-is-the-only-level-choice)).
+   Nothing on a Flash board, an onboarding puzzle or the bare picker URL. One
+   component, for the listings' label to reuse. About 4.
+
    **Then: listings show the level beside the stars.** A solved puzzle's card
    (archive, calendar, home) shows the level its stars are from, bottom right;
    an unsolved puzzle shows no label. It replaces the authored `difficulty`

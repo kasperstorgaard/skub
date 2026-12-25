@@ -203,3 +203,9 @@ test("a player picks a level before playing and lands on that board", async ({
 
   await expect(page).toHaveURL(/\/puzzles\/alice\?level=easy$/);
 });
+
+test("a board says which level is played", async ({ page }) => {
+  await page.goto("/puzzles/alice?level=easy");
+
+  await expect(page.getByText("Easy", { exact: true })).toBeVisible();
+});
