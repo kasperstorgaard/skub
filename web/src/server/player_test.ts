@@ -29,6 +29,14 @@ test("withProfileUpdate() turns hard mode on", () => {
   assertEquals(result, { id: "p", skillLevel: null, hardMode: true });
 });
 
+test("withProfileUpdate() turns hard mode off", () => {
+  const result = withProfileUpdate(
+    { id: "p", skillLevel: null, hardMode: true },
+    { hardMode: false },
+  );
+  assertEquals(result, { id: "p", skillLevel: null, hardMode: false });
+});
+
 test("withProfileUpdate() keeps what the update leaves out", () => {
   const result = withProfileUpdate(
     { id: "p", skillLevel: null, name: "Ada", theme: "acid" },

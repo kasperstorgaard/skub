@@ -24,7 +24,7 @@ import { assessSkillLevel } from "@/game/skill.ts";
 import { getLevelParam, getPuzzleArchiveHref, getResetHref, levelQuery } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
-import { clearProgressCookie, encodeProfile, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
+import { clearProgressCookie, isHintUsed, setProgressCookie, signProgress, writeProfileCookie } from "@/server/cookies.ts";
 import { getNextHref } from "@/server/next-href.ts";
 import { withProfileUpdate } from "@/server/player.ts";
 import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
@@ -52,8 +52,7 @@ if (Astro.request.method === "POST") {
     if (hardMode) {
       await playerStore(id).patchProfile({ hardMode });
       const { cookieSigningKey: secret, secure } = readEnv();
-      const signed = await signProfile(encodeProfile(withProfileUpdate(profile, { hardMode })), secret);
-      if (signed) setProfileCookie(headers, signed, secure);
+      await writeProfileCookie(headers, withProfileUpdate(profile, { hardMode }), { secret, secure });
     }
     return new Response(null, { status: 303, headers });
   }
@@ -108,10 +107,7 @@ if (Astro.request.method === "POST") {
     nextProfile = { ...nextProfile, skillLevel };
   }
 
-  if (nextProfile !== profile) {
-    const signedProfile = await signProfile(encodeProfile(nextProfile), secret);
-    if (signedProfile) setProfileCookie(headers, signedProfile, secure);
-  }
+  if (nextProfile !== profile) await writeProfileCookie(headers, nextProfile, { secret, secure });
   return new Response(null, { status: 303, headers });
 }
 // A link from before levels moves to the level it was made on.

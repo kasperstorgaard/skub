@@ -56,12 +56,12 @@ export function withProfileUpdate(
   update: { name?: string; theme?: string; hardMode?: boolean },
 ): Profile {
   const { name, theme, hardMode } = update;
-  if (!name && !theme && !hardMode) return profile;
+  if (!name && !theme && hardMode === undefined) return profile;
   return {
     ...profile,
     ...(name && { name }),
     ...(theme && { theme }),
-    ...(hardMode && { hardMode }),
+    ...(hardMode !== undefined && { hardMode }),
   };
 }
 

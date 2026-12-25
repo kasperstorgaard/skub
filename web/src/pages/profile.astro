@@ -14,7 +14,7 @@ import { getProgressScore, getTotalScore } from "@/game/score.ts";
 import { computeUserStats } from "@/game/streak.ts";
 import Layout from "@/layouts/layout.astro";
 import { resolveTheme, THEMES, type Theme } from "@/lib/themes.ts";
-import { encodeProfile, setProfileCookie, signProfile } from "@/server/cookies.ts";
+import { writeProfileCookie } from "@/server/cookies.ts";
 import { getNextHref } from "@/server/next-href.ts";
 import { withProfileUpdate } from "@/server/player.ts";
 import { getAvailableEntries } from "@/server/puzzles.ts";
@@ -36,8 +36,7 @@ if (Astro.request.method === "POST") {
   const next = withProfileUpdate(profile, { name: named, theme });
   if (next !== profile) {
     const { cookieSigningKey: secret, secure } = readEnv();
-    const signed = await signProfile(encodeProfile(next), secret);
-    if (signed) setProfileCookie(headers, signed, secure);
+    await writeProfileCookie(headers, next, { secret, secure });
   }
   return new Response(null, { status: 303, headers });
 }

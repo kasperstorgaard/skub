@@ -225,8 +225,9 @@ difference), and design.md and rollout.md where it changes what they say.
     web/ never had `?tab=flash`: its Flash tab moves with item 15. Landed.
     About 4.
 11. **Pick a level before playing.** The picker sub-state on a bare URL, its
-    dialog and Play going to `?level=` as a plain GET form. No lock and no
-    toolbar control
+    dialog and Play going to `?level=` (a form POST since
+    [decision 72](decisions.md#72-hard-mode-is-set-from-the-picker-and-the-profile)).
+    No lock and no toolbar control
     ([decision 71](decisions.md#71-the-picker-is-the-only-level-choice)).
     About 8.
 12. **Flash is gone.** The Flash dialog, nudge, switch,

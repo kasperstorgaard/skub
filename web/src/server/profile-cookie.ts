@@ -103,6 +103,16 @@ export function setProfileCookie(
   });
 }
 
+/** Signs and sets the `profile` cookie; one too big to sign leaves it as it was. */
+export async function writeProfileCookie(
+  headers: Headers,
+  profile: Profile,
+  { secret, secure }: { secret: string; secure: boolean },
+): Promise<void> {
+  const signed = await signProfile(encodeProfile(profile), secret);
+  if (signed) setProfileCookie(headers, signed, secure);
+}
+
 export function clearProfileCookie(headers: Headers): void {
   deleteCookie(headers, PROFILE_KEY, { path: "/" });
 }

@@ -205,7 +205,7 @@ test("a player picks a level before playing and lands on that board", async ({
 });
 
 // A form and a 303, so this runs with and without JS.
-test("a player picks Hard with hard mode and lands on hard", async ({
+test("a player who picks Hard with hard mode stays on hard", async ({
   page,
   context,
   baseURL,
@@ -218,8 +218,10 @@ test("a player picks Hard with hard mode and lands on hard", async ({
   await puzzle.gotoBare("laerke");
   await puzzle.levelRadio("Hard").check();
   await puzzle.hardModeCheckbox.check();
-
   await puzzle.playButton.click();
+
+  // Only a stored hard mode sends the bare URL on
+  await puzzle.gotoBare("laerke");
 
   await expect(page).toHaveURL(/\/puzzles\/laerke\?level=hard$/);
 });
