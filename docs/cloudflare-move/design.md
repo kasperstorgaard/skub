@@ -13,7 +13,7 @@ PR may improve this design, as long as it keeps the rules.
 | Runtime + host | Cloudflare Workers (workerd). One Worker serves everything.                                                                                                                                                                |
 | Store          | PuzzleDO per puzzle (the record), PlayerDO per player, one HighscoreDO, one FeedbackDO, one RegistryDO and one AuthDO, outbox-projected ([60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)) |
 | Framework      | Astro 7.4+ + `@astrojs/preact` + `@astrojs/cloudflare` 15 (beta). Thin `.astro` page shells, TSX components and islands.                                                                                                   |
-| Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). `ClientRouter`.                                                                         |
+| Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). Full page loads, no client router.                                                      |
 | Puzzles        | Bundled at build time as a generated module                                                                                                                                                                                |
 | Static assets  | Workers Static Assets                                                                                                                                                                                                      |
 | Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit; queues offline writes in IndexedDB and answers 202.                                                                                    |
@@ -247,8 +247,7 @@ and the [spike](spikes/entity-dos.md).
   renders the board and dialogs as ordinary children. The build check counts
   `client:` directives per page in `.astro` sources, transitively over their
   `.astro` imports.
-- **Moves:** `history.replaceState` plus a signal. A `ClientRouter` swap per
-  move would remount the board island, so moves don't navigate.
+- **Moves:** `history.replaceState` plus a signal, so moves don't navigate.
 - **Prerendering and bundling:** no page is prerendered: the layout reads the
   consent cookie for the banner, so the cookie policy renders on demand too.
   Puzzles are a generated module; `danish-names.json` loads the same way. No
@@ -265,20 +264,11 @@ and the [spike](spikes/entity-dos.md).
   [write model](#write-model)).
 - **One Preact instance** needs `resolve.dedupe` plus `optimizeDeps.include`.
   The JSX setting must apply to the server environment too.
-- **`ClientRouter`** handles client navigation and view transitions. Back and
-  forward work across client navigation: history state survives and no island
-  goes stale. It replaces Fresh Partials, and its fetches go through the service
-  worker. Skub's own `?dialog=` router is gone
+- **Navigation is full page loads**, with no client router
+  ([decision 75](decisions.md#75-pages-load-whole-with-no-client-router)).
+  Skub's own `?dialog=` router is gone
   ([decision 59](decisions.md#59-pages-have-sub-states-not-dialogs)); sub-state
   params are read by the page's state function (alignment 6) and the island.
-  What it needs:
-  - Keep `history.state`; never write `{}`.
-  - Unmount islands on `astro:before-swap`. Open bug: back navigation hits a
-    stale island (`Invalid move`).
-  - `ClientRouter` drops `data-js` on swap; the layout sets it again.
-  - If the port keeps `data-router` links: listen for clicks on `document` in
-    the capture phase so `ClientRouter` leaves them alone, and make `useRouter`
-    ignore other pathnames.
 
 ## Write model
 
@@ -394,22 +384,13 @@ or sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
   carries an `x-build` header; the per-build asset lists live in IndexedDB and
   are pruned on activate. Pages refresh lazily after a deploy: on visit, when
   the offline set lists them.
-- **Updates:** an hourly `registration.update()`, and a full reload when
-  `x-build` changes during a `ClientRouter` swap. Navigate-mode POSTs (forms
+- **Updates:** an hourly `registration.update()`. Navigate-mode POSTs (forms
   sent before hydration) go straight to the network.
 
 ### Navigation
 
-Network first: the cached copy is served on failure or after ~400 ms. The
-offline overlay opens when the request fails or is still pending after ~3 s.
-
-- No cached copy, client navigation: the player stays on the current page and
-  can either wait for the navigation to complete or go offline. A global offline
-  overlay dialog opens over the current page ("Waiting for connection…" plus a
-  "Play offline" call to action). If the request completes, the navigation
-  continues and the overlay closes.
-- No cached copy, full page load (typed URL, reload, new tab): offline Home is
-  served directly.
+Network first: the cached copy is served on failure or after ~400 ms. With no
+cached copy, offline Home is served.
 
 ### Offline Home
 
@@ -716,11 +697,13 @@ from production builds: the production route list equals the public route list.
 
 ## Parked
 
-- **View transitions.** `ClientRouter` brings them; the design is decided later.
-  Ideas already in TODO.md: zoom into the board page, and the puzzle card's
-  thumbnail morphing into the board. Moves never navigate, so there are no
-  transitions per move. Nothing in the port should block them: keep stable
-  element identities for the board and thumbnails.
+- **View transitions.** If any, CSS cross-document view transitions
+  (`@view-transition { navigation: auto }`), with no router
+  ([decision 75](decisions.md#75-pages-load-whole-with-no-client-router)); the
+  design is open. See "A puzzle grows into its page" in
+  [TODO.md](../../TODO.md). Moves never navigate, so there are no transitions
+  per move. Nothing in the port should block them: keep stable element
+  identities for the board and thumbnails.
 
 ## Open
 

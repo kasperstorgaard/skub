@@ -288,8 +288,8 @@ conventions. Login seeds a session rather than driving Auth0.
   offline-capable write.
 - The outbox: ~5 s write timeout, queue in IndexedDB, 202 Queued, stay in place,
   replay on `online` and on any successful request.
-- Navigation: network first with a ~400 ms cache fallback; the offline overlay
-  for `ClientRouter` navigations; offline Home for full page loads.
+- Navigation: network first with a ~400 ms cache fallback; offline Home with no
+  cached copy.
 - Offline Home (`/?offline&return=<url>`) and the offline solution dialog.
 - "Play next" as a concrete link, picked from the offline set.
 - Prefetch for the likely next page.
@@ -465,7 +465,6 @@ writing them; reading them stays until cleanup.
 | PR 0's Deploy setting         | Deno Deploy's app directory is app-wide. Open branches' previews break until rebased, and PR 0 is a production deploy before the switch.                                                  | Confirm the setting exists first; fallback: Deno at the root, the new app in `next/`. Verify on PR 0's branch URL, flip the setting as it merges.                     |
 | Safari eviction               | Safari can evict a site's caches and IndexedDB. Cached pages and queued outbox writes would go with them. Safari also lacks the service worker `cookieStore`.                             | `navigator.storage.persist()` once the cache fills. The cache is insurance: online, pages always come from the network. Less is lost, as the set is ~60 KB per visit. |
 | Safari, untested              | Is `Set-Cookie` stored on a manual-redirect replay from the service worker? No Background Sync. ITP can wipe storage after 7 days, the outbox included. View transitions need Safari 18+. | Replay with `redirect: "follow"` if cookies are lost. `visibilitychange` as a sync trigger.                                                                           |
-| Overlay hook                  | It temporarily replaces `window.fetch` to reuse Astro's loader, so an Astro upgrade can break it.                                                                                         | Offline e2e covers the overlay.                                                                                                                                       |
 | Second Preact in an old tab   | An old tab can load a second Preact if a deploy changes Preact's chunk hash.                                                                                                              | None recorded.                                                                                                                                                        |
 | Unreleased puzzles leaking    | Static files serve them today.                                                                                                                                                            | Puzzles bundled at build. The offline set only picks released puzzles, and a test checks it.                                                                          |
 | Deadline                      | Deno Deploy shuts down around April 2027. Rollback ends with it.                                                                                                                          | The port is planned at about a month, leaving months of rollback window. The switch waits for bugs, not a date, but within that limit.                                |
