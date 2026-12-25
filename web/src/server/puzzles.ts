@@ -1,3 +1,4 @@
+import { getStoredLevels } from "@/game/levels.ts";
 import { configureLoader } from "@/game/loader.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
@@ -13,10 +14,12 @@ const files = import.meta.glob("../../../deno/static/puzzles/*.md", {
 
 const puzzles: Record<string, string> = {};
 const entries: PuzzleManifestEntry[] = [];
+const storedLevels = new Map<string, ReturnType<typeof getStoredLevels>>();
 
 for (const markdown of Object.values(files)) {
   const puzzle = parsePuzzle(markdown);
   puzzles[puzzle.slug] = markdown;
+  storedLevels.set(puzzle.slug, getStoredLevels(puzzle));
   entries.push({
     number: puzzle.number,
     slug: puzzle.slug,
@@ -35,6 +38,11 @@ configureLoader(
   { manifest, puzzles },
   { isDev: readAppEnvironment() === "development" },
 );
+
+/** The levels of a puzzle's solves stored without one. */
+export function levelsOf(slug: string) {
+  return storedLevels.get(slug)!;
+}
 
 // Pages read puzzles through here, so the loader is always configured first.
 export * from "@/game/loader.ts";

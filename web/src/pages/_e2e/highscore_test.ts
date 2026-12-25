@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   addUserCookie,
+  getAuthoredLevel,
   getLatestPuzzleSlug,
   getPuzzleSolution,
   seedSolution,
@@ -25,7 +26,7 @@ test("a player who solves a puzzle is on the all-time high score", async ({
   });
 
   const highscore = new HighscorePage(page);
-  await highscore.goto("all");
+  await highscore.goto({ period: "all" });
 
   await expect(highscore.playerByName(user.name)).toBeVisible();
 });
@@ -45,7 +46,7 @@ test("a player with a solution this week is on the weekly high score", async ({
   });
 
   const highscore = new HighscorePage(page);
-  await highscore.goto();
+  await highscore.goto({ level: await getAuthoredLevel(slug) });
 
   await expect(highscore.playerByName(user.name)).toBeVisible();
 });
