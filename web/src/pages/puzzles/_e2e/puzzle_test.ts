@@ -205,9 +205,8 @@ test("a player picks a level before playing and lands on that board", async ({
 });
 
 test("a board says which level is played", async ({ page }) => {
+  const puzzle = new PuzzlePage(page);
   await page.goto("/puzzles/alice?level=easy");
 
-  await expect(
-    page.getByRole("paragraph").filter({ hasText: /^Easy$/ }),
-  ).toBeVisible();
+  await expect(puzzle.levelLabel("Easy")).toBeVisible();
 });

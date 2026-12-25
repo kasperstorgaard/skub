@@ -7,6 +7,12 @@ export type Level = "easy" | "medium" | "hard";
 // Lowest first.
 export const LEVELS: Level[] = ["easy", "medium", "hard"];
 
+export const LEVEL_NAMES: Record<Level, string> = {
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+};
+
 const EASY_LEFT = 6;
 const MEDIUM_LEFT_MAX = 8;
 

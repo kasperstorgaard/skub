@@ -1,12 +1,6 @@
 import { clsx } from "clsx/lite";
 
-import type { Level } from "@/game/levels.ts";
-
-const LABELS: Record<Level, string> = {
-  easy: "Easy",
-  medium: "Medium",
-  hard: "Hard",
-};
+import { LEVEL_NAMES, type Level } from "@/game/levels.ts";
 
 type LevelLabelProps = {
   level: Level;
@@ -17,7 +11,8 @@ type LevelLabelProps = {
 export function LevelLabel({ level, className }: LevelLabelProps) {
   return (
     <p className={clsx("text-1 leading-loose text-text-2", className)}>
-      {LABELS[level]}
+      <span className="sr-only">Level: </span>
+      {LEVEL_NAMES[level]}
     </p>
   );
 }

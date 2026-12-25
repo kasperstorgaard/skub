@@ -359,27 +359,30 @@ function useAutosave(
   }, [solved]);
 }
 
+/** What the score badge shows: the target, hidden until the player has solved, and their best. */
+function getBadge(
+  { hasSolved, bestMoves }: Pick<PuzzleRootProps, "hasSolved" | "bestMoves">,
+  minMoves: number,
+) {
+  return { minMoves, hideMinMoves: !hasSolved, bestMoves };
+}
+
 /** The puzzle's name, and its score beside it. */
 function TitleRow({
   title,
   level,
-  href,
-  hasSolved,
-  ...badge
+  badge,
 }: {
   title: ComponentChildren;
   level?: Level;
-  href: Signal<string>;
-  minMoves: number;
-  hasSolved: boolean;
-  bestMoves?: number;
+  badge: ComponentChildren;
 }) {
   return (
     <div className="flex items-end justify-between gap-fl-1 flex-wrap">
       {title}
-      <div className="flex items-end gap-fl-1">
+      <div className="flex items-end gap-fl-2">
         {level && <LevelLabel level={level} />}
-        <ScoreBadge {...badge} hideMinMoves={!hasSolved} href={href} />
+        {badge}
       </div>
     </div>
   );
@@ -448,7 +451,7 @@ function BoardPlay({
  * the links do without JS.
  */
 export function PuzzleRoot(props: PuzzleRootProps) {
-  const { slug, name, stars, puzzle, error } = props;
+  const { slug, name, stars, puzzle, title, level, error } = props;
   const { href, onNavigate } = useHref(props.href);
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
@@ -471,7 +474,10 @@ export function PuzzleRoot(props: PuzzleRootProps) {
 
   return (
     <>
-      <TitleRow {...props} {...{ href, minMoves }} />
+      <TitleRow
+        {...{ title, level }}
+        badge={<ScoreBadge {...getBadge(props, minMoves)} href={href} />}
+      />
 
       {play.error && error}
 

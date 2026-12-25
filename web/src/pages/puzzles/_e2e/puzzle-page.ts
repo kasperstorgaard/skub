@@ -26,6 +26,13 @@ export class PuzzlePage {
     return this.page.getByRole("radio", { name });
   }
 
+  /** The label naming the level played, screen-reader prefix included. */
+  levelLabel(name: string) {
+    return this.page
+      .getByRole("paragraph")
+      .filter({ hasText: new RegExp(`^Level: ${name}$`) });
+  }
+
   /** The picker's Play button. */
   get playButton() {
     return this.page.getByRole("dialog").getByRole("button", { name: "Play" });

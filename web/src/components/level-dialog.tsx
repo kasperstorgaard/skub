@@ -3,7 +3,7 @@ import { clsx } from "clsx/lite";
 import { DialogActions } from "@/components/dialog-actions.tsx";
 import { Dialog } from "@/components/dialog.tsx";
 import { SEGMENT_STYLES } from "@/components/segment-styles.ts";
-import { getLevelLine, type Level } from "@/game/levels.ts";
+import { getLevelLine, LEVEL_NAMES, type Level } from "@/game/levels.ts";
 
 type Props = {
   slug: string;
@@ -16,17 +16,14 @@ const { group, radio, segment, tones } = SEGMENT_STYLES;
 // Full class names, so Tailwind finds them. The checked level's line shows.
 const LEVEL = {
   easy: {
-    label: "Easy",
     tone: tones.easy,
     show: "group-has-[input[value=easy]:checked]:block",
   },
   medium: {
-    label: "Medium",
     tone: tones.right,
     show: "group-has-[input[value=medium]:checked]:block",
   },
   hard: {
-    label: "Hard",
     tone: tones.hard,
     show: "group-has-[input[value=hard]:checked]:block",
   },
@@ -58,7 +55,7 @@ function Segment({
         defaultChecked={isTop}
         className={radio}
       />
-      {LEVEL[level].label}
+      {LEVEL_NAMES[level]}
     </label>
   );
 }
