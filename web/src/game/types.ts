@@ -43,8 +43,6 @@ export type Board = {
 export const DIFFICULTIES = ["easy", "medium", "hard", "ultra"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 
-export type SkillLevel = "beginner" | "intermediate" | "expert";
-
 // A move as [from, to], plus the portal it went in by when the slide teleported.
 export type Move = [Position, Position, Position?];
 
@@ -77,7 +75,6 @@ export type PuzzleManifestEntry = Pick<
   | "name"
   | "createdAt"
   | "minMoves"
-  | "difficulty"
   | "onboardingLevel"
   | "hidden"
 >;

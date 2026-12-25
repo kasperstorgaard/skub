@@ -334,7 +334,8 @@ After the switch, delete the Deno app entirely:
 - Delete `deno/`, with its e2e suite, the Deno CI jobs and the KV Connect
   scripts.
 - Drop the HighscoreDO's `best` table and `player`'s total columns, unread since
-  the ranking went per level.
+  the ranking went per level, and the PlayerDO profile's `skill` column, unread
+  since skill was retired.
 - Moving `web/` to the repo root is optional.
 - `mission.md`, `rules.md`, `design.md` and `harness.md` outlive the move: they
   move up to `docs/`. The rest of `docs/cloudflare-move/` stays as the move's

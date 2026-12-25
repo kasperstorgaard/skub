@@ -194,7 +194,8 @@ difference), and design.md and rollout.md where it changes what they say.
    covered: a null level reads as the authored level. What's left is mapping
    Flash solves by moves left, with a pure mapper in `game/levels.ts` that the
    import calls. About 4. The import also writes the per-level all-time rows
-   (`level_best` and `total` in the HighscoreDO).
+   (`level_best` and `total` in the HighscoreDO), and sets `tutorialDone` for a
+   player who had a skill level; solves cover the rest by themselves.
 9. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across the
    puzzle page, the solve descriptor and queued solve, the celebration and name
    dialogs, and the e2e helpers. From here until PR 12, the Flash switch lands
@@ -254,11 +255,11 @@ difference), and design.md and rollout.md where it changes what they say.
 18. **Play next without skill.** `pickRecommendedSlug` by onboarding solved, and
     the endgame per authored level. About 8. Landed: the tutorial counts as done
     once the player has a skill level, since its solve isn't stored.
-19. **Skill and difficulty retired.** Skill off the player, PlayerDO and import;
-    the `difficulty` label out of `web/`. About 4–8. The "has a skill level"
-    signal for the tutorial (Play next, home card, nudge) becomes a stored
-    `tutorialDone` on the profile, and the import maps "had a skill level" to
-    it.
+19. **Skill and difficulty retired.** Skill off the player and PlayerDO; the
+    `difficulty` label is only written, to the files and manifest Deno reads.
+    The tutorial counts as done when the stored `tutorialDone` says so (tutorial
+    solve or "I'm ready") or any released puzzle is solved, read from the
+    progress cookie; regular solves don't write the flag. About 8. Landed.
 
 ## Non-goals
 

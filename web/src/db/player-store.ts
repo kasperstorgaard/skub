@@ -3,7 +3,6 @@ import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
 import type { Level } from "@/game/levels.ts";
 import type { StoredProgress } from "@/game/progress.ts";
 import type { ScoreKind } from "@/game/score.ts";
-import type { SkillLevel } from "@/game/types.ts";
 
 /** The PlayerDO's schema; `deleteAll()` drops it, and it runs again. */
 export const playerMigrations: readonly Migration[] = [
@@ -51,6 +50,8 @@ export const playerMigrations: readonly Migration[] = [
   // redelivery never overwrites, so old rows stay null.
   ["ALTER TABLE solve ADD COLUMN level TEXT"],
   ["ALTER TABLE profile ADD COLUMN hard_mode INTEGER NOT NULL DEFAULT 0"],
+  // `skill` is left unread until cleanup.
+  ["ALTER TABLE profile ADD COLUMN tutorial_done INTEGER NOT NULL DEFAULT 0"],
 ];
 
 /** Bring a PlayerDO's tables up to date. */
@@ -60,11 +61,12 @@ export function migratePlayer(exec: Exec): void {
 
 export type Profile = {
   name: string | null;
-  skillLevel: SkillLevel | null;
   theme: string;
   email: string | null;
   /** A bare puzzle URL goes straight to the top level. */
   hardMode: boolean;
+  /** Set by the tutorial, on a solve or on "I'm ready". */
+  tutorialDone: boolean;
   /** The editor draft, as the caller serialised it. */
   draft: string | null;
 };
@@ -72,40 +74,43 @@ export type Profile = {
 export function getProfile(exec: Exec): Profile {
   const [row] = exec<{
     name: string | null;
-    skill: SkillLevel | null;
     theme: string;
     email: string | null;
     draft: string | null;
     hard_mode: number;
+    tutorial_done: number;
   }>(
-    "SELECT name, skill, theme, email, draft, hard_mode FROM profile",
+    "SELECT name, theme, email, draft, hard_mode, tutorial_done FROM profile",
   ).toArray();
-  const { skill, hard_mode, ...rest } = row;
-  return { ...rest, skillLevel: skill, hardMode: hard_mode === 1 };
+  const { hard_mode, tutorial_done, ...rest } = row;
+  return {
+    ...rest,
+    hardMode: hard_mode === 1,
+    tutorialDone: tutorial_done === 1,
+  };
 }
 
 export type ProfilePatch = Partial<
-  Pick<Profile, "skillLevel" | "theme" | "email" | "draft" | "hardMode">
+  Pick<Profile, "theme" | "email" | "draft" | "hardMode" | "tutorialDone">
 >;
 
 /** Sets the given fields; the rest stay. Names have their own operation. */
 export function patchProfile(exec: Exec, patch: ProfilePatch): void {
-  const { skillLevel, theme, email, draft, hardMode } = patch;
+  const { theme, email, draft, hardMode, tutorialDone } = patch;
   exec(
     `UPDATE profile SET
-       skill = CASE WHEN ? THEN ? ELSE skill END,
        theme = COALESCE(?, theme),
        email = CASE WHEN ? THEN ? ELSE email END,
        draft = CASE WHEN ? THEN ? ELSE draft END,
-       hard_mode = COALESCE(?, hard_mode)`,
-    skillLevel !== undefined ? 1 : 0,
-    skillLevel ?? null,
+       hard_mode = COALESCE(?, hard_mode),
+       tutorial_done = COALESCE(?, tutorial_done)`,
     theme ?? null,
     email !== undefined ? 1 : 0,
     email ?? null,
     draft !== undefined ? 1 : 0,
     draft ?? null,
     hardMode === undefined ? null : Number(hardMode),
+    tutorialDone === undefined ? null : Number(tutorialDone),
   ).toArray();
 }
 

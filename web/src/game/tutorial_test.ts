@@ -6,6 +6,7 @@ import {
   getTutorialReplayHref,
   getTutorialStep,
   isTutorialPlaying,
+  isTutorialDone,
   isTutorialSolution,
 } from "@/game/tutorial.ts";
 
@@ -154,4 +155,22 @@ test("isTutorialSolution — the known solution solves the tutorial board", () =
   });
 
   assertEquals(result, true);
+});
+
+test("isTutorialDone() is true once the tutorial is finished", () => {
+  const result = isTutorialDone({ tutorialDone: true }, { score: {} });
+
+  assertEquals(result, true);
+});
+
+test("isTutorialDone() is true once any puzzle is solved", () => {
+  const result = isTutorialDone({}, { score: { alba: ["solve"] } });
+
+  assertEquals(result, true);
+});
+
+test("isTutorialDone() is false for a player with neither", () => {
+  const result = isTutorialDone({}, { score: {} });
+
+  assertEquals(result, false);
 });

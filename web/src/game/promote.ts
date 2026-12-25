@@ -104,15 +104,18 @@ export function buildPuzzle(
   };
 }
 
+/** The Deno app's index still carries the difficulty label. */
+type DenoManifestEntry = PuzzleManifestEntry & Pick<Puzzle, "difficulty">;
+
 /** The manifest the Deno app reads: every puzzle's entry, newest number first. */
-export function buildManifest(puzzles: Puzzle[]): PuzzleManifestEntry[] {
+export function buildManifest(puzzles: Puzzle[]): DenoManifestEntry[] {
   return puzzles
     .map(toManifestEntry)
     .toSorted((a, b) => (b.number ?? 0) - (a.number ?? 0));
 }
 
 /** The index entry for one puzzle. */
-export function toManifestEntry(puzzle: Puzzle): PuzzleManifestEntry {
+export function toManifestEntry(puzzle: Puzzle): DenoManifestEntry {
   return {
     number: puzzle.number,
     slug: puzzle.slug,

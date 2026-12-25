@@ -3,7 +3,6 @@ import { sortList } from "@/game/list.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import { boardCanonicalHash } from "@/game/scoring.ts";
 import type {
-  Difficulty,
   PaginatedData,
   PaginationState,
   Puzzle,
@@ -157,7 +156,7 @@ export async function getPuzzle(puzzleSlug: string): Promise<Puzzle | null> {
 }
 
 type ListOptions = Pick<PaginationState, "page" | "itemsPerPage"> & {
-  sortBy: "createdAt" | "difficulty" | "number";
+  sortBy: "createdAt" | "number";
   sortOrder: "ascending" | "descending";
   excludeSlugs?: string[];
   isFuture?: boolean;
@@ -211,26 +210,6 @@ export async function listPuzzles(
       totalPages: Math.ceil(totalItems / limit),
     },
   };
-}
-
-/**
- * Counts available puzzles by difficulty. Uses the cached manifest so it's cheap.
- */
-export async function getDifficultyBreakdown(): Promise<
-  Record<Difficulty, number>
-> {
-  const entries = await getAvailableEntries();
-
-  const breakdown: Record<Difficulty, number> = {
-    easy: 0,
-    medium: 0,
-    hard: 0,
-    ultra: 0,
-  };
-  for (const entry of entries) {
-    breakdown[entry.difficulty]++;
-  }
-  return breakdown;
 }
 
 /**

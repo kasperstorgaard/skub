@@ -1,6 +1,5 @@
 import { deleteCookie, getCookies, setCookie } from "@std/http/cookie";
 
-import type { SkillLevel } from "@/game/types.ts";
 import { signValue, verifyValue } from "@/server/signed-cookie.ts";
 
 const PROFILE_KEY = "profile";
@@ -13,11 +12,12 @@ const PROFILE_MAX_LENGTH = 3800;
 type User = {
   id: string;
   theme?: string;
-  skillLevel: SkillLevel | null;
   email?: string;
   name?: string;
   /** Absent in cookies written before it, which is off. */
   hardMode?: boolean;
+  /** Absent until the tutorial is finished. */
+  tutorialDone?: boolean;
 };
 
 /** The user record as carried by the `profile` cookie, bound to its user id. */
@@ -62,18 +62,18 @@ async function readProfile(
 
 /** JSON payload for `profile`, keys in a fixed order so equal profiles compare equal. */
 export function encodeProfile(profile: Profile): string {
-  const { id, sessionId, syncedAt, skillLevel, theme, name, email, hardMode } =
-    profile;
+  const { id, sessionId, syncedAt, theme, name, email } = profile;
+  const { hardMode, tutorialDone } = profile;
   return JSON.stringify({
     v: 1,
     id,
     sessionId,
     syncedAt,
-    skillLevel,
     theme,
     name,
     email,
     hardMode,
+    tutorialDone,
   });
 }
 

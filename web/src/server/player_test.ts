@@ -11,50 +11,51 @@ import {
 
 test("withProfileUpdate() sets the name and theme", () => {
   const result = withProfileUpdate(
-    { id: "p", skillLevel: null },
+    { id: "p" },
     { name: "Ada", theme: "dracula" },
   );
   assertEquals(result, {
     id: "p",
-    skillLevel: null,
     name: "Ada",
     theme: "dracula",
   });
 });
 
 test("withProfileUpdate() turns hard mode on", () => {
-  const result = withProfileUpdate(
-    { id: "p", skillLevel: null },
-    { hardMode: true },
-  );
-  assertEquals(result, { id: "p", skillLevel: null, hardMode: true });
+  const result = withProfileUpdate({ id: "p" }, { hardMode: true });
+  assertEquals(result, { id: "p", hardMode: true });
 });
 
 test("withProfileUpdate() turns hard mode off", () => {
   const result = withProfileUpdate(
-    { id: "p", skillLevel: null, hardMode: true },
+    { id: "p", hardMode: true },
     { hardMode: false },
   );
-  assertEquals(result, { id: "p", skillLevel: null, hardMode: false });
+  assertEquals(result, { id: "p", hardMode: false });
+});
+
+test("withProfileUpdate() marks the tutorial done", () => {
+  const result = withProfileUpdate({ id: "p" }, { tutorialDone: true });
+  assertEquals(result, { id: "p", tutorialDone: true });
 });
 
 test("withProfileUpdate() keeps what the update leaves out", () => {
   const result = withProfileUpdate(
-    { id: "p", skillLevel: null, name: "Ada", theme: "acid" },
+    { id: "p", name: "Ada", theme: "acid" },
     { theme: "ember" },
   );
   assertEquals(result.name, "Ada");
 });
 
 test("withProfileUpdate() is the same profile for an empty update", () => {
-  const profile = { id: "p", skillLevel: null };
+  const profile = { id: "p" };
   const result = withProfileUpdate(profile, {});
   assertEquals(result === profile, true);
 });
 
 test("buildProfile() is bare for a player with no record", () => {
   const result = buildProfile("p", null, { now: 5 });
-  assertEquals(result, { id: "p", skillLevel: null, sessionId: undefined });
+  assertEquals(result, { id: "p", sessionId: undefined });
 });
 
 test("buildProfile() copies the record, nulls dropped, stamped with now", () => {
@@ -62,10 +63,10 @@ test("buildProfile() copies the record, nulls dropped, stamped with now", () => 
     "p",
     {
       name: "Ada",
-      skillLevel: "expert",
       theme: "skub",
       email: null,
       hardMode: true,
+      tutorialDone: true,
     },
     { sessionId: "a", now: 5 },
   );
@@ -73,21 +74,21 @@ test("buildProfile() copies the record, nulls dropped, stamped with now", () => 
     id: "p",
     sessionId: "a",
     syncedAt: 5,
-    skillLevel: "expert",
     theme: "skub",
     name: "Ada",
     email: undefined,
     hardMode: true,
+    tutorialDone: true,
   });
 });
 
 test("isProfileFor() rejects another player's profile", () => {
-  const result = isProfileFor({ id: "other", skillLevel: null }, "p");
+  const result = isProfileFor({ id: "other" }, "p");
   assertEquals(result, false);
 });
 
 test("isProfileFor() accepts the player's own profile", () => {
-  const result = isProfileFor({ id: "p", skillLevel: null }, "p");
+  const result = isProfileFor({ id: "p" }, "p");
   assertEquals(result, true);
 });
 

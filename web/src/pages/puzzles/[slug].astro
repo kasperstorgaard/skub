@@ -20,7 +20,7 @@ import { getOldLinkHref } from "@/game/old-link.ts";
 import { getLevelVsTop, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getBoardUrl, getHardModeHref, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
-import { assessSkillLevel } from "@/game/skill.ts";
+import { isTutorialDone } from "@/game/tutorial.ts";
 import { getLevelParam, getPuzzleArchiveHref, getResetHref, levelQuery } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
@@ -97,16 +97,6 @@ if (Astro.request.method === "POST") {
     if (named) nextProfile = { ...nextProfile, name: named };
   }
 
-  // Only a new solve can move the skill level.
-  // Only an authored-level solve feeds it: a lower level plays the end of the puzzle.
-  const skillLevel = result.isNew && level === getLevel(puzzle.minMoves)
-    ? assessSkillLevel(puzzle, moves, { current: profile.skillLevel, flash: action.flash })
-    : profile.skillLevel;
-  if (skillLevel !== profile.skillLevel) {
-    await playerStore(id).patchProfile({ skillLevel });
-    nextProfile = { ...nextProfile, skillLevel };
-  }
-
   if (nextProfile !== profile) await writeProfileCookie(headers, nextProfile, { secret, secure });
   return new Response(null, { status: 303, headers });
 }
@@ -181,7 +171,7 @@ startOver.searchParams.delete("error");
         />
       </h1>
 
-      {profile.skillLevel === null && <TutorialNudge slot="nudge" />}
+      {!isTutorialDone(profile, progress) && <TutorialNudge slot="nudge" />}
       {isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber() && <EditPuzzle slot="nudge" slug={slug!} />}
       {state.kind === "error" && <PuzzleError slot="error" href={startOver.href} />}
     </PuzzleRoot>

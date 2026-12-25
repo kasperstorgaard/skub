@@ -7,8 +7,7 @@ import {
   encodeMoves,
   encodePosition,
 } from "@/game/strings.ts";
-import type { Difficulty, Move, Position, Puzzle } from "@/game/types.ts";
-import { DIFFICULTIES } from "@/game/types.ts";
+import type { Move, Position, Puzzle } from "@/game/types.ts";
 
 /**
  * All state needed to represent the current game
@@ -312,22 +311,6 @@ export function getReplaySpeed(urlOrHref: URL | string): number | null {
   const rawValue = url.searchParams.get("replay_speed");
   const value = parseFloat(rawValue ?? "");
   return isNaN(value) ? null : value;
-}
-
-// Reads the `difficulty` search param from a URL, returning a range
-export function getDifficulty(urlOrHref: URL | string): Difficulty[] | null {
-  const url = typeof urlOrHref === "string" ? new URL(urlOrHref) : urlOrHref;
-  const rawValue = url.searchParams.get("difficulty");
-
-  if (!rawValue) return null;
-
-  const values = rawValue
-    ?.split(",")
-    .filter((value) => DIFFICULTIES.includes(value as Difficulty));
-
-  if (!values.length) return null;
-
-  return values as Difficulty[];
 }
 
 // Reads the `page` search param from a URL

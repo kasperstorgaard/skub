@@ -4,17 +4,19 @@ Levels stack item 19 (`docs/cloudflare-move/levels.md`), on top of item 18.
 
 ## Problem
 
-The player picks a level before playing, so nothing needs to guess how good
-they are. The auto-detected skill level only survives as a stand-in for "has
-finished the tutorial", and the authored `difficulty` label no longer decides
-anything a player sees.
+The player picks a level before playing, so nothing needs to guess how good they
+are. The auto-detected skill level only survives as a stand-in for "has finished
+the tutorial", and the authored `difficulty` label no longer decides anything a
+player sees.
 
 ## Approach
 
 - A stored `tutorialDone`, kept like `hardMode`: in the signed profile cookie
   and the PlayerDO profile (a migration), missing meaning false. The tutorial's
-  POST sets it, on a solve and on "I'm ready". Play next, the home tutorial card
-  and the tutorial nudge read it. The e2e seed endpoint takes it.
+  POST sets it, on a solve and on "I'm ready". The e2e seed endpoint takes it.
+- The tutorial is done when `tutorialDone` is stored or the progress cookie
+  holds a solve, at any level. One pure function says so for Play next, the home
+  tutorial card and the tutorial nudge. Regular solves don't write the flag.
 - Skill goes: the assessment, and the field on the player, the profile cookie
   and the PlayerDO. The old column stays unread until cleanup.
 - `web/` stops reading the `difficulty` label. It is still written into puzzle
@@ -24,9 +26,8 @@ anything a player sees.
 
 ## What changes for players
 
-Only the tutorial marks itself done. A player who skips it and solves puzzles
-keeps being offered it (home card, nudge, Play next), where a first solve used
-to count.
+A first solve at any level ends the tutorial offer, where only an authored-level
+solve did. This matches Deno, which assesses any solve.
 
 ## Non-goals
 

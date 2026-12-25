@@ -52,7 +52,7 @@ test("a player who finished the tutorial is offered the starter puzzle", async (
 }) => {
   const user = await seedUser({
     name: uniqueName("e2emil"),
-    skillLevel: "beginner",
+    tutorialDone: true,
   });
   await addUserCookie(context, user.id);
 
@@ -68,7 +68,7 @@ test("a player who solved the starter puzzle is offered a quick one", async ({
 }) => {
   const user = await seedUser({
     name: uniqueName("e2ene"),
-    skillLevel: "beginner",
+    tutorialDone: true,
   });
   await addUserCookie(context, user.id);
   await seedSolution({

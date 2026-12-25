@@ -6,7 +6,7 @@ import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { getLevel, type Level } from "@/game/levels.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import { solveSync } from "@/game/solver.ts";
-import type { Move, SkillLevel } from "@/game/types.ts";
+import type { Move } from "@/game/types.ts";
 
 const baseURL = process.env.E2E_BASE_URL;
 if (!baseURL) throw new Error("E2E_BASE_URL is required");
@@ -16,16 +16,15 @@ if (!secret) throw new Error("E2E_SECRET is required");
 
 export type SeedUserInput = {
   name: string;
-  skillLevel?: SkillLevel | null;
   theme?: string;
   email?: string;
   hardMode?: boolean;
+  tutorialDone?: boolean;
 };
 
 export type SeededUser = {
   id: string;
   name: string;
-  skillLevel: SkillLevel | null;
 };
 
 export type SeedSolutionInput = {

@@ -161,7 +161,7 @@ test("a beginner's first solve offers Play one more, which opens the next onboar
 }) => {
   const user = await seedUser({
     name: uniqueName("e2enna"),
-    skillLevel: "beginner",
+    tutorialDone: true,
   });
   await addUserCookie(context, user.id);
   const moves = await getPuzzleSolution("lars");

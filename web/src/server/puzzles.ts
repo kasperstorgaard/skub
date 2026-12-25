@@ -25,7 +25,6 @@ for (const markdown of Object.values(files)) {
     slug: puzzle.slug,
     name: puzzle.name,
     createdAt: puzzle.createdAt,
-    difficulty: puzzle.difficulty,
     minMoves: puzzle.minMoves,
     onboardingLevel: puzzle.onboardingLevel,
     hidden: puzzle.hidden,
