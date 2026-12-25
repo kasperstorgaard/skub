@@ -191,8 +191,8 @@ difference), and design.md and rollout.md where it changes what they say.
 8. **History lands on a level.** Lands with the KV import (rollout step 6),
    which doesn't exist yet, so it waits for it. The full-solve case is already
    covered: a null level reads as the authored level. What's left is mapping
-   Flash solves by moves left, with a pure mapper in `game/levels.ts` that item
-   9 writes for the Flash switch and the import then calls. About 4.
+   Flash solves by moves left, with a pure mapper in `game/levels.ts` that the
+   import calls. About 4.
 9. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across the
    puzzle page, the solve descriptor and queued solve, the celebration and name
    dialogs, and the e2e helpers. From here until PR 12, the Flash switch lands
@@ -212,9 +212,9 @@ difference), and design.md and rollout.md where it changes what they say.
    - **Then: the Flash switch lands on a level.** The pure moves-left to level
      mapping in `game/levels.ts` (clamped to easy or medium, 4 left counting as
      easy), its first caller, and `?variant=flash` gives way to `?level=`: the
-     switch, dialog and remembered mode (`flash_on`) land on the mapped level,
-     offered only where the puzzle has that level's start. Landed in this part.
-     About 4.
+     switch, dialog and remembered mode (`flash_on`) land on the mapped level
+     (removed by item 12), offered only where the puzzle has that level's start.
+     Landed in this part. About 4.
 
    **Then: listings show the level beside the stars.** A solved puzzle's card
    (archive, calendar, home) shows the level its stars are from, bottom right;
@@ -233,7 +233,11 @@ difference), and design.md and rollout.md where it changes what they say.
     `POST
     /puzzles/[slug]/flash`, `flash_on` and `flash_explained`, and
     their e2e. Mostly deletion. It leaves no level control in the toolbar: a
-    player changes level by opening the puzzle again. About 4.
+    player changes level by opening the puzzle again. Landed. `?variant=flash`,
+    stored Flash solves and the Flash star stay; the Flash-to-level mapping
+    (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller, so
+    items 8 and 10 bring the mapper back: the import maps past Flash solves, and
+    10 redirects `?variant=flash` to its level. About 4.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. About 8.
 14. **Hard mode on the profile page.** The switch. About 4.

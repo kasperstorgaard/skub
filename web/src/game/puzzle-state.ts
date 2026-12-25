@@ -102,17 +102,6 @@ export function derivePlayRules(
   };
 }
 
-/**
- * Whether the board played is Flash's: the Flash variant, or the level Flash
- * maps to.
- */
-export function isOnFlashBoard(
-  play: Pick<PlayState, "flash" | "level">,
-  flashLevel?: Level,
-): boolean {
-  return play.flash || (!!flashLevel && play.level === flashLevel);
-}
-
 /** The one thing a puzzle page shows beside the board. */
 export type PuzzleState =
   | { kind: "play" }
@@ -120,8 +109,6 @@ export type PuzzleState =
   | { kind: "hint" }
   /** The rating dialog, asking or answering. */
   | { kind: "feedback"; step: FeedbackStep }
-  /** `on`: Flash is already on, so the dialog only explains it. */
-  | { kind: "flash"; on: boolean }
   | { kind: "name" }
   /** The level picker, on a bare URL. */
   | { kind: "pick"; levels: Level[] }
@@ -142,15 +129,13 @@ type StatePlayer = {
  * too; a solved board, as the name form for a player without a name, and the
  * celebration for one with, which offers to save while the solve isn't
  * recorded yet (no star for the variant viewed) and `?saved=1` isn't set, or play when `?closed=1` closed it; the hint asked for by
- * `?hint=1`; the Flash dialog asked for by `?flash=1`; the level picker on a bare URL; otherwise play. Solved is derived from the board, never from a param, so a reload
+ * `?hint=1`; the level picker on a bare URL; otherwise play. Solved is derived from the board, never from a param, so a reload
  * lands on the same state.
  */
 export function getPuzzleState(
   url: URL,
   player: StatePlayer,
   play: Pick<PlayState, "solved" | "flash" | "error"> & {
-    /** The board is Flash's, by variant or by its level. */
-    onFlashBoard?: boolean;
     /** The levels on offer; with two or more, a bare URL asks which to play. */
     levels?: Level[];
   },
@@ -169,8 +154,6 @@ export function getPuzzleState(
     return { kind: "celebrate", stars: player.stars, save };
   }
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };
-  if (url.searchParams.get("flash") === "1")
-    return { kind: "flash", on: play.flash || !!play.onFlashBoard };
   if (url.search === "" && play.levels && play.levels.length > 1)
     return { kind: "pick", levels: play.levels };
   return { kind: "play" };

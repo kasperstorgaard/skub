@@ -2,7 +2,6 @@
 import { CelebrationDialog } from "@/components/celebration-dialog.tsx";
 import { EditPuzzle } from "@/components/edit-puzzle.tsx";
 import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
-import { FlashDialog } from "@/components/flash-dialog.tsx";
 import { Header } from "@/components/header.tsx";
 import { LevelDialog } from "@/components/level-dialog.tsx";
 import { Main } from "@/components/main.tsx";
@@ -12,20 +11,18 @@ import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { TutorialNudge } from "@/components/tutorial-nudge.tsx";
 import { player as playerStore, puzzle as puzzleStore } from "@/db/store.ts";
 import { getFeedbackCloseHref, getFeedbackSource } from "@/game/actions/feedback.ts";
-import { getFlashLandingHref } from "@/game/actions/flash.ts";
 import { getSavedHref, getSolveErrorHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
-import { shouldStartFlash } from "@/game/flash.ts";
-import { getLevel, getOfferedFlashLevel, getPickerLevels, getPlayedLevel, getStartLength } from "@/game/levels.ts";
+import { getLevel, getPickerLevels, getPlayedLevel, getStartLength } from "@/game/levels.ts";
 import { getLevelVsTop, isSolved, withSolveResult } from "@/game/progress.ts";
-import { derivePlayRules, derivePlayState, getPuzzleState, isOnFlashBoard } from "@/game/puzzle-state.ts";
+import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { assessSkillLevel } from "@/game/skill.ts";
-import { getFlashCloseHref, getFlashHref, getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
+import { getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
-import { clearProgressCookie, encodeProfile, isFlashExplained, isFlashOn, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
+import { clearProgressCookie, encodeProfile, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
 import { getNextHref } from "@/server/next-href.ts";
 import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
@@ -99,13 +96,7 @@ if (Astro.request.method === "POST") {
   }
   return new Response(null, { status: 303, headers });
 }
-// Flash left on starts a bare puzzle on the Flash board.
-const flashLevel = getOfferedFlashLevel(puzzle);
-if (shouldStartFlash(url, { flashOn: isFlashOn(Astro.request.headers), flashLevel })) {
-  return Astro.redirect(getFlashLandingHref({ slug: slug!, on: true, level: flashLevel }), 303);
-}
 const play = derivePlayState(url, puzzle);
-const onFlashBoard = isOnFlashBoard(play, flashLevel);
 const { minMoves } = derivePlayRules(puzzle, play);
 const name = profile.name ?? null;
 // A player sees the top level's result on every board (decision 70).
@@ -116,9 +107,8 @@ const levelVsTop = play.flash
 const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.
 const hintUsed = !isDev && hintAsked;
-const flashExplained = isFlashExplained(Astro.request.headers);
 const levels = getPickerLevels(puzzle);
-const state = getPuzzleState(url, { name, stars, levelVsTop }, { ...play, onFlashBoard, levels });
+const state = getPuzzleState(url, { name, stars, levelVsTop }, { ...play, levels });
 
 // No archive date (no number): home, and say so
 const archiveHref = isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle);
@@ -157,9 +147,6 @@ startOver.searchParams.delete("error");
       hasSolved={isSolved(slug!, progress)}
       hintUsed={hintUsed}
       hasHintLimit={!isDev}
-      hasSkillLevel={profile.skillLevel !== null}
-      flashExplained={flashExplained}
-      flashLevel={flashLevel}
       bestMoves={play.flash ? undefined : progress.progress[slug!]}
     >
       <h1 slot="title" class="text-text-1">
@@ -180,10 +167,6 @@ startOver.searchParams.delete("error");
   {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} level={play.level} moves={play.moves} backHref={back.href} />}
 
   {state.kind === "pick" && <LevelDialog slug={slug!} levels={state.levels} />}
-
-  {state.kind === "flash" && (!!flashLevel || play.flash) && (
-    <FlashDialog action={getFlashHref(url.href)} search={url.search} isOn={state.on} closeHref={getFlashCloseHref(url.href)} />
-  )}
 
   {state.kind === "feedback" && (
     <FeedbackDialog
@@ -216,7 +199,7 @@ startOver.searchParams.delete("error");
 <script>
   import { openAsModal } from "@/lib/modal-dialog";
 
-  // The Name, Level, Flash, Feedback and Celebration dialogs render outside the island.
+  // The Name, Level, Feedback and Celebration dialogs render outside the island.
   document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
 
 </script>

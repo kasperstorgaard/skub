@@ -46,10 +46,10 @@ new app's preview. The switch needs every row ported or marked not kept.
 
 ## Flash
 
-| Flow                      | Routes                       | No-JS behaviour                                                                                  | E2E today                             | Keep? | Ported | Passes on next | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------- | ----- | ------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Turn Flash on, or not now | `POST /puzzles/[slug]/flash` | Form POST 303s back.                                                                             | `flash_test.ts`; web: `flash_test.ts` |       | yes    | yes            | Flash dialog, nudge and toolbar switch. Flash state lives in cookies. Port follows the [alignment items](design.md#clientserver-alignment), so the mechanism changes by design: 303 only, no JSON branch; the variant is `?variant=flash` in the URL. The dialog is server-rendered from `?flash=1`, and the switch is a link to it, a form post or, while on, a link to it again, as in Deno. The nudge shows to a stuck player, with JS only, as in Deno; it links to the dialog. |
-| Solve with Flash          | `POST /puzzles/[slug]`       | As a regular solve; 303 to `?tab=flash`. On next: 303 to the solved board with `?variant=flash`. | `flash_test.ts`; web: `flash_test.ts` |       | yes    | yes            | Kept off the high score; saved as Flash. Port follows the [alignment items](design.md#clientserver-alignment), so the mechanism changes by design: the variant is `?variant=flash` in the URL and sent with the solve, not read from a cookie. Fixes the variant TODO. Flash stays on for the day: a per-puzzle cookie remembers the mode, and the bare puzzle URL then redirects to `?variant=flash`.                                                                              |
+| Flow                      | Routes                       | No-JS behaviour                                                                                  | E2E today                      | Keep? | Ported | Passes on next | Notes                                                                                                                                                                           |
+| ------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------ | ----- | ------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Turn Flash on, or not now | `POST /puzzles/[slug]/flash` | Form POST 303s back.                                                                             | `flash_test.ts` (web: removed) | no    | yes    | yes            | Removed by levels (item 12): the dialog, nudge, toolbar switch, route and cookies are gone. `?variant=flash` still plays and parses for old links until item 10 redirects them. |
+| Solve with Flash          | `POST /puzzles/[slug]`       | As a regular solve; 303 to `?tab=flash`. On next: 303 to the solved board with `?variant=flash`. | `flash_test.ts` (web: removed) | no    | yes    | yes            | Removed by levels (item 12): the dialog, nudge, toolbar switch, route and cookies are gone. `?variant=flash` still plays and parses for old links until item 10 redirects them. |
 
 ## Solutions
 
@@ -231,12 +231,11 @@ test, the assertion, and why.
   player picks a level and lands on that board, run with and without JS); its
   Play is a plain GET to `?level=`, with no cookie. The page object's `goto`
   opens the authored level's `?level=` so every other puzzle test lands on a
-  board; `gotoBare` is the bare URL, which the Flash-cookie tests need.
-- `flash_test.ts`: turning Flash on (the dialog, the switch, or the remembered
-  mode on the bare URL) lands on `?level=` (the level the Flash start maps to),
-  not `?variant=flash`, and a Flash solve is a solve at that level.
-  `?variant=flash` still parses for old links. The Flash tool is offered only
-  where the puzzle has a lower level to land on (not on 5 and 6 move puzzles).
+  board; `gotoBare` is the bare URL, which the picker test needs.
+- `flash_test.ts` is removed by levels (item 12): the dialog, nudge, toolbar
+  switch, `POST /puzzles/[slug]/flash`, `flash_on` and `flash_explained` are
+  gone, with no level control left in the toolbar. `?variant=flash` still parses
+  and plays for old links; stored Flash solves and the Flash star stay.
 - `puzzle_test.ts`, the JS celebration and duplicate-solve tests: the heading
   assertion is dropped and the "See solutions" link kept, since the headline
   varies (Solved!, Perfect!, Amazing!) while the link only shows on a
@@ -258,5 +257,5 @@ test, the assertion, and why.
   spans the tutorial and home. The tutorial shows its welcome without the 303 to
   `?tutorial_step=welcome`, and a solved board shows the solved step whatever
   the step param says, as the page derives both from the URL.
-- `flash_test.ts`, "a Flash solver finds their solve on the Flash tab": runs
-  with JS only; without JS the solve is saved through a form first.
+- `flash_test.ts`, "a Flash solver finds their solve on the Flash tab": removed
+  with the Flash e2e (levels item 12); level tabs on solutions come at item 15.

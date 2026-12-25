@@ -16,7 +16,7 @@ export class PuzzlePage {
     return this.page.goto(`/puzzles/${slug}?level=${level}`);
   }
 
-  /** The bare puzzle URL: the level picker, or Flash's board when Flash is left on. */
+  /** The bare puzzle URL: the level picker. */
   gotoBare(slug: string) {
     return this.page.goto(`/puzzles/${slug}`);
   }
@@ -57,40 +57,14 @@ export class PuzzlePage {
     });
   }
 
-  /** The toolbar's Flash switch, while Flash is off. */
-  get flashSwitch() {
-    return this.page.getByRole("switch", { name: "Flash" });
-  }
-
-  /** The toolbar's Flash link, lit while Flash is on. */
-  get flashOnLink() {
-    return this.page.getByRole("link", { name: "Flash mode: on" });
-  }
-
   /** The nudge to the tutorial, shown to a new player. */
   get tutorialNudge() {
     return this.page.getByRole("link", { name: /learn the basics/i });
   }
 
-  /** The nudge to Flash, shown to a stuck player. */
-  get flashNudgeLink() {
-    return this.page.getByRole("link", { name: "Try Flash mode" });
-  }
-
-  /** The Flash dialog, the only dialog on a board that isn't solved. */
-  get flashDialog() {
-    return this.page.getByRole("dialog");
-  }
-
   /** Any dialog's heading: the solved board's name form or celebration. */
   get dialogHeading() {
     return this.page.getByRole("dialog").getByRole("heading");
-  }
-
-  /** The first time, the switch opens the dialog; "Try it" turns Flash on. */
-  async turnOnFlash() {
-    await this.flashSwitch.click();
-    await this.flashDialog.getByRole("button", { name: "Try it" }).click();
   }
 
   get heading() {

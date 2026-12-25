@@ -213,6 +213,12 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## Play
 
+- **A stuck player can step down a level.** With Flash gone, a player stuck on
+  hard has no in-play way to an easier level; they reopen the puzzle and pick
+  again. A nudge during play could offer the next level down. Careful with tone:
+  it can read as "this is too hard for you". Copy states facts, never grades,
+  and it only ever points down.
+
 - **A first solver names themselves inside the celebration.** After the switch,
   the name form and the celebration become one outcome view: solving as a new
   player asks for a name where the stars would be, instead of a separate form.

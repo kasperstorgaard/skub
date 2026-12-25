@@ -205,7 +205,6 @@ export function getResetHref(href: string) {
   url.searchParams.delete("hint_none");
   url.searchParams.delete("dialog");
   url.searchParams.delete("saved");
-  url.searchParams.delete("flash");
 
   return url.href;
 }
@@ -260,36 +259,6 @@ export function getHintCloseHref(href: string) {
 export function getCelebrationCloseHref(href: string) {
   const url = new URL(href);
   url.searchParams.set("closed", "1");
-  return url.href;
-}
-
-/** The puzzle's Flash route, which turns Flash on and plays the Flash start. */
-export function getFlashHref(href: string) {
-  const url = new URL(href);
-  const slugMatcher = /\/puzzles\/([^/]+)/;
-
-  const matches = url.pathname.match(slugMatcher) ?? [];
-  const slug = matches[1];
-
-  if (!slug) throw new Error("Unable to get slug from URL");
-
-  url.pathname = `/puzzles/${slug}/flash`;
-  url.search = "";
-
-  return url.href;
-}
-
-/** The same board with the Flash dialog open (`?flash=1`). */
-export function getFlashDialogHref(href: string) {
-  const url = new URL(href);
-  url.searchParams.set("flash", "1");
-  return url.href;
-}
-
-/** The same board with the Flash dialog closed. */
-export function getFlashCloseHref(href: string) {
-  const url = new URL(href);
-  url.searchParams.delete("flash");
   return url.href;
 }
 

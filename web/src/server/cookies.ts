@@ -31,12 +31,8 @@ const COOKIES = {
   legacyAuthSession: { name: "auth_session", maxAge: YEAR, httpOnly: true },
   // A tracking id or "declined"; the client reads it to hide the banner.
   consent: { name: "tracking_id", maxAge: YEAR, httpOnly: false },
-  // The Flash dialog was answered; a week away brings it back.
-  flashExplained: { name: "flash_explained", maxAge: DAY * 7, httpOnly: true },
   // The puzzle's hint is spent; path-scoped to the puzzle.
   hint: { name: "hint_used", maxAge: DAY, httpOnly: true },
-  // Flash is left on for the puzzle; path-scoped to it. Only remembers the mode.
-  flashOn: { name: "flash_on", maxAge: DAY, httpOnly: true },
 } as const;
 
 type Cookie = (typeof COOKIES)[keyof typeof COOKIES];
@@ -63,8 +59,8 @@ function read(headers: Headers, { name }: Cookie): string | undefined {
   return getCookies(headers)[name];
 }
 
-function clear(headers: Headers, { name }: Cookie, path = "/") {
-  deleteCookie(headers, name, { path });
+function clear(headers: Headers, { name }: Cookie) {
+  deleteCookie(headers, name, { path: "/" });
 }
 
 export type Session = { sessionId: string; playerId: string };
@@ -177,36 +173,4 @@ export function setHintCookie(
     secure,
     path: `/puzzles/${slug}`,
   });
-}
-
-/** Whether the Flash dialog has been answered, either way. */
-export function isFlashExplained(headers: Headers): boolean {
-  return read(headers, COOKIES.flashExplained) === "1";
-}
-
-/** Marks Flash as explained on every puzzle. */
-export function setFlashExplained(headers: Headers, secure: boolean): void {
-  write(headers, COOKIES.flashExplained, { value: "1", secure });
-}
-
-/** Whether Flash was left on for the puzzle in the last 24 hours. */
-export function isFlashOn(headers: Headers): boolean {
-  return read(headers, COOKIES.flashOn) === "1";
-}
-
-/** Keeps Flash on for `slug`, scoped to its path. */
-export function setFlashOn(
-  headers: Headers,
-  { slug, secure }: { slug: string; secure: boolean },
-): void {
-  write(headers, COOKIES.flashOn, {
-    value: "1",
-    secure,
-    path: `/puzzles/${slug}`,
-  });
-}
-
-/** Turns the remembered Flash off for `slug`. */
-export function clearFlashOn(headers: Headers, slug: string): void {
-  clear(headers, COOKIES.flashOn, `/puzzles/${slug}`);
 }

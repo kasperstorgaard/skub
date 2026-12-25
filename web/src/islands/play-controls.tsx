@@ -2,7 +2,6 @@ import type { Signal } from "@preact/signals";
 import { clsx } from "clsx/lite";
 
 import { useGameShortcuts } from "@/client/keyboard.ts";
-import { FlashSwitch } from "@/components/flash-switch.tsx";
 import { HintFields } from "@/components/hint-fields.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowArcLeft } from "@/components/icons/arrow-arc-left.ts";
@@ -14,8 +13,6 @@ import { KeyHint } from "@/components/key-hint.tsx";
 import { Toolbar } from "@/components/toolbar.tsx";
 import {
   decodeStateOrEmpty,
-  getFlashDialogHref,
-  getFlashHref,
   getHintOpenHref,
   getRedoHref,
   getResetHref,
@@ -26,12 +23,6 @@ type PlayControlsProps = {
   href: Signal<string>;
   /** With JS the links play in place: it gets each link's href instead of a navigation. */
   onNavigate: (href: string) => void;
-  /** The Flash switch, for puzzles that have a Flash start. */
-  flash?: {
-    isOn: boolean;
-    /** The Flash dialog was answered before, so the switch skips it. */
-    isExplained: boolean;
-  };
   /** The hint tool: a form post, which works without JS (the server solves it); with JS it opens the hint in place. */
   hint?: {
     /** The hint route the form posts to. */
@@ -143,49 +134,6 @@ function HintTool({
   );
 }
 
-function FlashTool({
-  href,
-  isOn,
-  isExplained,
-}: {
-  href: string;
-  isOn: boolean;
-  isExplained: boolean;
-}) {
-  return (
-    <>
-      <FlashSwitch
-        action={getFlashHref(href)}
-        dialogHref={getFlashDialogHref(href)}
-        isOn={isOn}
-        isExplained={isExplained}
-        className={clsx(TOOL, "text-text-2")}
-        iconClassName="text-[1.25rem] max-lg:text-[2rem]"
-      />
-      {/* Flash has no key: the hint column stays empty */}
-      <span aria-hidden="true" className="max-lg:hidden" />
-    </>
-  );
-}
-
-/** Set apart after the tools: Flash, and on a draft the way back to editing. */
-function ExtraTools({
-  href,
-  flash,
-  edit,
-}: {
-  href: string;
-  flash: PlayControlsProps["flash"];
-  edit?: boolean;
-}) {
-  return (
-    <>
-      {flash && <FlashTool href={href} {...flash} />}
-      {edit && <EditTool />}
-    </>
-  );
-}
-
 function EditTool() {
   return (
     <>
@@ -224,7 +172,6 @@ function ArrowKeysHint() {
 export function PlayControls({
   href,
   onNavigate,
-  flash,
   hint,
   edit,
   className,
@@ -266,7 +213,7 @@ export function PlayControls({
         keys="⇧U"
         onNavigate={onNavigate}
       />
-      <ExtraTools href={href.value} flash={flash} edit={edit} />
+      {edit && <EditTool />}
       <ArrowKeysHint />
     </Toolbar>
   );
