@@ -355,7 +355,6 @@
       "files": [
         "src/game/board.ts",
         "src/game/parser.ts",
-        "src/game/recommendation.ts",
         "src/game/solver.ts",
         "src/game/streak.ts",
         "src/game/wall-runs.ts"
@@ -398,7 +397,6 @@
         "src/game/flash_test.ts",
         "src/game/metric-catalog_test.ts",
         "src/game/paths_test.ts",
-        "src/game/recommendation_test.ts",
         "src/game/score_test.ts",
         "src/game/scoring_test.ts",
         "src/game/skill_test.ts",
@@ -454,7 +452,6 @@
         "src/game/list.ts",
         "src/game/loader.ts",
         "src/game/paths.ts",
-        "src/game/recommendation.ts",
         "src/game/score.ts",
         "src/game/score_test.ts",
         "src/game/scoring.ts",

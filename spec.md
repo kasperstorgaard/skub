@@ -34,6 +34,6 @@ offered onboarding in order.
 
 ## Non-goals
 
-- Removing skill from the player, PlayerDO and import, or the `difficulty`
-  label (item 19).
+- Removing skill from the player, PlayerDO and import, or the `difficulty` label
+  (item 19).
 - Moving the tutorial card and nudge to another signal (item 19).

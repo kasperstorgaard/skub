@@ -252,9 +252,13 @@ difference), and design.md and rollout.md where it changes what they say.
     hard by default, level links keep the period and period links keep an asked
     level.
 18. **Play next without skill.** `pickRecommendedSlug` by onboarding solved, and
-    the endgame per authored level. About 8.
+    the endgame per authored level. About 8. Landed: the tutorial counts as done
+    once the player has a skill level, since its solve isn't stored.
 19. **Skill and difficulty retired.** Skill off the player, PlayerDO and import;
-    the `difficulty` label out of `web/`. About 4–8.
+    the `difficulty` label out of `web/`. About 4–8. The "has a skill level"
+    signal for the tutorial (Play next, home card, nudge) becomes a stored
+    `tutorialDone` on the profile, and the import maps "had a skill level" to
+    it.
 
 ## Non-goals
 

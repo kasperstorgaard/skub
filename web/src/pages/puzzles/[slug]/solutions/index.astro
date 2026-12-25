@@ -33,7 +33,7 @@ const isFlash = hasFlash && isFlashVariant(Astro.url.searchParams);
 const skip = isFlash ? puzzle.flashStart!.length : 0;
 const { id, profile, progress } = Astro.locals.player;
 const feedbackStep = getFeedbackStep(Astro.url);
-const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress.progress) : "/";
+const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress) : "/";
 // A solver who hasn't rated it is asked how it was.
 const askRating = isSolved(slug!, progress) && !progress.rated.includes(slug!);
 
