@@ -731,7 +731,7 @@ test("a Flash solve is listed at its stored level", () => {
   );
 });
 
-test("a solve is not listed at another level", () => {
+test("a level lists only that level's solves", () => {
   const db = new Database(":memory:");
   migratePuzzle((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -756,6 +756,26 @@ test("a solve is not listed at another level", () => {
       puzzle: { minMoves: 1 },
     },
   );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p2",
+      name: "Bo",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      level: "hard" as const,
+      puzzle: { minMoves: 1 },
+    },
+  );
 
   const result = listBestSolves(
     (sql, ...p) => ({
@@ -763,12 +783,12 @@ test("a solve is not listed at another level", () => {
     }),
     "hard",
     { full: "easy", flash: "easy" },
-  );
+  ).map((row) => row.playerId);
 
-  assertEquals(result, []);
+  assertEquals(result, ["p2"]);
 });
 
-test("a Flash solve is not listed outside its stored level", () => {
+test("a Flash solve is listed at its mapped level", () => {
   const db = new Database(":memory:");
   migratePuzzle((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -798,11 +818,11 @@ test("a Flash solve is not listed outside its stored level", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "easy",
-    { full: "easy", flash: "medium" },
-  );
+    "medium",
+    { full: "hard", flash: "medium" },
+  ).map((row) => row.playerId);
 
-  assertEquals(result, []);
+  assertEquals(result, ["p1"]);
 });
 
 test("a solve stored without a level is listed at the authored one", () => {

@@ -308,12 +308,11 @@ export function latestRating(exec: Exec, playerId: string): Rating | undefined {
   };
 }
 
-/** Which solves a path read counts: any, a full solve, or a Flash one. */
-export type SolveVariant = "any" | "full" | "flash";
+/** Which solves a path read counts: full ones or Flash ones. */
+export type SolveVariant = "full" | "flash";
 
 /** The SQL predicate for each variant, the one place that maps it. */
 const variantPredicate: Record<SolveVariant, string> = {
-  any: "1 = 1",
   full: "flash = 0",
   flash: "flash = 1",
 };
