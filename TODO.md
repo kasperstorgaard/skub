@@ -328,10 +328,11 @@ PR finishes only part of an item, trim the item to what is left.
 
 - **A solve says what it did.** Easy's one star reads like a participation
   trophy. Kasper is tempted to drop stars on easy, its celebration stating plain
-  facts, and to explore facts about the solve itself instead: "You moved 3
-  blockers", or a mid-move block, where a blocker stops a piece partway, his
-  favourite kind of puzzle moment. Facts, not points or badges. Needs an idea
-  pass and a sketch. Exploring, not agreed.
+  facts, and to explore facts about the solve itself instead, shown as icons
+  with a short legend below each (a blocker icon over "3 blockers"), not as text
+  explainers. A mid-move block, where a blocker stops a piece partway, his
+  favourite kind of puzzle moment, could be one. Facts, not points or badges.
+  Needs an idea pass and a sketch. Exploring, not agreed.
 
 ## Login
 
