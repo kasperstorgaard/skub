@@ -374,6 +374,14 @@ PR finishes only part of an item, trim the item to what is left.
   which mixes difficulty and interest; interest stays Kasper's pick, building on
   the candidates' manual rating.
 
+- **A puzzle can have a double target.** An old idea brought back: a second
+  target, either a checkpoint the piece must pass through before it can finish,
+  or an optional extra target that earns something more. Under "A solve says
+  what it did" it could have an icon of its own. Touches the solver (its state
+  includes whether the checkpoint was visited), the editor, the puzzle format
+  and levels (starts cut from an optimal solution still work; one cut after the
+  checkpoint begins with it visited). Exploring, not agreed.
+
 ## Login
 
 - **A login can only be finished in the browser that started it.** Today any
