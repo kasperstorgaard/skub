@@ -11,6 +11,25 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## Scoring
 
+- **Stars reward the harder levels.** Today every level earns the same 1–3 stars
+  (solve, perfect, pioneer), so an easy solve scores like a hard one. Agreed
+  with Kasper (2026-12-25), replacing the per-level stars in levels.md and
+  decision 67, and amending decision 70:
+  - **Stars:** at the puzzle's top level (hard, or medium/easy when that's the
+    hardest it offers) 3 for perfect, 2 within 1–2 moves of perfect, 1
+    otherwise. Medium below the top: 2 for perfect, else 1. Easy below the top:
+    always 1.
+  - **A puzzle's best stars count,** whatever level earned them: a 1-star hard
+    never replaces a 2-star medium (decision 70 kept the highest level's).
+  - **Pioneer leaves the stars:** its own icon, earned only at the puzzle's top
+    level (as for 3 stars), within 1 move of perfect. The first X players on a
+    path earn it, X = max(1, weekly active players / 100), so today it is still
+    unique. Judged once, when the solve is stored, and never taken back. Worth
+    50 points on that level's weekly and all-time boards. Its icon is Phosphor's
+    `path`, redrawn as a stroke so it draws in (`stroke-dashoffset`, CSS only,
+    after the stars land; drawn at once under reduced motion).
+  - **Past stars stay as earned;** new solves use the new rule.
+
 - **Revamp scoring now that we have better data.** Weight fitting was previously
   blocked on label count. That block is gone.
 
@@ -57,11 +76,6 @@ PR finishes only part of an item, trim the item to what is left.
   Re-read the calibration history before re-weighting — several past conclusions
   were fit to a one-directional `too-easy` bias that the board/route tag split
   has since corrected.
-
-- **Pioneer stays within reach as players grow.** Today only the first to find a
-  path is its pioneer; with more players the paths get claimed early and the
-  star stops being earnable. Make it the first X on a path, X growing with the
-  player count.
 
 ## Hosting
 
@@ -272,9 +286,9 @@ PR finishes only part of an item, trim the item to what is left.
   solves have.
 
 - **A player's first stars come with an explainer.** The first celebration a
-  player sees says what stars are and how to earn them: one for a solution, two
-  for perfect or pioneer, three for both, and that a puzzle's stars are your
-  best solution's, not a sum.
+  player sees says what stars are and how to earn them: how they're earned (see
+  "Stars reward the harder levels"), and that a puzzle's stars are your best
+  solution's, not a sum.
 
 - **A first solve feels celebrated.** Today a player's first solve, with no name
   yet, gets the plain name dialog ("Solved!", a name field, Post), while every
