@@ -367,23 +367,47 @@ function getBadge(
   return { minMoves, hideMinMoves: !hasSolved, bestMoves };
 }
 
-/** The puzzle's name, and its score beside it. */
-function TitleRow({
-  title,
-  level,
-  badge,
-}: {
+/** Throwaway: `?look=1|2|3` flips the header layout, 1 by default. */
+function getLook(href: string) {
+  const look = new URL(href).searchParams.get("look");
+  return look === "2" || look === "3" ? look : "1";
+}
+
+type HeaderProps = {
   title: ComponentChildren;
   level?: Level;
-  badge: ComponentChildren;
-}) {
+  look: "1" | "2" | "3";
+  badge: ComponentProps<typeof ScoreBadge>;
+};
+
+/** Look 1: the title left; level above the score on the right, edges aligned. */
+function TitleRow({ title, level, look, badge }: HeaderProps) {
+  const isStat = look !== "1";
   return (
     <div className="flex items-end justify-between gap-fl-1 flex-wrap">
       {title}
-      <div className="flex items-end gap-fl-2">
-        {level && <LevelLabel level={level} />}
-        {badge}
-      </div>
+      {look === "1" && (
+        <div className="grid justify-items-end">
+          {level && <LevelLabel level={level} />}
+          <ScoreBadge {...badge} smallTarget />
+        </div>
+      )}
+      {isStat && look === "2" && (
+        <p className="w-full flex items-baseline gap-fl-1">
+          {level && <LevelLabel level={level} />}
+          <ScoreBadge {...badge} bare />
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Look 3: under the board, a quiet status bar: the level left, the count right. */
+function StatusBar({ level, badge }: Pick<HeaderProps, "level" | "badge">) {
+  return (
+    <div className="flex items-baseline justify-between gap-fl-1 mt-fl-2">
+      {level ? <LevelLabel level={level} /> : <span />}
+      <ScoreBadge {...badge} bare />
     </div>
   );
 }
@@ -401,6 +425,7 @@ type BoardPlayProps = Pick<
     hint: ReturnType<typeof getHintTool> | undefined;
     preview?: boolean;
     nudge: ComponentChildren;
+    status?: ComponentChildren;
   };
 
 /** The board, and the controls beside it. */
@@ -414,6 +439,7 @@ function BoardPlay({
   onNavigate,
   nudge,
   preview,
+  status,
   ...animations
 }: BoardPlayProps) {
   return (
@@ -431,6 +457,8 @@ function BoardPlay({
         locked={locked}
         onNavigate={onNavigate}
       />
+
+      {status}
 
       <PlayControls
         href={href}
@@ -453,11 +481,13 @@ function BoardPlay({
 export function PuzzleRoot(props: PuzzleRootProps) {
   const { slug, name, stars, puzzle, title, level, error } = props;
   const { href, onNavigate } = useHref(props.href);
+  const look = getLook(href.value);
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
   const rules = derivePlayRules(puzzle, play);
   const { start, minMoves } = rules;
   const locked = rules.locked || !!props.readonly;
+  const badge = { ...getBadge(props, minMoves), href };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
   const replay = useReplay(start, play.moves, isHydrated && !!props.replay);
   // Spent in place: the page's flag is stale until it reloads
@@ -474,10 +504,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
 
   return (
     <>
-      <TitleRow
-        {...{ title, level }}
-        badge={<ScoreBadge {...getBadge(props, minMoves)} href={href} />}
-      />
+      <TitleRow {...{ title, level, look }} {...{ badge }} />
 
       {play.error && error}
 
@@ -487,6 +514,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         replay={replay}
         nudge={props.nudge}
         preview={props.preview}
+        status={look === "3" && <StatusBar {...{ level, badge }} />}
         hint={
           props.preview
             ? undefined

@@ -9,63 +9,23 @@ type LevelLabelProps = {
 
 // Full class names, so Tailwind finds them.
 const TONES = {
-  easy: {
-    text: "text-teal-4",
-    tint: "bg-teal-4/30",
-    outline: "border-teal-4 text-teal-4",
-  },
-  medium: {
-    text: "text-violet-5",
-    tint: "bg-violet-5/35",
-    outline: "border-violet-5 text-violet-5",
-  },
-  hard: {
-    text: "text-orange-6",
-    tint: "bg-orange-6/30",
-    outline: "border-orange-6 text-orange-6",
-  },
+  easy: "text-teal-4",
+  medium: "text-violet-5",
+  hard: "text-orange-6",
 } as const;
 
-/** Exploration: three looks for the level label, side by side. */
+/** The level a board is played at: semibold text in the level's tone. */
 export function LevelLabel({ level, className }: LevelLabelProps) {
-  const tone = TONES[level];
-  const name = (
-    <>
+  return (
+    <p
+      className={clsx(
+        "text-3 font-semibold leading-loose",
+        TONES[level],
+        className,
+      )}
+    >
       <span className="sr-only">Level: </span>
       {LEVEL_NAMES[level]}
-    </>
-  );
-
-  return (
-    <div className={clsx("flex items-end gap-fl-2", className)}>
-      <div className="grid justify-items-center gap-1">
-        <p className={clsx("text-3 font-semibold leading-loose", tone.text)}>
-          {name}
-        </p>
-        <span className="text-00 text-text-2">A</span>
-      </div>
-      <div className="grid justify-items-center gap-1">
-        <p
-          className={clsx(
-            "rounded-round px-2 py-0.5 text-2 text-text-1",
-            tone.tint,
-          )}
-        >
-          {name}
-        </p>
-        <span className="text-00 text-text-2">B</span>
-      </div>
-      <div className="grid justify-items-center gap-1">
-        <p
-          className={clsx(
-            "rounded-round border border-solid bg-transparent px-2 py-0.5 text-2",
-            tone.outline,
-          )}
-        >
-          {name}
-        </p>
-        <span className="text-00 text-text-2">C</span>
-      </div>
-    </div>
+    </p>
   );
 }

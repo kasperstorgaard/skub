@@ -12,6 +12,10 @@ type ScoreBadgeProps = {
   hideMinMoves?: boolean;
   /** The player's best on the puzzle, in place of the shortest. */
   bestMoves?: number;
+  /** Throwaway look: no box, just the count. */
+  bare?: boolean;
+  /** Throwaway look: the target a step smaller. */
+  smallTarget?: boolean;
   className?: string;
 };
 
@@ -22,22 +26,24 @@ export function ScoreBadge({
   moves,
   hideMinMoves,
   bestMoves,
+  bare,
+  smallTarget,
   className,
 }: ScoreBadgeProps) {
   return (
     <span
       className={clsx(
-        "difficulty-badge relative flex items-stretch overflow-hidden rounded-2",
-        "leading-loose text-4 lg:text-3 tracking-wider",
-        "bg-raised-1",
+        "difficulty-badge relative flex items-stretch overflow-hidden",
+        "leading-loose tracking-wider",
+        bare ? "text-3 text-text-2" : "rounded-2 text-4 lg:text-3 bg-raised-1",
         className,
       )}
     >
       <span
         className={clsx(
           // 71px at the badge's 20px text, scaling with it
-          "grid place-items-center px-2 min-w-[3.55em] text-center cursor-help",
-          "bg-raised-2",
+          "grid place-items-center text-center cursor-help",
+          !bare && "px-2 min-w-[3.55em] bg-raised-2",
         )}
         title={
           bestMoves !== undefined
@@ -53,6 +59,7 @@ export function ScoreBadge({
           minMoves={minMoves}
           hideMinMoves={hideMinMoves}
           best={bestMoves}
+          smallTarget={smallTarget}
         />
       </span>
     </span>
