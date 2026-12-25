@@ -215,17 +215,8 @@ difference), and design.md and rollout.md where it changes what they say.
      (removed by item 12), offered only where the puzzle has that level's start.
      Landed in this part. About 4.
 
-# <<<<<<< HEAD
-
-**Then: listings show the level beside the stars.** A solved puzzle's card
-(archive, calendar, home) shows the level its stars are from, bottom right; an
-unsolved puzzle shows no label. It replaces the authored `difficulty` label
-wherever web/ shows one. About 4.
-
    **Then: a board URL always names its level,** the authored one included, so
    only links from before levels lack it. Landed.
-
->>>>>>> c570e00b (A board URL always names its level)
 
 10. **Old links land on a level.** No-level links with moves, `?variant=flash`
     and `?tab=flash` 303 to their level; the og-image draws the URL's level.
