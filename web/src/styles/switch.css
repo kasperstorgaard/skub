@@ -16,6 +16,10 @@
     --highlight-size: 0;
 
     flex-shrink: 0;
+    /* A tap target as tall as .btn; the track stays centred in it */
+    display: grid;
+    align-content: center;
+    min-block-size: 44px;
     margin: 0;
     padding: 0;
     border: none;
@@ -68,5 +72,20 @@
 
   .gui-switch:hover > span::before {
     --highlight-size: 0.5rem;
+  }
+
+  /* Forced colours drop the backgrounds the track and thumb are drawn with */
+  @media (forced-colors: active) {
+    .gui-switch > span {
+      outline: 2px solid CanvasText;
+    }
+
+    .gui-switch > span::before {
+      background: CanvasText;
+    }
+
+    .gui-switch[aria-checked="true"] > span::before {
+      background: Highlight;
+    }
   }
 }

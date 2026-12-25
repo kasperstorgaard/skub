@@ -232,10 +232,11 @@ test, the assertion, and why.
   Play is a POST that 303s to `?level=`. The page object's `goto` opens the
   authored level's `?level=` so every other puzzle test lands on a board;
   `gotoBare` is the bare URL, which the picker test needs.
-- Hard mode (levels items 13 and 14), new in web/: set from the picker or the
-  profile page, it sends a bare puzzle URL straight to the top level
-  (`puzzle_test.ts`); switched off on the profile page, the picker is back
-  (`e2e/hard-mode-journey_test.ts`).
+- Hard mode (levels items 13 and 14), new in web/: set from the picker, it sends
+  a bare puzzle URL straight to the top level (`puzzle_test.ts`); switched off
+  on the profile page, the picker is back (`e2e/hard-mode-journey_test.ts`).
+  Switching it on from the profile page is covered only by the `parseProfile`
+  unit test.
 - Old links (levels item 10), new in web/: a puzzle URL with moves and no
   `?level=` 303s to the authored level, moves kept, and `?variant=flash` 303s to
   its level without them (`puzzle_test.ts`).
