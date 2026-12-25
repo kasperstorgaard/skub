@@ -77,6 +77,14 @@ export function getStoredLevels(
   };
 }
 
+/** The level a solve counts at: its own, else where one stored without it sits. */
+export function getSolveLevel(
+  solve: { level: Level | null; flash: boolean },
+  stored: { full: Level; flash: Level },
+): Level {
+  return solve.level ?? (solve.flash ? stored.flash : stored.full);
+}
+
 /** The levels a puzzle offers: its authored level and every one below it. */
 export function getLevels(minMoves: number): Level[] {
   return LEVELS.slice(0, LEVELS.indexOf(getLevel(minMoves)) + 1);

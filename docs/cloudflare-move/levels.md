@@ -193,7 +193,8 @@ difference), and design.md and rollout.md where it changes what they say.
    which doesn't exist yet, so it waits for it. The full-solve case is already
    covered: a null level reads as the authored level. What's left is mapping
    Flash solves by moves left, with a pure mapper in `game/levels.ts` that the
-   import calls. About 4.
+   import calls. About 4. The import also writes the per-level all-time rows
+   (`level_best` and `total` in the HighscoreDO).
 9. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across the
    puzzle page, the solve descriptor and queued solve, the celebration and name
    dialogs, and the e2e helpers. From here until PR 12, the Flash switch lands
@@ -244,9 +245,9 @@ difference), and design.md and rollout.md where it changes what they say.
 14. **Hard mode on the profile page.** The switch. Landed. About 4.
 15. **Solutions by level.** Level tabs replace the Flash tab. About 4.
 16. **High score totals per level.** The store side, weekly and all-time. About
-    4–8. Weekly landed: a solve stored without a level counts at the authored
-    one, a Flash solve at its mapped one, and `/highscore` shows the week's hard
-    board until item 17. All-time is still open.
+    4–8. Landed: on both boards a solve stored without a level counts at the
+    authored one and a Flash solve at its mapped one, and `/highscore` shows the
+    hard board until item 17.
 17. **A high score per level.** The level row on `/highscore`. About 4.
 18. **Play next without skill.** `pickRecommendedSlug` by onboarding solved, and
     the endgame per authored level. About 8.

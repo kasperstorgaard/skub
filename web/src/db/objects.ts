@@ -22,13 +22,13 @@ import { registryMigrations } from "@/db/registry-store.ts";
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags } from "@/db/stars.ts";
 import * as store from "@/db/store.ts";
-import type { Level } from "@/game/levels.ts";
+import { getSolveLevel, type Level } from "@/game/levels.ts";
 import type { StoredProgress } from "@/game/progress.ts";
 import {
   gameFeedbackEmail,
   puzzleFeedbackEmail,
 } from "@/server/feedback-email.ts";
-import { getPuzzle } from "@/server/puzzles.ts";
+import { getPuzzle, levelsOf } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 import { sendEmail, type OutgoingEmail } from "@/server/resend.ts";
 import { submissionEmail } from "@/server/submission-email.ts";
@@ -283,12 +283,14 @@ export class HighscoreDO extends StoreObject {
     return this.write((exec) => highscore.setPlayerName(exec, playerId, name));
   }
 
-  readTop(limit: number): highscore.HighscoreRow[] {
-    return this.read([], (exec) => highscore.readTop(exec, limit));
+  readTop(level: Level, limit: number): highscore.HighscoreRow[] {
+    return this.read([], (exec) => highscore.readTop(exec, level, limit));
   }
 
-  readRank(playerId: string) {
-    return this.read(null, (exec) => highscore.readRank(exec, playerId));
+  readPlayer(playerId: string, level: Level) {
+    return this.read(null, (exec) =>
+      highscore.readPlayer(exec, playerId, level),
+    );
   }
 }
 
@@ -489,14 +491,17 @@ async function deliverSolution(
     flash: Number(row.flash),
   });
 
+  const level = row.level === null ? null : (String(row.level) as Level);
+  const flash = row.flash === 1;
+
   await Promise.all([
     withTimeout(
       store.player(playerId).projectSolve({
         id: String(row.id),
         slug,
         moveCount: Number(row.move_count),
-        flash: row.flash === 1,
-        level: row.level === null ? null : (String(row.level) as Level),
+        flash,
+        level,
         stars,
         at: Number(row.created_at),
       }),
@@ -505,6 +510,7 @@ async function deliverSolution(
       store.highscore().projectSolve({
         playerId,
         slug,
+        level: getSolveLevel({ level, flash }, levelsOf(slug)),
         stars,
         name: String(row.name),
       }),

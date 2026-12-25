@@ -1,5 +1,6 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { toStarFlags, toStarRank } from "@/db/stars.ts";
+import type { Level } from "@/game/levels.ts";
 import {
   emptyUserScore,
   SCORE_POINTS,
@@ -35,6 +36,33 @@ export const highscoreMigrations: readonly Migration[] = [
     // Rank order: points, then first, then perfect, then id, highest first.
     "CREATE INDEX player_by_rank ON player (points DESC, first DESC, perfect DESC, id DESC)",
   ],
+  // Bests and totals per level. `best` and `player`'s totals stay as they were,
+  // unread; `player` keeps the names.
+  [
+    `CREATE TABLE level_best (
+      player_id TEXT NOT NULL,
+      level TEXT NOT NULL,
+      slug TEXT NOT NULL,
+      solve INTEGER NOT NULL,
+      perfect INTEGER NOT NULL,
+      first INTEGER NOT NULL,
+      flash INTEGER NOT NULL,
+      rank INTEGER NOT NULL,
+      PRIMARY KEY (player_id, level, slug)
+    )`,
+    `CREATE TABLE total (
+      player_id TEXT NOT NULL,
+      level TEXT NOT NULL,
+      solve INTEGER NOT NULL,
+      perfect INTEGER NOT NULL,
+      first INTEGER NOT NULL,
+      flash INTEGER NOT NULL,
+      points INTEGER NOT NULL,
+      PRIMARY KEY (player_id, level)
+    )`,
+    // Rank order within a level.
+    "CREATE INDEX total_by_rank ON total (level, points DESC, first DESC, perfect DESC, player_id DESC)",
+  ],
 ];
 
 /** Bring the HighscoreDO's tables up to date. */
@@ -46,28 +74,33 @@ export function migrateHighscore(exec: Exec): void {
 export type HighscoreSolve = {
   playerId: string;
   slug: string;
+  /** The level it counts at. */
+  level: Level;
   /** The solution's stars. */
   stars: ScoreKind[];
 };
 
 /**
- * Raises the player's best on the puzzle, then recomputes their totals from
- * their bests. A max, so redelivery and order change nothing. Pure on `exec`.
+ * Raises the player's best on the puzzle at the level, then recomputes their
+ * total there from their bests. A max, so redelivery and order change nothing.
+ * Pure on `exec`.
  */
 export function projectSolve(exec: Exec, row: HighscoreSolve): void {
-  const { playerId, slug, stars } = row;
+  const { playerId, slug, level, stars } = row;
   const flags = toStarFlags(stars);
   exec(
-    `INSERT INTO best (player_id, slug, solve, perfect, first, flash, rank)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (player_id, slug) DO UPDATE SET
+    `INSERT INTO level_best
+       (player_id, level, slug, solve, perfect, first, flash, rank)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (player_id, level, slug) DO UPDATE SET
        solve = excluded.solve,
        perfect = excluded.perfect,
        first = excluded.first,
        flash = excluded.flash,
        rank = excluded.rank
-     WHERE excluded.rank > best.rank`,
+     WHERE excluded.rank > level_best.rank`,
     playerId,
+    level,
     slug,
     flags.solve,
     flags.perfect,
@@ -77,17 +110,19 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
   ).toArray();
 
   exec(
-    `INSERT INTO player (id, solve, perfect, first, flash, points)
-     SELECT player_id, SUM(solve), SUM(perfect), SUM(first), SUM(flash),
-       SUM(solve) * ?2 + SUM(perfect) * ?3 + SUM(first) * ?4 + SUM(flash) * ?5
-     FROM best WHERE player_id = ?1 GROUP BY player_id
-     ON CONFLICT (id) DO UPDATE SET
+    `INSERT INTO total (player_id, level, solve, perfect, first, flash, points)
+     SELECT player_id, level, SUM(solve), SUM(perfect), SUM(first), SUM(flash),
+       SUM(solve) * ?3 + SUM(perfect) * ?4 + SUM(first) * ?5 + SUM(flash) * ?6
+     FROM level_best WHERE player_id = ?1 AND level = ?2
+     GROUP BY player_id, level
+     ON CONFLICT (player_id, level) DO UPDATE SET
        solve = excluded.solve,
        perfect = excluded.perfect,
        first = excluded.first,
        flash = excluded.flash,
        points = excluded.points`,
     playerId,
+    level,
     SCORE_POINTS.solve,
     SCORE_POINTS.perfect,
     SCORE_POINTS.first,
@@ -112,7 +147,7 @@ export type HighscoreRow = {
   points: number;
 };
 
-type PlayerRow = {
+type TotalRow = {
   id: string;
   name: string | null;
   solve: number;
@@ -122,9 +157,11 @@ type PlayerRow = {
   points: number;
 };
 
-const PLAYER_COLUMNS = "id, name, solve, perfect, first, flash, points";
+const SELECT_TOTALS = `SELECT t.player_id AS id, p.name, t.solve, t.perfect,
+     t.first, t.flash, t.points
+   FROM total t LEFT JOIN player p ON p.id = t.player_id`;
 
-function toRow(row: PlayerRow): HighscoreRow {
+function toRow(row: TotalRow): HighscoreRow {
   const { solve, perfect, first, flash } = row;
   return {
     playerId: row.id,
@@ -134,36 +171,33 @@ function toRow(row: PlayerRow): HighscoreRow {
   };
 }
 
-/** The top of the all-time ranking, in rank order. */
-export function readTop(exec: Exec, limit: number): HighscoreRow[] {
-  return exec<PlayerRow>(
-    `SELECT ${PLAYER_COLUMNS} FROM player WHERE points > 0
-     ORDER BY points DESC, first DESC, perfect DESC, id DESC LIMIT ?`,
+/** The top of a level's all-time ranking, in rank order. */
+export function readTop(
+  exec: Exec,
+  level: Level,
+  limit: number,
+): HighscoreRow[] {
+  return exec<TotalRow>(
+    `${SELECT_TOTALS} WHERE t.level = ? AND t.points > 0
+     ORDER BY t.points DESC, t.first DESC, t.perfect DESC, t.player_id DESC
+     LIMIT ?`,
+    level,
     limit,
   )
     .toArray()
     .map(toRow);
 }
 
-/** A player's row and 1-based rank; null while they have no points. */
-export function readRank(
+/** A player's row at a level; null while they have no points there. */
+export function readPlayer(
   exec: Exec,
   playerId: string,
-): (HighscoreRow & { rank: number }) | null {
-  const [player] = exec<PlayerRow>(
-    `SELECT ${PLAYER_COLUMNS} FROM player WHERE id = ? AND points > 0`,
+  level: Level,
+): HighscoreRow | null {
+  const [player] = exec<TotalRow>(
+    `${SELECT_TOTALS} WHERE t.player_id = ? AND t.level = ? AND t.points > 0`,
     playerId,
+    level,
   ).toArray();
-  if (!player) return null;
-
-  const [ahead] = exec<{ count: number }>(
-    `SELECT COUNT(*) AS count FROM player
-     WHERE points > 0 AND (points, first, perfect, id) > (?, ?, ?, ?)`,
-    player.points,
-    player.first,
-    player.perfect,
-    player.id,
-  ).toArray();
-
-  return { ...toRow(player), rank: ahead.count + 1 };
+  return player ? toRow(player) : null;
 }

@@ -11,6 +11,7 @@ import {
   getPickerLevels,
   getMovesLeft,
   getPlayedLevel,
+  getSolveLevel,
   getStartLength,
   getStoredLevels,
   getStarts,
@@ -411,4 +412,31 @@ test("a Flash solve without a level sits where its start's moves left map", () =
   }).flash;
 
   assertEquals(result, "easy");
+});
+
+test("a solve counts at its own level", () => {
+  const result = getSolveLevel(
+    { level: "easy", flash: false },
+    { full: "hard", flash: "medium" },
+  );
+
+  assertEquals(result, "easy");
+});
+
+test("a full solve stored without a level counts at the authored one", () => {
+  const result = getSolveLevel(
+    { level: null, flash: false },
+    { full: "hard", flash: "medium" },
+  );
+
+  assertEquals(result, "hard");
+});
+
+test("a Flash solve stored without a level counts at Flash's mapped one", () => {
+  const result = getSolveLevel(
+    { level: null, flash: true },
+    { full: "hard", flash: "medium" },
+  );
+
+  assertEquals(result, "medium");
 });
