@@ -16,7 +16,7 @@ import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { getLevel, getPickerLevels, getPlayedLevel, getStartLength } from "@/game/levels.ts";
 import { getLevelVsTop, isSolved, withSolveResult } from "@/game/progress.ts";
-import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
+import { derivePlayRules, derivePlayState, getBoardUrl, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { assessSkillLevel } from "@/game/skill.ts";
 import { getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
@@ -96,7 +96,9 @@ if (Astro.request.method === "POST") {
   }
   return new Response(null, { status: 303, headers });
 }
-const play = derivePlayState(url, puzzle);
+// Links and forms are built from this, so they all name the level.
+const boardUrl = getBoardUrl(url, puzzle);
+const play = derivePlayState(boardUrl, puzzle);
 const { minMoves } = derivePlayRules(puzzle, play);
 const name = profile.name ?? null;
 // A player sees the top level's result on every board (decision 70).
@@ -127,7 +129,7 @@ const needsNext =
   (state.kind === "celebrate" && celebrationAction === "play") || (state.kind === "feedback" && state.step === "sent");
 const nextHref = needsNext ? await getNextHref(profile, progress.progress) : "/";
 
-const startOver = new URL(getResetHref(url.href));
+const startOver = new URL(getResetHref(boardUrl.href));
 startOver.searchParams.delete("error");
 
 ---
@@ -142,7 +144,7 @@ startOver.searchParams.delete("error");
       name={name}
       stars={stars}
       levelVsTop={levelVsTop}
-      href={url.href}
+      href={boardUrl.href}
       puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves }}
       hasSolved={isSolved(slug!, progress)}
       hintUsed={hintUsed}
@@ -172,7 +174,7 @@ startOver.searchParams.delete("error");
     <FeedbackDialog
       step={state.step}
       puzzle={puzzle}
-      closeHref={getFeedbackCloseHref(url.href)}
+      closeHref={getFeedbackCloseHref(boardUrl.href)}
       source={getFeedbackSource(url)}
       id={crypto.randomUUID()}
       email={profile.email}
@@ -183,7 +185,7 @@ startOver.searchParams.delete("error");
   {state.kind === "celebrate" && (
     <CelebrationDialog
       slug={slug!}
-      href={url.href}
+      href={boardUrl.href}
       stars={state.stars}
       isPerfect={play.moves.length === minMoves}
       flash={play.flash}

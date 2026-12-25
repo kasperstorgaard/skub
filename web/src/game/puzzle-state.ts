@@ -1,7 +1,7 @@
 import { getFeedbackStep, type FeedbackStep } from "@/game/actions/feedback.ts";
 import { isLooped, isValidSolution, resolveMoves } from "@/game/board.ts";
 import { getLevelStart } from "@/game/level-start.ts";
-import type { Level } from "@/game/levels.ts";
+import { getPlayedLevel, type Level } from "@/game/levels.ts";
 import type { LevelVsTop } from "@/game/progress.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import { decodeMoves } from "@/game/strings.ts";
@@ -17,7 +17,7 @@ export type PlayState = {
   solved: boolean;
   /** Flash is on: the board starts after the puzzle's Flash start. */
   flash: boolean;
-  /** A lower level is on: the board starts after that level's start. */
+  /** The level the URL's `?level=` plays; null when it names none, or in Flash. */
   level: Level | null;
   /** The moves in the URL don't play, or a write reported `?error=`. */
   error: string | null;
@@ -25,22 +25,31 @@ export type PlayState = {
 
 type PlayPuzzle = Pick<
   Puzzle,
-  "board" | "flashStart" | "mediumStart" | "easyStart"
+  "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
 >;
+
+/** The URL a puzzle's board is played at: it names its level, Flash aside. */
+export function getBoardUrl(url: URL, puzzle: Omit<PlayPuzzle, "board">): URL {
+  const board = new URL(url);
+  if (isFlashVariant(board.searchParams) && puzzle.flashStart) return board;
+  const asked = getLevelParam(board.searchParams);
+  board.searchParams.set("level", getPlayedLevel(puzzle, asked));
+  return board;
+}
 
 /**
  * What the URL's moves, cursor, `?variant=flash` and `?level=` come to on the
  * puzzle. Moves that don't decode or play give the start board and an error.
- * Flash only applies to a puzzle that has a Flash start, and a level to one
- * that has its start; Flash wins over a level.
+ * Flash only applies to a puzzle that has a Flash start; a level without a
+ * start plays the authored board. Flash wins over a level.
  */
 export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
   const { searchParams } = url;
   const flashStart = isFlashVariant(searchParams) && puzzle.flashStart;
   const flash = !!flashStart;
   const asked = flash ? null : getLevelParam(searchParams);
-  const levelStart = getLevelStart(puzzle, asked);
-  const level = levelStart.length ? asked : null;
+  const level = asked && getPlayedLevel(puzzle, asked);
+  const levelStart = getLevelStart(puzzle, level);
   const opening = flashStart || levelStart;
   const start = opening.length
     ? resolveMoves(puzzle.board, opening)

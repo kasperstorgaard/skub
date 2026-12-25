@@ -4,6 +4,7 @@ import { test } from "bun:test";
 import {
   derivePlayRules,
   derivePlayState,
+  getBoardUrl,
   getPuzzleState,
 } from "@/game/puzzle-state.ts";
 import type { Move } from "@/game/types.ts";
@@ -119,6 +120,7 @@ test("derivePlayState: no moves is the start board, unsolved", () => {
       holes: [],
       portals: [],
     },
+    minMoves: 8,
   });
 
   assertEquals(result, {
@@ -148,6 +150,7 @@ test("derivePlayState: moves that reach the destination are solved", () => {
         holes: [],
         portals: [],
       },
+      minMoves: 8,
     },
   );
 
@@ -165,6 +168,7 @@ test("derivePlayState: the board is the one after the moves", () => {
         holes: [],
         portals: [],
       },
+      minMoves: 8,
     },
   );
 
@@ -182,6 +186,7 @@ test("derivePlayState: the cursor cuts the moves played", () => {
         holes: [],
         portals: [],
       },
+      minMoves: 8,
     },
   );
 
@@ -199,6 +204,7 @@ test("derivePlayState: a cursor that isn't a number is ignored", () => {
         holes: [],
         portals: [],
       },
+      minMoves: 8,
     },
   );
 
@@ -216,6 +222,7 @@ test("derivePlayState: a negative cursor is ignored", () => {
         holes: [],
         portals: [],
       },
+      minMoves: 8,
     },
   );
 
@@ -233,6 +240,7 @@ test("derivePlayState: a move that doesn't play is an invalid move", () => {
         holes: [],
         portals: [],
       },
+      minMoves: 8,
     },
   );
 
@@ -250,6 +258,7 @@ test("derivePlayState: moves that don't decode are an invalid move", () => {
         holes: [],
         portals: [],
       },
+      minMoves: 8,
     },
   );
 
@@ -267,6 +276,7 @@ test("derivePlayState: an invalid move leaves the start board", () => {
         holes: [],
         portals: [],
       },
+      minMoves: 8,
     },
   );
 
@@ -284,6 +294,7 @@ test("derivePlayState: ?error= is reported as the error", () => {
         holes: [],
         portals: [],
       },
+      minMoves: 8,
     },
   );
 
@@ -301,6 +312,7 @@ test("derivePlayState: ?variant=flash starts the board after the Flash start", (
         holes: [],
         portals: [],
       },
+      minMoves: 8,
       flashStart: [
         [
           { x: 0, y: 0 },
@@ -324,6 +336,7 @@ test("derivePlayState: ?variant=flash turns Flash on", () => {
         holes: [],
         portals: [],
       },
+      minMoves: 8,
       flashStart: [
         [
           { x: 0, y: 0 },
@@ -347,6 +360,7 @@ test("derivePlayState: ?variant=flash is ignored without a Flash start", () => {
         holes: [],
         portals: [],
       },
+      minMoves: 8,
     },
   );
 
@@ -364,6 +378,7 @@ test("derivePlayState: an invalid move under Flash starts from the Flash start",
         holes: [],
         portals: [],
       },
+      minMoves: 8,
       flashStart: [
         [
           { x: 0, y: 0 },
@@ -522,6 +537,7 @@ test("derivePlayState starts a level's board after its start", () => {
       holes: [],
       portals: [],
     },
+    minMoves: 8,
     easyStart: [right],
   });
 
@@ -537,9 +553,10 @@ test("derivePlayState plays a level with no start as authored", () => {
       holes: [],
       portals: [],
     },
+    minMoves: 8,
   });
 
-  assertEquals(result.level, null);
+  assertEquals(result.level, "medium");
 });
 
 test("derivePlayState names the level it plays", () => {
@@ -551,6 +568,7 @@ test("derivePlayState names the level it plays", () => {
       holes: [],
       portals: [],
     },
+    minMoves: 8,
     mediumStart: [
       [
         { x: 0, y: 0 },
@@ -659,4 +677,54 @@ test("getPuzzleState: a URL with a param is play, not the picker", () => {
   );
 
   assertEquals(result, { kind: "play" });
+});
+
+test("getBoardUrl names the authored level on a bare URL", () => {
+  const result = getBoardUrl(new URL("https://skub.app/puzzles/x"), {
+    minMoves: 5,
+  });
+
+  assertEquals(result.href, "https://skub.app/puzzles/x?level=easy");
+});
+
+test("getBoardUrl keeps a level the puzzle has a start for", () => {
+  const result = getBoardUrl(
+    new URL("https://skub.app/puzzles/x?level=easy&moves=A1A8"),
+    {
+      minMoves: 8,
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+  );
+
+  assertEquals(result.href, "https://skub.app/puzzles/x?level=easy&moves=A1A8");
+});
+
+test("getBoardUrl names the authored level in place of one with no start", () => {
+  const result = getBoardUrl(new URL("https://skub.app/puzzles/x?level=easy"), {
+    minMoves: 8,
+  });
+
+  assertEquals(result.href, "https://skub.app/puzzles/x?level=medium");
+});
+
+test("getBoardUrl leaves a Flash board without a level", () => {
+  const result = getBoardUrl(
+    new URL("https://skub.app/puzzles/x?variant=flash"),
+    {
+      minMoves: 8,
+      flashStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+  );
+
+  assertEquals(result.href, "https://skub.app/puzzles/x?variant=flash");
 });

@@ -203,3 +203,16 @@ test("a player picks a level before playing and lands on that board", async ({
 
   await expect(page).toHaveURL(/\/puzzles\/alice\?level=easy$/);
 });
+
+// The move is a plain link, so this runs with and without JS.
+test("a board opened on the bare URL names its level once played", async ({
+  page,
+}) => {
+  const [firstMove] = await getPuzzleSolution("karla");
+  const puzzle = new PuzzlePage(page);
+  await puzzle.gotoBare("karla");
+
+  await puzzle.solveByClicking([firstMove]);
+
+  await expect(page).toHaveURL(/level=easy/);
+});
