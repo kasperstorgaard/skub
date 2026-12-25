@@ -1365,12 +1365,14 @@ design in [design.md](design.md).
   how close the solve is to perfect: 1 to 3 at the top level, at most 2 on a
   medium below it, 1 on an easy below it. A puzzle's best stars count, whatever
   level earned them. Pioneer is no longer a star but its own icon, earned at the
-  top level within 1 move of perfect by the first X players on a path (X =
-  max(1, weekly active players / 100)), judged once and worth 50 points on that
-  level's boards. Past stars stay as earned. Supersedes the star parts of
-  [67](#67-levels-replace-flash-and-skill-before-the-switch) (every level earns
-  the same 1–3 stars) and amends
+  top level within 1 move of perfect by the first X players on a path (X is set
+  by hand in a plain Cloudflare variable, starting at 1), judged once and worth
+  50 points on that level's boards. Past stars stay as earned. Supersedes the
+  star parts of [67](#67-levels-replace-flash-and-skill-before-the-switch)
+  (every level earns the same 1–3 stars) and amends
   [70](#70-a-player-sees-the-highest-level-solved) (the highest level's stars).
   Details and open questions in [stars.md](stars.md).
-- **Alternatives:** the same stars at every level.
-- **Why:** an easy solve scored like a hard one.
+- **Alternatives:** the same stars at every level; X counted from weekly active
+  players (max(1, players / 100)).
+- **Why:** an easy solve scored like a hard one. Kasper chose to adjust X by
+  hand rather than count players.

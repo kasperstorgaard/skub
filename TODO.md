@@ -24,11 +24,12 @@ PR finishes only part of an item, trim the item to what is left.
     never replaces a 2-star medium (decision 70 kept the highest level's).
   - **Pioneer leaves the stars:** its own icon, earned only at the puzzle's top
     level (as for 3 stars), within 1 move of perfect. The first X players on a
-    path earn it, X = max(1, weekly active players / 100), so today it is still
-    unique. Judged once, when the solve is stored, and never taken back. Worth
-    50 points on that level's weekly and all-time boards. Its icon is Phosphor's
-    `path`, redrawn as a stroke so it draws in (`stroke-dashoffset`, CSS only,
-    after the stars land; drawn at once under reduced motion).
+    path earn it. X is set by hand (a plain Cloudflare variable, decision 69),
+    starting at 1, so today it is still unique. Judged once, when the solve is
+    stored, and never taken back. Worth 50 points on that level's weekly and
+    all-time boards. Its icon is Phosphor's `path`, redrawn as a stroke so it
+    draws in (`stroke-dashoffset`, CSS only, after the stars land; drawn at once
+    under reduced motion).
   - **Past stars stay as earned;** new solves use the new rule.
 
 - **Revamp scoring now that we have better data.** Weight fitting was previously
