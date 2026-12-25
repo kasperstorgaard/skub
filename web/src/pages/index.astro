@@ -9,13 +9,13 @@ import { TutorialCard } from "@/components/tutorial-card.tsx";
 import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
 import { getProgressScore } from "@/game/score.ts";
 import { computeUserStats } from "@/game/streak.ts";
+import { isTutorialDone } from "@/game/tutorial.ts";
 import Layout from "@/layouts/layout.astro";
 import { getAvailableEntries, getTodaysPuzzle } from "@/server/puzzles.ts";
 
 const { profile, progress } = Astro.locals.player;
 
-// The tutorial's solve isn't stored: a skill level says it's done.
-const tutorialDone = profile.skillLevel !== null;
+const tutorialDone = isTutorialDone(profile, progress);
 
 const [dailyPuzzle, recommendedPuzzle, entries] = await Promise.all([
   getTodaysPuzzle(),
@@ -28,8 +28,7 @@ const stats = computeUserStats(entries, progress.progress, progress.score);
 const userScore = getProgressScore(progress.score);
 const letters = [..."Skub"];
 
-// A new player's recommendation is the tutorial, which has its own card.
-const isNew = !tutorialDone;
+// Until the tutorial is done it is the recommendation, and has its own card.
 const { onboardingLevel } = recommendedPuzzle;
 ---
 
@@ -61,8 +60,8 @@ const { onboardingLevel } = recommendedPuzzle;
         </li>
 
         <li class="list-none pl-0 min-w-0">
-          {isNew && <TutorialCard />}
-          {!isNew && (
+          {!tutorialDone && <TutorialCard />}
+          {tutorialDone && (
             <PuzzleCard
               puzzle={recommendedPuzzle}
               tagline={onboardingLevel ? getOnboardingLabel(onboardingLevel) : "Random puzzle"}

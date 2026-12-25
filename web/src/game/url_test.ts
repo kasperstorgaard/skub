@@ -6,7 +6,6 @@ import {
   decodeStateOrEmpty,
   encodeState,
   getActiveHref,
-  getDifficulty,
   getCelebrationCloseHref,
   getHintCloseHref,
   getHintNoneHref,
@@ -392,17 +391,6 @@ test("getHintCloseHref() drops the dialog and keeps the hinted move", () => {
 
 test("getReplaySpeed() should return the replay_speed param", () => {
   assertEquals(getReplaySpeed("http://example.com/?replay_speed=1.6"), 1.6);
-});
-
-test("getDifficulty() should return multiple values", () => {
-  assertEquals(getDifficulty("http://example.com/?difficulty=medium,hard"), [
-    "medium",
-    "hard",
-  ]);
-});
-
-test("getDifficulty() should return null when empty", () => {
-  assertEquals(getDifficulty("http://example.com/?difficulty=not-easy"), null);
 });
 
 test("getPage() should return the page param", () => {

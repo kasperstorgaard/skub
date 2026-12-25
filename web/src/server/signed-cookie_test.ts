@@ -17,10 +17,10 @@ test("verifyValue() returns the payload a signed value carries", async () => {
   assertEquals(await verifyValue(value, SECRET), PAYLOAD);
 });
 
-test("verifyValue() rejects a payload edited to raise the skill level", async () => {
+test("verifyValue() rejects a payload edited to name another player", async () => {
   const [, tag] = (await signValue(PAYLOAD, SECRET)).split(".");
   const forged = new TextEncoder()
-    .encode(JSON.stringify({ id: "a1", skillLevel: "expert" }))
+    .encode(JSON.stringify({ id: "a2" }))
     .toBase64({ alphabet: "base64url", omitPadding: true });
   const tampered = `${forged}.${tag}`;
 

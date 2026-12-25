@@ -101,10 +101,10 @@ and the [spike](spikes/entity-dos.md).
   feedback on the puzzle, with each player's latest rating (difficulty, liked)
   per puzzle. The next daily's PuzzleDO is created by cron before release (a
   mitigation for first-access latency, unmeasured).
-- **PlayerDO** (one per player): profile (name, skill, theme, hard mode, editor
-  draft, linked Auth0 `sub`), auth sessions, and a projection of the player's
-  solves and best stars per puzzle, plus which puzzles they've rated (for the
-  cookie rebuild). The session cookie is signed and carries
+- **PlayerDO** (one per player): profile (name, theme, hard mode, tutorial done,
+  editor draft, linked Auth0 `sub`), auth sessions, and a projection of the
+  player's solves and best stars per puzzle, plus which puzzles they've rated
+  (for the cookie rebuild). The session cookie is signed and carries
   `{sessionId, playerId}`; the middleware reaches the PlayerDO by player id, and
   the session record lives there (revocable). New players get `newUniqueId()`
   (no global name check: ~76 ms vs ~208 ms first access); imported Deno players

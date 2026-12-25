@@ -1,4 +1,5 @@
 import { isValidSolution, resolveMoves } from "@/game/board.ts";
+import type { PlayerProgress } from "@/game/progress.ts";
 import { encodeMoves } from "@/game/strings.ts";
 import type { Board, Move } from "@/game/types.ts";
 
@@ -23,6 +24,17 @@ export const TUTORIAL_SOLUTION: Move[] = [
 /** The tutorial board still solves with `TUTORIAL_SOLUTION`. */
 export function isTutorialSolution(board: Board) {
   return isValidSolution(resolveMoves(board, TUTORIAL_SOLUTION));
+}
+
+/**
+ * Whether the tutorial is behind the player: finished, or any puzzle solved at
+ * any level. Every solve leaves stars in the progress cookie.
+ */
+export function isTutorialDone(
+  profile: { tutorialDone?: boolean },
+  solved: Pick<PlayerProgress, "score">,
+): boolean {
+  return !!profile.tutorialDone || Object.keys(solved.score).length > 0;
 }
 
 const STEPS = ["welcome", "pieces"] as const;

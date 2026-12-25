@@ -295,7 +295,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   covers.
 - **When:** step 2, the first step that wires the cookie code in `server/`.
 - **Done when:** both fixtures decode to the values the Deno app wrote, and
-  re-encoding them round-trips.
+  re-encoding the progress one round-trips. The profile one is only read: `web/`
+  no longer writes `skillLevel`.
 
 ## Cookie continuity check
 

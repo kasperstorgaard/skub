@@ -388,8 +388,10 @@ design in [design.md](design.md).
 - **Why:** Kasper: "Streak 100% stays, and skill is a good engine to tie into
   and evolve for onboarding."
 - **Amended by [67](#67-levels-replace-flash-and-skill-before-the-switch):** the
-  skill level is retired in `web/`. "Play next" and the home card no longer pick
-  by it; it only still says the tutorial is done, until a stored flag does.
+  skill level is retired in `web/`. Nothing assesses or stores it, and the
+  `difficulty` label is only written to puzzle files for Deno. The tutorial is
+  done when the stored `tutorialDone` says so (tutorial solve or "I'm ready") or
+  the progress cookie holds any solve.
 
 ## 27. Client/server alignment invariants
 

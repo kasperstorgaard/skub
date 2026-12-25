@@ -28,7 +28,7 @@ test("resolveIdentity() trusts an auth_session its profile vouches for, without 
   const result = await resolveIdentity(
     {
       session: null,
-      profile: { id: "p-profile", sessionId: "a", skillLevel: null },
+      profile: { id: "p-profile", sessionId: "a" },
       authSessionId: "a",
       userId: "u",
     },

@@ -12,7 +12,8 @@ import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { getTutorialHref, getTutorialReplayHref, getTutorialStep, isTutorialPlaying, TUTORIAL_SOLUTION } from "@/game/tutorial.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
-import { encodeProfile, isHintUsed, setProfileCookie, signProfile } from "@/server/cookies.ts";
+import { isHintUsed, writeProfileCookie } from "@/server/cookies.ts";
+import { withProfileUpdate } from "@/server/player.ts";
 import { getTutorialPuzzle } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -34,11 +35,10 @@ if (Astro.request.method === "POST") {
     headers.set("location", getSolveHref(action));
   }
 
-  if (profile.skillLevel === null) {
-    await playerStore(id).patchProfile({ skillLevel: "beginner" });
+  if (!profile.tutorialDone) {
+    await playerStore(id).patchProfile({ tutorialDone: true });
     const { cookieSigningKey: secret, secure } = readEnv();
-    const signed = await signProfile(encodeProfile({ ...profile, skillLevel: "beginner" }), secret);
-    if (signed) setProfileCookie(headers, signed, secure);
+    await writeProfileCookie(headers, withProfileUpdate(profile, { tutorialDone: true }), { secret, secure });
   }
   return new Response(null, { status: 303, headers });
 }

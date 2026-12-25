@@ -10,10 +10,10 @@ export type Player = {
 
 type PlayerRecord = {
   name: string | null;
-  skillLevel: Profile["skillLevel"];
   theme: string;
   email: string | null;
   hardMode: boolean;
+  tutorialDone: boolean;
 };
 
 export const emptyProgress: ProgressCookie = {
@@ -43,16 +43,16 @@ export function buildProfile(
   record: PlayerRecord | null,
   { sessionId, now }: { sessionId?: string; now: number },
 ): Profile {
-  if (!record) return { id: playerId, skillLevel: null, sessionId };
+  if (!record) return { id: playerId, sessionId };
   return {
     id: playerId,
     sessionId,
     syncedAt: now,
-    skillLevel: record.skillLevel,
     theme: record.theme,
     name: record.name ?? undefined,
     email: record.email ?? undefined,
     hardMode: record.hardMode,
+    tutorialDone: record.tutorialDone,
   };
 }
 
@@ -67,15 +67,23 @@ export function isProfileFor(
 /** The profile after an update; the same object when there is nothing to set. */
 export function withProfileUpdate(
   profile: Profile,
-  update: { name?: string; theme?: string; hardMode?: boolean },
+  update: {
+    name?: string;
+    theme?: string;
+    hardMode?: boolean;
+    tutorialDone?: boolean;
+  },
 ): Profile {
-  const { name, theme, hardMode } = update;
-  if (!name && !theme && hardMode === undefined) return profile;
+  const { name, theme, hardMode, tutorialDone } = update;
+  if (!name && !theme && hardMode === undefined && tutorialDone === undefined) {
+    return profile;
+  }
   return {
     ...profile,
     ...(name && { name }),
     ...(theme && { theme }),
     ...(hardMode !== undefined && { hardMode }),
+    ...(tutorialDone !== undefined && { tutorialDone }),
   };
 }
 
