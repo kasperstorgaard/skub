@@ -120,9 +120,8 @@ has exactly the starts its `minMoves` calls for.
 
 - Path claims and best stars are per puzzle per level in the store. A player
   sees one result per puzzle: the stars at the highest level they've solved it
-  at, with that level
-  ([decision 70](decisions.md#70-a-player-sees-the-highest-level-solved)). The
-  progress cookie holds each puzzle's top level, its best moves played at it
+  at ([decision 70](decisions.md#70-a-player-sees-the-highest-level-solved)).
+  The progress cookie holds each puzzle's top level, its best moves played at it
   (after the level's start) and its stars, in the same two bytes per puzzle
   number: the score byte gains the level in two bits. A higher level replaces
   the result, the same level keeps the fewer moves and the better solution's
@@ -216,11 +215,6 @@ difference), and design.md and rollout.md where it changes what they say.
      (removed by item 12), offered only where the puzzle has that level's start.
      Landed in this part. About 4.
 
-   **Then: listings show the level beside the stars.** A solved puzzle's card
-   (archive, calendar, home) shows the level its stars are from, bottom right;
-   an unsolved puzzle shows no label. It replaces the authored `difficulty`
-   label wherever web/ shows one. About 4.
-
 10. **Old links land on a level.** No-level links with moves, `?variant=flash`
     and `?tab=flash` 303 to their level; the og-image draws the URL's level.
     About 4.
@@ -268,4 +262,8 @@ difference), and design.md and rollout.md where it changes what they say.
   difficulty score waits for the scoring revamp (TODO.md, Scoring).
 - A nudge toward an easier level, level analytics (step 6), and an in-play level
   switch (decision 71).
+- **Showing the level played,** on the board or on a solved puzzle's card. No
+  design worked yet, so nothing names the level for now; it waits in TODO.md
+  with the header redesign. Item 19 drops the `difficulty` label with nothing in
+  its place.
 - Recomputing past stars.
