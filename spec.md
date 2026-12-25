@@ -14,12 +14,12 @@ from a different start and can't be compared.
 - Level tabs (`?level=`) on the solutions page, only for the levels the puzzle
   offers, replacing the Flash tab. Server-rendered links, so no JS needed. Each
   tab lists its level's paths, counted from the level's start.
-- The bare URL shows the viewer's highest solved level (decision 70, from the
-  progress cookie), else the top level on offer.
+- The bare URL shows the highest level the viewer has solved (decision 70),
+  counting Flash solves at the level they map to, else the top level on offer.
 - Onboarding puzzles play as authored, so they get no tabs.
 - Past Flash solves stay out of the shared paths. The viewer's own are listed
   under "Your Flash solves" on the tab their Flash board maps to, and a replay's
-  back link returns there.
+  back link returns there. All of them are listed.
 - An old `?variant=flash` solutions link 303s to that same tab.
 - The celebration's "See solutions" opens the tab for the level just played.
 

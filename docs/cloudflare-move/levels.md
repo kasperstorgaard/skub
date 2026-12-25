@@ -141,8 +141,9 @@ has exactly the starts its `minMoves` calls for.
   medium leaves 8), so they stay out of path claims and board-grouped solutions,
   and show only in the player's own solutions.
 - Solutions get level tabs (`?level=`), replacing `?tab=flash`. The bare URL
-  shows the viewer's top solved level, else the puzzle's top one. A player's own
-  Flash solves are listed apart, on the tab their Flash board maps to.
+  shows the highest level the viewer has solved, counting Flash solves at their
+  mapped level, else the puzzle's top one. A player's own Flash solves are
+  listed apart, on the tab their Flash board maps to.
 - The hint stays one per puzzle across levels; hint code is untouched.
 
 ### Skill and the difficulty label are retired

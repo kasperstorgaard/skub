@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { selectPaths } from "./path-list.ts";
+import { listOwnPaths, selectPaths } from "./path-list.ts";
 
 test("the list shows the first six paths", () => {
   const groups = ["a", "b", "c", "d", "e", "f", "g"].map((canonicalKey) => ({
@@ -122,4 +122,17 @@ test("a viewer named on their path isn't also 'you'", () => {
   );
 
   assertEquals(result.paths[0].you, null);
+});
+
+test("every one of a player's own paths is listed, past the list's limit", () => {
+  const groups = Array.from({ length: 7 }, (_, index) => ({
+    canonicalKey: `path-${index}`,
+    moves: 6,
+    count: 1,
+    solutions: [{ id: `s${index}` }],
+  }));
+
+  const result = listOwnPaths(groups);
+
+  assertEquals(result.length, 7);
 });
