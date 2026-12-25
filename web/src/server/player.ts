@@ -26,7 +26,7 @@ export const emptyProgress: ProgressCookie = {
 const RESYNC_AFTER_MS = 30 * 60 * 1000;
 
 /**
- * Whether a logged-in device's cookies are old enough to rebuild, so changes
+ * Whether a logged-in device's profile is old enough to rebuild, so changes
  * made on another device reach it. A login is what gives a profile its email.
  */
 export function isResyncDue<T extends Pick<Profile, "email" | "syncedAt">>(
