@@ -12,15 +12,22 @@ PR finishes only part of an item, trim the item to what is left.
 ## Scoring
 
 - **Stars reward the harder levels.** Today every level earns the same 1–3 stars
-  (solve, perfect, first), so an easy solve scores like a hard one. Kasper's
-  direction (2026-12-25): 3 stars for a perfect solve at the puzzle's top level
-  (hard, or medium/easy when that's the hardest it offers), 2 when close, 1 for
-  completing it, and easy below the top always 1. Pioneer leaves the stars: its
-  own icon, hard only, still worth points on the weekly and all-time high score,
-  and earned by a path rare for the player base rather than unique. Open before
-  building: whether "2" means 1–2 moves over perfect or a level below the top
-  (and what medium below the top earns), the pioneer threshold (e.g. at most 5%
-  of the puzzle's hard solvers, minimum 1), and its points (50 like a star?).
+  (solve, perfect, pioneer), so an easy solve scores like a hard one. Kasper's
+  direction (2026-12-25), replacing the per-level stars in levels.md and
+  decision 67:
+  - 3 stars for a perfect solve at the puzzle's top level (hard, or medium/easy
+    when that's the hardest it offers), 2 when close, 1 for completing it; easy
+    below the top always 1.
+  - Pioneer leaves the stars: its own icon, hard only, still worth points on the
+    weekly and all-time high score. Today only the first to find a path is its
+    pioneer, so with more players the paths get claimed early; make it the first
+    X on a path, X growing with the player count.
+
+  Open before building: what "close" means (1–2 moves over perfect, or a level
+  below the top); what medium below the top earns; X; pioneer's points (50 like
+  a star?) and which level boards they count on; whether pioneer is judged once
+  at solve time; whether stars already earned are kept; and decision 70's
+  replace-on-higher-level, which can turn a 2-star medium into a 1-star hard.
 
 - **Revamp scoring now that we have better data.** Weight fitting was previously
   blocked on label count. That block is gone.
@@ -68,11 +75,6 @@ PR finishes only part of an item, trim the item to what is left.
   Re-read the calibration history before re-weighting — several past conclusions
   were fit to a one-directional `too-easy` bias that the board/route tag split
   has since corrected.
-
-- **Pioneer stays within reach as players grow.** Today only the first to find a
-  path is its pioneer; with more players the paths get claimed early and the
-  star stops being earnable. Make it the first X on a path, X growing with the
-  player count.
 
 ## Hosting
 
@@ -283,9 +285,9 @@ PR finishes only part of an item, trim the item to what is left.
   solves have.
 
 - **A player's first stars come with an explainer.** The first celebration a
-  player sees says what stars are and how to earn them: one for a solution, two
-  for perfect or pioneer, three for both, and that a puzzle's stars are your
-  best solution's, not a sum.
+  player sees says what stars are and how to earn them: how they're earned (see
+  "Stars reward the harder levels"), and that a puzzle's stars are your best
+  solution's, not a sum.
 
 - **A first solve feels celebrated.** Today a player's first solve, with no name
   yet, gets the plain name dialog ("Solved!", a name field, Post), while every
