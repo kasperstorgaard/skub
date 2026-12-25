@@ -15,6 +15,8 @@ resyncs such a device every 30 minutes; keep that for the profile.
   cookie, so a session says nothing.
 - A due profile goes through the same rebuild as a missing one and is stamped
   with a new `syncedAt`.
+- A resync that fails doesn't fail the page: valid cookies render as they are,
+  and the next request retries.
 
 ## Non-goals
 

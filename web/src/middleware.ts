@@ -74,13 +74,21 @@ async function rebuild(
   // A profile due a resync counts as lacking.
   const hasProfile = own !== null && !isResyncDue(own, Date.now());
   const missing = !hasProfile || !cookies.progress;
-  const record =
-    source !== "new" && missing
-      ? await Promise.all([
-          player(playerId).getProfile(),
-          player(playerId).readProgress(),
-        ])
-      : null;
+  let record;
+  try {
+    record =
+      source !== "new" && missing
+        ? await Promise.all([
+            player(playerId).getProfile(),
+            player(playerId).readProgress(),
+          ])
+        : null;
+  } catch (error) {
+    // Valid cookies only due a resync still render; the next request retries.
+    if (!own || !cookies.progress) throw error;
+    console.error(error);
+    return { hasProfile: true, profile: own, progress: cookies.progress };
+  }
   return {
     hasProfile,
     profile: hasProfile
