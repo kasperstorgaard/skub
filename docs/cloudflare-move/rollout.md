@@ -406,7 +406,8 @@ The switch happens when the bugs are gone, not on a date:
 
 ## Switch runbook
 
-Preconditions: the [switch criterion](#the-switch-criterion) holds.
+Preconditions: the [switch criterion](#the-switch-criterion) holds, and the
+issue-report address for the launch banner receives mail (TODO.md, UI).
 
 1. **Read-only window.** Turn on read-only mode on the Deno app. Players can
    still read and play; writes are refused.
