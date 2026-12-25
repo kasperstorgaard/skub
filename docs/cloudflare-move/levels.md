@@ -212,9 +212,9 @@ difference), and design.md and rollout.md where it changes what they say.
    - **Then: the Flash switch lands on a level.** The pure moves-left to level
      mapping in `game/levels.ts` (clamped to easy or medium, 4 left counting as
      easy), its first caller, and `?variant=flash` gives way to `?level=`: the
-     switch, dialog and remembered mode (`flash_on`) land on the mapped level,
-     offered only where the puzzle has that level's start. Landed in this part.
-     About 4.
+     switch, dialog and remembered mode (`flash_on`) land on the mapped level
+     (removed by item 12), offered only where the puzzle has that level's start.
+     Landed in this part. About 4.
 
    **Then: listings show the level beside the stars.** A solved puzzle's card
    (archive, calendar, home) shows the level its stars are from, bottom right;
@@ -233,7 +233,10 @@ difference), and design.md and rollout.md where it changes what they say.
     `POST
     /puzzles/[slug]/flash`, `flash_on` and `flash_explained`, and
     their e2e. Mostly deletion. It leaves no level control in the toolbar: a
-    player changes level by opening the puzzle again. About 4.
+    player changes level by opening the puzzle again. Landed. `?variant=flash`,
+    stored Flash solves and the Flash star stay; the Flash-to-level mapping
+    (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller, so item
+    8 brings `getFlashLevel` back if the import needs it. About 4.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. About 8.
 14. **Hard mode on the profile page.** The switch. About 4.
