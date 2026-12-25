@@ -312,9 +312,6 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## Login
 
-- **Solves made on another device show up on a logged-in one.** Their stars
-  don't reach its progress cookie; merging must keep a not-yet-delivered solve.
-
 - **Logging in on a second device should bring that device's solves along.**
   Today the account keeps the first device's history and later devices'
   anonymous solves are left behind. Merge them when the device was anonymous at

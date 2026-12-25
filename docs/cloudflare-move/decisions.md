@@ -1336,15 +1336,15 @@ design in [design.md](design.md).
 
 - **Date:** 2026-12-25
 - **Decision:** when a logged-in device's `profile` cookie was last synced over
-  30 minutes ago, the middleware rebuilds it from the PlayerDO. Logged in means
-  the profile has an email, and a missing `syncedAt` counts as due. If the read
+  30 minutes ago, the middleware reads the PlayerDO, rebuilds the profile and
+  merges the stored progress into the `progress` cookie. Logged in means the
+  profile has an email, and a missing `syncedAt` counts as due. If the read
   fails and both cookies are still valid, the page renders from them, nothing is
-  written and the next request retries. Only the profile: `progress` is not
-  resynced, though the Deno app, unrecorded, resynced both.
-- **Alternatives:** resync `progress` too, merged into the cookie's so a solve
-  not yet delivered to the PlayerDO stays.
-- **Why:** the profile alone keeps the change small; progress is left in
-  TODO.md.
-- **Accepted cost:** one PlayerDO read per logged-in device per 30 minutes;
-  name, theme and hard mode from elsewhere can be that late, and solves and
-  stars don't arrive.
+  written and the next request retries. Anonymous players never resync. The Deno
+  app already resynced both, unrecorded.
+- **Alternatives:** replace `progress` as the Deno app does. Its writes are
+  synchronous; here a solve reaches the PlayerDO after the response, so a
+  replace could drop one just made.
+- **Why:** Kasper's call: keep the Deno behaviour.
+- **Accepted cost:** one round trip to the PlayerDO (profile and progress) per
+  logged-in device per 30 minutes, and changes from elsewhere can be that late.

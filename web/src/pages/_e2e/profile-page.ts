@@ -27,6 +27,10 @@ export class ProfilePage {
     return this.page.getByRole("switch", { name: "Hard mode" });
   }
 
+  get statsHeading() {
+    return this.page.getByRole("heading", { name: "Stats" });
+  }
+
   get saveButton() {
     return this.page.getByRole("button", { name: "Save", exact: true });
   }
