@@ -326,7 +326,6 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   Assets only: the puzzle pages to cache come from the per-visit offline set.
 - **Why:** the service worker precaches every asset from it and keeps per-build
   asset lists in IndexedDB, pruned on activate, so an old tab keeps working.
-- **Not spiked:** the hourly `registration.update()`.
 - **When:** step 5.
 - **Done when:** the manifest matches the build and holds no puzzle URLs.
 
@@ -337,6 +336,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
     offline solution dialog → reconnect → "saved".
   - The same for a named and an unnamed player (the queued name).
   - A full page load offline → offline Home → the return dialog once online.
+  - An uncached page that hangs gets offline Home after ~3 s.
   - A lost response replays without a duplicate solve.
   - The first visit caches the tutorial and the first set.
   - Offline "Play next" lands on a cached page.

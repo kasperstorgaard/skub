@@ -1370,8 +1370,8 @@ design in [design.md](design.md).
   view transitions (`@view-transition { navigation: auto }`); their design is
   open. The offline overlay, which needed the router, is dropped: with no cached
   copy, the service worker serves offline Home when the request fails or is
-  still pending after ~3 s, and its return dialog brings the player back once
-  they're online. Amends [5](#5-framework-astro-7--preact-islands),
+  still pending after ~3 s, and its return dialog offers to take the player back
+  once they're online. Amends [5](#5-framework-astro-7--preact-islands),
   [12](#12-offline-scope-cache-everything-released) and
   [35](#35-the-offline-overlay-opens-on-timeout-or-failure).
 - **Alternatives:** `ClientRouter`. A paused port found its cost: `data-js` lost

@@ -216,14 +216,14 @@ PR finishes only part of an item, trim the item to what is left.
   reads as a ratio, so it likely needs another shape, e.g. a small "best 9" by
   the stars. The celebration item's "6/4" example assumes the old badge.
 
-- **A puzzle grows into its page.** Clicking a puzzle card morphs its board into
-  the page's board: native cross-document view transitions
-  (`@view-transition { navigation: auto }`, no router, no JS), custom on top,
-  with a `view-transition-name` per puzzle, unique per page. Unsupported
-  browsers just navigate; reduced motion is instant. The thumbnail may need more
-  detail so the hand-off doesn't jump. Kasper's idea (2026-12-25). A product
-  change, so after the switch unless he says otherwise (decision 58). First,
-  sketch which other transitions it takes, e.g. zoning in on a board page.
+- **A puzzle grows into its page.** Clicking a puzzle card makes its board into
+  the full page's board. Native cross-document view transitions
+  (`@view-transition { navigation: auto }`, no router, no JS), with a
+  `view-transition-name` per puzzle, unique per page. Unsupported browsers just
+  navigate; reduced motion is instant. The thumbnail may need more detail so the
+  hand-off doesn't jump. Kasper's idea (2026-12-25). A product change, so after
+  the switch unless he says otherwise (decision 58). Other transitions, e.g.
+  zoning in on a board page, need a sketch.
 
 - **Styling speaks the design system.** Sizes are design-system tokens (the
   `fl-*` spacing, type and radius scales), not loose rems and ems in arbitrary

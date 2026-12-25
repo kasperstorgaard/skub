@@ -384,23 +384,24 @@ or sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
   carries an `x-build` header; the per-build asset lists live in IndexedDB and
   are pruned on activate. Pages refresh lazily after a deploy: on visit, when
   the offline set lists them.
-- **Updates:** an hourly `registration.update()`. Navigate-mode POSTs (forms
-  sent before hydration) go straight to the network.
+- **Updates:** the browser checks for a new service worker on every navigation.
+  Navigate-mode POSTs (forms sent before hydration) go straight to the network.
 
 ### Navigation
 
 Network first: the cached copy is served on failure or after ~400 ms. With no
 cached copy, the service worker serves offline Home when the request fails or is
-still pending after ~3 s; its return dialog brings the player back once they're
-online.
+still pending after ~3 s; its return dialog offers to take the player back once
+they're online.
 
 ### Offline Home
 
 There is no dedicated offline page: offline Home is Home with an offline flag
-and a return URL in the URL, `/?offline&return=<url>`. The service worker serves
-cached Home for it, matched ignoring the query. Cached links are checked via
-`caches.keys()`. `return` lives in the URL, so opened online `/?offline` renders
-normal Home and still offers the dialog.
+and a return URL. The service worker serves cached Home for it. In place of a
+page, it serves it at the requested URL, with no redirect, and that URL is the
+return. The explicit case is `/?offline&return=<url>`, matched ignoring the
+query; `return` lives in the URL, so opened online `/?offline` renders normal
+Home and still offers the dialog. Cached links are checked via `caches.keys()`.
 
 Home with the offline flag dims links whose target isn't cached (most of the
 archive) and shows a quiet "N solves will sync when you're back". When online
