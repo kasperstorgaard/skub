@@ -1,34 +1,25 @@
-# Old links land on a level
+# A player can stay on hard
 
-Levels stack item 10
-([levels.md](docs/cloudflare-move/levels.md#the-level-is-in-the-url)).
-
-## Problem
-
-Links shared before levels name no level, and Flash links name a variant that
-can no longer be picked.
+Item 13 of the levels stack (`docs/cloudflare-move/levels.md`). A player who
+always wants the hardest board shouldn't have to pick it every time. Hard mode
+is set from the picker (and, in item 14, on the profile page).
 
 ## Approach
 
-The puzzle page's GET answers an old link with a 303:
-
-- Moves and no `?level=`: the moves are on the authored board, so the authored
-  level is added and everything else kept.
-- `?variant=flash`: the level its Flash board maps to (moves left after the
-  Flash start: 7 or more is medium, fewer is easy, never hard), without the
-  moves or other game state, since the boards differ. If the puzzle doesn't
-  offer that level, the nearest offered level above it. Every released puzzle
-  has all its lower starts (build check), so that is a fallback only.
-- `?variant=flash` on a puzzle with no Flash start is ignored, as before: with
-  moves, they are on the authored board.
-
-The og-image draws the board at the URL's level, and the page's share tag
-passes it on. The bare URL keeps the picker.
+- The picker's form is a POST to the puzzle, which 303s to `?level=<pick>`.
+- A "Hard mode" checkbox shows only while Hard is checked (CSS, so it works
+  without JS). A lower pick ignores it.
+- Only a checked box with Hard picked writes: `hardMode: true` in the signed
+  profile cookie and the PlayerDO profile, through the same write path as
+  `POST /profile`. Any other pick writes nothing. Nobody starts in hard mode.
+- With hard mode on, a bare puzzle URL 303s to `?level=` of the puzzle's top
+  level (hard where it has one), so it never renders a board. The tutorial and
+  onboarding puzzles play as authored.
 
 ## Non-goals
 
-- The solutions page, its Flash tab and Flash replays: they live on their own
-  route and move with the level tabs (item 15).
-- A Flash solve posted from a tab opened before Flash was removed is stored,
-  and its landing redirects to the level board.
-- Removing the puzzle page's remaining Flash handling.
+- Turning hard mode off: that's the profile switch (item 14).
+- Offline. The service worker doesn't exist yet; the pick is now a POST, so
+  item 11's "works offline as a plain GET" no longer holds and the worker has
+  to handle it.
+- A toolbar control.
