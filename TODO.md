@@ -11,10 +11,11 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## Scoring
 
-- **Stars reward the harder levels.** Today every level earns the same 1–3 stars
-  (solve, perfect, pioneer), so an easy solve scores like a hard one. Agreed
-  with Kasper (2026-12-25), replacing the per-level stars in levels.md and
-  decision 67, and amending decision 70:
+- **Stars reward the harder levels** (plan:
+  [stars.md](docs/cloudflare-move/stars.md)). Today every level earns the same
+  1–3 stars (solve, perfect, pioneer), so an easy solve scores like a hard one.
+  Agreed with Kasper (2026-12-25), replacing the per-level stars in levels.md
+  and decision 67, and amending decision 70:
   - **Stars:** at the puzzle's top level (hard, or medium/easy when that's the
     hardest it offers) 3 for perfect, 2 within 1–2 moves of perfect, 1
     otherwise. Medium below the top: 2 for perfect, else 1. Easy below the top:

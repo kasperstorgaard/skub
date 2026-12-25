@@ -1196,6 +1196,8 @@ design in [design.md](design.md).
   replaced.
 - **Amended by [71](#71-the-picker-is-the-only-level-choice):** no lock cookie
   and no in-play level switch; the picker is the only level choice.
+- **Superseded in part by [74](#74-stars-reward-the-harder-levels):** what each
+  level earns.
 
 ## 68. Shared store reads aren't edge-cached
 
@@ -1300,6 +1302,8 @@ design in [design.md](design.md).
   cookie at two bytes per puzzle and the pages as they are.
 - **Amended 2026-12-25:** the level is stored but not shown, on the board or on
   cards, until a design works (levels.md, Non-goals).
+- **Amended by [74](#74-stars-reward-the-harder-levels):** a puzzle's best stars
+  count, not the highest level's.
 
 ## 71. The picker is the only level choice
 
@@ -1353,3 +1357,20 @@ design in [design.md](design.md).
 - **Why:** Kasper's call: keep the Deno behaviour.
 - **Accepted cost:** one round trip to the PlayerDO (profile and progress) per
   logged-in device per 30 minutes, and changes from elsewhere can be that late.
+
+## 74. Stars reward the harder levels
+
+- **Date:** 2026-12-25
+- **Decision:** stars depend on the level against the puzzle's top one and on
+  how close the solve is to perfect: 1 to 3 at the top level, at most 2 on a
+  medium below it, 1 on an easy below it. A puzzle's best stars count, whatever
+  level earned them. Pioneer is no longer a star but its own icon, earned at the
+  top level within 1 move of perfect by the first X players on a path (X =
+  max(1, weekly active players / 100)), judged once and worth 50 points on that
+  level's boards. Past stars stay as earned. Supersedes the star parts of
+  [67](#67-levels-replace-flash-and-skill-before-the-switch) (every level earns
+  the same 1–3 stars) and amends
+  [70](#70-a-player-sees-the-highest-level-solved) (the highest level's stars).
+  Details and open questions in [stars.md](stars.md).
+- **Alternatives:** the same stars at every level.
+- **Why:** an easy solve scored like a hard one.
