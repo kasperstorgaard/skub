@@ -54,7 +54,7 @@ async function getWeekHighscore(): Promise<HighscoreEntry[]> {
   const scores = await Promise.all(entries.map(async (entry) => {
     const [puzzle, solutions] = await Promise.all([
       getPuzzle(entry.slug),
-      listPuzzleSolutions(entry.slug, { limit: 1000 }),
+      listPuzzleSolutions(entry.slug, { limit: 200 }),
     ]);
     if (!puzzle) return new Map<string, ScoreKind[]>();
     return getPastScore(
