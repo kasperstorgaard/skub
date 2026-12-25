@@ -23,6 +23,10 @@ export class ProfilePage {
     return this.page.getByRole("paragraph").filter({ hasText: email });
   }
 
+  get hardModeSwitch() {
+    return this.page.getByRole("switch", { name: "Hard mode" });
+  }
+
   get saveButton() {
     return this.page.getByRole("button", { name: "Save", exact: true });
   }
