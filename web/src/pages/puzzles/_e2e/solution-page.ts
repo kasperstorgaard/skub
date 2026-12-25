@@ -3,8 +3,8 @@ import type { Page } from "@playwright/test";
 export class SolutionPage {
   constructor(private readonly page: Page) {}
 
-  goto(slug: string, solutionId: string) {
-    return this.page.goto(`/puzzles/${slug}/solutions/${solutionId}`);
+  goto(slug: string, solutionId: string, query = "") {
+    return this.page.goto(`/puzzles/${slug}/solutions/${solutionId}${query}`);
   }
 
   // "Solution by <name>" over the puzzle's name

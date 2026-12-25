@@ -184,6 +184,17 @@ export async function getLevelPuzzleSolution(
   return solveSync(resolveMoves(puzzle.board, start));
 }
 
+/** The moves a lower level plays for you. Throws if the puzzle has none. */
+export async function getLevelStartMoves(
+  slug: string,
+  level: "easy" | "medium",
+): Promise<Move[]> {
+  const puzzle = await readPuzzle(slug);
+  const start = level === "easy" ? puzzle.easyStart : puzzle.mediumStart;
+  if (!start) throw new Error(`No ${level} start: ${slug}`);
+  return start;
+}
+
 let releasedSlugs: Promise<string[]> | undefined;
 
 /** The slug of the newest puzzle released today or before, a day of this week. */

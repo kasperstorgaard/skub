@@ -4,11 +4,13 @@ import { expect, test } from "@playwright/test";
 import {
   addUserCookie,
   getLevelPuzzleSolution,
+  getLevelStartMoves,
   getPuzzleSolution,
   seedSolution,
   seedUser,
   uniqueName,
 } from "../../../../e2e/helpers.ts";
+import { encodeMoves } from "../../../game/strings.ts";
 import { SolutionPage } from "./solution-page.ts";
 import { SolutionsPage } from "./solutions-page.ts";
 
@@ -81,6 +83,28 @@ test("a lower level's replay counts the moves from its start", async ({
   const solutionPage = new SolutionPage(page);
 
   await solutionPage.goto("alba", solution.id);
+
+  await expect(
+    solutionPage.moveScore(moves.length, moves.length),
+  ).toBeVisible();
+});
+
+test("an old replay link with the whole solve still shows the solve", async ({
+  page,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eoldlink") });
+  const moves = await getLevelPuzzleSolution("alba", "easy");
+  const solution = await seedSolution({
+    puzzleSlug: "alba",
+    userId: user.id,
+    name: user.name,
+    level: "easy",
+    moves,
+  });
+  const whole = [...(await getLevelStartMoves("alba", "easy")), ...moves];
+  const solutionPage = new SolutionPage(page);
+
+  await solutionPage.goto("alba", solution.id, `?moves=${encodeMoves(whole)}`);
 
   await expect(
     solutionPage.moveScore(moves.length, moves.length),
