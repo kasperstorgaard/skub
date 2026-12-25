@@ -244,9 +244,11 @@ difference), and design.md and rollout.md where it changes what they say.
 14. **Hard mode on the profile page.** The switch. Landed. About 4.
 15. **Solutions by level.** Level tabs replace the Flash tab. About 4.
 16. **High score totals per level.** The store side, weekly and all-time. About
-    4–8. Weekly landed: a solve stored without a level counts at the authored
-    one, a Flash solve at its mapped one, and `/highscore` shows the week's hard
-    board until item 17. All-time is still open.
+    4–8. Landed: on both boards a solve stored without a level counts at the
+    authored one and a Flash solve at its mapped one, and `/highscore` shows the
+    hard board until item 17. The all-time rows from before this were a player's
+    best on a puzzle across levels, so each was placed by the same mapping; the
+    old table stays.
 17. **A high score per level.** The level row on `/highscore`. About 4.
 18. **Play next without skill.** `pickRecommendedSlug` by onboarding solved, and
     the endgame per authored level. About 8.

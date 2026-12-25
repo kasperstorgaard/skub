@@ -26,7 +26,10 @@ test("a player who solves a puzzle is on the all-time high score", async ({
   });
 
   const highscore = new HighscorePage(page);
-  await highscore.goto({ period: "all" });
+  await highscore.goto({
+    period: "all",
+    level: await getAuthoredLevel("karla"),
+  });
 
   await expect(highscore.playerByName(user.name)).toBeVisible();
 });

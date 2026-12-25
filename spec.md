@@ -13,8 +13,8 @@ was played at, so easy and hard solves add up on one board.
   per level. A level's board ranks only its own totals.
 - A solve without a level is placed as on the weekly board: at the authored
   level, or for Flash at the level its moves left map to.
-- Existing rows are copied to their level by a one-time migration. The old
-  table and totals are left as they are (rule 12).
+- Existing rows are copied to their level by a one-time migration. The old table
+  and totals are left as they are (rule 12).
 - `/highscore?period=all` reads `?level=`, hard by default.
 - The viewer's row past the top comes from the store: the progress cookie only
   holds each puzzle's top level, so it can't give a level's total.

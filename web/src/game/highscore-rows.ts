@@ -33,7 +33,7 @@ export function placeWeeklyRows<T extends { playerId: string }>(
 }
 
 /**
- * The viewer's unranked row from their own score: only when they aren't in
+ * The viewer's unranked row from their own total: only when they aren't in
  * the top rows and have points.
  */
 export function placeAllTimeViewer(

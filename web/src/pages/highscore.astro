@@ -12,7 +12,7 @@ import {
   placeWeeklyRows,
   type PlacedRow,
 } from "@/game/highscore-rows.ts";
-import { getProgressScore, SCORE_POINTS } from "@/game/score.ts";
+import { SCORE_POINTS } from "@/game/score.ts";
 import { getLevelParam } from "@/game/url.ts";
 import Layout from "@/layouts/layout.astro";
 import { formatNumber } from "@/lib/format.ts";
@@ -37,9 +37,18 @@ if (period === "week") {
   );
   ({ rows, viewer: viewerRow } = placeWeeklyRows(ranking, id, LIMIT));
 } else {
-  rows = await highscore().readTop(LIMIT);
-  const userScore = getProgressScore(progress.score);
-  viewerRow = placeAllTimeViewer(rows, { playerId: id, name: profile.name ?? null, userScore });
+  const [top, own] = await Promise.all([
+    highscore().readTop(level, LIMIT),
+    highscore().readRank(id, level),
+  ]);
+  rows = top;
+  viewerRow =
+    own &&
+    placeAllTimeViewer(rows, {
+      playerId: id,
+      name: profile.name ?? null,
+      userScore: own.userScore,
+    });
 }
 const feedbackStep = getFeedbackStep(Astro.url);
 const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress.progress) : "/";

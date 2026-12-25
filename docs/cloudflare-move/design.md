@@ -111,9 +111,9 @@ and the [spike](spikes/entity-dos.md).
   get `idFromName(legacyId)`, created by the import. Placement: a `locationHint`
   from the request's continent where it matters. Measured: a hint made no
   latency difference from Denmark; untested from other continents (open).
-- **HighscoreDO** (one): the all-time ranking, a projection. The weekly high
-  score is computed from that week's seven daily PuzzleDOs on every request, not
-  edge-cached
+- **HighscoreDO** (one): the all-time ranking per level, a projection of each
+  player's best stars per puzzle and level. The weekly high score is computed
+  from that week's seven daily PuzzleDOs on every request, not edge-cached
   ([decision 68](decisions.md#68-shared-store-reads-arent-edge-cached)). The
   spike measured the 7-object merge at p50 60 / p95 65 ms.
 - **FeedbackDO** (one): feedback on the game rather than a puzzle, from the high

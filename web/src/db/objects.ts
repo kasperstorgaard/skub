@@ -19,7 +19,12 @@ import * as puzzle from "@/db/puzzle-store.ts";
 import { puzzleMigrations } from "@/db/puzzle-store.ts";
 import * as registry from "@/db/registry-store.ts";
 import { registryMigrations } from "@/db/registry-store.ts";
-import { migrate, type Exec, type Migration } from "@/db/sql.ts";
+import {
+  migrate,
+  type DataMigration,
+  type Exec,
+  type Migration,
+} from "@/db/sql.ts";
 import { fromStarFlags } from "@/db/stars.ts";
 import * as store from "@/db/store.ts";
 import type { Level } from "@/game/levels.ts";
@@ -28,7 +33,7 @@ import {
   gameFeedbackEmail,
   puzzleFeedbackEmail,
 } from "@/server/feedback-email.ts";
-import { getPuzzle } from "@/server/puzzles.ts";
+import { getPuzzle, levelsOf } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 import { sendEmail, type OutgoingEmail } from "@/server/resend.ts";
 import { submissionEmail } from "@/server/submission-email.ts";
@@ -37,7 +42,7 @@ import { submissionEmail } from "@/server/submission-email.ts";
 const deliveryTimeoutMs = 5_000;
 
 type ObjectConfig = {
-  migrations: readonly Migration[];
+  migrations: readonly (Migration | DataMigration)[];
   /** Kinds with pending rows also get the outbox's bookkeeping table. */
   hasOutbox: boolean;
   sources: readonly OutboxSource[];
@@ -55,7 +60,7 @@ abstract class StoreObject extends DurableObject {
   protected readonly exec: Exec = (sql, ...params) =>
     this.ctx.storage.sql.exec(sql, ...params);
   readonly #config: ObjectConfig;
-  readonly #migrations: readonly Migration[];
+  readonly #migrations: ObjectConfig["migrations"];
 
   constructor(
     ctx: DurableObjectState,
@@ -262,7 +267,7 @@ export class PlayerDO extends StoreObject {
 export class HighscoreDO extends StoreObject {
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env, {
-      migrations: highscoreMigrations,
+      migrations: highscoreMigrations(levelsOf),
       hasOutbox: false,
       sources: [],
       deliver: noDelivery,
@@ -283,12 +288,12 @@ export class HighscoreDO extends StoreObject {
     return this.write((exec) => highscore.setPlayerName(exec, playerId, name));
   }
 
-  readTop(limit: number): highscore.HighscoreRow[] {
-    return this.read([], (exec) => highscore.readTop(exec, limit));
+  readTop(level: Level, limit: number): highscore.HighscoreRow[] {
+    return this.read([], (exec) => highscore.readTop(exec, level, limit));
   }
 
-  readRank(playerId: string) {
-    return this.read(null, (exec) => highscore.readRank(exec, playerId));
+  readRank(playerId: string, level: Level) {
+    return this.read(null, (exec) => highscore.readRank(exec, playerId, level));
   }
 }
 
@@ -489,6 +494,9 @@ async function deliverSolution(
     flash: Number(row.flash),
   });
 
+  const level = row.level === null ? null : (String(row.level) as Level);
+  const stored = levelsOf(slug);
+
   await Promise.all([
     withTimeout(
       store.player(playerId).projectSolve({
@@ -496,7 +504,7 @@ async function deliverSolution(
         slug,
         moveCount: Number(row.move_count),
         flash: row.flash === 1,
-        level: row.level === null ? null : (String(row.level) as Level),
+        level,
         stars,
         at: Number(row.created_at),
       }),
@@ -505,6 +513,7 @@ async function deliverSolution(
       store.highscore().projectSolve({
         playerId,
         slug,
+        level: level ?? (row.flash === 1 ? stored.flash : stored.full),
         stars,
         name: String(row.name),
       }),
