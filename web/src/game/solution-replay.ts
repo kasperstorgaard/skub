@@ -1,7 +1,7 @@
 import type { Level } from "@/game/levels.ts";
 import { encodeMoves } from "@/game/strings.ts";
 import type { Move } from "@/game/types.ts";
-import { levelQuery, setVariant } from "@/game/url.ts";
+import { setVariant } from "@/game/url.ts";
 
 /** The moves a replay plays: those after its Flash or level start. */
 export function getReplayMoves(moves: Move[], start: Move[] = []): Move[] {
@@ -20,7 +20,7 @@ export function getReplayLandingHref(
   return url.href;
 }
 
-/** Where the solutions list is for a level. */
-export function getSolutionsBackHref(slug: string, level: Level): string {
-  return `/puzzles/${slug}/solutions${levelQuery(level)}`;
+/** Where the solutions list is for the solve's variant. */
+export function getSolutionsBackHref(slug: string, flash: boolean): string {
+  return `/puzzles/${slug}/solutions${flash ? "?variant=flash" : ""}`;
 }

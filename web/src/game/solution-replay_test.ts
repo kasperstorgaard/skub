@@ -67,8 +67,14 @@ test("a Flash replay lands on the Flash variant, then its moves", () => {
   assertEquals(result, "https://skub.app/p/s1?variant=flash&moves=A1A6");
 });
 
-test("the back link goes to the level's tab", () => {
-  const result = getSolutionsBackHref("karla", "easy");
+test("the back link goes to the regular tab", () => {
+  const result = getSolutionsBackHref("karla", false);
 
-  assertEquals(result, "/puzzles/karla/solutions?level=easy");
+  assertEquals(result, "/puzzles/karla/solutions");
+});
+
+test("the back link goes to the Flash tab for a Flash solve", () => {
+  const result = getSolutionsBackHref("karla", true);
+
+  assertEquals(result, "/puzzles/karla/solutions?variant=flash");
 });

@@ -486,6 +486,8 @@ export type StoredSolve = {
   /** The whole solve: a Flash start's moves included. */
   moves: Move[];
   flash: boolean;
+  /** Null for a Flash solve, and for a row from before levels: the authored one. */
+  level: Level | null;
   stars: ScoreKind[];
 };
 
@@ -497,9 +499,10 @@ export function readSolution(exec: Exec, id: string): StoredSolve | undefined {
       player_id: string;
       name: string;
       moves: string;
+      level: Level | null;
     } & Record<ScoreKind, number>
   >(
-    `SELECT id, player_id, name, moves, solve, perfect, first, flash
+    `SELECT id, player_id, name, moves, level, solve, perfect, first, flash
      FROM solution WHERE id = ?`,
     id,
   ).toArray();
@@ -510,6 +513,7 @@ export function readSolution(exec: Exec, id: string): StoredSolve | undefined {
     name: row.name,
     moves: decodeMoves(row.moves),
     flash: row.flash === 1,
+    level: row.level,
     stars: fromStarFlags(row),
   };
 }
