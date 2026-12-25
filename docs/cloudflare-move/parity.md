@@ -237,8 +237,9 @@ test, the assertion, and why.
   its level without them (`puzzle_test.ts`).
 - `flash_test.ts` is removed by levels (item 12): the dialog, nudge, toolbar
   switch, `POST /puzzles/[slug]/flash`, `flash_on` and `flash_explained` are
-  gone, with no level control left in the toolbar. `?variant=flash` still parses
-  and plays for old links; stored Flash solves and the Flash star stay.
+  gone, with no level control left in the toolbar. A puzzle URL with
+  `?variant=flash` now 303s to its level (item 10); stored Flash solves and the
+  Flash star stay.
 - `puzzle_test.ts`, the JS celebration and duplicate-solve tests: the heading
   assertion is dropped and the "See solutions" link kept, since the headline
   varies (Solved!, Perfect!, Amazing!) while the link only shows on a

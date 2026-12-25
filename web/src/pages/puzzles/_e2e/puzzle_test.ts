@@ -235,7 +235,7 @@ test("an old link with moves lands on the authored level, moves kept", async ({
   await expect(page).toHaveURL(/\/puzzles\/karla\?moves=[^&]+&level=easy$/);
 });
 
-// Alba's Flash leaves 7 moves: medium, its authored level.
+// Alba's Flash leaves 6 moves: easy.
 test("an old Flash link lands on its level, without its moves", async ({
   page,
 }) => {
@@ -243,5 +243,5 @@ test("an old Flash link lands on its level, without its moves", async ({
 
   await puzzle.gotoFlash("alba", "A1A2");
 
-  await expect(page).toHaveURL(/\/puzzles\/alba\?level=medium$/);
+  await expect(page).toHaveURL(/\/puzzles\/alba\?level=easy$/);
 });
