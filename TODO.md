@@ -146,6 +146,12 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## UI
 
+- **A launch banner says what changed.** When the new app goes live, a
+  dismissible banner lists the main changes (levels replace Flash, hints and the
+  editor solve in the browser, offline play) and gives an email address to
+  report issues to. skub.app has no inbound mail yet, so the address needs one
+  first (Cloudflare Email Routing, since DNS is there).
+
 - **The board and the cards show the level played.** Since decision 71 nothing
   on the board says which level is played, and a solved puzzle's card (archive,
   calendar, home) doesn't name the level its stars are from. A plain label
