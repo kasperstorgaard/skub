@@ -191,8 +191,8 @@ difference), and design.md and rollout.md where it changes what they say.
 8. **History lands on a level.** Lands with the KV import (rollout step 6),
    which doesn't exist yet, so it waits for it. The full-solve case is already
    covered: a null level reads as the authored level. What's left is mapping
-   Flash solves by moves left, with a pure mapper in `game/levels.ts` that item
-   9 writes for the Flash switch and the import then calls. About 4.
+   Flash solves by moves left, with a pure mapper in `game/levels.ts` that the
+   import calls. About 4.
 9. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across the
    puzzle page, the solve descriptor and queued solve, the celebration and name
    dialogs, and the e2e helpers. From here until PR 12, the Flash switch lands
@@ -235,8 +235,9 @@ difference), and design.md and rollout.md where it changes what they say.
     their e2e. Mostly deletion. It leaves no level control in the toolbar: a
     player changes level by opening the puzzle again. Landed. `?variant=flash`,
     stored Flash solves and the Flash star stay; the Flash-to-level mapping
-    (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller, so item
-    8 brings `getFlashLevel` back if the import needs it. About 4.
+    (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller, so
+    items 8 and 10 bring the mapper back: the import maps past Flash solves, and
+    10 redirects `?variant=flash` to its level. About 4.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. About 8.
 14. **Hard mode on the profile page.** The switch. About 4.

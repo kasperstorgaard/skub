@@ -165,8 +165,8 @@ A starting point; the PR settles the details.
   middleware read the store (lint on `db/` imports); JS changes presentation,
   not outcome (the e2e matrix); cookies only as the design's typed registry
   lists them (identity, progress, profile, the offline set, consent, the hint
-  cookie, the remembered Flash mode; test); dialog, play state and offline set
-  as pure functions (unit tests); size budgets in CI.
+  cookie; test); dialog, play state and offline set as pure functions (unit
+  tests); size budgets in CI.
 
 See [decision 56](decisions.md#56-pr-05-rules-and-guardrails-before-the-port).
 
