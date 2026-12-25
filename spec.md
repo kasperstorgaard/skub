@@ -1,26 +1,20 @@
-# The all-time high score counts one level
+# A player sees the high score for each level
 
-Levels stack item 16 (`docs/cloudflare-move/levels.md`), the all-time half.
+Levels stack item 17 (`docs/cloudflare-move/levels.md`), on top of item 16.
 
 ## Problem
 
-The all-time total takes a player's best solve on each puzzle whatever level it
-was played at, so easy and hard solves add up on one board.
+Each level has its own ranking, but `/highscore` shows the hard one unless a
+player edits the URL.
 
 ## Approach
 
-- The HighscoreDO keeps a player's best stars per puzzle and level, and totals
-  per level. A level's board ranks only its own totals.
-- A solve without a level is placed as on the weekly board: at the authored
-  level, or for Flash at the level its moves left map to.
-- The old `best` table and player totals stay, unread, until cleanup (rollout
-  step 8).
-- `/highscore?period=all` reads `?level=`, hard by default.
-- The viewer's row past the top comes from the store: the progress cookie only
-  holds each puzzle's top level, so it can't give a level's total.
+- A second row of links beside week/all time: Easy, Medium, Hard, each to
+  `?level=`, hard when none is asked. Server-rendered, so it works without JS.
+- Level links keep the period, and period links keep an asked level, so a
+  switch changes one thing.
 
 ## Non-goals
 
-- Moving existing rows to the per-level tables: the new app has no real players
-  yet, and the KV import writes the per-level rows (levels.md, item 8).
-- The level row on `/highscore` (item 17).
+- Remembering a level, or picking it from hard mode or the player's solves.
+- A level on the profile page's high score link.
