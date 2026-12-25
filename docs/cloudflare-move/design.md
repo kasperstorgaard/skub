@@ -34,8 +34,8 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   and the puzzles shipped with the build. Only the high score and solutions
   pages read the store, on every request, uncached (see
   [caching](#caching-and-prefetch)). The one other reader is the middleware,
-  when it rebuilds a signed cookie: it is missing or fails verification, or it
-  is a logged-in device's `profile` last synced over 30 minutes ago
+  when it rebuilds the signed cookies: one is missing or fails verification, or
+  a logged-in device last synced over 30 minutes ago
   ([decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)).
   Only those page files and the middleware import `db/` ([rule 4](rules.md)).
 - **Every flow works without JS**, except the editor ([rule 2](rules.md)).
@@ -192,16 +192,16 @@ and the [spike](spikes/entity-dos.md).
   due. Measured: projection lag p50 211 / p95 570 ms.
 - **Reads after a write** go to the record: the viewer's own solutions come from
   the PuzzleDO, not the PlayerDO. Profile and the all-time high score may lag by
-  the drain. The progress-cookie rebuild (middleware, only when the cookie is
-  missing or fails verification) reads the PlayerDO projection; lag is
-  acceptable there. The cookie holds each puzzle's highest level solved, with
-  the best moves played and the stars at it (a Flash star has no level); a solve
-  stored with no level counts at the puzzle's authored level. Progress-cookie
-  writes merge with the incoming cookie: a higher level replaces a puzzle's
-  result, the same level takes the fewer moves and the better solution's stars,
-  a lower level changes nothing; rated puzzles are a union. No GET mints or
-  reads a store object for a new visitor ([rule 4](rules.md)); "no record yet"
-  lives in the cookie.
+  the drain. The progress-cookie rebuild (middleware, when the cookie is missing
+  or fails verification, or a resync is due) reads the PlayerDO projection; lag
+  is acceptable there, as a resync merges it into the cookie. The cookie holds
+  each puzzle's highest level solved, with the best moves played and the stars
+  at it (a Flash star has no level); a solve stored with no level counts at the
+  puzzle's authored level. Progress-cookie writes merge with the incoming
+  cookie: a higher level replaces a puzzle's result, the same level takes the
+  fewer moves and the better solution's stars, a lower level changes nothing;
+  rated puzzles are a union. No GET mints or reads a store object for a new
+  visitor ([rule 4](rules.md)); "no record yet" lives in the cookie.
 - **Cross-object changes** (a first name onto earlier solves, login merge) are
   outbox fan-outs from the PlayerDO to PuzzleDO rows and the HighscoreDO, not
   only the PlayerDO. Login merge is this design's clearest extra cost against

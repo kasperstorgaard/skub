@@ -8,6 +8,7 @@ import {
   getProgress,
   getLevelVsTop,
   isSolved,
+  mergeProgress,
   withRated,
   withSolveResult,
 } from "@/game/progress.ts";
@@ -488,4 +489,65 @@ test("getLevelVsTop is below a higher top level", () => {
   const result = getLevelVsTop("hard", "easy");
 
   assertEquals(result, "below");
+});
+
+test("mergeProgress() takes a higher level from the store", () => {
+  const result = mergeProgress(
+    {
+      progress: { a: 4 },
+      score: { a: ["solve", "perfect"] },
+      levels: { a: "easy" },
+      rated: [],
+    },
+    {
+      progress: { a: 12 },
+      score: { a: ["solve"] },
+      levels: { a: "hard" },
+      rated: [],
+    },
+  );
+
+  assertEquals(result, {
+    progress: { a: 12 },
+    score: { a: ["solve"] },
+    levels: { a: "hard" },
+    rated: [],
+  });
+});
+
+test("mergeProgress() keeps a solve the store doesn't have yet", () => {
+  const result = mergeProgress(
+    {
+      progress: { a: 6 },
+      score: { a: ["solve"] },
+      levels: { a: "medium" },
+      rated: [],
+    },
+    { progress: {}, score: {}, levels: {}, rated: [] },
+  );
+
+  assertEquals(result, {
+    progress: { a: 6 },
+    score: { a: ["solve"] },
+    levels: { a: "medium" },
+    rated: [],
+  });
+});
+
+test("mergeProgress() adds a Flash star from the store", () => {
+  const result = mergeProgress(
+    { progress: {}, score: {}, levels: {}, rated: [] },
+    { progress: {}, score: { a: ["flash"] }, levels: {}, rated: [] },
+  );
+
+  assertEquals(result.score, { a: ["flash"] });
+});
+
+test("mergeProgress() unites the rated puzzles", () => {
+  const result = mergeProgress(
+    { progress: {}, score: {}, levels: {}, rated: ["a", "b"] },
+    { progress: {}, score: {}, levels: {}, rated: ["b", "c"] },
+  );
+
+  assertEquals(result.rated, ["a", "b", "c"]);
 });

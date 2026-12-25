@@ -133,6 +133,29 @@ export function getProgress(
   return { progress: result.progress, levels: result.levels };
 }
 
+/** The cookie with what the store holds added; nothing in it is lost. */
+export function mergeProgress(
+  current: PlayerProgress,
+  stored: PlayerProgress,
+): PlayerProgress {
+  let result: PlayerProgress = {
+    ...current,
+    // Brings over the Flash stars, which have no level to go by.
+    score: { ...stored.score, ...current.score },
+    rated: [...new Set([...current.rated, ...stored.rated])],
+  };
+  for (const [slug, level] of Object.entries(stored.levels)) {
+    result = withSolveResult(result, {
+      slug,
+      level,
+      moves: stored.progress[slug],
+      flash: false,
+      stars: stored.score[slug] ?? [],
+    });
+  }
+  return result;
+}
+
 /** Rated puzzles with one added, or the same array when it's already there. */
 export function withRated(rated: string[], slug: string): string[] {
   return rated.includes(slug) ? rated : [...rated, slug];

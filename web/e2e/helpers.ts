@@ -118,21 +118,33 @@ export async function addUserCookie(context: BrowserContext, userId: string) {
  * Logs the browser in as a seeded player: a seeded session, held by the legacy
  * `auth_session` cookie the middleware reads, and the consent choice that
  * hides the banner. Login itself can't be driven (Auth0 has no test tenant).
+ * With `syncedAt`, the device also holds the cookies of a sync made then.
  */
 export async function addSessionCookie(
   context: BrowserContext,
   playerId: string,
+  { syncedAt }: { syncedAt?: number } = {},
 ) {
   const res = await fetch(`${baseURL}/api/e2e/sessions`, {
     method: "POST",
     headers: seedHeaders(),
-    body: JSON.stringify({ playerId }),
+    body: JSON.stringify({ playerId, syncedAt }),
   });
   if (!res.ok) {
     throw new Error(`Seed session failed: ${res.status} ${await res.text()}`);
   }
-  const { sessionId } = (await res.json()) as { sessionId: string };
+  const { sessionId, ...synced } = (await res.json()) as {
+    sessionId: string;
+    profile?: string;
+    progress?: string;
+  };
   await context.addCookies([
+    ...Object.entries(synced).map(([name, value]) => ({
+      name,
+      value,
+      url: baseURL,
+      httpOnly: true,
+    })),
     { name: "auth_session", value: sessionId, url: baseURL, httpOnly: true },
     { name: "tracking_id", value: "declined", url: baseURL },
   ]);

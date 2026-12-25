@@ -1,28 +1,24 @@
-# A logged-in device catches up within 30 minutes
+# A logged-in device's stars catch up
 
 ## Intent
 
-Pages render from the `profile` and `progress` cookies, which web/ rebuilds only
-when one is missing or fails verification. A device that stays logged in never
-sees the name, theme or hard mode changed on another device. The Deno app
-resyncs such a device every 30 minutes; keep that for the profile.
+The 30-minute resync brings a logged-in device's profile up to date, but not its
+`progress` cookie: solves, stars and ratings made on another device never
+arrive. The Deno app resyncs both.
 
 ## Approach
 
-- The middleware treats a logged-in player's profile cookie as due when its
-  `syncedAt` is over 30 minutes old or missing.
-- Logged in means the profile has an email: every visitor in web/ has a session
-  cookie, so a session says nothing.
-- A due profile goes through the same rebuild as a missing one and is stamped
-  with a new `syncedAt`.
-- A resync that fails doesn't fail the page: valid cookies render as they are,
-  and the next request retries.
+- On the same due resync, what the PlayerDO holds is merged into the progress
+  cookie, in the same round trip as the profile read.
+- Merged, not replaced as in Deno: a solve reaches the PlayerDO after the
+  response, so replacing could drop one just made. A merge follows the rule
+  every progress-cookie write does: a higher level replaces a puzzle's result,
+  the same level keeps the fewer moves and the better stars, a lower one changes
+  nothing; rated puzzles are a union.
 
 ## Non-goals
 
-- Progress (solves, stars, rated puzzles). The Deno app resyncs it too; here it
-  needs a merge so a not-yet-delivered solve isn't dropped. Left in TODO.md.
-- Anonymous players: nothing of theirs is made elsewhere.
-- Revoking a session that was ended elsewhere.
-- An e2e test: it needs a signed cookie with an old `syncedAt`, which the
-  seeding endpoints can't make, and there is no fake clock.
+- Anonymous players.
+- Anything sooner than 30 minutes.
+- A fake clock: the e2e session endpoint hands out the cookies of a device that
+  last synced long ago.

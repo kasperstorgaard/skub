@@ -1,7 +1,7 @@
 import { defineMiddleware } from "astro:middleware";
 
 import { auth, newPlayerId, player } from "@/db/store.ts";
-import { buildProgress } from "@/game/progress.ts";
+import { buildProgress, mergeProgress } from "@/game/progress.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 import {
   clearLegacyAuthSession,
@@ -60,7 +60,16 @@ async function identify(request: Request, secret: string) {
   return { identity, profile, authSessionId, userId };
 }
 
-/** Reads the PlayerDO only for what the cookies lack; a new player has no record. */
+/** Both halves of the player's record, in one round trip. */
+function readRecord(playerId: string) {
+  const stub = player(playerId);
+  return Promise.all([stub.getProfile(), stub.readProgress()]);
+}
+
+/**
+ * Reads the PlayerDO only for what the cookies lack, or for both when a resync
+ * is due; a new player has no record.
+ */
 async function rebuild(
   playerId: string,
   {
@@ -71,35 +80,39 @@ async function rebuild(
   cookies: { profile: Profile | null; progress: ProgressCookie | null },
 ) {
   const own = isProfileFor(cookies.profile, playerId) ? cookies.profile : null;
-  // A profile due a resync counts as lacking.
-  const hasProfile = own !== null && !isResyncDue(own, Date.now());
-  const missing = !hasProfile || !cookies.progress;
+  const isDue = isResyncDue(own, Date.now());
+  const hasProfile = own !== null && !isDue;
+  const hasProgress = cookies.progress !== null && !isDue;
+  const missing = !hasProfile || !hasProgress;
   let record;
   try {
-    record =
-      source !== "new" && missing
-        ? await Promise.all([
-            player(playerId).getProfile(),
-            player(playerId).readProgress(),
-          ])
-        : null;
+    record = source !== "new" && missing ? await readRecord(playerId) : null;
   } catch (error) {
     // Valid cookies only due a resync still render; the next request retries.
     if (!own || !cookies.progress) throw error;
     console.error(error);
-    return { hasProfile: true, profile: own, progress: cookies.progress };
+    return {
+      hasProfile: true,
+      hasProgress: true,
+      profile: own,
+      progress: cookies.progress,
+    };
   }
+  const current = cookies.progress ?? emptyProgress;
   return {
     hasProfile,
+    hasProgress,
     profile: hasProfile
       ? own
       : buildProfile(playerId, record?.[0] ?? null, {
           sessionId: sessionId ?? own?.sessionId,
           now: Date.now(),
         }),
+    // Merged, as the store may not have the latest solve yet.
     progress:
-      cookies.progress ??
-      (record ? buildProgress(record[1], manifest) : emptyProgress),
+      !hasProgress && record
+        ? mergeProgress(current, buildProgress(record[1], manifest))
+        : current,
   };
 }
 
@@ -173,7 +186,7 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
     { ...keys, secure },
     {
       current: locals.player,
-      had: { profile: rebuilt.hasProfile, progress: progress !== null },
+      had: { profile: rebuilt.hasProfile, progress: rebuilt.hasProgress },
     },
   );
 
