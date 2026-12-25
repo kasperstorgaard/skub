@@ -97,7 +97,7 @@ export function LevelDialog({ slug, levels }: Props) {
         </div>
 
         <DialogActions>
-          <button type="submit" className="btn">
+          <button type="submit" className="btn" autofocus>
             Play
           </button>
         </DialogActions>
