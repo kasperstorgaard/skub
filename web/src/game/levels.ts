@@ -30,6 +30,33 @@ export function getPlayedLevel(
     : getLevel(puzzle.minMoves);
 }
 
+/** The levels a puzzle can be played at: the authored one and each lower one with a start. */
+export function getOfferedLevels(
+  puzzle: Pick<Puzzle, "minMoves" | "mediumStart" | "easyStart">,
+): Level[] {
+  const authored = getLevel(puzzle.minMoves);
+  return getLevels(puzzle.minMoves).filter(
+    (level) => level === authored || getLevelStart(puzzle, level).length,
+  );
+}
+
+/** The levels the picker asks about: onboarding puzzles play as authored. */
+export function getPickerLevels(
+  puzzle: Pick<
+    Puzzle,
+    "minMoves" | "mediumStart" | "easyStart" | "onboardingLevel"
+  >,
+): Level[] {
+  return puzzle.onboardingLevel ? [] : getOfferedLevels(puzzle);
+}
+
+const LEVEL_LINES = ["The full puzzle.", "A little shorter.", "A quick one."];
+
+/** What a level is, by its place among the levels on offer: the top one is the full puzzle. */
+export function getLevelLine(levels: Level[], level: Level): string {
+  return LEVEL_LINES[levels.length - 1 - levels.indexOf(level)];
+}
+
 const FLASH_MEDIUM_LEFT = 7;
 
 /**

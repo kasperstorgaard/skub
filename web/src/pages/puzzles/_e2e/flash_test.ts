@@ -90,7 +90,7 @@ test("the lit Flash tool explains Flash, and Got it closes the dialog", async ({
 }) => {
   await addFlashCookie(context, "alice");
   const puzzle = new PuzzlePage(page);
-  await puzzle.goto("alice");
+  await puzzle.gotoBare("alice");
   await puzzle.flashOnLink.click();
 
   await puzzle.flashDialog.getByRole("link", { name: "Got it" }).click();
@@ -118,7 +118,7 @@ test("a player with Flash on lands on the Flash board", async ({
   await addFlashCookie(context, "alice");
   const puzzle = new PuzzlePage(page);
 
-  await puzzle.goto("alice");
+  await puzzle.gotoBare("alice");
 
   await expect(puzzle.flashOnLink).toBeVisible();
 });

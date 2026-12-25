@@ -7,6 +7,9 @@ import {
   getFlashLevel,
   getLevels,
   getOfferedFlashLevel,
+  getLevelLine,
+  getOfferedLevels,
+  getPickerLevels,
   getMovesLeft,
   getPlayedLevel,
   getStartLength,
@@ -376,4 +379,60 @@ test("getOfferedFlashLevel() is none when the Flash level is the authored board"
   });
 
   assertEquals(result, undefined);
+});
+
+test("getOfferedLevels() offers the authored level and the lower ones with a start", () => {
+  const result = getOfferedLevels({
+    minMoves: 9,
+    mediumStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ],
+    ],
+    easyStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ],
+    ],
+  });
+
+  assertEquals(result, ["easy", "medium", "hard"]);
+});
+
+test("getOfferedLevels() leaves out a lower level without a start", () => {
+  const result = getOfferedLevels({ minMoves: 9 });
+
+  assertEquals(result, ["hard"]);
+});
+
+test("getPickerLevels() offers an ordinary puzzle's levels", () => {
+  const result = getPickerLevels({ minMoves: 9 });
+
+  assertEquals(result, ["hard"]);
+});
+
+test("getPickerLevels() offers an onboarding puzzle none", () => {
+  const result = getPickerLevels({ minMoves: 9, onboardingLevel: 1 });
+
+  assertEquals(result, []);
+});
+
+test("getLevelLine() calls the top level on offer the full puzzle", () => {
+  const result = getLevelLine(["easy", "medium"], "medium");
+
+  assertEquals(result, "The full puzzle.");
+});
+
+test("getLevelLine() calls the next one down a little shorter", () => {
+  const result = getLevelLine(["easy", "medium", "hard"], "medium");
+
+  assertEquals(result, "A little shorter.");
+});
+
+test("getLevelLine() calls the one below that a quick one", () => {
+  const result = getLevelLine(["easy", "medium", "hard"], "easy");
+
+  assertEquals(result, "A quick one.");
 });

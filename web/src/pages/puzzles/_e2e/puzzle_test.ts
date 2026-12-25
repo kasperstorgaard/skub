@@ -190,3 +190,16 @@ test("a named player saves a solve on a lower level, and the offer is gone", asy
 
   await expect(puzzle.playAgainLink).toBeVisible();
 });
+
+// A form, a 303 and a link, so this runs with and without JS.
+test("a player picks a level before playing and lands on that board", async ({
+  page,
+}) => {
+  const puzzle = new PuzzlePage(page);
+  await puzzle.gotoBare("alice");
+  await puzzle.levelRadio("Easy").check();
+
+  await puzzle.playButton.click();
+
+  await expect(page).toHaveURL(/\/puzzles\/alice\?level=easy$/);
+});

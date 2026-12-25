@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 
 import { resolveMoves } from "@/game/board.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
+import { getLevel, type Level } from "@/game/levels.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import { solveSync } from "@/game/solver.ts";
 import type { Move, SkillLevel } from "@/game/types.ts";
@@ -224,6 +225,11 @@ async function findReleasedPuzzleSlugs(): Promise<string[]> {
   return released
     .toSorted((a, b) => b.number! - a.number!)
     .map(({ slug }) => slug);
+}
+
+/** The level the puzzle's authored board sits at. */
+export async function getAuthoredLevel(slug: string): Promise<Level> {
+  return getLevel((await readPuzzle(slug)).minMoves);
 }
 
 /** Reads the corpus file directly: the app's loader needs the Worker. */

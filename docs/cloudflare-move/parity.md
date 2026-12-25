@@ -226,6 +226,12 @@ test, the assertion, and why.
   (levels.md). A solve on a level board is scored and stored at that level; a
   lower level's solve feeds no skill assessment, and every board shows the top
   level's result.
+- The level picker has no Deno counterpart (levels.md). A bare puzzle URL on a
+  puzzle with two or more levels shows it as a dialog (`puzzle_test.ts`: a
+  player picks a level and lands on that board, run with and without JS); its
+  Play is a plain GET to `?level=`, with no cookie. The page object's `goto`
+  opens the authored level's `?level=` so every other puzzle test lands on a
+  board; `gotoBare` is the bare URL, which the Flash-cookie tests need.
 - `flash_test.ts`: turning Flash on (the dialog, the switch, or the remembered
   mode on the bare URL) lands on `?level=` (the level the Flash start maps to),
   not `?variant=flash`, and a Flash solve is a solve at that level.
