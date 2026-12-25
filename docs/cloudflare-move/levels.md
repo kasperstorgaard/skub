@@ -120,9 +120,8 @@ has exactly the starts its `minMoves` calls for.
 
 - Path claims and best stars are per puzzle per level in the store. A player
   sees one result per puzzle: the stars at the highest level they've solved it
-  at, with that level
-  ([decision 70](decisions.md#70-a-player-sees-the-highest-level-solved)). The
-  progress cookie holds each puzzle's top level, its best moves played at it
+  at ([decision 70](decisions.md#70-a-player-sees-the-highest-level-solved)).
+  The progress cookie holds each puzzle's top level, its best moves played at it
   (after the level's start) and its stars, in the same two bytes per puzzle
   number: the score byte gains the level in two bits. A higher level replaces
   the result, the same level keeps the fewer moves and the better solution's

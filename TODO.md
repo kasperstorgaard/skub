@@ -132,17 +132,17 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## UI
 
-- **The board shows its level, in a redesigned header.** Since decision 71
-  nothing on the board says which level is played. A plain label beside the
-  score badge looked wrong, and the moves / best counter isn't in a good spot
-  either, so the two get one design pass together (a sketch first), folding in
-  "The score badge reads at a glance" below. The level is a label, not a
-  control: switching stays in the picker (decision 71). Tried and rejected: a
-  muted label, a stat line under the title, a bar under the board, and a smaller
-  label-over-badge column; closest was the label over the badge with the target
-  raised like a price's cents. Parked work: #497, #498. Not now (2026-12-25): no
-  design worked, so no level indication anywhere. The same goes for a solved
-  puzzle's card (archive, calendar, home) naming the level its stars are from.
+- **The board and the cards show the level played.** Since decision 71 nothing
+  on the board says which level is played, and a solved puzzle's card (archive,
+  calendar, home) doesn't name the level its stars are from. A plain label
+  beside the score badge looked wrong, and the moves / best counter isn't in a
+  good spot either, so the two get one design pass together (a sketch first),
+  folding in "The score badge reads at a glance" below. The level is a label,
+  not a control: switching stays in the picker (decision 71). Tried and
+  rejected: a muted label, a stat line under the title, a bar under the board,
+  and a smaller label-over-badge column; closest was the label over the badge
+  with the target raised like a price's cents. Parked work: #497, #498. Not now
+  (2026-12-25): no design worked, so no level indication anywhere.
 
 - **The hint dialog reads as tight as the rest.** Its wording grew per state and
   drifted: "You've gone a bit off track" grades the play, "(optimal is N)" reads

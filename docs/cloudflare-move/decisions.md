@@ -1293,6 +1293,8 @@ design in [design.md](design.md).
 - **Why:** Kasper's product call: three results per puzzle made difficulty
   unclear; one result, its level and its stars, reads plainly. It also keeps the
   cookie at two bytes per puzzle and the pages as they are.
+- **Amended 2026-12-25:** the level is stored but not shown, on the board or on
+  cards, until a design works (levels.md, Non-goals).
 
 ## 71. The picker is the only level choice
 
