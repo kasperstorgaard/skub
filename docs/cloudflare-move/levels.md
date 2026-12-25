@@ -222,8 +222,8 @@ difference), and design.md and rollout.md where it changes what they say.
 unsolved puzzle shows no label. It replaces the authored `difficulty` label
 wherever web/ shows one. About 4.
 
-    **Then: a board URL always names its level,** the authored one included, so
-    only links from before levels lack it. Landed.
+   **Then: a board URL always names its level,** the authored one included, so
+   only links from before levels lack it. Landed.
 
 >>>>>>> c570e00b (A board URL always names its level)
 
