@@ -29,6 +29,7 @@ import {
   emptyProgress,
   type Player,
   isProfileFor,
+  isResyncDue,
   legacyWrites,
 } from "@/server/player.ts";
 import { getPuzzleManifest } from "@/server/puzzles.ts";
@@ -69,21 +70,31 @@ async function rebuild(
   }: { source: string; sessionId?: string; manifest: PuzzleManifestEntry[] },
   cookies: { profile: Profile | null; progress: ProgressCookie | null },
 ) {
-  const hasProfile = isProfileFor(cookies.profile, playerId);
+  const own = isProfileFor(cookies.profile, playerId) ? cookies.profile : null;
+  // A profile due a resync counts as lacking.
+  const hasProfile = own !== null && !isResyncDue(own, Date.now());
   const missing = !hasProfile || !cookies.progress;
-  const record =
-    source !== "new" && missing
-      ? await Promise.all([
-          player(playerId).getProfile(),
-          player(playerId).readProgress(),
-        ])
-      : null;
+  let record;
+  try {
+    record =
+      source !== "new" && missing
+        ? await Promise.all([
+            player(playerId).getProfile(),
+            player(playerId).readProgress(),
+          ])
+        : null;
+  } catch (error) {
+    // Valid cookies only due a resync still render; the next request retries.
+    if (!own || !cookies.progress) throw error;
+    console.error(error);
+    return { hasProfile: true, profile: own, progress: cookies.progress };
+  }
   return {
     hasProfile,
     profile: hasProfile
-      ? cookies.profile!
+      ? own
       : buildProfile(playerId, record?.[0] ?? null, {
-          sessionId,
+          sessionId: sessionId ?? own?.sessionId,
           now: Date.now(),
         }),
     progress:

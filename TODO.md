@@ -312,10 +312,8 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## Login
 
-- **A device catches up with changes made elsewhere.** On the new app the
-  progress and profile cookies are rebuilt from the player's store only when
-  missing, so a solve made on another device (or not yet delivered to the store,
-  #384), or a name, theme or hard mode change, doesn't reach a logged-in device.
+- **Solves made on another device show up on a logged-in one.** Their stars
+  don't reach its progress cookie; merging must keep a not-yet-delivered solve.
 
 - **Logging in on a second device should bring that device's solves along.**
   Today the account keeps the first device's history and later devices'

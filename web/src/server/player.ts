@@ -23,6 +23,20 @@ export const emptyProgress: ProgressCookie = {
   rated: [],
 };
 
+const RESYNC_AFTER_MS = 30 * 60 * 1000;
+
+/**
+ * Whether a logged-in device's profile is old enough to rebuild, so changes
+ * made on another device reach it. A login is what gives a profile its email.
+ */
+export function isResyncDue<T extends Pick<Profile, "email" | "syncedAt">>(
+  profile: T | null,
+  now: number,
+): boolean {
+  if (!profile?.email) return false;
+  return now - (profile.syncedAt ?? 0) > RESYNC_AFTER_MS;
+}
+
 /** The profile cookie's payload: from the record, or bare when there is none yet. */
 export function buildProfile(
   playerId: string,

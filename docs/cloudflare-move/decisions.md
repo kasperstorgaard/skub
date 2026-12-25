@@ -1331,3 +1331,20 @@ design in [design.md](design.md).
 - **Why:** Kasper's call: both.
 - **Accepted cost:** the pick no longer works offline as a plain navigation; the
   service worker has to handle the POST.
+
+## 73. A logged-in device resyncs every 30 minutes
+
+- **Date:** 2026-12-25
+- **Decision:** when a logged-in device's `profile` cookie was last synced over
+  30 minutes ago, the middleware rebuilds it from the PlayerDO. Logged in means
+  the profile has an email, and a missing `syncedAt` counts as due. If the read
+  fails and both cookies are still valid, the page renders from them, nothing is
+  written and the next request retries. Only the profile: `progress` is not
+  resynced, though the Deno app, unrecorded, resynced both.
+- **Alternatives:** resync `progress` too, merged into the cookie's so a solve
+  not yet delivered to the PlayerDO stays.
+- **Why:** the profile alone keeps the change small; progress is left in
+  TODO.md.
+- **Accepted cost:** one PlayerDO read per logged-in device per 30 minutes;
+  name, theme and hard mode from elsewhere can be that late, and solves and
+  stars don't arrive.
