@@ -1362,10 +1362,13 @@ design in [design.md](design.md).
 ## 76. The level is a rolling preference
 
 - **Date:** 2026-12-25
-- **Decision:** the level a player last picked is remembered, and the next
-  puzzle opens at it. The puzzle page has a button naming the current level that
-  opens the picker; the picker pops up by itself only while no level is
-  remembered. Hard mode, its checkbox, profile switch and stored field go, and a
+- **Decision:** the level a player last picked is remembered as their intent,
+  and the next puzzle opens at it. A puzzle that lacks it never changes it. The
+  puzzle page has a button naming the player's level that opens the picker; the
+  picker pops up by itself only while no level is remembered. The picker offers
+  all three levels on every puzzle, hints quietly which are the same board, and
+  names the chosen one; such a pick plays that board and stores the solve at its
+  level. Hard mode, its checkbox, profile switch and stored field go, and a
   player with it on starts with hard remembered. Amends
   [71](#71-the-picker-is-the-only-level-choice) (no in-play control) and
   [72](#72-hard-mode-is-set-from-the-picker-and-the-profile) (hard mode). Plan
@@ -1373,7 +1376,8 @@ design in [design.md](design.md).
 - **Alternatives:** asking on every puzzle, with hard mode as the only lasting
   setting.
 - **Why:** Kasper's product call: the next play should default to the level the
-  player last chose, and one remembered level covers what hard mode did.
+  player last chose, and one remembered level covers what hard mode did. Not
+  disabling hard lets people think it is hard if they want to.
 - **Accepted cost:** the level can now be switched from the board, so climbing
   easy, medium, hard takes a tap rather than reopening the puzzle. The climb was
   already accepted in 71.

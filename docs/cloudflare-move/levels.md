@@ -78,7 +78,7 @@ has exactly the starts its `minMoves` calls for.
 ### Picking a level
 
 How this was first built; [A rolling level](#a-rolling-level) changes when the
-picker shows and where it is opened from.
+picker shows, where it is opened from and which levels it offers.
 
 - **The picker is a page sub-state** (decision 59), derived on the bare URL
   (`search === ""`) of a puzzle with two or more levels, when hard mode is off.
@@ -302,14 +302,27 @@ changed from there.
 
 ### Behaviour
 
-1. **The level is the one the player last picked.** Only a pick changes it:
-   opening a `?level=` link or an old link doesn't.
-2. **The next puzzle opens at it.** A bare puzzle URL 303s to `?level=`.
+1. **The remembered level is what the player intends to play,** the one they
+   last picked. Only a pick changes it: opening a `?level=` link, an old link or
+   a puzzle that lacks the level doesn't.
+2. **The next puzzle opens at it.** A bare puzzle URL 303s to `?level=`. A
+   puzzle that lacks the level opens at the board it equals.
 3. **The picker pops up by itself only the first time,** while no level is
    remembered.
-4. **A button on the puzzle page names the current level** and opens the picker.
-   This is the only other way the picker shows, and it works without JS.
-5. **Hard mode is gone.** Remembering hard does what it did. The checkbox in the
+4. **A button on the puzzle page names the player's level** and opens the
+   picker. This is the only other way the picker shows, and it works without JS.
+5. **The picker always offers all three levels.** None is disabled. Where two
+   are the same board on a puzzle (under 9 moves, hard is the full board, as
+   medium is on a 7–8 move one), a quiet hint in the picker says they're equal;
+   with one level, all three are. It is never a warning or a correction.
+6. **The chosen level is what's named,** on the button and in the picker: a
+   player who picks hard reads "Hard", even when that board equals medium that
+   day. Whoever wants to think it's hard may. The pick plays the board it equals
+   and the solve is stored at that board's level, so scoring and the high score
+   don't change: that board is the puzzle's top one, which already earns full
+   stars. Only older puzzles are affected: new dailies aim at 9+ moves, so they
+   have all three levels.
+7. **Hard mode is gone.** Remembering hard does what it did. The checkbox in the
    picker, the switch on the profile page and the stored field go, and a player
    with hard mode on starts with hard remembered. Only `web/` players can have
    it on; the Deno app has no hard mode.
@@ -325,11 +338,11 @@ what they say. The button comes first, so a remembered level never lands without
 a way to change it.
 
 1. **A player changes level from the board.** The button, the picker opened from
-   it as a page sub-state (decision 59), and the new level's board. About 4–8.
-   Needs open questions 3, 4 and 6.
+   it as a page sub-state (decision 59) with all three levels offered, and the
+   new level's board. About 4–8. Needs open questions 2 and 3.
 2. **The next puzzle opens at your level.** A pick is remembered, a bare URL
    goes to it, and the picker pops up only when nothing is remembered. Hard mode
-   still wins until item 3. About 8. Needs open questions 1 and 2.
+   still wins until item 3. About 8. Needs open question 1.
 3. **Hard mode is gone.** The checkbox, the profile switch and the field, with
    hard-mode players moved to a remembered hard. About 8.
 
@@ -340,22 +353,20 @@ Not yet confirmed by Kasper. Each has a proposed default.
 1. **Where is the level remembered** (item 2)? Proposed: the profile cookie and
    PlayerDO, so it follows a logged-in player, as late as the resync allows
    ([decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)).
-2. **What if a puzzle lacks the remembered level** (item 2)? Proposed: it opens
-   at the nearest offered level, and what's remembered stays.
-3. **What does changing level mid-puzzle do** (item 1)? Proposed: the new
+2. **What does changing level mid-puzzle do** (item 1)? Proposed: the new
    level's board starts fresh, and with moves on the board it asks first.
    Without JS the pick is a form POST that sets the preference and 303s to
    `?level=`.
-4. **What does the button look like** (item 1)? Proposed: it waits for a sketch.
-   It sits in the header and score badge spot, where earlier level labels failed
-   (TODO.md, "The board and the cards show the level played"), and would finish
-   that item. It only covers the board: whether the cards still need a label is
-   open with it.
-5. **Where does this go in the order?** Proposed: before the switch, before or
+3. **What do the button and equal levels look like** (item 1)? Proposed: both
+   wait for one sketch. The button sits in the header and score badge spot,
+   where earlier level labels failed (TODO.md, "The board and the cards show the
+   level played"), and would finish that item. The same sketch settles the hint
+   for equal levels, what the button names on a link opened at another level,
+   and what is preselected while nothing is remembered. The button only covers
+   the board: whether the cards still need a label is open with it.
+4. **Where does this go in the order?** Proposed: before the switch, before or
    after the [stars stack](https://github.com/kasperstorgaard/skub/pull/522),
    whichever is ready. Neither needs the other.
-6. **What does a puzzle with one level show** (item 1)? Proposed: the button
-   names the level and does nothing, as there is nothing to pick.
 
 ### Non-goals
 
