@@ -47,7 +47,7 @@ const userScore = getProgressScore(progress.score);
 const activeTheme = resolveTheme(profile.theme);
 const inSection = (section: Theme["section"]) => THEMES.filter((theme) => theme.section === section);
 const feedbackStep = getFeedbackStep(Astro.url);
-const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress.progress) : "/";
+const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress) : "/";
 ---
 
 <Layout feedback title="Profile · Skub">

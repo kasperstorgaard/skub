@@ -14,9 +14,12 @@ import { getAvailableEntries, getTodaysPuzzle } from "@/server/puzzles.ts";
 
 const { profile, progress } = Astro.locals.player;
 
+// The tutorial's solve isn't stored: a skill level says it's done.
+const tutorialDone = profile.skillLevel !== null;
+
 const [dailyPuzzle, recommendedPuzzle, entries] = await Promise.all([
   getTodaysPuzzle(),
-  pickRecommendedPuzzle(profile, progress.progress),
+  pickRecommendedPuzzle({ tutorialDone }, progress),
   getAvailableEntries(),
 ]);
 if (!dailyPuzzle) return new Response("Unable to get daily puzzle", { status: 500 });
@@ -26,7 +29,7 @@ const userScore = getProgressScore(progress.score);
 const letters = [..."Skub"];
 
 // A new player's recommendation is the tutorial, which has its own card.
-const isNew = profile.skillLevel === null;
+const isNew = !tutorialDone;
 const { onboardingLevel } = recommendedPuzzle;
 ---
 

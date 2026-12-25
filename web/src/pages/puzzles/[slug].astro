@@ -148,7 +148,7 @@ const celebrationAction = pickCelebrationAction(slug!, {
 // Only the dialogs' Play one more needs it: a concrete link, or home.
 const needsNext =
   (state.kind === "celebrate" && celebrationAction === "play") || (state.kind === "feedback" && state.step === "sent");
-const nextHref = needsNext ? await getNextHref(profile, progress.progress) : "/";
+const nextHref = needsNext ? await getNextHref(profile, progress) : "/";
 
 const startOver = new URL(getResetHref(boardUrl.href));
 startOver.searchParams.delete("error");

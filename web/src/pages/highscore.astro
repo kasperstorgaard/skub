@@ -52,7 +52,7 @@ if (period === "week") {
     });
 }
 const feedbackStep = getFeedbackStep(Astro.url);
-const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress.progress) : "/";
+const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress) : "/";
 ---
 
 <Layout feedback title="High score · Skub">
