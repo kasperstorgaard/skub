@@ -35,6 +35,11 @@ export class PuzzlePage {
     return this.page.goto(`/puzzles/${slug}?moves=${moves}`);
   }
 
+  /** A Flash link, as shared before levels. */
+  gotoFlash(slug: string, moves: string) {
+    return this.page.goto(`/puzzles/${slug}?variant=flash&moves=${moves}`);
+  }
+
   gotoWithPlayed(slug: string, moves: Move[]) {
     return this.gotoWithMoves(slug, encodeMoves(moves));
   }

@@ -61,9 +61,10 @@ has exactly the starts its `minMoves` calls for.
 - **`?level=hard|medium|easy` is the board,** always explicit on a board URL,
   and replaces `?variant=flash`. A solve is scored at the level in its URL, and
   the og-image draws the board at that level.
-- **Old Flash links:** `?variant=flash` 303s to the level its Flash solves map
-  to (see History), dropping its moves since the boards differ; the solutions
-  page's `?tab=flash` 303s to that level's tab.
+- **Old Flash links:** a puzzle URL with `?variant=flash` 303s to the level its
+  Flash solves map to (see History), dropping its moves since the boards differ.
+  The solutions page keeps its Flash tab (`?variant=flash`) and Flash replays
+  until the level tabs replace it (item 15).
 - **A URL with moves and no level is an old link:** its moves are on the
   authored board, so it 303s to the authored board's level with the moves kept.
   Old shared links and replays keep working even after a puzzle gains a hard
@@ -218,8 +219,9 @@ difference), and design.md and rollout.md where it changes what they say.
    **Then: a board URL always names its level,** the authored one included, so
    only links from before levels lack it. Landed.
 
-10. **Old links land on a level.** No-level links with moves, `?variant=flash`
-    and `?tab=flash` 303 to their level; the og-image draws the URL's level.
+10. **Old links land on a level.** Puzzle URLs with moves and no level, or with
+    `?variant=flash`, 303 to their level; the og-image draws the URL's level.
+    web/ never had `?tab=flash`: its Flash tab moves with item 15. Landed.
     About 4.
 11. **Pick a level before playing.** The picker sub-state on a bare URL, its
     dialog and Play going to `?level=` as a plain GET form. No lock and no

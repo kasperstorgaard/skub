@@ -4,6 +4,7 @@ import { test } from "bun:test";
 import {
   generateStarts,
   getLevel,
+  getFlashLevel,
   getLevels,
   getLevelLine,
   getOfferedLevels,
@@ -329,4 +330,60 @@ test("getLevelLine() calls the one below that a quick one", () => {
   const result = getLevelLine(["easy", "medium", "hard"], "easy");
 
   assertEquals(result, "A quick one.");
+});
+
+test("getFlashLevel() maps 7 moves left to medium", () => {
+  const result = getFlashLevel(10, [
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+    [
+      { x: 1, y: 0 },
+      { x: 2, y: 0 },
+    ],
+    [
+      { x: 2, y: 0 },
+      { x: 3, y: 0 },
+    ],
+  ]);
+
+  assertEquals(result, "medium");
+});
+
+test("getFlashLevel() clamps a long puzzle to medium, never hard", () => {
+  const result = getFlashLevel(12, [
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+  ]);
+
+  assertEquals(result, "medium");
+});
+
+test("getFlashLevel() maps 6 moves left to easy", () => {
+  const result = getFlashLevel(8, [
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+    [
+      { x: 1, y: 0 },
+      { x: 2, y: 0 },
+    ],
+  ]);
+
+  assertEquals(result, "easy");
+});
+
+test("getFlashLevel() counts 4 moves left as easy", () => {
+  const result = getFlashLevel(5, [
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+  ]);
+
+  assertEquals(result, "easy");
 });
