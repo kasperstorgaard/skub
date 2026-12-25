@@ -11,9 +11,10 @@ type SeedUser = {
   skillLevel?: SkillLevel | null;
   theme?: string;
   email?: string;
+  hardMode?: boolean;
 };
 
-/** Seeds a player: name, skill level and theme. Returns `{ id, name, skillLevel }`. */
+/** Seeds a player: name, skill level, theme and hard mode. Returns `{ id, name, skillLevel }`. */
 export const POST: APIRoute = async ({ request }) => {
   if (!isE2eAuthorized(readEnv().e2eSecret, request)) {
     return new Response("Forbidden", { status: 403 });
@@ -34,6 +35,7 @@ export const POST: APIRoute = async ({ request }) => {
     skillLevel: body.skillLevel ?? null,
     theme: body.theme,
     email: body.email,
+    hardMode: body.hardMode,
   });
   await stub.setName(body.name);
 

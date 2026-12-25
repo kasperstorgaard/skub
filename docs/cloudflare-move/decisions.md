@@ -1301,8 +1301,9 @@ design in [design.md](design.md).
 - **Date:** 2026-12-25
 - **Decision:** no per-puzzle lock cookie and no level switch while playing. The
   picker dialog on the bare puzzle URL is the one place a player chooses a
-  level; its Play is a plain GET to `?level=`. A player who wants another level
-  opens the puzzle again. Amends
+  level; its Play is a plain GET to `?level=` (a POST since
+  [72](#72-hard-mode-is-set-from-the-picker-and-the-profile)). A player who
+  wants another level opens the puzzle again. Amends
   [67](#67-levels-replace-flash-and-skill-before-the-switch) (the lock cookie
   and the toolbar's level label).
 - **Alternatives:** a lock that stops a player from going up a level for 24 h,
@@ -1317,3 +1318,16 @@ design in [design.md](design.md).
   a cookie), and scoring stays low-stakes. The celebration's Play again keeps
   its level and never offers the picker: after a solve the only switch is up,
   which would turn the accepted climb into a nudge.
+
+## 72. Hard mode is set from the picker and the profile
+
+- **Date:** 2026-12-25
+- **Decision:** hard mode is switched in two places: a checkbox in the level
+  picker, shown with Hard checked, and a switch on the profile page. The
+  picker's form is a POST that writes the profile when the box is checked with
+  Hard picked, then 303s to `?level=`. Amends
+  [71](#71-the-picker-is-the-only-level-choice) (Play was a plain GET).
+- **Alternatives:** the profile page only, keeping the picker a GET.
+- **Why:** Kasper's call: both.
+- **Accepted cost:** the pick no longer works offline as a plain navigation; the
+  service worker has to handle the POST.

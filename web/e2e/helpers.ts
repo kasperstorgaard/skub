@@ -19,6 +19,7 @@ export type SeedUserInput = {
   skillLevel?: SkillLevel | null;
   theme?: string;
   email?: string;
+  hardMode?: boolean;
 };
 
 export type SeededUser = {

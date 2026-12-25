@@ -111,6 +111,21 @@ export function derivePlayRules(
   };
 }
 
+/**
+ * Where hard mode sends a bare URL instead of showing a board: the top of the
+ * levels on offer. Null when it stays, as on onboarding puzzles (none on offer).
+ */
+export function getHardModeHref(
+  url: URL,
+  profile: { hardMode?: boolean },
+  levels: Level[],
+): string | null {
+  if (!profile.hardMode || url.search !== "" || !levels.length) return null;
+  const next = new URL(url);
+  next.searchParams.set("level", levels[levels.length - 1]);
+  return next.href;
+}
+
 /** The one thing a puzzle page shows beside the board. */
 export type PuzzleState =
   | { kind: "play" }

@@ -26,6 +26,11 @@ export class PuzzlePage {
     return this.page.getByRole("radio", { name });
   }
 
+  /** The picker's box to stay on hard, there while Hard is checked. */
+  get hardModeCheckbox() {
+    return this.page.getByRole("checkbox", { name: /Hard mode/ });
+  }
+
   /** The picker's Play button. */
   get playButton() {
     return this.page.getByRole("dialog").getByRole("button", { name: "Play" });

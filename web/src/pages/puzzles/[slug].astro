@@ -11,13 +11,14 @@ import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { TutorialNudge } from "@/components/tutorial-nudge.tsx";
 import { player as playerStore, puzzle as puzzleStore } from "@/db/store.ts";
 import { getFeedbackCloseHref, getFeedbackSource } from "@/game/actions/feedback.ts";
+import { parseLevelPick } from "@/game/actions/level.ts";
 import { getSavedHref, getSolveErrorHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
 import { getLevel, getPickerLevels, getPlayedLevel, getStartLength } from "@/game/levels.ts";
 import { getOldLinkHref } from "@/game/old-link.ts";
 import { getLevelVsTop, isSolved, withSolveResult } from "@/game/progress.ts";
-import { derivePlayRules, derivePlayState, getBoardUrl, getPuzzleState } from "@/game/puzzle-state.ts";
+import { derivePlayRules, derivePlayState, getBoardUrl, getHardModeHref, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { assessSkillLevel } from "@/game/skill.ts";
 import { getLevelParam, getPuzzleArchiveHref, getResetHref, levelQuery } from "@/game/url.ts";
@@ -25,6 +26,7 @@ import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { clearProgressCookie, encodeProfile, isHintUsed, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
 import { getNextHref } from "@/server/next-href.ts";
+import { withProfileUpdate } from "@/server/player.ts";
 import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -41,7 +43,22 @@ const { url } = Astro;
 const { id, profile, progress } = Astro.locals.player;
 
 if (Astro.request.method === "POST") {
-  const action = parseSolve(slug!, await Astro.request.formData(), url);
+  const form = await Astro.request.formData();
+
+  // The picker's Play: the level goes in the URL, and only hard mode is stored.
+  if (form.has("level")) {
+    const { level, hardMode } = parseLevelPick(form);
+    const headers = new Headers({ location: `/puzzles/${slug}${levelQuery(level)}` });
+    if (hardMode) {
+      await playerStore(id).patchProfile({ hardMode });
+      const { cookieSigningKey: secret, secure } = readEnv();
+      const signed = await signProfile(encodeProfile(withProfileUpdate(profile, { hardMode })), secret);
+      if (signed) setProfileCookie(headers, signed, secure);
+    }
+    return new Response(null, { status: 303, headers });
+  }
+
+  const action = parseSolve(slug!, form, url);
   const moves = getSolveMoves(action, puzzle);
   if (!moves) return Astro.redirect(getSolveErrorHref(action), 303);
 
@@ -101,6 +118,10 @@ if (Astro.request.method === "POST") {
 const oldLink = getOldLinkHref(url, puzzle);
 if (oldLink) return Astro.redirect(oldLink, 303);
 
+const levels = getPickerLevels(puzzle);
+const hardModeHref = getHardModeHref(url, profile, levels);
+if (hardModeHref) return Astro.redirect(hardModeHref, 303);
+
 // Links and forms are built from this, so they all name the level.
 const boardUrl = getBoardUrl(url, puzzle);
 const play = derivePlayState(boardUrl, puzzle);
@@ -114,7 +135,6 @@ const levelVsTop = play.flash
 const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.
 const hintUsed = !isDev && hintAsked;
-const levels = getPickerLevels(puzzle);
 const state = getPuzzleState(url, { name, stars, levelVsTop }, { ...play, levels });
 
 // No archive date (no number): home, and say so
