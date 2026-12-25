@@ -328,6 +328,13 @@ PR finishes only part of an item, trim the item to what is left.
   store it as the puzzle's hard start. Released puzzles keep their authored
   board as medium; old links already redirect
   (`docs/cloudflare-move/levels.md`). Boards the walk can't do go to Kasper.
+- **Easy and medium are puzzles of their own.** Today a lower level starts
+  partway along the hard solution, so playing easy, then medium, then hard hands
+  you the hard one's ending. Instead, find each lower level its own starting
+  position on the same walls, one the solver confirms sits in the level's band
+  and whose solution isn't a tail of the level above. Computed, not hand-made,
+  with the same tooling as the hard walk above; a level the search can't find
+  keeps its prefix start.
 
 ## Login
 

@@ -252,6 +252,7 @@ difference), and design.md and rollout.md where it changes what they say.
   destinations would let a level reflect real difficulty, but Kasper won't
   author three boards a day, and no generator yet makes one without review.
   Every lower level is a prefix start: automatic, and guaranteed optimal.
+  Computed starts of their own are a later idea (TODO.md, Puzzles).
 - Any change to the Deno app. It keeps Flash and skill until the switch.
 - **Backward walking:** giving a short puzzle a hard start by walking its board
   back until the solver confirms 9+ moves, moving as few pieces as possible,
