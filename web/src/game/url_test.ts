@@ -11,6 +11,7 @@ import {
   getHintCloseHref,
   getHintNoneHref,
   getHintOpenHref,
+  getHighscoreHref,
   getHintResultHref,
   getLevelParam,
   getMovesHref,
@@ -562,4 +563,16 @@ test("getResetHref() drops saved", () => {
   const result = getResetHref("http://x/puzzles/karla?moves=a&saved=1");
 
   assertEquals(new URL(result).search, "");
+});
+
+test("the week's board without an asked level is the bare high score", () => {
+  const result = getHighscoreHref("week", null);
+
+  assertEquals(result, "/highscore");
+});
+
+test("an all-time board link keeps the period and the level", () => {
+  const result = getHighscoreHref("all", "easy");
+
+  assertEquals(result, "/highscore?period=all&level=easy");
 });

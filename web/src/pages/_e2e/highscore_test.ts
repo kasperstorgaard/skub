@@ -53,3 +53,24 @@ test("a player with a solution this week is on the weekly high score", async ({
 
   await expect(highscore.playerByName(user.name)).toBeVisible();
 });
+
+test("a player follows the Easy link to the easy board", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2esben") });
+  await addUserCookie(context, user.id);
+  // karla is an easy puzzle, so the solve counts on the easy board only.
+  await seedSolution({
+    puzzleSlug: "karla",
+    userId: user.id,
+    name: user.name,
+    moves: await getPuzzleSolution("karla"),
+  });
+
+  const highscore = new HighscorePage(page);
+  await highscore.goto({ period: "all" });
+  await highscore.levelLink("Easy").click();
+
+  await expect(highscore.playerByName(user.name)).toBeVisible();
+});
