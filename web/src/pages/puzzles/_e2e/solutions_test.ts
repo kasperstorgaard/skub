@@ -3,11 +3,14 @@ import { expect, test } from "@playwright/test";
 
 import {
   addUserCookie,
+  getLevelPuzzleSolution,
+  getLevelStartMoves,
   getPuzzleSolution,
   seedSolution,
   seedUser,
   uniqueName,
 } from "../../../../e2e/helpers.ts";
+import { encodeMoves } from "../../../game/strings.ts";
 import { SolutionPage } from "./solution-page.ts";
 import { SolutionsPage } from "./solutions-page.ts";
 
@@ -65,6 +68,49 @@ test("a replay shows who solved the puzzle and in how many moves", async ({
   ).toBeVisible();
 });
 
+test("a lower level's replay counts the moves from its start", async ({
+  page,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2elower") });
+  const moves = await getLevelPuzzleSolution("alba", "easy");
+  const solution = await seedSolution({
+    puzzleSlug: "alba",
+    userId: user.id,
+    name: user.name,
+    level: "easy",
+    moves,
+  });
+  const solutionPage = new SolutionPage(page);
+
+  await solutionPage.goto("alba", solution.id);
+
+  await expect(
+    solutionPage.moveScore(moves.length, moves.length),
+  ).toBeVisible();
+});
+
+test("an old replay link with the whole solve still shows the solve", async ({
+  page,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eoldlink") });
+  const moves = await getLevelPuzzleSolution("alba", "easy");
+  const solution = await seedSolution({
+    puzzleSlug: "alba",
+    userId: user.id,
+    name: user.name,
+    level: "easy",
+    moves,
+  });
+  const whole = [...(await getLevelStartMoves("alba", "easy")), ...moves];
+  const solutionPage = new SolutionPage(page);
+
+  await solutionPage.goto("alba", solution.id, `?moves=${encodeMoves(whole)}`);
+
+  await expect(
+    solutionPage.moveScore(moves.length, moves.length),
+  ).toBeVisible();
+});
+
 test("a replay's Watch again links to the replay itself", async ({ page }) => {
   const user = await seedUser({ name: uniqueName("e2eagain") });
   const solution = await seedSolution({
@@ -79,6 +125,6 @@ test("a replay's Watch again links to the replay itself", async ({ page }) => {
 
   await expect(solutionPage.watchAgain).toHaveAttribute(
     "href",
-    new RegExp(`/puzzles/karla/solutions/${solution.id}\\?moves=`),
+    new RegExp(`/puzzles/karla/solutions/${solution.id}\\?level=easy&moves=`),
   );
 });

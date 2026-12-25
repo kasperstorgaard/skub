@@ -7,12 +7,15 @@ import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { Stars } from "@/components/stars.tsx";
 import { puzzle as puzzleStore } from "@/db/store.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
+import { getLevelStart } from "@/game/level-start.ts";
+import { getLevel } from "@/game/levels.ts";
 import { derivePlayRules, derivePlayState } from "@/game/puzzle-state.ts";
 import {
   getReplayLandingHref,
   getReplayMoves,
   getSolutionsBackHref,
 } from "@/game/solution-replay.ts";
+import { getLevelParam } from "@/game/url.ts";
 import { ReplayRoot } from "@/islands/replay-root.tsx";
 import { ScoreBadge } from "@/islands/score-badge.tsx";
 import Layout from "@/layouts/layout.astro";
@@ -32,17 +35,17 @@ const solution = await puzzleStore(slug!).readSolution(solutionId!);
 if (!solution) return new Response(null, { status: 404 });
 
 const { url } = Astro;
-// A Flash solve replays from its Flash start, as it was played.
-const flash = solution.flash && !!puzzle.flashStart?.length;
-const replayMoves = getReplayMoves(
-  { moves: solution.moves, flash },
-  puzzle.flashStart,
-);
+// A solve replays from the start it was played from: Flash's, or its level's.
+const flash = solution.flash && !!puzzle.flashStart;
+const level = solution.level ?? getLevel(puzzle.minMoves);
+const opening = flash ? puzzle.flashStart : getLevelStart(puzzle, level);
+const replayMoves = getReplayMoves(solution.moves, opening);
 
-// A read redirect: the moves go into the URL.
-if (!url.searchParams.has("moves")) {
+// A read redirect: the variant or level and the moves go into the URL.
+const asked = getLevelParam(url.searchParams);
+if (!url.searchParams.has("moves") || (!flash && asked !== level)) {
   return Astro.redirect(
-    getReplayLandingHref(url.href, { moves: replayMoves, flash }),
+    getReplayLandingHref(url.href, { moves: replayMoves, flash, level }),
     303,
   );
 }
@@ -81,6 +84,8 @@ const { start, minMoves } = derivePlayRules(puzzle, play);
       puzzle={{
         board: puzzle.board,
         flashStart: puzzle.flashStart,
+        mediumStart: puzzle.mediumStart,
+        easyStart: puzzle.easyStart,
         minMoves: puzzle.minMoves,
       }}
     />

@@ -33,6 +33,8 @@ export type SeedSolutionInput = {
   name: string;
   moves: Move[];
   flash?: boolean;
+  /** A lower level's solve: `moves` are the ones played after its start. */
+  level?: Level;
 };
 
 /** A name no other run uses: a preview's store carries over between pushes. */
@@ -180,6 +182,17 @@ export async function getLevelPuzzleSolution(
   const start = level === "easy" ? puzzle.easyStart : puzzle.mediumStart;
   if (!start) throw new Error(`No ${level} start: ${slug}`);
   return solveSync(resolveMoves(puzzle.board, start));
+}
+
+/** The moves a lower level plays for you. Throws if the puzzle has none. */
+export async function getLevelStartMoves(
+  slug: string,
+  level: "easy" | "medium",
+): Promise<Move[]> {
+  const puzzle = await readPuzzle(slug);
+  const start = level === "easy" ? puzzle.easyStart : puzzle.mediumStart;
+  if (!start) throw new Error(`No ${level} start: ${slug}`);
+  return start;
 }
 
 let releasedSlugs: Promise<string[]> | undefined;

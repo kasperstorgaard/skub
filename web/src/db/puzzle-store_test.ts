@@ -1720,6 +1720,7 @@ test("a solution is read by id with its moves, flash and stars", () => {
       ],
     ],
     flash: false,
+    level: "easy",
     stars: ["solve", "perfect", "first"],
   });
 });

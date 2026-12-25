@@ -10,7 +10,10 @@ import type { Puzzle } from "@/game/types.ts";
 type ReplayRootProps = {
   /** The replay's URL: its moves are the ones played. */
   href: string;
-  puzzle: Pick<Puzzle, "board" | "flashStart" | "minMoves">;
+  puzzle: Pick<
+    Puzzle,
+    "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
+  >;
 };
 
 /**
