@@ -4,6 +4,8 @@ import { LEVEL_NAMES, type Level } from "@/game/levels.ts";
 
 type LevelLabelProps = {
   level: Level;
+  /** A step smaller. */
+  small?: boolean;
   className?: string;
 };
 
@@ -15,11 +17,12 @@ const TONES = {
 } as const;
 
 /** The level a board is played at: semibold text in the level's tone. */
-export function LevelLabel({ level, className }: LevelLabelProps) {
+export function LevelLabel({ level, small, className }: LevelLabelProps) {
   return (
     <p
       className={clsx(
-        "text-3 font-semibold leading-loose",
+        small ? "text-2" : "text-3",
+        "font-semibold leading-loose",
         TONES[level],
         className,
       )}

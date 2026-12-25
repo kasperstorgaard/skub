@@ -387,8 +387,8 @@ function TitleRow({ title, level, look, badge }: HeaderProps) {
       {title}
       {look === "1" && (
         <div className="grid justify-items-end">
-          {level && <LevelLabel level={level} />}
-          <ScoreBadge {...badge} smallTarget />
+          {level && <LevelLabel level={level} small />}
+          <ScoreBadge {...badge} compact smallTarget />
         </div>
       )}
       {(look === "2" || look === "4") && (

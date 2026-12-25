@@ -12,11 +12,28 @@ type ScoreBadgeProps = {
   hideMinMoves?: boolean;
   /** The player's best on the puzzle, in place of the shortest. */
   bestMoves?: number;
+  /** Throwaway look: the boxed badge a step smaller. */
+  compact?: boolean;
   /** Throwaway look: no box, just the count. */
   bare?: boolean;
   /** Throwaway look: the target a step smaller. */
   smallTarget?: boolean;
   className?: string;
+};
+
+// Count size, the target a step below it, and the cell's padding, by look.
+const SIZES = {
+  bare: { box: "text-3 text-text-2", target: "text-2", pad: "" },
+  compact: {
+    box: "rounded-2 text-3 lg:text-2 bg-raised-1",
+    target: "text-2 lg:text-1",
+    pad: "px-1.5 min-w-[3.55em] bg-raised-2",
+  },
+  full: {
+    box: "rounded-2 text-4 lg:text-3 bg-raised-1",
+    target: "text-3 lg:text-2",
+    pad: "px-2 min-w-[3.55em] bg-raised-2",
+  },
 };
 
 /** While playing: moves played over your best, or the shortest. */
@@ -27,15 +44,18 @@ export function ScoreBadge({
   hideMinMoves,
   bestMoves,
   bare,
+  compact,
   smallTarget,
   className,
 }: ScoreBadgeProps) {
+  const size = SIZES[bare ? "bare" : compact ? "compact" : "full"];
+
   return (
     <span
       className={clsx(
         "difficulty-badge relative flex items-stretch overflow-hidden",
         "leading-loose tracking-wider",
-        bare ? "text-3 text-text-2" : "rounded-2 text-4 lg:text-3 bg-raised-1",
+        size.box,
         className,
       )}
     >
@@ -43,7 +63,7 @@ export function ScoreBadge({
         className={clsx(
           // 71px at the badge's 20px text, scaling with it
           "grid place-items-center text-center cursor-help",
-          !bare && "px-2 min-w-[3.55em] bg-raised-2",
+          size.pad,
         )}
         title={
           bestMoves !== undefined
@@ -59,9 +79,7 @@ export function ScoreBadge({
           minMoves={minMoves}
           hideMinMoves={hideMinMoves}
           best={bestMoves}
-          smallTarget={
-            smallTarget ? (bare ? "text-2" : "text-3 lg:text-2") : undefined
-          }
+          smallTarget={smallTarget ? size.target : undefined}
         />
       </span>
     </span>
