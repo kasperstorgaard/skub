@@ -19,12 +19,7 @@ import * as puzzle from "@/db/puzzle-store.ts";
 import { puzzleMigrations } from "@/db/puzzle-store.ts";
 import * as registry from "@/db/registry-store.ts";
 import { registryMigrations } from "@/db/registry-store.ts";
-import {
-  migrate,
-  type DataMigration,
-  type Exec,
-  type Migration,
-} from "@/db/sql.ts";
+import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags } from "@/db/stars.ts";
 import * as store from "@/db/store.ts";
 import type { Level } from "@/game/levels.ts";
@@ -42,7 +37,7 @@ import { submissionEmail } from "@/server/submission-email.ts";
 const deliveryTimeoutMs = 5_000;
 
 type ObjectConfig = {
-  migrations: readonly (Migration | DataMigration)[];
+  migrations: readonly Migration[];
   /** Kinds with pending rows also get the outbox's bookkeeping table. */
   hasOutbox: boolean;
   sources: readonly OutboxSource[];
@@ -60,7 +55,7 @@ abstract class StoreObject extends DurableObject {
   protected readonly exec: Exec = (sql, ...params) =>
     this.ctx.storage.sql.exec(sql, ...params);
   readonly #config: ObjectConfig;
-  readonly #migrations: ObjectConfig["migrations"];
+  readonly #migrations: readonly Migration[];
 
   constructor(
     ctx: DurableObjectState,
@@ -267,7 +262,7 @@ export class PlayerDO extends StoreObject {
 export class HighscoreDO extends StoreObject {
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env, {
-      migrations: highscoreMigrations(levelsOf),
+      migrations: highscoreMigrations,
       hasOutbox: false,
       sources: [],
       deliver: noDelivery,

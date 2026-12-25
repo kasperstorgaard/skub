@@ -11,14 +11,8 @@ export type Exec = <T extends Row = Row>(
 /** A migration is its statements, run in order. */
 export type Migration = readonly string[];
 
-/** A migration that moves rows in code. */
-export type DataMigration = (exec: Exec) => void;
-
 /** Apply the migrations beyond the stored version. Wrap in a transaction in the caller. */
-export function migrate(
-  exec: Exec,
-  migrations: readonly (Migration | DataMigration)[],
-): void {
+export function migrate(exec: Exec, migrations: readonly Migration[]): void {
   exec(
     "CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)",
   ).toArray();
@@ -30,9 +24,7 @@ export function migrate(
   if (current >= migrations.length) return;
 
   for (let i = current; i < migrations.length; i++) {
-    const migration = migrations[i];
-    if (typeof migration === "function") migration(exec);
-    else for (const statement of migration) exec(statement).toArray();
+    for (const statement of migrations[i]) exec(statement).toArray();
   }
 
   exec("DELETE FROM schema_version").toArray();

@@ -1,9 +1,4 @@
-import {
-  migrate,
-  type DataMigration,
-  type Exec,
-  type Migration,
-} from "@/db/sql.ts";
+import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { toStarFlags, toStarRank } from "@/db/stars.ts";
 import type { Level } from "@/game/levels.ts";
 import {
@@ -13,42 +8,34 @@ import {
   type UserScore,
 } from "@/game/score.ts";
 
-/** The levels of a puzzle's solves stored without one. */
-type StoredLevels = (slug: string) => { full: Level; flash: Level };
-
-/** The first schema: a player's bests and totals, from before levels. */
-export const unleveledMigration: Migration = [
-  // A player's best stars per puzzle: the truth the totals are derived from.
-  // `rank` is `toStarRank`, so a better solution is a higher number.
-  `CREATE TABLE best (
-    player_id TEXT NOT NULL,
-    slug TEXT NOT NULL,
-    solve INTEGER NOT NULL,
-    perfect INTEGER NOT NULL,
-    first INTEGER NOT NULL,
-    flash INTEGER NOT NULL,
-    rank INTEGER NOT NULL,
-    PRIMARY KEY (player_id, slug)
-  )`,
-  // Totals recomputed from `best`, kept so the ranking reads one index.
-  `CREATE TABLE player (
-    id TEXT PRIMARY KEY,
-    name TEXT,
-    solve INTEGER NOT NULL DEFAULT 0,
-    perfect INTEGER NOT NULL DEFAULT 0,
-    first INTEGER NOT NULL DEFAULT 0,
-    flash INTEGER NOT NULL DEFAULT 0,
-    points INTEGER NOT NULL DEFAULT 0
-  )`,
-  // Rank order: points, then first, then perfect, then id, highest first.
-  "CREATE INDEX player_by_rank ON player (points DESC, first DESC, perfect DESC, id DESC)",
-];
-
 /** The HighscoreDO's schema; `deleteAll()` drops it, and it runs again. */
-export const highscoreMigrations = (
-  storedLevels: StoredLevels,
-): readonly (Migration | DataMigration)[] => [
-  unleveledMigration,
+export const highscoreMigrations: readonly Migration[] = [
+  [
+    // A player's best stars per puzzle: the truth the totals are derived from.
+    // `rank` is `toStarRank`, so a better solution is a higher number.
+    `CREATE TABLE best (
+      player_id TEXT NOT NULL,
+      slug TEXT NOT NULL,
+      solve INTEGER NOT NULL,
+      perfect INTEGER NOT NULL,
+      first INTEGER NOT NULL,
+      flash INTEGER NOT NULL,
+      rank INTEGER NOT NULL,
+      PRIMARY KEY (player_id, slug)
+    )`,
+    // Totals recomputed from `best`, kept so the ranking reads one index.
+    `CREATE TABLE player (
+      id TEXT PRIMARY KEY,
+      name TEXT,
+      solve INTEGER NOT NULL DEFAULT 0,
+      perfect INTEGER NOT NULL DEFAULT 0,
+      first INTEGER NOT NULL DEFAULT 0,
+      flash INTEGER NOT NULL DEFAULT 0,
+      points INTEGER NOT NULL DEFAULT 0
+    )`,
+    // Rank order: points, then first, then perfect, then id, highest first.
+    "CREATE INDEX player_by_rank ON player (points DESC, first DESC, perfect DESC, id DESC)",
+  ],
   // Bests and totals per level. `best` and `player`'s totals stay as they were,
   // unread; `player` keeps the names.
   [
@@ -76,51 +63,11 @@ export const highscoreMigrations = (
     // Rank order within a level.
     "CREATE INDEX total_by_rank ON total (level, points DESC, first DESC, perfect DESC, player_id DESC)",
   ],
-  (exec) => placeStoredBests(exec, storedLevels),
 ];
 
 /** Bring the HighscoreDO's tables up to date. */
-export function migrateHighscore(exec: Exec, storedLevels: StoredLevels): void {
-  migrate(exec, highscoreMigrations(storedLevels));
-}
-
-/** Copies the bests from before levels, which have none, to their level. */
-function placeStoredBests(exec: Exec, storedLevels: StoredLevels): void {
-  const slugs = exec<{ slug: string }>(
-    "SELECT DISTINCT slug FROM best",
-  ).toArray();
-  for (const { slug } of slugs) {
-    const { full, flash } = storedLevels(slug);
-    exec(
-      `INSERT INTO level_best
-       SELECT player_id, CASE flash WHEN 1 THEN ? ELSE ? END, slug,
-         solve, perfect, first, flash, rank
-       FROM best WHERE slug = ?`,
-      flash,
-      full,
-      slug,
-    ).toArray();
-  }
-  sumTotals(exec, "TRUE");
-}
-
-/** Recomputes the totals of the bests matching `where`, per player and level. */
-function sumTotals(exec: Exec, where: string, ...params: string[]): void {
-  const { solve, perfect, first, flash } = SCORE_POINTS;
-  exec(
-    `INSERT INTO total (player_id, level, solve, perfect, first, flash, points)
-     SELECT player_id, level, SUM(solve), SUM(perfect), SUM(first), SUM(flash),
-       SUM(solve) * ${solve} + SUM(perfect) * ${perfect}
-         + SUM(first) * ${first} + SUM(flash) * ${flash}
-     FROM level_best WHERE ${where} GROUP BY player_id, level
-     ON CONFLICT (player_id, level) DO UPDATE SET
-       solve = excluded.solve,
-       perfect = excluded.perfect,
-       first = excluded.first,
-       flash = excluded.flash,
-       points = excluded.points`,
-    ...params,
-  ).toArray();
+export function migrateHighscore(exec: Exec): void {
+  migrate(exec, highscoreMigrations);
 }
 
 /** A PuzzleDO solution, as far as the all-time ranking needs it. */
@@ -162,7 +109,25 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
     toStarRank(stars),
   ).toArray();
 
-  sumTotals(exec, "player_id = ? AND level = ?", playerId, level);
+  exec(
+    `INSERT INTO total (player_id, level, solve, perfect, first, flash, points)
+     SELECT player_id, level, SUM(solve), SUM(perfect), SUM(first), SUM(flash),
+       SUM(solve) * ?3 + SUM(perfect) * ?4 + SUM(first) * ?5 + SUM(flash) * ?6
+     FROM level_best WHERE player_id = ?1 AND level = ?2
+     GROUP BY player_id, level
+     ON CONFLICT (player_id, level) DO UPDATE SET
+       solve = excluded.solve,
+       perfect = excluded.perfect,
+       first = excluded.first,
+       flash = excluded.flash,
+       points = excluded.points`,
+    playerId,
+    level,
+    SCORE_POINTS.solve,
+    SCORE_POINTS.perfect,
+    SCORE_POINTS.first,
+    SCORE_POINTS.flash,
+  ).toArray();
 }
 
 /** Names come from a player naming themselves and from their solves. Permanent: set once; "" is no name. */
