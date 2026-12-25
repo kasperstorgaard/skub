@@ -402,6 +402,9 @@ page, it serves it at the requested URL, with no redirect, and that URL is the
 return. The explicit case is `/?offline&return=<url>`, matched ignoring the
 query; `return` lives in the URL, so opened online `/?offline` renders normal
 Home and still offers the dialog. Cached links are checked via `caches.keys()`.
+The service worker caches `/?offline` as its own document, server-rendered in
+offline mode, and serves that in place of a page; the page reads the return from
+`location`.
 
 Home with the offline flag dims links whose target isn't cached (most of the
 archive) and shows a quiet "N solves will sync when you're back". When online
