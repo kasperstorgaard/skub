@@ -168,8 +168,8 @@ export class PuzzleDO extends StoreObject {
     return this.read(undefined, (exec) => puzzle.latestRating(exec, playerId));
   }
 
-  listBestSolves(variant: puzzle.SolveVariant) {
-    return this.read([], (exec) => puzzle.listBestSolves(exec, variant));
+  listBestSolves(level: Level, stored: { full: Level; flash: Level }) {
+    return this.read([], (exec) => puzzle.listBestSolves(exec, level, stored));
   }
 
   listPathGroups(variant: puzzle.SolveVariant, skip: number) {

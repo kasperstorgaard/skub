@@ -12,6 +12,7 @@ import {
   getMovesLeft,
   getPlayedLevel,
   getStartLength,
+  getStoredLevels,
   getStarts,
 } from "@/game/levels.ts";
 
@@ -384,6 +385,30 @@ test("getFlashLevel() counts 4 moves left as easy", () => {
       { x: 1, y: 0 },
     ],
   ]);
+
+  assertEquals(result, "easy");
+});
+
+test("a full solve without a level sits on the authored board's level", () => {
+  const result = getStoredLevels({ minMoves: 10 }).full;
+
+  assertEquals(result, "hard");
+});
+
+test("a Flash solve without a level sits where its start's moves left map", () => {
+  const result = getStoredLevels({
+    minMoves: 8,
+    flashStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 0, y: 5 },
+      ],
+      [
+        { x: 1, y: 0 },
+        { x: 1, y: 5 },
+      ],
+    ],
+  }).flash;
 
   assertEquals(result, "easy");
 });

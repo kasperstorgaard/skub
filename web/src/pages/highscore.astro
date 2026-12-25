@@ -13,6 +13,7 @@ import {
   type PlacedRow,
 } from "@/game/highscore-rows.ts";
 import { getProgressScore, SCORE_POINTS } from "@/game/score.ts";
+import { getLevelParam } from "@/game/url.ts";
 import Layout from "@/layouts/layout.astro";
 import { formatNumber } from "@/lib/format.ts";
 import { getNextHref } from "@/server/next-href.ts";
@@ -20,13 +21,14 @@ import { getNextHref } from "@/server/next-href.ts";
 const LIMIT = 50;
 
 const period = Astro.url.searchParams.get("period") === "all" ? "all" : "week";
+const level = getLevelParam(Astro.url.searchParams) ?? "hard";
 const { id, profile, progress } = Astro.locals.player;
 
 let rows: PlacedRow[];
 let viewerRow: PlacedRow | null;
 
 if (period === "week") {
-  const ranking = (await getWeeklyHighscore()).map(
+  const ranking = (await getWeeklyHighscore(level)).map(
     ({ userId, name, userScore }) => ({
       playerId: userId,
       name,

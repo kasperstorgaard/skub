@@ -308,12 +308,11 @@ export function latestRating(exec: Exec, playerId: string): Rating | undefined {
   };
 }
 
-/** Which solves a read counts: any, a full solve, or a Flash one. */
-export type SolveVariant = "any" | "full" | "flash";
+/** Which solves a path read counts: full ones or Flash ones. */
+export type SolveVariant = "full" | "flash";
 
 /** The SQL predicate for each variant, the one place that maps it. */
 const variantPredicate: Record<SolveVariant, string> = {
-  any: "1 = 1",
   full: "flash = 0",
   flash: "flash = 1",
 };
@@ -328,10 +327,14 @@ export type BestSolve = {
 };
 
 /**
- * Each player's best solve on this puzzle, in the variant: most stars, the
- * earlier on a tie. One row per player; Flash counts under "any".
+ * Each player's best solve on this puzzle at a level: most stars, the earlier on
+ * a tie. `stored` places the solves without a level, Flash ones included.
  */
-export function listBestSolves(exec: Exec, variant: SolveVariant): BestSolve[] {
+export function listBestSolves(
+  exec: Exec,
+  level: Level,
+  stored: { full: Level; flash: Level },
+): BestSolve[] {
   const rows = exec<
     {
       player_id: string;
@@ -346,9 +349,13 @@ export function listBestSolves(exec: Exec, variant: SolveVariant): BestSolve[] {
      FROM solution s
      WHERE s.id = (
        SELECT t.id FROM solution t
-       WHERE t.player_id = s.player_id AND ${variantPredicate[variant]}
+       WHERE t.player_id = s.player_id
+         AND COALESCE(t.level, CASE t.flash WHEN 1 THEN ? ELSE ? END) = ?
        ORDER BY t.rank DESC, t.created_at ASC, t.id ASC LIMIT 1
      )`,
+    stored.flash,
+    stored.full,
+    level,
   ).toArray();
   return rows.map((row) => ({
     playerId: row.player_id,

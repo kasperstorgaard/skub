@@ -67,6 +67,16 @@ export function getFlashLevel(minMoves: number, flashStart: Move[]): Level {
   return minMoves - flashStart.length >= FLASH_MEDIUM_LEFT ? "medium" : "easy";
 }
 
+/** The levels of solves stored without one: full ones on the authored board, Flash ones by moves left. */
+export function getStoredLevels(
+  puzzle: Pick<Puzzle, "minMoves" | "flashStart">,
+): { full: Level; flash: Level } {
+  return {
+    full: getLevel(puzzle.minMoves),
+    flash: getFlashLevel(puzzle.minMoves, puzzle.flashStart ?? []),
+  };
+}
+
 /** The levels a puzzle offers: its authored level and every one below it. */
 export function getLevels(minMoves: number): Level[] {
   return LEVELS.slice(0, LEVELS.indexOf(getLevel(minMoves)) + 1);
