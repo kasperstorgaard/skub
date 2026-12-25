@@ -370,19 +370,18 @@ function getBadge(
 /** Throwaway: `?look=1|2|3` flips the header layout, 1 by default. */
 function getLook(href: string) {
   const look = new URL(href).searchParams.get("look");
-  return look === "2" || look === "3" ? look : "1";
+  return look === "2" || look === "3" || look === "4" ? look : "1";
 }
 
 type HeaderProps = {
   title: ComponentChildren;
   level?: Level;
-  look: "1" | "2" | "3";
+  look: "1" | "2" | "3" | "4";
   badge: ComponentProps<typeof ScoreBadge>;
 };
 
 /** Look 1: the title left; level above the score on the right, edges aligned. */
 function TitleRow({ title, level, look, badge }: HeaderProps) {
-  const isStat = look !== "1";
   return (
     <div className="flex items-end justify-between gap-fl-1 flex-wrap">
       {title}
@@ -392,8 +391,13 @@ function TitleRow({ title, level, look, badge }: HeaderProps) {
           <ScoreBadge {...badge} smallTarget />
         </div>
       )}
-      {isStat && look === "2" && (
-        <p className="w-full flex items-baseline gap-fl-1">
+      {(look === "2" || look === "4") && (
+        <p
+          className={clsx(
+            "w-full flex items-baseline gap-fl-1",
+            look === "4" && "justify-end",
+          )}
+        >
           {level && <LevelLabel level={level} />}
           <ScoreBadge {...badge} bare smallTarget />
         </p>

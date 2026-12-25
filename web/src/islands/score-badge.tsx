@@ -59,7 +59,9 @@ export function ScoreBadge({
           minMoves={minMoves}
           hideMinMoves={hideMinMoves}
           best={bestMoves}
-          smallTarget={smallTarget}
+          smallTarget={
+            smallTarget ? (bare ? "text-2" : "text-3 lg:text-2") : undefined
+          }
         />
       </span>
     </span>

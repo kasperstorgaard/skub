@@ -11,8 +11,8 @@ type MoveScoreProps = {
   hideMinMoves?: boolean;
   /** The player's best, in place of the shortest. */
   best?: number;
-  /** The target a step smaller than the moves played. */
-  smallTarget?: boolean;
+  /** The size class a step smaller than the moves played: the target shows raised, like a price's cents. */
+  smallTarget?: string;
 };
 
 /** Moves played over the player's best or the shortest, e.g. "3/10" or "3/–". */
@@ -36,7 +36,7 @@ export function MoveScore({
     return (
       <span className="tabular-nums tracking-widest">
         {count}
-        <span className="align-top text-[0.65em] leading-none opacity-50">
+        <span className={`align-top leading-none ${smallTarget}`}>
           <span className="mx-[0.1em]">/</span>
           {target}
         </span>
