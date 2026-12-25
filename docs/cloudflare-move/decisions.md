@@ -1189,6 +1189,8 @@ design in [design.md](design.md).
   escape hatch, and to "finally put the existing difficulty detected to bed".
   Flash and skill are ported first so the parity check stays real, then
   replaced.
+- **Amended by [71](#71-the-picker-is-the-only-level-choice):** no lock cookie
+  and no in-play level switch; the picker is the only level choice.
 
 ## 68. Shared store reads aren't edge-cached
 

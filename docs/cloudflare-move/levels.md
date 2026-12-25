@@ -82,8 +82,8 @@ has exactly the starts its `minMoves` calls for.
   celebration or the name form; an explicit param (`?hint=1`) wins over it. The
   tutorial and the onboarding puzzles skip it and play as authored.
 - **The pick is a plain GET form** (`name="level"`) to `/puzzles/[slug]`, so
-  Play lands on `?level=<pick>`. It works without JS and offline, and sets no
-  cookie.
+  Play lands on `?level=<pick>`. It works without JS, sets no cookie, and works
+  offline once web/'s service worker serves the page.
 - **A small dialog, styled like the rating dialog:** a title, one row of
   segments (Easy, Medium, Hard, in the rating's teal, violet and orange), one
   line of explainer below that follows the selection, and Play. The segments are
@@ -262,6 +262,6 @@ difference), and design.md and rollout.md where it changes what they say.
   and an 8-move one hard. Levels are move bands because moves are what the
   solver can guarantee, and the picker only claims length. Grading levels by a
   difficulty score waits for the scoring revamp (TODO.md, Scoring).
-- A nudge toward an easier level, level analytics (step 6), and anything shown
-  during play beyond the level label.
+- A nudge toward an easier level, level analytics (step 6), and an in-play level
+  switch (decision 71).
 - Recomputing past stars.

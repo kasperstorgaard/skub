@@ -227,12 +227,12 @@ async function findReleasedPuzzleSlugs(): Promise<string[]> {
     .map(({ slug }) => slug);
 }
 
-/** Reads the corpus file directly: the app's loader needs the Worker. */
 /** The level the puzzle's authored board sits at. */
 export async function getAuthoredLevel(slug: string): Promise<Level> {
   return getLevel((await readPuzzle(slug)).minMoves);
 }
 
+/** Reads the corpus file directly: the app's loader needs the Worker. */
 async function readPuzzle(slug: string) {
   const file = new URL(`../../deno/static/puzzles/${slug}.md`, import.meta.url);
   try {
