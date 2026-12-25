@@ -215,6 +215,9 @@ difference), and design.md and rollout.md where it changes what they say.
      (removed by item 12), offered only where the puzzle has that level's start.
      Landed in this part. About 4.
 
+   **Then: a board URL always names its level,** the authored one included, so
+   only links from before levels lack it. Landed.
+
 10. **Old links land on a level.** No-level links with moves, `?variant=flash`
     and `?tab=flash` 303 to their level; the og-image draws the URL's level.
     About 4.
