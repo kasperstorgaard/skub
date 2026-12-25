@@ -16,8 +16,8 @@ type LevelLabelProps = {
 /** The level a board is played at, as quiet text: a status, not a control. */
 export function LevelLabel({ level, className }: LevelLabelProps) {
   return (
-    <span className={clsx("text-1 leading-loose text-text-2", className)}>
+    <p className={clsx("text-1 leading-loose text-text-2", className)}>
       {LABELS[level]}
-    </span>
+    </p>
   );
 }
