@@ -1311,6 +1311,8 @@ design in [design.md](design.md).
   wants another level opens the puzzle again. Amends
   [67](#67-levels-replace-flash-and-skill-before-the-switch) (the lock cookie
   and the toolbar's level label).
+- **Amended by [76](#76-the-level-is-a-rolling-preference):** the level is
+  remembered, and a button on the puzzle page opens the picker again.
 - **Alternatives:** a lock that stops a player from going up a level for 24 h,
   with a toolbar label reopening the picker.
 - **Why:** Kasper's product call: simpler. The dialog up front is the one place
@@ -1332,6 +1334,9 @@ design in [design.md](design.md).
   picker's form is a POST that writes the profile when the box is checked with
   Hard picked, then 303s to `?level=`. Amends
   [71](#71-the-picker-is-the-only-level-choice) (Play was a plain GET).
+- **Amended by [76](#76-the-level-is-a-rolling-preference):** hard mode, its
+  checkbox and its profile switch give way to the remembered level. The pick
+  stays a POST.
 - **Alternatives:** the profile page only, keeping the picker a GET.
 - **Why:** Kasper's call: both.
 - **Accepted cost:** the pick no longer works offline as a plain navigation; the
@@ -1353,3 +1358,22 @@ design in [design.md](design.md).
 - **Why:** Kasper's call: keep the Deno behaviour.
 - **Accepted cost:** one round trip to the PlayerDO (profile and progress) per
   logged-in device per 30 minutes, and changes from elsewhere can be that late.
+
+## 76. The level is a rolling preference
+
+- **Date:** 2026-12-25
+- **Decision:** the level a player last picked is remembered, and the next
+  puzzle opens at it. The puzzle page has a button naming the current level that
+  opens the picker; the picker pops up by itself only while no level is
+  remembered. Hard mode, its checkbox, profile switch and stored field go, and a
+  player with it on starts with hard remembered. Amends
+  [71](#71-the-picker-is-the-only-level-choice) (no in-play control) and
+  [72](#72-hard-mode-is-set-from-the-picker-and-the-profile) (hard mode). Plan
+  and open questions in [levels.md](levels.md#a-rolling-level).
+- **Alternatives:** asking on every puzzle, with hard mode as the only lasting
+  setting.
+- **Why:** Kasper's product call: the next play should default to the level the
+  player last chose, and one remembered level covers what hard mode did.
+- **Accepted cost:** the level can now be switched from the board, so climbing
+  easy, medium, hard takes a tap rather than reopening the puzzle. The climb was
+  already accepted in 71.

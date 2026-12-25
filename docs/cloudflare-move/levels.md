@@ -77,6 +77,9 @@ has exactly the starts its `minMoves` calls for.
 
 ### Picking a level
 
+How this was first built; [A rolling level](#a-rolling-level) changes when the
+picker shows and where it is opened from.
+
 - **The picker is a page sub-state** (decision 59), derived on the bare URL
   (`search === ""`) of a puzzle with two or more levels, when hard mode is off.
   It only shows with no moves in the URL, so it never competes with the
@@ -104,6 +107,8 @@ has exactly the starts its `minMoves` calls for.
   an easier level can come back later if needed.
 
 ### Hard mode
+
+Replaced by the remembered level: [A rolling level](#a-rolling-level).
 
 - **The only lasting setting;** there is no permanent easy or medium. One
   contract for both PRs that touch it: `hardMode: boolean` in the signed profile
@@ -287,3 +292,73 @@ difference), and design.md and rollout.md where it changes what they say.
   with the header redesign. Item 19 drops the `difficulty` label with nothing in
   its place.
 - Recomputing past stars.
+
+## A rolling level
+
+A change on top of the stack above, agreed with Kasper (2026-12-25) and recorded
+as [decision 76](decisions.md#76-the-level-is-a-rolling-preference). The level
+stops being asked per puzzle: it is remembered, shown on the puzzle page and
+changed from there.
+
+### Behaviour
+
+1. **The level is the one the player last picked.** Only a pick changes it:
+   opening a `?level=` link or an old link doesn't.
+2. **The next puzzle opens at it.** A bare puzzle URL 303s to `?level=`.
+3. **The picker pops up by itself only the first time,** while no level is
+   remembered.
+4. **A button on the puzzle page names the current level** and opens the picker.
+   This is the only other way the picker shows, and it works without JS.
+5. **Hard mode is gone.** Remembering hard does what it did. The checkbox in the
+   picker, the switch on the profile page and the stored field go, and a player
+   with hard mode on starts with hard remembered. Only `web/` players can have
+   it on; the Deno app has no hard mode.
+
+The URL still names the board's level, and the tutorial and the onboarding
+puzzles still play as authored. Stars and scoring are untouched.
+
+### Stack (bottom first)
+
+Rule 13 estimates; each PR runs the risk-score skill when it opens and splits by
+goal if it scores over 8. Each updates design.md and parity.md where it changes
+what they say. The button comes first, so a remembered level never lands without
+a way to change it.
+
+1. **A player changes level from the board.** The button, the picker opened from
+   it as a page sub-state (decision 59), and the new level's board. About 4–8.
+   Needs open questions 3, 4 and 6.
+2. **The next puzzle opens at your level.** A pick is remembered, a bare URL
+   goes to it, and the picker pops up only when nothing is remembered. Hard mode
+   still wins until item 3. About 8. Needs open questions 1 and 2.
+3. **Hard mode is gone.** The checkbox, the profile switch and the field, with
+   hard-mode players moved to a remembered hard. About 8.
+
+### Open questions
+
+Not yet confirmed by Kasper. Each has a proposed default.
+
+1. **Where is the level remembered** (item 2)? Proposed: the profile cookie and
+   PlayerDO, so it follows a logged-in player, as late as the resync allows
+   ([decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)).
+2. **What if a puzzle lacks the remembered level** (item 2)? Proposed: it opens
+   at the nearest offered level, and what's remembered stays.
+3. **What does changing level mid-puzzle do** (item 1)? Proposed: the new
+   level's board starts fresh, and with moves on the board it asks first.
+   Without JS the pick is a form POST that sets the preference and 303s to
+   `?level=`.
+4. **What does the button look like** (item 1)? Proposed: it waits for a sketch.
+   It sits in the header and score badge spot, where earlier level labels failed
+   (TODO.md, "The board and the cards show the level played"), and would finish
+   that item. It only covers the board: whether the cards still need a label is
+   open with it.
+5. **Where does this go in the order?** Proposed: before the switch, before or
+   after the [stars stack](https://github.com/kasperstorgaard/skub/pull/522),
+   whichever is ready. Neither needs the other.
+6. **What does a puzzle with one level show** (item 1)? Proposed: the button
+   names the level and does nothing, as there is nothing to pick.
+
+### Non-goals
+
+- Changes to scoring, stars or the high score.
+- Guessing a level from how the player plays.
+- Any change to the Deno app.
