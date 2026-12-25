@@ -1300,6 +1300,8 @@ design in [design.md](design.md).
   cookie at two bytes per puzzle and the pages as they are.
 - **Amended 2026-12-25:** the level is stored but not shown, on the board or on
   cards, until a design works (levels.md, Non-goals).
+- **Amended by [76](#76-the-level-is-a-rolling-preference):** the board names
+  the level on a button that switches it. Cards still don't.
 
 ## 71. The picker is the only level choice
 
@@ -1368,8 +1370,9 @@ design in [design.md](design.md).
   picker pops up by itself only while no level is remembered. The picker offers
   all three levels on every puzzle, hints quietly which are the same board, and
   names the chosen one; such a pick plays that board and stores the solve at its
-  level. Hard mode, its checkbox, profile switch and stored field go, and a
-  player with it on starts with hard remembered. Amends
+  level. Hard mode, its checkbox, profile switch and stored field go, with no
+  migration: `web/` isn't live and the import doesn't carry it. Amends
+  [70](#70-a-player-sees-the-highest-level-solved) (the board names a level),
   [71](#71-the-picker-is-the-only-level-choice) (no in-play control) and
   [72](#72-hard-mode-is-set-from-the-picker-and-the-profile) (hard mode). Plan
   and open questions in [levels.md](levels.md#a-rolling-level).
@@ -1380,4 +1383,6 @@ design in [design.md](design.md).
   disabling hard lets people think it is hard if they want to.
 - **Accepted cost:** the level can now be switched from the board, so climbing
   easy, medium, hard takes a tap rather than reopening the puzzle. The climb was
-  already accepted in 71.
+  already accepted in 71. A "Hard" pick on a medium board is stored and listed
+  as medium, with no merged display: Kasper's call that players rarely notice
+  the two are equal on a day.
