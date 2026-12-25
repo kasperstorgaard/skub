@@ -1312,4 +1312,6 @@ design in [design.md](design.md).
 - **Accepted cost:** climbing easy, then medium, then hard is the easiest way to
   a hard solve, since each lower level is the end of the same solution.
   Accepted: the lock never stopped it (a private window or another device resets
-  a cookie), and scoring stays low-stakes.
+  a cookie), and scoring stays low-stakes. The celebration's Play again keeps
+  its level and never offers the picker: after a solve the only switch is up,
+  which would turn the accepted climb into a nudge.
