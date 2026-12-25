@@ -174,7 +174,7 @@ startOver.searchParams.delete("error");
     <FeedbackDialog
       step={state.step}
       puzzle={puzzle}
-      closeHref={getFeedbackCloseHref(boardUrl.href)}
+      closeHref={getFeedbackCloseHref(url.href)}
       source={getFeedbackSource(url)}
       id={crypto.randomUUID()}
       email={profile.email}
