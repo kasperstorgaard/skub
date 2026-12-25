@@ -22,7 +22,7 @@ import { registryMigrations } from "@/db/registry-store.ts";
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags } from "@/db/stars.ts";
 import * as store from "@/db/store.ts";
-import type { Level } from "@/game/levels.ts";
+import { getSolveLevel, type Level } from "@/game/levels.ts";
 import type { StoredProgress } from "@/game/progress.ts";
 import {
   gameFeedbackEmail,
@@ -287,8 +287,10 @@ export class HighscoreDO extends StoreObject {
     return this.read([], (exec) => highscore.readTop(exec, level, limit));
   }
 
-  readRank(playerId: string, level: Level) {
-    return this.read(null, (exec) => highscore.readRank(exec, playerId, level));
+  readPlayer(playerId: string, level: Level) {
+    return this.read(null, (exec) =>
+      highscore.readPlayer(exec, playerId, level),
+    );
   }
 }
 
@@ -490,7 +492,7 @@ async function deliverSolution(
   });
 
   const level = row.level === null ? null : (String(row.level) as Level);
-  const stored = levelsOf(slug);
+  const flash = row.flash === 1;
 
   await Promise.all([
     withTimeout(
@@ -498,7 +500,7 @@ async function deliverSolution(
         id: String(row.id),
         slug,
         moveCount: Number(row.move_count),
-        flash: row.flash === 1,
+        flash,
         level,
         stars,
         at: Number(row.created_at),
@@ -508,7 +510,7 @@ async function deliverSolution(
       store.highscore().projectSolve({
         playerId,
         slug,
-        level: level ?? (row.flash === 1 ? stored.flash : stored.full),
+        level: getSolveLevel({ level, flash }, levelsOf(slug)),
         stars,
         name: String(row.name),
       }),

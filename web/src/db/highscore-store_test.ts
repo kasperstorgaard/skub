@@ -6,7 +6,7 @@ import {
   type HighscoreSolve,
   migrateHighscore,
   projectSolve,
-  readRank,
+  readPlayer,
   readTop,
   setPlayerName,
 } from "./highscore-store.ts";
@@ -204,7 +204,7 @@ test("players rank by points, then first, then perfect, then id", () => {
   assertEquals(result, ["d", "c", "b", "a"]);
 });
 
-test("a viewer's rank counts the players ahead of them", () => {
+test("a player is read with their total at the level", () => {
   const db = new Database(":memory:");
   migrateHighscore((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -213,35 +213,24 @@ test("a viewer's rank counts the players ahead of them", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    {
-      playerId: "a",
-      slug: "x",
-      level: "hard",
-      stars: ["solve", "perfect", "first"],
-    },
+    { playerId: "p1", slug: "a", level: "easy", stars: ["solve"] },
   );
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "b", slug: "x", level: "hard", stars: ["solve", "perfect"] },
-  );
-  projectSolve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { playerId: "c", slug: "x", level: "hard", stars: ["solve"] },
+    { playerId: "p1", slug: "b", level: "hard", stars: ["solve", "perfect"] },
   );
 
-  const result = readRank(
+  const result = readPlayer(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "c",
+    "p1",
     "hard",
-  );
+  )?.points;
 
-  assertEquals(result?.rank, 3);
+  assertEquals(result, 100);
 });
 
 test("a first name shows on earlier rows", () => {

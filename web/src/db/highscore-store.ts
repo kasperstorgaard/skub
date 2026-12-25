@@ -188,29 +188,16 @@ export function readTop(
     .map(toRow);
 }
 
-/** A player's row and 1-based rank at a level; null while they have no points. */
-export function readRank(
+/** A player's row at a level; null while they have no points there. */
+export function readPlayer(
   exec: Exec,
   playerId: string,
   level: Level,
-): (HighscoreRow & { rank: number }) | null {
+): HighscoreRow | null {
   const [player] = exec<TotalRow>(
     `${SELECT_TOTALS} WHERE t.player_id = ? AND t.level = ? AND t.points > 0`,
     playerId,
     level,
   ).toArray();
-  if (!player) return null;
-
-  const [ahead] = exec<{ count: number }>(
-    `SELECT COUNT(*) AS count FROM total
-     WHERE level = ? AND points > 0
-       AND (points, first, perfect, player_id) > (?, ?, ?, ?)`,
-    level,
-    player.points,
-    player.first,
-    player.perfect,
-    player.id,
-  ).toArray();
-
-  return { ...toRow(player), rank: ahead.count + 1 };
+  return player ? toRow(player) : null;
 }

@@ -39,7 +39,7 @@ if (period === "week") {
 } else {
   const [top, own] = await Promise.all([
     highscore().readTop(level, LIMIT),
-    highscore().readRank(id, level),
+    highscore().readPlayer(id, level),
   ]);
   rows = top;
   viewerRow =
