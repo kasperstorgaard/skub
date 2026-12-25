@@ -11,6 +11,17 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## Scoring
 
+- **Stars reward the harder levels.** Today every level earns the same 1–3 stars
+  (solve, perfect, first), so an easy solve scores like a hard one. Kasper's
+  direction (2026-12-25): 3 stars for a perfect solve at the puzzle's top level
+  (hard, or medium/easy when that's the hardest it offers), 2 when close, 1 for
+  completing it, and easy below the top always 1. Pioneer leaves the stars: its
+  own icon, hard only, still worth points on the weekly and all-time high score,
+  and earned by a path rare for the player base rather than unique. Open before
+  building: whether "2" means 1–2 moves over perfect or a level below the top
+  (and what medium below the top earns), the pioneer threshold (e.g. at most 5%
+  of the puzzle's hard solvers, minimum 1), and its points (50 like a star?).
+
 - **Revamp scoring now that we have better data.** Weight fitting was previously
   blocked on label count. That block is gone.
 
