@@ -6,8 +6,6 @@ import { join } from "node:path";
 import {
   generateFlashStart,
   getFlashStartLength,
-  isStuck,
-  shouldStartFlash,
   withFlashStart,
 } from "@/game/flash.ts";
 import { parsePuzzle } from "@/game/parser.ts";
@@ -95,69 +93,4 @@ test("generateFlashStart() plays 2 moves into an 8-move puzzle", async () => {
 
 test("generateFlashStart() gives none below 5 moves", () => {
   assertEquals(generateFlashStart({ ...puzzle, minMoves: 2 }), undefined);
-});
-
-test("isStuck() offers Flash after twice the shortest solution in moves", () => {
-  assertEquals(isStuck({ moves: 16, reversals: 0 }, 8), true);
-});
-
-test("isStuck() holds off before that", () => {
-  assertEquals(isStuck({ moves: 15, reversals: 2 }, 8), false);
-});
-
-test("isStuck() offers Flash after three times back", () => {
-  assertEquals(isStuck({ moves: 4, reversals: 3 }, 8), true);
-});
-
-test("shouldStartFlash() starts on the bare URL with Flash left on", () => {
-  const result = shouldStartFlash(new URL("https://skub.app/puzzles/corner"), {
-    flashOn: true,
-    flashLevel: "medium",
-  });
-
-  assertEquals(result, true);
-});
-
-test("shouldStartFlash() leaves a URL with moves alone", () => {
-  const result = shouldStartFlash(
-    new URL("https://skub.app/puzzles/corner?moves=A1B2"),
-    { flashOn: true, flashLevel: "medium" },
-  );
-
-  assertEquals(result, false);
-});
-
-test("shouldStartFlash() leaves a URL with a variant alone", () => {
-  const result = shouldStartFlash(
-    new URL("https://skub.app/puzzles/corner?variant=flash"),
-    { flashOn: true, flashLevel: "medium" },
-  );
-
-  assertEquals(result, false);
-});
-
-test("shouldStartFlash() leaves a URL with other state alone", () => {
-  const result = shouldStartFlash(
-    new URL("https://skub.app/puzzles/corner?hint=1"),
-    { flashOn: true, flashLevel: "medium" },
-  );
-
-  assertEquals(result, false);
-});
-
-test("shouldStartFlash() stays off without the cookie", () => {
-  const result = shouldStartFlash(new URL("https://skub.app/puzzles/corner"), {
-    flashOn: false,
-    flashLevel: "medium",
-  });
-
-  assertEquals(result, false);
-});
-
-test("shouldStartFlash() stays off for a puzzle without a Flash start", () => {
-  const result = shouldStartFlash(new URL("https://skub.app/puzzles/corner"), {
-    flashOn: true,
-  });
-
-  assertEquals(result, false);
 });

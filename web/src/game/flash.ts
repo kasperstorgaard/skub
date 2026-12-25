@@ -1,5 +1,4 @@
 import { resolveMoves } from "@/game/board.ts";
-import type { Level } from "@/game/levels.ts";
 import { solveSync } from "@/game/solver.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
@@ -43,26 +42,4 @@ export function generateFlashStart(puzzle: Puzzle): Move[] | undefined {
   } catch {
     return undefined;
   }
-}
-
-/**
- * Whether a player looks stuck enough to be offered Flash: twice the shortest
- * solution in moves, or three times back (undo or starting over).
- */
-export function isStuck(
-  play: { moves: number; reversals: number },
-  minMoves: number,
-) {
-  return play.moves >= minMoves * 2 || play.reversals >= 3;
-}
-
-/**
- * Whether opening the URL should start Flash: the bare puzzle URL, with Flash
- * left on and a level to land on. Any param, moves or variant, keeps it.
- */
-export function shouldStartFlash(
-  url: Pick<URL, "search">,
-  { flashOn, flashLevel }: { flashOn: boolean; flashLevel?: Level },
-): boolean {
-  return flashOn && !!flashLevel && url.search === "";
 }

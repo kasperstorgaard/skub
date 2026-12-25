@@ -8,9 +8,6 @@ import {
   getActiveHref,
   getDifficulty,
   getCelebrationCloseHref,
-  getFlashCloseHref,
-  getFlashDialogHref,
-  getFlashHref,
   getHintCloseHref,
   getHintNoneHref,
   getHintOpenHref,
@@ -392,14 +389,6 @@ test("getHintCloseHref() drops the dialog and keeps the hinted move", () => {
   );
 });
 
-test("getFlashHref() should point at the flash route without game state", () => {
-  const result = getFlashHref(
-    "http://example.com/puzzles/my-puzzle?moves=A1A6&cursor=1&dialog=flash",
-  );
-
-  assertEquals(result, "http://example.com/puzzles/my-puzzle/flash");
-});
-
 test("getReplaySpeed() should return the replay_speed param", () => {
   assertEquals(getReplaySpeed("http://example.com/?replay_speed=1.6"), 1.6);
 });
@@ -423,31 +412,6 @@ test("decodeStateOrEmpty: moves that don't decode give no state", () => {
   const result = decodeStateOrEmpty("https://skub.app/puzzles/x?moves=garbage");
 
   assertEquals(result, { moves: [] });
-});
-
-test("getFlashDialogHref() opens the dialog on the same board", () => {
-  const result = getFlashDialogHref(
-    "https://skub.app/puzzles/alice?moves=abc&variant=flash",
-  );
-
-  assertEquals(
-    result,
-    "https://skub.app/puzzles/alice?moves=abc&variant=flash&flash=1",
-  );
-});
-
-test("getFlashCloseHref() closes the dialog on the same board", () => {
-  const result = getFlashCloseHref(
-    "https://skub.app/puzzles/alice?moves=abc&flash=1",
-  );
-
-  assertEquals(result, "https://skub.app/puzzles/alice?moves=abc");
-});
-
-test("getResetHref() closes the Flash dialog", () => {
-  const result = getResetHref("https://skub.app/puzzles/alice?flash=1");
-
-  assertEquals(result, "https://skub.app/puzzles/alice");
 });
 
 test("getHintNoneHref() marks the board as searched with no hint", () => {

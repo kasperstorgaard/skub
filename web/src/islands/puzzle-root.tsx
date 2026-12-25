@@ -14,7 +14,6 @@ import { Board as BoardView } from "@/components/board.tsx";
 import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
-import type { Level } from "@/game/levels.ts";
 import {
   type FallingPiece,
   getFallingPiece,
@@ -27,14 +26,12 @@ import type { LevelVsTop } from "@/game/progress.ts";
 import {
   derivePlayRules,
   derivePlayState,
-  isOnFlashBoard,
   type PlayState,
 } from "@/game/puzzle-state.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import { encodeMoves } from "@/game/strings.ts";
 import type { Board, Direction, Move, Position, Puzzle } from "@/game/types.ts";
 import { decodeStateOrEmpty, getActiveHref, getMovesHref } from "@/game/url.ts";
-import { FlashNudge } from "@/islands/flash-nudge.tsx";
 import { HintDialog } from "@/islands/hint-dialog.tsx";
 import { PlayControls } from "@/islands/play-controls.tsx";
 import { ScoreBadge } from "@/islands/score-badge.tsx";
@@ -61,12 +58,6 @@ type PuzzleRootProps = {
   hintUsed: boolean;
   /** Dev has no hint limit: nothing marks the hint spent. */
   hasHintLimit: boolean;
-  /** The player has a skill level: only they are offered Flash. */
-  hasSkillLevel: boolean;
-  /** The Flash dialog was answered before. */
-  flashExplained: boolean;
-  /** The level the Flash switch lands on; none when the puzzle has no lower level to land on. */
-  flashLevel?: Level;
   /** The player's best, in place of the shortest. */
   bestMoves?: number;
   /** The board shows but takes no moves, as the tutorial's does until it is tried. */
@@ -77,7 +68,7 @@ type PuzzleRootProps = {
   preview?: boolean;
   /** Server-rendered, slotted in: the puzzle's name. */
   title: ComponentChildren;
-  /** Server-rendered, slotted in: the tutorial nudge, in the Flash nudge's place. */
+  /** Server-rendered, slotted in: the tutorial nudge. */
   nudge?: ComponentChildren;
   /** Server-rendered, slotted in: shown when the URL's moves don't play. */
   error?: ComponentChildren;
@@ -101,16 +92,6 @@ function getSlideMove(src: Position, slide: Slide): Move {
     : [src, slide.target];
 }
 
-/** The Flash switch's state: offered where it has a level to land on, or while Flash is on. */
-function getFlashTool(
-  props: Pick<PuzzleRootProps, "flashLevel" | "flashExplained">,
-  play: Pick<PlayState, "flash" | "level">,
-) {
-  const { flashLevel, flashExplained: isExplained } = props;
-  const isOn = isOnFlashBoard(play, flashLevel);
-  return flashLevel || play.flash ? { isOn, isExplained } : undefined;
-}
-
 /** The hint tool: a form post, so it works without JS too. */
 function getHintTool(
   slug: string,
@@ -124,14 +105,13 @@ function getHintTool(
   };
 }
 
-/** Beside the board: the Flash nudge, and the hint dialog while the page and URL ask for it. */
+/** Beside the board: the hint dialog while the page and URL ask for it. */
 function Asides({
   props,
   href,
   play,
   start,
   minMoves,
-  flash,
   onNavigate,
   hintUsed,
 }: {
@@ -140,12 +120,10 @@ function Asides({
   play: PlayState;
   start: Board;
   minMoves: number;
-  flash: ReturnType<typeof getFlashTool>;
   onNavigate: (href: string) => void;
   /** Set once a hint is found and spent. */
   hintUsed: Signal<boolean>;
 }) {
-  const nudge = props.hasSkillLevel ? flash : undefined;
   // The URL asks for it, in place or from the server; a solved or errored board has its own state
   const isHintOpen =
     new URL(href.value).searchParams.get("hint") === "1" &&
@@ -155,8 +133,6 @@ function Asides({
 
   return (
     <>
-      <FlashNudge href={href} minMoves={props.puzzle.minMoves} flash={nudge} />
-
       {isHintOpen && (
         <HintDialog
           href={href}
@@ -405,7 +381,6 @@ type BoardPlayProps = Pick<
     onNavigate: (href: string) => void;
     play: PlayState;
     href: Signal<string>;
-    flash: ReturnType<typeof getFlashTool>;
     hint: ReturnType<typeof getHintTool> | undefined;
     preview?: boolean;
     nudge: ComponentChildren;
@@ -415,7 +390,6 @@ type BoardPlayProps = Pick<
 function BoardPlay({
   play,
   href,
-  flash,
   hint,
   boardRef,
   swipeRegionRef,
@@ -444,7 +418,6 @@ function BoardPlay({
       <PlayControls
         href={href}
         onNavigate={onNavigate}
-        flash={flash}
         hint={hint}
         edit={preview}
         className={CONTROLS}
@@ -469,7 +442,6 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const rules = derivePlayRules(puzzle, play);
   const { start, minMoves } = rules;
   const locked = rules.locked || !!props.readonly;
-  const flash = getFlashTool(props, play);
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
   const replay = useReplay(start, play.moves, isHydrated && !!props.replay);
@@ -492,7 +464,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
       {play.error && error}
 
       <BoardPlay
-        {...{ play, href, locked, flash, onNavigate, boardRef, swipeRegionRef }}
+        {...{ play, href, locked, onNavigate, boardRef, swipeRegionRef }}
         {...animations}
         replay={replay}
         nudge={props.nudge}
@@ -505,7 +477,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
       />
 
       <Asides
-        {...{ props, href, play, start, minMoves, flash, onNavigate, hintUsed }}
+        {...{ props, href, play, start, minMoves, onNavigate, hintUsed }}
       />
     </>
   );

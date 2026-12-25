@@ -57,28 +57,6 @@ export function getLevelLine(levels: Level[], level: Level): string {
   return LEVEL_LINES[levels.length - 1 - levels.indexOf(level)];
 }
 
-const FLASH_MEDIUM_LEFT = 7;
-
-/**
- * The level Flash's board maps to: by the moves left after its start, easy or
- * medium, never hard. Fewer than 7 left, 4 included, counts as easy.
- */
-export function getFlashLevel(minMoves: number, flashStart: Move[]): Level {
-  return minMoves - flashStart.length >= FLASH_MEDIUM_LEFT ? "medium" : "easy";
-}
-
-/**
- * The level the Flash switch lands on: the Flash level, when the puzzle has its
- * start. A short puzzle has none: its Flash level is the authored board.
- */
-export function getOfferedFlashLevel(
-  puzzle: Pick<Puzzle, "minMoves" | "flashStart" | "mediumStart" | "easyStart">,
-): Level | undefined {
-  if (!puzzle.flashStart) return undefined;
-  const level = getFlashLevel(puzzle.minMoves, puzzle.flashStart);
-  return getLevelStart(puzzle, level).length ? level : undefined;
-}
-
 /** The levels a puzzle offers: its authored level and every one below it. */
 export function getLevels(minMoves: number): Level[] {
   return LEVELS.slice(0, LEVELS.indexOf(getLevel(minMoves)) + 1);
