@@ -1307,3 +1307,7 @@ design in [design.md](design.md).
   difficulty is chosen; the lock and the in-play switch added a cookie, a
   redirect rule, a POST and a toolbar control for a rule that was only
   trust-based anyway.
+- **Accepted cost:** climbing easy, then medium, then hard is the easiest way to
+  a hard solve, since each lower level is the end of the same solution.
+  Accepted: the lock never stopped it (a private window or another device resets
+  a cookie), and scoring stays low-stakes.
