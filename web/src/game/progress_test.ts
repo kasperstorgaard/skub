@@ -515,6 +515,30 @@ test("mergeProgress() takes a higher level from the store", () => {
   });
 });
 
+test("mergeProgress() keeps the cookie's stars over a lower level from the store", () => {
+  const result = mergeProgress(
+    {
+      progress: { a: 9 },
+      score: { a: ["solve", "perfect"] },
+      levels: { a: "hard" },
+      rated: [],
+    },
+    {
+      progress: { a: 6 },
+      score: { a: ["solve"] },
+      levels: { a: "easy" },
+      rated: [],
+    },
+  );
+
+  assertEquals(result, {
+    progress: { a: 9 },
+    score: { a: ["solve", "perfect"] },
+    levels: { a: "hard" },
+    rated: [],
+  });
+});
+
 test("mergeProgress() keeps a solve the store doesn't have yet", () => {
   const result = mergeProgress(
     {
