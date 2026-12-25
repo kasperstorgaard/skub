@@ -1,7 +1,7 @@
 // oxlint-disable skub/use-at-alias -- e2e/ is outside the @/ alias
 import type { Page } from "@playwright/test";
 
-import { addLevelLockCookie } from "../../../../e2e/helpers.ts";
+import { getAuthoredLevel } from "../../../../e2e/helpers.ts";
 import { getSolveHref } from "@/game/actions/solve.ts";
 import type { Level } from "@/game/levels.ts";
 import { encodeMoves } from "@/game/strings.ts";
@@ -10,14 +10,14 @@ import type { Move } from "@/game/types.ts";
 export class PuzzlePage {
   constructor(private readonly page: Page) {}
 
-  /** The puzzle's board: a level is locked first, so the picker stays out of the way. */
+  /** The puzzle's authored board, so the picker stays out of the way. */
   async goto(slug: string) {
-    await addLevelLockCookie(this.page.context(), slug);
-    return this.page.goto(`/puzzles/${slug}`);
+    const level = await getAuthoredLevel(slug);
+    return this.page.goto(`/puzzles/${slug}?level=${level}`);
   }
 
-  /** The bare puzzle URL of a player who hasn't picked a level. */
-  gotoUnpicked(slug: string) {
+  /** The bare puzzle URL: the level picker, or Flash's board when Flash is left on. */
+  gotoBare(slug: string) {
     return this.page.goto(`/puzzles/${slug}`);
   }
 

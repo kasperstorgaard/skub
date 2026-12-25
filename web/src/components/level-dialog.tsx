@@ -72,9 +72,8 @@ export function LevelDialog({ slug, levels }: Props) {
       <h2 className="text-fl-2 font-semibold text-text-1">Pick a level</h2>
 
       <form
-        method="post"
-        action={`/puzzles/${slug}/level`}
-        data-level-form
+        method="get"
+        action={`/puzzles/${slug}`}
         className="group flex flex-col gap-fl-2"
       >
         <fieldset className={group}>

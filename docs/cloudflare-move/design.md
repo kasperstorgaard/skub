@@ -324,11 +324,10 @@ The client and server never diverge on what a request means or where it lands
      only the parsed request.
    - Cookies hold only identity (the signed session, plus the legacy `user_id`
      and `auth_session` read during the transition), progress, profile, the
-     offline set, consent (`tracking_id`), the short-lived per-puzzle hint flag,
-     the per-puzzle level lock and the remembered Flash mode, through a typed
-     cookie registry. The Flash variant is `?variant=flash`; the Flash cookie
-     only remembers the mode and never decides what a URL or solve means. The
-     level lock only picks where a bare URL is sent.
+     offline set, consent (`tracking_id`), the short-lived per-puzzle hint flag
+     and the remembered Flash mode, through a typed cookie registry. The Flash
+     variant is `?variant=flash`; the Flash cookie only remembers the mode and
+     never decides what a URL or solve means.
 4. **One pure function per derived view of the URL**, in `game/`, shared by the
    server, the islands and the service worker: `derivePlayState(url, puzzle)`
    for moves, board and solved. Islands never re-derive these themselves.

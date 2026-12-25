@@ -1291,3 +1291,19 @@ design in [design.md](design.md).
 - **Why:** Kasper's product call: three results per puzzle made difficulty
   unclear; one result, its level and its stars, reads plainly. It also keeps the
   cookie at two bytes per puzzle and the pages as they are.
+
+## 71. The picker is the only level choice
+
+- **Date:** 2026-12-25
+- **Decision:** no per-puzzle lock cookie and no level switch while playing. The
+  picker dialog on the bare puzzle URL is the one place a player chooses a
+  level; its Play is a plain GET to `?level=`. A player who wants another level
+  opens the puzzle again. Amends
+  [67](#67-levels-replace-flash-and-skill-before-the-switch) (the lock cookie
+  and the toolbar's level label).
+- **Alternatives:** a lock that stops a player from going up a level for 24 h,
+  with a toolbar label reopening the picker.
+- **Why:** Kasper's product call: simpler. The dialog up front is the one place
+  difficulty is chosen; the lock and the in-play switch added a cookie, a
+  redirect rule, a POST and a toolbar control for a rule that was only
+  trust-based anyway.

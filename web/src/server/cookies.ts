@@ -1,6 +1,5 @@
 import { deleteCookie, getCookies, setCookie } from "@std/http/cookie";
 
-import { type Level, parseLevel } from "@/game/levels.ts";
 import { signValue, verifyValue } from "@/server/signed-cookie.ts";
 
 export {
@@ -38,8 +37,6 @@ const COOKIES = {
   hint: { name: "hint_used", maxAge: DAY, httpOnly: true },
   // Flash is left on for the puzzle; path-scoped to it. Only remembers the mode.
   flashOn: { name: "flash_on", maxAge: DAY, httpOnly: true },
-  // The lowest level picked for the puzzle; path-scoped to it.
-  levelLock: { name: "level_lock", maxAge: DAY, httpOnly: true },
 } as const;
 
 type Cookie = (typeof COOKIES)[keyof typeof COOKIES];
@@ -212,21 +209,4 @@ export function setFlashOn(
 /** Turns the remembered Flash off for `slug`. */
 export function clearFlashOn(headers: Headers, slug: string): void {
   clear(headers, COOKIES.flashOn, `/puzzles/${slug}`);
-}
-
-/** The lowest level picked for the puzzle in the last 24 hours. */
-export function getLevelLock(headers: Headers): Level | null {
-  return parseLevel(read(headers, COOKIES.levelLock));
-}
-
-/** Locks `slug` at the lowest level picked, scoped to its path. */
-export function setLevelLock(
-  headers: Headers,
-  { slug, level, secure }: { slug: string; level: Level; secure: boolean },
-): void {
-  write(headers, COOKIES.levelLock, {
-    value: level,
-    secure,
-    path: `/puzzles/${slug}`,
-  });
 }

@@ -10,8 +10,6 @@ import {
   getLevelLine,
   getOfferedLevels,
   getPickerLevels,
-  lowerLevel,
-  parseLevel,
   getMovesLeft,
   getPlayedLevel,
   getStartLength,
@@ -381,36 +379,6 @@ test("getOfferedFlashLevel() is none when the Flash level is the authored board"
   });
 
   assertEquals(result, undefined);
-});
-
-test("parseLevel() reads a level", () => {
-  const result = parseLevel("medium");
-
-  assertEquals(result, "medium");
-});
-
-test("parseLevel() reads anything else as none", () => {
-  const result = parseLevel("flash");
-
-  assertEquals(result, null);
-});
-
-test("lowerLevel() takes the pick when there is no lock", () => {
-  const result = lowerLevel(null, "hard");
-
-  assertEquals(result, "hard");
-});
-
-test("lowerLevel() lowers the lock to a lower pick", () => {
-  const result = lowerLevel("hard", "easy");
-
-  assertEquals(result, "easy");
-});
-
-test("lowerLevel() keeps a lower lock against a higher pick", () => {
-  const result = lowerLevel("easy", "medium");
-
-  assertEquals(result, "easy");
 });
 
 test("getOfferedLevels() offers the authored level and the lower ones with a start", () => {

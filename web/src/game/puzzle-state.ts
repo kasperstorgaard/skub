@@ -123,7 +123,7 @@ export type PuzzleState =
   /** `on`: Flash is already on, so the dialog only explains it. */
   | { kind: "flash"; on: boolean }
   | { kind: "name" }
-  /** The level picker, on a bare URL with no lock. */
+  /** The level picker, on a bare URL. */
   | { kind: "pick"; levels: Level[] }
   /** `save`: a named player whose solve of the viewed variant isn't recorded. */
   | { kind: "celebrate"; stars: ScoreKind[]; save: boolean };
@@ -171,7 +171,6 @@ export function getPuzzleState(
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };
   if (url.searchParams.get("flash") === "1")
     return { kind: "flash", on: play.flash || !!play.onFlashBoard };
-  // A bare URL with a lock was redirected to its level before it got here.
   if (url.search === "" && play.levels && play.levels.length > 1)
     return { kind: "pick", levels: play.levels };
   return { kind: "play" };

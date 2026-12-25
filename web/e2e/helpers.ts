@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 
 import { resolveMoves } from "@/game/board.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
+import { getLevel, type Level } from "@/game/levels.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import { solveSync } from "@/game/solver.ts";
 import type { Move, SkillLevel } from "@/game/types.ts";
@@ -150,24 +151,6 @@ export async function addFlashCookie(context: BrowserContext, slug: string) {
   ]);
 }
 
-/** Locks a puzzle at a level, the highest by default, as picking it does: the cookie is scoped to the puzzle's path. */
-export async function addLevelLockCookie(
-  context: BrowserContext,
-  slug: string,
-  level: "easy" | "medium" | "hard" = "hard",
-) {
-  const { hostname, pathname } = new URL(`/puzzles/${slug}`, baseURL);
-  await context.addCookies([
-    {
-      name: "level_lock",
-      value: level,
-      domain: hostname,
-      path: pathname,
-      httpOnly: true,
-    },
-  ]);
-}
-
 /** Spends a puzzle's hint: the cookie is scoped to the puzzle's path. */
 export async function addHintCookie(context: BrowserContext, slug: string) {
   const { hostname, pathname } = new URL(`/puzzles/${slug}`, baseURL);
@@ -245,6 +228,11 @@ async function findReleasedPuzzleSlugs(): Promise<string[]> {
 }
 
 /** Reads the corpus file directly: the app's loader needs the Worker. */
+/** The level the puzzle's authored board sits at. */
+export async function getAuthoredLevel(slug: string): Promise<Level> {
+  return getLevel((await readPuzzle(slug)).minMoves);
+}
+
 async function readPuzzle(slug: string) {
   const file = new URL(`../../deno/static/puzzles/${slug}.md`, import.meta.url);
   try {

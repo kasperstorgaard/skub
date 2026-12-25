@@ -196,7 +196,7 @@ test("a player picks a level before playing and lands on that board", async ({
   page,
 }) => {
   const puzzle = new PuzzlePage(page);
-  await puzzle.gotoUnpicked("alice");
+  await puzzle.gotoBare("alice");
   await puzzle.levelRadio("Easy").check();
 
   await puzzle.playButton.click();
