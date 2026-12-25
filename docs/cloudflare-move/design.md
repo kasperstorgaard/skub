@@ -34,8 +34,10 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   and the puzzles shipped with the build. Only the high score and solutions
   pages read the store, on every request, uncached (see
   [caching](#caching-and-prefetch)). The one other reader is the middleware,
-  when a signed cookie is missing or fails verification and it rebuilds it. Only
-  those page files and the middleware import `db/` ([rule 4](rules.md)).
+  when it rebuilds the signed cookies: one is missing or fails verification, or
+  a logged-in device last synced over 30 minutes ago
+  ([decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)).
+  Only those page files and the middleware import `db/` ([rule 4](rules.md)).
 - **Every flow works without JS**, except the editor ([rule 2](rules.md)).
 - **Replay safety** is a client-made id plus a unique index: a repeat write has
   no further effect.
@@ -145,24 +147,24 @@ and the [spike](spikes/entity-dos.md).
 
   On the next response the middleware issues the new signed session cookie. A
   GET that arrives with a vouched `profile` and `progress` needs no store read
-  ([rule 4](rules.md)). An unknown `auth_session` costs one auth-object read on
-  that request and writes nothing; the cookie is then cleared, so it is once per
-  stale cookie. A legacy `user_id` without a valid `progress` or `profile`
-  cookie (Deno-signed ones fail verification under the new key) triggers their
-  rebuild (one PlayerDO read, as when the cookie is missing); for an id with no
-  imported record it finds nothing, issues an empty progress cookie and mints no
-  store object (a read writes nothing, and only a write creates an object's
-  storage). Logout deletes the session in the PlayerDO and its index entry, and
-  clears the session cookie, `user_id`, `auth_session`, `profile` and
-  `progress`, so honouring legacy cookies can't bring a login back. Until the
-  [rollback window](rollout.md#rollback) closes, the legacy cookies are written
-  only for players who arrived with them, so a switch back to the Deno app
-  recognises everyone it knew; players new to the new app never get them, since
-  a rollback can't carry their data. A player who logs in on the new app during
-  the window gets no `auth_session`, as the Deno app has no record of that
-  session; after a rollback they stay anonymous on that device until they log in
-  again. After the window it stops writing them. Reading them stays until
-  cleanup.
+  ([rule 4](rules.md)), unless a resync is due. An unknown `auth_session` costs
+  one auth-object read on that request and writes nothing; the cookie is then
+  cleared, so it is once per stale cookie. A legacy `user_id` without a valid
+  `progress` or `profile` cookie (Deno-signed ones fail verification under the
+  new key) triggers their rebuild (one PlayerDO read, as when the cookie is
+  missing); for an id with no imported record it finds nothing, issues an empty
+  progress cookie and mints no store object (a read writes nothing, and only a
+  write creates an object's storage). Logout deletes the session in the PlayerDO
+  and its index entry, and clears the session cookie, `user_id`, `auth_session`,
+  `profile` and `progress`, so honouring legacy cookies can't bring a login
+  back. Until the [rollback window](rollout.md#rollback) closes, the legacy
+  cookies are written only for players who arrived with them, so a switch back
+  to the Deno app recognises everyone it knew; players new to the new app never
+  get them, since a rollback can't carry their data. A player who logs in on the
+  new app during the window gets no `auth_session`, as the Deno app has no
+  record of that session; after a rollback they stay anonymous on that device
+  until they log in again. After the window it stops writing them. Reading them
+  stays until cleanup.
 - **Reaching them:** through `exports` from `cloudflare:workers`, never a named
   binding: a named binding shares the main Worker's storage with every preview
   ([decision 52](decisions.md#52-reach-the-do-through-exports-previews-through-cf-previews)).
@@ -190,9 +192,9 @@ and the [spike](spikes/entity-dos.md).
   due. Measured: projection lag p50 211 / p95 570 ms.
 - **Reads after a write** go to the record: the viewer's own solutions come from
   the PuzzleDO, not the PlayerDO. Profile and the all-time high score may lag by
-  the drain. The progress-cookie rebuild (middleware, only when the cookie is
-  missing or fails verification) reads the PlayerDO projection; lag is
-  acceptable there. The cookie holds each puzzle's highest level solved, with
+  the drain. The progress-cookie rebuild (middleware, when the cookie is missing
+  or fails verification, or a resync is due) reads the PlayerDO projection; lag
+  is acceptable there. The cookie holds each puzzle's highest level solved, with
   the best moves played and the stars at it (a Flash star has no level); a solve
   stored with no level counts at the puzzle's authored level. Progress-cookie
   writes merge with the incoming cookie: a higher level replaces a puzzle's

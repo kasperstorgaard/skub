@@ -4,6 +4,7 @@ import { test } from "bun:test";
 import {
   buildProfile,
   isProfileFor,
+  isResyncDue,
   legacyWrites,
   withProfileUpdate,
 } from "./player.ts";
@@ -111,4 +112,38 @@ test("legacyWrites() writes nothing for a new player", () => {
 test("legacyWrites() writes nothing once the session cookie rules", () => {
   const result = legacyWrites({ source: "session" }, "p", { userId: "u" });
   assertEquals(result, {});
+});
+
+test("isResyncDue() is true for a logged-in device synced over 30 minutes ago", () => {
+  const result = isResyncDue(
+    { email: "ada@example.com", syncedAt: 0 },
+    30 * 60 * 1000 + 1,
+  );
+  assertEquals(result, true);
+});
+
+test("isResyncDue() is false for a logged-in device synced 30 minutes ago", () => {
+  const result = isResyncDue(
+    { email: "ada@example.com", syncedAt: 0 },
+    30 * 60 * 1000,
+  );
+  assertEquals(result, false);
+});
+
+test("isResyncDue() is true for a logged-in device never synced", () => {
+  const result = isResyncDue(
+    { email: "ada@example.com" },
+    Date.UTC(2026, 11, 25),
+  );
+  assertEquals(result, true);
+});
+
+test("isResyncDue() is false for an anonymous player", () => {
+  const result = isResyncDue({ syncedAt: 0 }, Date.UTC(2026, 11, 25));
+  assertEquals(result, false);
+});
+
+test("isResyncDue() is false without a profile", () => {
+  const result = isResyncDue(null, Date.UTC(2026, 11, 25));
+  assertEquals(result, false);
 });

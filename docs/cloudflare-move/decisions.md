@@ -1331,3 +1331,17 @@ design in [design.md](design.md).
 - **Why:** Kasper's call: both.
 - **Accepted cost:** the pick no longer works offline as a plain navigation; the
   service worker has to handle the POST.
+
+## 73. A logged-in device resyncs every 30 minutes
+
+- **Date:** 2026-12-25
+- **Decision:** when a logged-in device's `profile` cookie was last synced over
+  30 minutes ago, the middleware rebuilds `profile` and `progress` from the
+  PlayerDO. Progress is merged into the cookie's, so a solve not yet delivered
+  to the PlayerDO stays. Anonymous players never resync. The Deno app already
+  did this, unrecorded.
+- **Alternatives:** rebuild only a missing or invalid cookie, which leaves a
+  logged-in device without the changes made on another.
+- **Why:** Kasper's call: keep it.
+- **Accepted cost:** one PlayerDO read per logged-in device per 30 minutes, and
+  changes from elsewhere can be that late.
