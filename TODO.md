@@ -312,12 +312,10 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## Login
 
-- **A device's stars catch up with solves made elsewhere.** On the new app the
-  progress cookie is rebuilt from the player's store only when it's missing, and
-  never refreshed after. A solve that hasn't reached the player's store yet (the
-  outbox delivers it a moment later), or one made on another device, stays
-  missing from that cookie until it's cleared. Refresh it when the store has
-  moved on. Found by the Play next e2e (#384).
+- **A device catches up with changes made elsewhere.** On the new app the
+  progress and profile cookies are rebuilt from the player's store only when
+  missing, so a solve made on another device (or not yet delivered to the store,
+  #384), or a name, theme or hard mode change, doesn't reach a logged-in device.
 
 - **Logging in on a second device should bring that device's solves along.**
   Today the account keeps the first device's history and later devices'

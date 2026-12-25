@@ -6,6 +6,7 @@ import {
   derivePlayState,
   getBoardUrl,
   getPuzzleState,
+  getHardModeHref,
 } from "@/game/puzzle-state.ts";
 import type { Move } from "@/game/types.ts";
 
@@ -727,4 +728,43 @@ test("getBoardUrl leaves a Flash board without a level", () => {
   );
 
   assertEquals(result.href, "https://skub.app/puzzles/x?variant=flash");
+});
+
+test("getHardModeHref sends a bare URL to the top level on offer", () => {
+  const result = getHardModeHref(
+    new URL("https://skub.app/puzzles/x"),
+    { hardMode: true },
+    ["easy", "medium"],
+  );
+
+  assertEquals(result, "https://skub.app/puzzles/x?level=medium");
+});
+
+test("getHardModeHref leaves a bare URL without hard mode", () => {
+  const result = getHardModeHref(new URL("https://skub.app/puzzles/x"), {}, [
+    "easy",
+    "hard",
+  ]);
+
+  assertEquals(result, null);
+});
+
+test("getHardModeHref leaves a URL with a param", () => {
+  const result = getHardModeHref(
+    new URL("https://skub.app/puzzles/x?level=easy"),
+    { hardMode: true },
+    ["easy", "hard"],
+  );
+
+  assertEquals(result, null);
+});
+
+test("getHardModeHref leaves a puzzle with no levels on offer", () => {
+  const result = getHardModeHref(
+    new URL("https://skub.app/puzzles/x"),
+    { hardMode: true },
+    [],
+  );
+
+  assertEquals(result, null);
 });

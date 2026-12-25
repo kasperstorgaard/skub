@@ -69,9 +69,9 @@ has exactly the starts its `minMoves` calls for.
   authored board, so it 303s to the authored board's level with the moves kept.
   Old shared links and replays keep working even after a puzzle gains a hard
   start in front of the authored board.
-- **The bare URL** (no level, no moves) shows the picker, or goes to the hard
-  level in hard mode (item 13). There is no lock and no way to change level
-  while playing: the picker up front is the one place difficulty is chosen
+- **The bare URL** (no level, no moves) shows the picker, or goes to the top
+  level in hard mode. There is no lock and no way to change level while playing:
+  the picker up front is the one place difficulty is chosen
   ([decision 71](decisions.md#71-the-picker-is-the-only-level-choice)). A player
   who wants another level opens the puzzle again.
 
@@ -82,9 +82,11 @@ has exactly the starts its `minMoves` calls for.
   It only shows with no moves in the URL, so it never competes with the
   celebration or the name form; an explicit param (`?hint=1`) wins over it. The
   tutorial and the onboarding puzzles skip it and play as authored.
-- **The pick is a plain GET form** (`name="level"`) to `/puzzles/[slug]`, so
-  Play lands on `?level=<pick>`. It works without JS, sets no cookie, and works
-  offline once web/'s service worker serves the page.
+- **The pick is a form POST** (`name="level"`) to `/puzzles/[slug]`, which 303s
+  to `?level=<pick>`. It works without JS and writes nothing unless it turns
+  hard mode on
+  ([decision 72](decisions.md#72-hard-mode-is-set-from-the-picker-and-the-profile)).
+  Offline, web/'s service worker will have to handle the POST.
 - **A small dialog, styled like the rating dialog:** a title, one row of
   segments (Easy, Medium, Hard, in the rating's teal, violet and orange), one
   line of explainer below that follows the selection, and Play. The segments are
@@ -105,17 +107,16 @@ has exactly the starts its `minMoves` calls for.
 
 - **The only lasting setting;** there is no permanent easy or medium. One
   contract for both PRs that touch it: `hardMode: boolean` in the signed profile
-  cookie and the PlayerDO profile, written by the existing profile POST. A
-  checkbox-like "Hard mode" control sits in the picker's form, sent with the
-  pick, so it works without JS. It shows only while Hard is checked, and a lower
-  pick ignores it. The profile page switches it on or off. Open for item 13: the
-  picker form is a GET now, so either it becomes a POST again (writing the
-  profile, then 303ing to `?level=`) or the setting lives on the profile page
-  only. It lives in the signed profile cookie and the PlayerDO profile, so it
-  follows a login.
+  cookie and the PlayerDO profile, so it follows a login. It is set in both
+  places. A "Hard mode for every puzzle" checkbox sits in the picker's form,
+  shown only while Hard is checked (CSS, so it works without JS) and ignored
+  with a lower pick; a checked box with Hard picked writes it through the
+  profile's write path, and any other pick writes nothing. The profile page
+  switches it on or off (item 14).
 - **Nobody starts in hard mode,** existing players included: everyone picks.
 - **With hard mode on,** the bare URL 303s to `?level=hard`, or to the top level
-  the puzzle has, so a bare URL never renders a board.
+  the puzzle has, so a bare URL never renders a board. The tutorial and
+  onboarding puzzles play as authored.
 
 ### Stars and the high score per level
 
@@ -224,8 +225,9 @@ difference), and design.md and rollout.md where it changes what they say.
     web/ never had `?tab=flash`: its Flash tab moves with item 15. Landed.
     About 4.
 11. **Pick a level before playing.** The picker sub-state on a bare URL, its
-    dialog and Play going to `?level=` as a plain GET form. No lock and no
-    toolbar control
+    dialog and Play going to `?level=` (a form POST since
+    [decision 72](decisions.md#72-hard-mode-is-set-from-the-picker-and-the-profile)).
+    No lock and no toolbar control
     ([decision 71](decisions.md#71-the-picker-is-the-only-level-choice)).
     About 8.
 12. **Flash is gone.** The Flash dialog, nudge, switch,
@@ -238,7 +240,7 @@ difference), and design.md and rollout.md where it changes what they say.
     items 8 and 10 bring the mapper back: the import maps past Flash solves, and
     10 redirects `?variant=flash` to its level. About 4.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
-    field, and skipping the picker. About 8.
+    field, and skipping the picker. Landed. About 8.
 14. **Hard mode on the profile page.** The switch. About 4.
 15. **Solutions by level.** Level tabs replace the Flash tab. About 4.
 16. **High score totals per level.** The store side, weekly and all-time. About

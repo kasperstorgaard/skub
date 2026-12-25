@@ -63,6 +63,21 @@ function Segment({
   );
 }
 
+/** Stays on hard from now on. Shows only with Hard checked; a lower pick ignores it. */
+function HardModeBox() {
+  return (
+    <label
+      className={clsx(
+        "hidden items-center justify-center gap-2 text-text-2 text-1",
+        "group-has-[input[value=hard]:checked]:flex",
+      )}
+    >
+      <input type="checkbox" name="hard_mode" className="shrink-0" />
+      Hard mode for every puzzle
+    </label>
+  );
+}
+
 /** Asks which level to play, the highest on offer preselected. Works without JS. */
 export function LevelDialog({ slug, levels }: Props) {
   const top = levels[levels.length - 1];
@@ -72,7 +87,7 @@ export function LevelDialog({ slug, levels }: Props) {
       <h2 className="text-fl-2 font-semibold text-text-1">Pick a level</h2>
 
       <form
-        method="get"
+        method="post"
         action={`/puzzles/${slug}`}
         className="group flex flex-col gap-fl-2"
       >
@@ -95,6 +110,8 @@ export function LevelDialog({ slug, levels }: Props) {
             </p>
           ))}
         </div>
+
+        <HardModeBox />
 
         <DialogActions>
           <button type="submit" className="btn" autofocus>

@@ -229,9 +229,11 @@ test, the assertion, and why.
 - The level picker has no Deno counterpart (levels.md). A bare puzzle URL on a
   puzzle with two or more levels shows it as a dialog (`puzzle_test.ts`: a
   player picks a level and lands on that board, run with and without JS); its
-  Play is a plain GET to `?level=`, with no cookie. The page object's `goto`
-  opens the authored level's `?level=` so every other puzzle test lands on a
-  board; `gotoBare` is the bare URL, which the picker test needs.
+  Play is a POST that 303s to `?level=`. The page object's `goto` opens the
+  authored level's `?level=` so every other puzzle test lands on a board;
+  `gotoBare` is the bare URL, which the picker test needs.
+- Hard mode (levels item 13), new in web/: set from the picker, it sends a bare
+  puzzle URL straight to the top level (`puzzle_test.ts`).
 - Old links (levels item 10), new in web/: a puzzle URL with moves and no
   `?level=` 303s to the authored level, moves kept, and `?variant=flash` 303s to
   its level without them (`puzzle_test.ts`).

@@ -8,6 +8,7 @@ export {
   getProfileCookie,
   setProfileCookie,
   signProfile,
+  writeProfileCookie,
 } from "@/server/profile-cookie.ts";
 export type { Profile } from "@/server/profile-cookie.ts";
 export {

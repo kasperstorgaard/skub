@@ -50,6 +50,7 @@ export const playerMigrations: readonly Migration[] = [
   // A solve's level. Flash solves and rows from before levels have none;
   // redelivery never overwrites, so old rows stay null.
   ["ALTER TABLE solve ADD COLUMN level TEXT"],
+  ["ALTER TABLE profile ADD COLUMN hard_mode INTEGER NOT NULL DEFAULT 0"],
 ];
 
 /** Bring a PlayerDO's tables up to date. */
@@ -62,6 +63,8 @@ export type Profile = {
   skillLevel: SkillLevel | null;
   theme: string;
   email: string | null;
+  /** A bare puzzle URL goes straight to the top level. */
+  hardMode: boolean;
   /** The editor draft, as the caller serialised it. */
   draft: string | null;
 };
@@ -73,24 +76,28 @@ export function getProfile(exec: Exec): Profile {
     theme: string;
     email: string | null;
     draft: string | null;
-  }>("SELECT name, skill, theme, email, draft FROM profile").toArray();
-  const { skill, ...rest } = row;
-  return { ...rest, skillLevel: skill };
+    hard_mode: number;
+  }>(
+    "SELECT name, skill, theme, email, draft, hard_mode FROM profile",
+  ).toArray();
+  const { skill, hard_mode, ...rest } = row;
+  return { ...rest, skillLevel: skill, hardMode: hard_mode === 1 };
 }
 
 export type ProfilePatch = Partial<
-  Pick<Profile, "skillLevel" | "theme" | "email" | "draft">
+  Pick<Profile, "skillLevel" | "theme" | "email" | "draft" | "hardMode">
 >;
 
 /** Sets the given fields; the rest stay. Names have their own operation. */
 export function patchProfile(exec: Exec, patch: ProfilePatch): void {
-  const { skillLevel, theme, email, draft } = patch;
+  const { skillLevel, theme, email, draft, hardMode } = patch;
   exec(
     `UPDATE profile SET
        skill = CASE WHEN ? THEN ? ELSE skill END,
        theme = COALESCE(?, theme),
        email = CASE WHEN ? THEN ? ELSE email END,
-       draft = CASE WHEN ? THEN ? ELSE draft END`,
+       draft = CASE WHEN ? THEN ? ELSE draft END,
+       hard_mode = COALESCE(?, hard_mode)`,
     skillLevel !== undefined ? 1 : 0,
     skillLevel ?? null,
     theme ?? null,
@@ -98,6 +105,7 @@ export function patchProfile(exec: Exec, patch: ProfilePatch): void {
     email ?? null,
     draft !== undefined ? 1 : 0,
     draft ?? null,
+    hardMode === undefined ? null : Number(hardMode),
   ).toArray();
 }
 

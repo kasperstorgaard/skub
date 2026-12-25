@@ -16,6 +16,8 @@ type User = {
   skillLevel: SkillLevel | null;
   email?: string;
   name?: string;
+  /** Absent in cookies written before it, which is off. */
+  hardMode?: boolean;
 };
 
 /** The user record as carried by the `profile` cookie, bound to its user id. */
@@ -60,7 +62,8 @@ async function readProfile(
 
 /** JSON payload for `profile`, keys in a fixed order so equal profiles compare equal. */
 export function encodeProfile(profile: Profile): string {
-  const { id, sessionId, syncedAt, skillLevel, theme, name, email } = profile;
+  const { id, sessionId, syncedAt, skillLevel, theme, name, email, hardMode } =
+    profile;
   return JSON.stringify({
     v: 1,
     id,
@@ -70,6 +73,7 @@ export function encodeProfile(profile: Profile): string {
     theme,
     name,
     email,
+    hardMode,
   });
 }
 
@@ -97,6 +101,16 @@ export function setProfileCookie(
     maxAge: PROFILE_DURATION,
     sameSite: "Lax",
   });
+}
+
+/** Signs and sets the `profile` cookie; one too big to sign leaves it as it was. */
+export async function writeProfileCookie(
+  headers: Headers,
+  profile: Profile,
+  { secret, secure }: { secret: string; secure: boolean },
+): Promise<void> {
+  const signed = await signProfile(encodeProfile(profile), secret);
+  if (signed) setProfileCookie(headers, signed, secure);
 }
 
 export function clearProfileCookie(headers: Headers): void {

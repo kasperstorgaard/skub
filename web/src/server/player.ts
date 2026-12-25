@@ -13,6 +13,7 @@ type PlayerRecord = {
   skillLevel: Profile["skillLevel"];
   theme: string;
   email: string | null;
+  hardMode: boolean;
 };
 
 export const emptyProgress: ProgressCookie = {
@@ -37,6 +38,7 @@ export function buildProfile(
     theme: record.theme,
     name: record.name ?? undefined,
     email: record.email ?? undefined,
+    hardMode: record.hardMode,
   };
 }
 
@@ -48,14 +50,19 @@ export function isProfileFor(
   return profile?.id === playerId;
 }
 
-/** The profile after a name and theme update; the same object when nothing changed. */
+/** The profile after an update; the same object when there is nothing to set. */
 export function withProfileUpdate(
   profile: Profile,
-  update: { name?: string; theme?: string },
+  update: { name?: string; theme?: string; hardMode?: boolean },
 ): Profile {
-  const { name, theme } = update;
-  if (!name && !theme) return profile;
-  return { ...profile, ...(name && { name }), ...(theme && { theme }) };
+  const { name, theme, hardMode } = update;
+  if (!name && !theme && hardMode === undefined) return profile;
+  return {
+    ...profile,
+    ...(name && { name }),
+    ...(theme && { theme }),
+    ...(hardMode !== undefined && { hardMode }),
+  };
 }
 
 export type LegacyWrites = { authSessionId?: string; userId?: string };

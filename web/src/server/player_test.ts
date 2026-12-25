@@ -21,6 +21,22 @@ test("withProfileUpdate() sets the name and theme", () => {
   });
 });
 
+test("withProfileUpdate() turns hard mode on", () => {
+  const result = withProfileUpdate(
+    { id: "p", skillLevel: null },
+    { hardMode: true },
+  );
+  assertEquals(result, { id: "p", skillLevel: null, hardMode: true });
+});
+
+test("withProfileUpdate() turns hard mode off", () => {
+  const result = withProfileUpdate(
+    { id: "p", skillLevel: null, hardMode: true },
+    { hardMode: false },
+  );
+  assertEquals(result, { id: "p", skillLevel: null, hardMode: false });
+});
+
 test("withProfileUpdate() keeps what the update leaves out", () => {
   const result = withProfileUpdate(
     { id: "p", skillLevel: null, name: "Ada", theme: "acid" },
@@ -43,7 +59,13 @@ test("buildProfile() is bare for a player with no record", () => {
 test("buildProfile() copies the record, nulls dropped, stamped with now", () => {
   const result = buildProfile(
     "p",
-    { name: "Ada", skillLevel: "expert", theme: "skub", email: null },
+    {
+      name: "Ada",
+      skillLevel: "expert",
+      theme: "skub",
+      email: null,
+      hardMode: true,
+    },
     { sessionId: "a", now: 5 },
   );
   assertEquals(result, {
@@ -54,6 +76,7 @@ test("buildProfile() copies the record, nulls dropped, stamped with now", () => 
     theme: "skub",
     name: "Ada",
     email: undefined,
+    hardMode: true,
   });
 });
 
