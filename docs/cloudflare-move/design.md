@@ -390,7 +390,9 @@ or sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
 ### Navigation
 
 Network first: the cached copy is served on failure or after ~400 ms. With no
-cached copy, offline Home is served.
+cached copy, the service worker serves offline Home when the request fails or is
+still pending after ~3 s; its return dialog brings the player back once they're
+online.
 
 ### Offline Home
 
