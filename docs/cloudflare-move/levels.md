@@ -248,7 +248,9 @@ difference), and design.md and rollout.md where it changes what they say.
     4–8. Landed: on both boards a solve stored without a level counts at the
     authored one and a Flash solve at its mapped one, and `/highscore` shows the
     hard board until item 17.
-17. **A high score per level.** The level row on `/highscore`. About 4.
+17. **A high score per level.** The level row on `/highscore`. About 4. Landed:
+    hard by default, level links keep the period and period links keep an asked
+    level.
 18. **Play next without skill.** `pickRecommendedSlug` by onboarding solved, and
     the endgame per authored level. About 8.
 19. **Skill and difficulty retired.** Skill off the player, PlayerDO and import;

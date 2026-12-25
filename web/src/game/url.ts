@@ -38,6 +38,17 @@ export function levelQuery(level?: Level | null): string {
   return level ? `?level=${level}` : "";
 }
 
+/** A high score board's link: its period, and its level when one is asked. */
+export function getHighscoreHref(
+  period: "week" | "all",
+  level: Level | null,
+): string {
+  const params = new URLSearchParams();
+  if (period === "all") params.set("period", period);
+  if (level) params.set("level", level);
+  return params.size ? `/highscore?${params}` : "/highscore";
+}
+
 /** Rebuilds the state params of `url`, keeping its level. */
 function setState(url: URL, state: GameState) {
   const level = getLevelParam(url.searchParams);
