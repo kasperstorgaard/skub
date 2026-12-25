@@ -12,22 +12,21 @@ PR finishes only part of an item, trim the item to what is left.
 ## Scoring
 
 - **Stars reward the harder levels.** Today every level earns the same 1–3 stars
-  (solve, perfect, pioneer), so an easy solve scores like a hard one. Kasper's
-  direction (2026-12-25), replacing the per-level stars in levels.md and
-  decision 67:
-  - 3 stars for a perfect solve at the puzzle's top level (hard, or medium/easy
-    when that's the hardest it offers), 2 when close, 1 for completing it; easy
-    below the top always 1.
-  - Pioneer leaves the stars: its own icon, hard only, still worth points on the
-    weekly and all-time high score. Today only the first to find a path is its
-    pioneer, so with more players the paths get claimed early; make it the first
-    X on a path, X growing with the player count.
-
-  Open before building: what "close" means (1–2 moves over perfect, or a level
-  below the top); what medium below the top earns; X; pioneer's points (50 like
-  a star?) and which level boards they count on; whether pioneer is judged once
-  at solve time; whether stars already earned are kept; and decision 70's
-  replace-on-higher-level, which can turn a 2-star medium into a 1-star hard.
+  (solve, perfect, pioneer), so an easy solve scores like a hard one. Agreed
+  with Kasper (2026-12-25), replacing the per-level stars in levels.md and
+  decision 67, and amending decision 70:
+  - **Stars:** at the puzzle's top level (hard, or medium/easy when that's the
+    hardest it offers) 3 for perfect, 2 within 1–2 moves of perfect, 1
+    otherwise. Medium below the top: 2 for perfect, else 1. Easy below the top:
+    always 1.
+  - **A puzzle's best stars count,** whatever level earned them: a 1-star hard
+    never replaces a 2-star medium (decision 70 kept the highest level's).
+  - **Pioneer leaves the stars:** its own icon, hard only, within 1 move of
+    perfect. The first X players on a path earn it, X = max(1, weekly active
+    players / 100), so today it is still unique. Judged once, when the solve is
+    stored, and never taken back. Worth 50 points on the hard weekly and
+    all-time boards.
+  - **Past stars stay as earned;** new solves use the new rule.
 
 - **Revamp scoring now that we have better data.** Weight fitting was previously
   blocked on label count. That block is gone.
