@@ -151,11 +151,12 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   run on the head SHA, derives the URL from the name and waits for it to answer.
   Its DO namespaces are new, so the store is empty by construction: no reset
   endpoint. The only test-only code is the seeding endpoints
-  (`POST /api/e2e/users`, `POST /api/e2e/solutions`), behind `E2E_SECRET`, which
-  is bound on previews only. A second preview named after the branch is deployed
-  too, as the stable URL for humans. Lower PRs of a stack get previews and unit
-  checks, lint and build but no e2e; the tip's e2e covers the whole stack, since
-  it diffs against main. A PR is a tip when no open PR uses its branch as base.
+  (`POST /api/e2e/users`, `POST /api/e2e/solutions`, `POST /api/e2e/sessions`),
+  behind `E2E_SECRET`, which is bound on previews only. A second preview named
+  after the branch is deployed too, as the stable URL for humans. Lower PRs of a
+  stack get previews and unit checks, lint and build but no e2e; the tip's e2e
+  covers the whole stack, since it diffs against main. A PR is a tip when no
+  open PR uses its branch as base.
 - **Why:** e2e starts from clean data on every run. Today all previews share one
   database.
 - **When:** spiked, wired in step 2.

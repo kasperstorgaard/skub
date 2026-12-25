@@ -644,16 +644,16 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   e2e runs against it. Because the DOs are reached through `exports`, not a
   named binding, each preview has its own storage and so starts empty: the app
   has no reset endpoint. It does have preview-only seeding endpoints
-  (`POST /api/e2e/users`, `POST /api/e2e/solutions`) behind `E2E_SECRET`,
-  because nothing outside the Worker can write a preview's DOs. They are absent
-  in production: the secret is bound only on previews, `resolveEnv` drops it,
-  and they refuse when it is unset. A second preview named after the branch
-  stays for humans. CI waits for the "Workers Builds: skub" check run on the
-  head SHA, derives the URL from the name, waits for it to answer, then runs
-  e2e. Every PR branch gets previews, lower PRs of a stack included; only a
-  stack's tip (or a lone PR) runs e2e, and its e2e covers the whole stack. KV,
-  D1 and R2 are shared unless bound separately. Cron triggers and routes target
-  production only.
+  (`POST /api/e2e/users`, `POST /api/e2e/solutions`, `POST /api/e2e/sessions`)
+  behind `E2E_SECRET`, because nothing outside the Worker can write a preview's
+  DOs. They are absent in production: the secret is bound only on previews,
+  `resolveEnv` drops it, and they refuse when it is unset. A second preview
+  named after the branch stays for humans. CI waits for the "Workers Builds:
+  skub" check run on the head SHA, derives the URL from the name, waits for it
+  to answer, then runs e2e. Every PR branch gets previews, lower PRs of a stack
+  included; only a stack's tip (or a lone PR) runs e2e, and its e2e covers the
+  whole stack. KV, D1 and R2 are shared unless bound separately. Cron triggers
+  and routes target production only.
 - Builds doesn't delete previews, so CI does: each push's after its e2e run (or
   once it is skipped, on lower stack PRs), each branch's when its PR closes.
   Free caps Durable Object namespaces account-wide at 100, about 6 per preview,
