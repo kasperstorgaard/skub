@@ -140,7 +140,9 @@ PR finishes only part of an item, trim the item to what is left.
   control: switching stays in the picker (decision 71). Tried and rejected: a
   muted label, a stat line under the title, a bar under the board, and a smaller
   label-over-badge column; closest was the label over the badge with the target
-  raised like a price's cents. Parked work: #497, #498.
+  raised like a price's cents. Parked work: #497, #498. Not now (2026-12-25): no
+  design worked, so no level indication anywhere. The same goes for a solved
+  puzzle's card (archive, calendar, home) naming the level its stars are from.
 
 - **The hint dialog reads as tight as the rest.** Its wording grew per state and
   drifted: "You've gone a bit off track" grades the play, "(optimal is N)" reads
