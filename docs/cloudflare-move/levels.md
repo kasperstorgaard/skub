@@ -241,7 +241,7 @@ difference), and design.md and rollout.md where it changes what they say.
     10 redirects `?variant=flash` to its level. About 4.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. Landed. About 8.
-14. **Hard mode on the profile page.** The switch. About 4.
+14. **Hard mode on the profile page.** The switch. Landed. About 4.
 15. **Solutions by level.** Level tabs replace the Flash tab. About 4.
 16. **High score totals per level.** The store side, weekly and all-time. About
     4–8.

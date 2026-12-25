@@ -23,17 +23,17 @@ import { readEnv } from "@/server/read-env.ts";
 const { id, profile, progress } = Astro.locals.player;
 
 if (Astro.request.method === "POST") {
-  const { name, theme } = parseProfile(await Astro.request.formData());
+  const { name, theme, hardMode } = parseProfile(await Astro.request.formData());
 
   // Names are permanent: a player without one is named, and a stored name wins.
   let named: string | undefined;
   if (name && !profile.name) {
     named = (await playerStore(id).setName(name)) ? name : (await playerStore(id).getProfile())?.name ?? undefined;
   }
-  if (theme) await playerStore(id).patchProfile({ theme });
+  if (theme || hardMode !== undefined) await playerStore(id).patchProfile({ theme, hardMode });
 
   const headers = new Headers({ location: "/profile" });
-  const next = withProfileUpdate(profile, { name: named, theme });
+  const next = withProfileUpdate(profile, { name: named, theme, hardMode });
   if (next !== profile) {
     const { cookieSigningKey: secret, secure } = readEnv();
     await writeProfileCookie(headers, next, { secret, secure });
@@ -119,6 +119,28 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress.p
           </section>
         </>
       )}
+
+      <hr class="m-0 p-0" />
+
+      <section class="flex flex-col gap-fl-1">
+        {/* The button posts the other state, so it works without JS */}
+        <form method="post" action="/profile" class="flex items-center gap-fl-2">
+          <h2 id="hard-mode" class="text-5">Hard mode</h2>
+          <button
+            type="submit"
+            name="hard_mode"
+            value={profile.hardMode ? "off" : "on"}
+            role="switch"
+            aria-checked={profile.hardMode ? "true" : "false"}
+            aria-labelledby="hard-mode"
+            aria-describedby="hard-mode-note"
+            class="gui-switch"
+          >
+            <span></span>
+          </button>
+        </form>
+        <p id="hard-mode-note" class="text-text-2">Puzzles open on their hardest level.</p>
+      </section>
 
       <hr class="m-0 p-0" />
 

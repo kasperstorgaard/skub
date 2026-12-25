@@ -38,3 +38,21 @@ test("parseProfile reads the theme", () => {
 
   assertEquals(result, { theme: "dracula" });
 });
+
+test("parseProfile turns hard mode on", () => {
+  const form = new FormData();
+  form.set("hard_mode", "on");
+
+  const result = parseProfile(form);
+
+  assertEquals(result, { hardMode: true });
+});
+
+test("parseProfile turns hard mode off", () => {
+  const form = new FormData();
+  form.set("hard_mode", "off");
+
+  const result = parseProfile(form);
+
+  assertEquals(result, { hardMode: false });
+});
