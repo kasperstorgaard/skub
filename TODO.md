@@ -25,7 +25,8 @@ PR finishes only part of an item, trim the item to what is left.
     perfect. The first X players on a path earn it, X = max(1, weekly active
     players / 100), so today it is still unique. Judged once, when the solve is
     stored, and never taken back. Worth 50 points on the hard weekly and
-    all-time boards.
+    all-time boards. Its icon flies in like the stars; which icon is open (path,
+    footprints or a flag lead; not the light bulb, which is the hint).
   - **Past stars stay as earned;** new solves use the new rule.
 
 - **Revamp scoring now that we have better data.** Weight fitting was previously
