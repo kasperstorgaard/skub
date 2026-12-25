@@ -1,28 +1,26 @@
+import type { Level } from "@/game/levels.ts";
 import { encodeMoves } from "@/game/strings.ts";
 import type { Move } from "@/game/types.ts";
-import { setFlashVariant } from "@/game/url.ts";
+import { levelQuery, setVariant } from "@/game/url.ts";
 
-/** The moves a replay plays: a Flash solve's come after its Flash start. */
-export function getReplayMoves(
-  solve: { moves: Move[]; flash: boolean },
-  flashStart: Move[] = [],
-): Move[] {
-  return solve.moves.slice(solve.flash ? flashStart.length : 0);
+/** The moves a replay plays: those after its Flash or level start. */
+export function getReplayMoves(moves: Move[], start: Move[] = []): Move[] {
+  return moves.slice(start.length);
 }
 
-/** The replay URL with its moves, and `?variant=flash` ahead of them for a Flash solve. */
+/** The replay URL with its moves, and the solve's variant or level ahead of them. */
 export function getReplayLandingHref(
   href: string,
-  { moves, flash }: { moves: Move[]; flash: boolean },
+  solve: { moves: Move[]; flash: boolean; level: Level },
 ): string {
   const url = new URL(href);
   url.search = "";
-  if (flash) setFlashVariant(url.searchParams);
-  url.searchParams.set("moves", encodeMoves(moves));
+  setVariant(url.searchParams, solve);
+  url.searchParams.set("moves", encodeMoves(solve.moves));
   return url.href;
 }
 
-/** Where the solutions list is for the solve's variant. */
-export function getSolutionsBackHref(slug: string, flash: boolean): string {
-  return `/puzzles/${slug}/solutions${flash ? "?variant=flash" : ""}`;
+/** Where the solutions list is for a level. */
+export function getSolutionsBackHref(slug: string, level: Level): string {
+  return `/puzzles/${slug}/solutions${levelQuery(level)}`;
 }

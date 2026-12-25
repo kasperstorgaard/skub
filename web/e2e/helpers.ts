@@ -33,6 +33,8 @@ export type SeedSolutionInput = {
   name: string;
   moves: Move[];
   flash?: boolean;
+  /** A lower level's solve: `moves` are the ones played after its start. */
+  level?: Level;
 };
 
 /** A name no other run uses: a preview's store carries over between pushes. */
