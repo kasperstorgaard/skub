@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 
-import type { BoardRef, Pick } from "#/game/comparison.ts";
 import { fitRanking } from "./rank.ts";
+import type { BoardRef, Pick } from "#/game/comparison.ts";
 
 const pick = (a: BoardRef, b: BoardRef, margin: Pick["margin"]): Pick => ({
   a,
