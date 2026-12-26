@@ -21,7 +21,7 @@ const tutorialDone = isTutorialDone(profile, progress);
 
 const [dailyPuzzle, recommendedPuzzle, entries] = await Promise.all([
   getTodaysPuzzle(),
-  pickRecommendedPuzzle({ tutorialDone }, progress),
+  pickRecommendedPuzzle({ tutorialDone }, progress, { daySet: Astro.locals.daySet }),
   getAvailableEntries(),
 ]);
 if (!dailyPuzzle) return new Response("Unable to get daily puzzle", { status: 500 });

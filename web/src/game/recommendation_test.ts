@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { pickRecommendedSlug } from "@/game/recommendation.ts";
+import { pickDaySet, pickRecommendedSlug } from "@/game/recommendation.ts";
 
 test("pickRecommendedSlug() gives the tutorial until it is done", () => {
   const result = pickRecommendedSlug(
@@ -152,4 +152,169 @@ test("pickRecommendedSlug() gives loke once all but the daily are perfected", ()
   );
 
   assertEquals(result, "loke");
+});
+
+test("pickRecommendedSlug() picks an unsolved puzzle from the day's set", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: { yesterday: 8 }, levels: { yesterday: "medium" } },
+    {
+      manifest: [],
+      entries: [
+        { slug: "last-month", minMoves: 8, isFuture: false },
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+        { slug: "last-week", minMoves: 8, isFuture: false },
+      ],
+      daySet: ["yesterday", "last-week"],
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, "last-week");
+});
+
+test("pickRecommendedSlug() picks outside the day's set once it is solved", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: { yesterday: 8 }, levels: { yesterday: "medium" } },
+    {
+      manifest: [],
+      entries: [
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+        { slug: "last-month", minMoves: 8, isFuture: false },
+      ],
+      daySet: ["yesterday"],
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, "last-month");
+});
+
+test("pickRecommendedSlug() skips the current puzzle", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: {}, levels: {} },
+    {
+      manifest: [],
+      entries: [
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+        { slug: "last-week", minMoves: 8, isFuture: false },
+      ],
+      current: "yesterday",
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, "last-week");
+});
+
+test("pickRecommendedSlug() skips the current onboarding puzzle", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: {}, levels: {} },
+    {
+      manifest: [
+        { slug: "lars", onboardingLevel: 2 },
+        { slug: "lone", onboardingLevel: 3 },
+      ],
+      entries: [],
+      current: "lars",
+    },
+  );
+
+  assertEquals(result, "lone");
+});
+
+test("pickDaySet() takes ten puzzles besides the daily", () => {
+  const result = pickDaySet(
+    { progress: {} },
+    {
+      manifest: [
+        { slug: "p1", number: 1 },
+        { slug: "p2", number: 2 },
+        { slug: "p3", number: 3 },
+        { slug: "p4", number: 4 },
+        { slug: "p5", number: 5 },
+        { slug: "p6", number: 6 },
+        { slug: "p7", number: 7 },
+        { slug: "p8", number: 8 },
+        { slug: "p9", number: 9 },
+        { slug: "p10", number: 10 },
+        { slug: "p11", number: 11 },
+        { slug: "p12", number: 12 },
+      ],
+      today: 12,
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, [
+    "p11",
+    "p10",
+    "p9",
+    "p8",
+    "p7",
+    "p6",
+    "p5",
+    "p4",
+    "p3",
+    "p2",
+    "p12",
+  ]);
+});
+
+test("pickDaySet() puts the unsolved onboarding puzzles first, in order", () => {
+  const result = pickDaySet(
+    { progress: {} },
+    {
+      manifest: [
+        { slug: "today", number: 2 },
+        { slug: "yesterday", number: 1 },
+        { slug: "lone", onboardingLevel: 3, hidden: true },
+        { slug: "lars", onboardingLevel: 2, hidden: true },
+        { slug: "tutorial", onboardingLevel: 1, hidden: true },
+      ],
+      today: 2,
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, ["lars", "lone", "yesterday", "today"]);
+});
+
+test("pickDaySet() leaves out solved puzzles, the daily aside", () => {
+  const result = pickDaySet(
+    { progress: { lars: 4, yesterday: 8, today: 8 } },
+    {
+      manifest: [
+        { slug: "today", number: 3 },
+        { slug: "yesterday", number: 2 },
+        { slug: "last-week", number: 1 },
+        { slug: "lars", onboardingLevel: 2, hidden: true },
+      ],
+      today: 3,
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, ["last-week", "today"]);
+});
+
+test("pickDaySet() leaves out unreleased and hidden puzzles", () => {
+  const result = pickDaySet(
+    { progress: {} },
+    {
+      manifest: [
+        { slug: "tomorrow", number: 3 },
+        { slug: "today", number: 2 },
+        { slug: "loke", hidden: true },
+        { slug: "yesterday", number: 1 },
+      ],
+      today: 2,
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, ["yesterday", "today"]);
 });

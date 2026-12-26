@@ -253,8 +253,10 @@ and the [spike](spikes/entity-dos.md).
   Puzzles are a generated module; `danish-names.json` loads the same way. No
   runtime disk reads: no file-system imports in `src/`.
 - **Play next:** the server renders the pseudo-random recommendation as
-  `/puzzles/<slug>`, not a link to the `/puzzles/recommended` redirect. It picks
-  from the player's offline set, so offline it lands on a cached page.
+  `/puzzles/<slug>`, not a link to the `/puzzles/recommended` redirect. Its
+  random step picks from the player's offline set, so offline it lands on a
+  cached page, and from any puzzle once the set is solved. It doesn't link the
+  puzzle being left, unless only `loke` remains.
 - **Themes:** colour-only variants of one look: skub, dracula, acid, catppuccin,
   solarized-light and ember, plus high-contrast for accessibility. Theme ids are
   a closed type; an unknown saved theme falls back to skub. There are no retro
@@ -374,11 +376,13 @@ sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
   lacks are stored with it, so a copy from a newer build still renders.
 - **Offline set:** a pure function in `game/` picks the puzzle slugs to cache
   for a visit from the released puzzles and the progress cookie; it only ever
-  holds released puzzles. Chosen on the first page load of the day: 10 random
-  released puzzles the player hasn't solved, plus the daily puzzle. A new
-  player's unsolved onboarding puzzles take the first places. The tutorial isn't
-  cached ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)). The
-  set lives in a small signed cookie and the page lists the slugs.
+  holds released puzzles, in dev too. Chosen by the middleware on the first page
+  load of the day (the daily's day, UTC): up to 10 released puzzles the player
+  hasn't solved, plus the daily puzzle. A new player's unsolved onboarding
+  puzzles take the first places. The tutorial isn't cached
+  ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)). The set lives
+  in a small signed cookie and the page lists the slugs. Login and logout leave
+  it: solved puzzles are skipped when picking.
 - **Caching:** Home and the pages in the offline set load and are interactive
   offline. On install, precache `/?offline` and every hashed asset of the build.
   Then the pages in the offline set (~10 × ~6 KB gz ≈ 60 KB per visit) in the

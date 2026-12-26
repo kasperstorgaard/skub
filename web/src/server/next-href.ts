@@ -7,9 +7,12 @@ import type { Profile } from "@/server/cookies.ts";
 export async function getNextHref(
   profile: Pick<Profile, "tutorialDone">,
   solved: Pick<PlayerProgress, "progress" | "levels" | "score">,
+  picks: { daySet: string[]; current?: string },
 ): Promise<string> {
   try {
-    return `/puzzles/${(await pickRecommendedPuzzle({ tutorialDone: isTutorialDone(profile, solved) }, solved)).slug}`;
+    const tutorialDone = isTutorialDone(profile, solved);
+    const puzzle = await pickRecommendedPuzzle({ tutorialDone }, solved, picks);
+    return `/puzzles/${puzzle.slug}`;
   } catch (error) {
     // Play one more goes home rather than failing the dialog
     console.error("Play next pick failed", error);

@@ -35,6 +35,8 @@ declare const BUILD_VERSION: string;
 declare namespace App {
   interface Locals {
     player: import("@/server/player.ts").Player;
+    // Today's puzzles, what "Play one more" picks from
+    daySet: string[];
   }
 }
 

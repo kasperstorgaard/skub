@@ -49,7 +49,7 @@ const earlyFlash = mayOutrank ? await readOwnFlash() : undefined;
 const hasFlash = earlyFlash ? earlyFlash.length > 0 : !solved && progress.score[slug!]?.includes("flash");
 const level = getSolutionsLevel(levels, { asked, solved, flash: hasFlash ? flashLevel : undefined });
 const feedbackStep = getFeedbackStep(Astro.url);
-const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress) : "/";
+const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, { daySet: Astro.locals.daySet, current: slug }) : "/";
 // A solver who hasn't rated it is asked how it was.
 const askRating = isSolved(slug!, progress) && !progress.rated.includes(slug!);
 
