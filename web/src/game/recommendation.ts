@@ -53,7 +53,7 @@ export async function pickRecommendedPuzzle(
  *
  *  - tutorial not done → the tutorial
  *  - then the first unsolved onboarding puzzle
- *  - everything perfected (or only today's daily left) → "loke"
+ *  - everything perfected (today's daily and the current puzzle aside) → "loke"
  *  - otherwise → a random unplayed puzzle from the day's set, else any
  *    unplayed, else a random non-optimal one, never today's daily
  *
@@ -102,10 +102,12 @@ export function pickRecommendedSlug(
   };
 
   const inSet = released.filter((entry) => daySet.includes(entry.slug));
-  const slug =
-    pick(playedSlugs, inSet) ?? pick(playedSlugs) ?? pick(optimalSlugs);
-  if (!slug) throw new Error("Unable to get random puzzle");
-  return slug;
+  return (
+    pick(playedSlugs, inSet) ??
+    pick(playedSlugs) ??
+    pick(optimalSlugs) ??
+    "loke"
+  );
 }
 
 // Perfected means at the authored level: a lower one plays only the end.

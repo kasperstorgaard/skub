@@ -226,6 +226,20 @@ test("pickRecommendedSlug() skips the current onboarding puzzle", () => {
   assertEquals(result, "lone");
 });
 
+test("pickRecommendedSlug() gives loke when only the current puzzle is left", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: {}, levels: {} },
+    {
+      manifest: [],
+      entries: [{ slug: "yesterday", minMoves: 8, isFuture: false }],
+      current: "yesterday",
+    },
+  );
+
+  assertEquals(result, "loke");
+});
+
 test("pickDaySet() takes ten puzzles besides the daily", () => {
   const result = pickDaySet(
     { progress: {} },
