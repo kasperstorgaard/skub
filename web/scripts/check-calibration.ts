@@ -43,7 +43,12 @@ import {
   writeReport,
 } from "./lib/report.ts";
 import type { SolvedBoard } from "./lib/score-worker.ts";
-import { flag, SCORING_DIR, solveDir } from "./lib/solve-boards.ts";
+import {
+  CORPUS_ROOT,
+  flag,
+  SCORING_DIR,
+  solveDir,
+} from "./lib/solve-boards.ts";
 
 const outFile =
   process.argv.slice(2).find((arg) => !arg.startsWith("--")) ??
@@ -75,10 +80,7 @@ const candidates = await solveDir(CANDIDATES_DIR, timeoutMs);
 const rated: Row[] = [];
 for (const [slug, board] of candidates.boards) {
   const stored = parseCandidate(
-    readFileSync(
-      join(import.meta.dir, "../../deno", CANDIDATES_DIR, `${slug}.md`),
-      "utf8",
-    ),
+    readFileSync(join(CORPUS_ROOT, CANDIDATES_DIR, `${slug}.md`), "utf8"),
   );
   // Unrated candidates carry no ground truth.
   if (stored.rating === undefined) continue;

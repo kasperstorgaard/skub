@@ -5,7 +5,7 @@
  * composite score and worst route, plus the slowest boards and any whose worst
  * route falls below `--floor` (the outlier list curation works from).
  *
- * Usage: bun run score-corpus [outfile] [--floor=0.5] [--timeout=30000]   (from web/)
+ * Usage: bun run score-corpus [outfile] [--floor=0.5] [--timeout=60000]   (from web/)
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,7 +21,7 @@ const outFile =
   process.argv.slice(2).find((arg) => !arg.startsWith("--")) ??
   join(SCORING_DIR, `reports/calibration-${CALIBRATION.version}.md`);
 const floor = Number(flag("--floor=") ?? "0.5");
-const timeoutMs = Number(flag("--timeout=") ?? "30000");
+const timeoutMs = Number(flag("--timeout=") ?? "60000");
 
 /** Slugs allowed to sit below the floor without being flagged. */
 const excludes = new Set(

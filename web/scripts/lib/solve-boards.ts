@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 
 import type { SolvedBoard } from "./score-worker.ts";
 
-const CORPUS_ROOT = join(import.meta.dir, "../../../deno");
+export const CORPUS_ROOT = join(import.meta.dir, "../../../deno");
 const WORKER = join(import.meta.dir, "score-worker.ts");
 export const SCORING_DIR = join(import.meta.dir, "../../scoring");
 const CACHE_FILE = join(SCORING_DIR, ".cache/boards.json");
