@@ -5,6 +5,7 @@ import {
   getOfflineTarget,
   getPuzzleFileHref,
   getPuzzleSlug,
+  OFFLINE_PAGE,
   OFFLINE_PUZZLE,
   PUZZLE_CACHE,
 } from "@/lib/offline.ts";
@@ -19,9 +20,8 @@ const { version, assets } = SW_MANIFEST;
 const CACHE = getCacheName(version);
 // The cache of the build each tab runs on, by client id
 const TABS = "skub-tabs";
-const OFFLINE_HOME = "/?offline";
 // The player's and the build's pages, standing in for those out of reach
-const DOCUMENTS = [OFFLINE_HOME, OFFLINE_PUZZLE];
+const DOCUMENTS = [OFFLINE_PAGE, OFFLINE_PUZZLE];
 // Tunnels hang rather than fail: past this, in ms, a page is out of reach
 const PAGE_TIMEOUT = 3000;
 // Holds the id of the last write those may not show yet
@@ -109,13 +109,13 @@ async function save(slugs: string[]) {
   }
 }
 
-/** The offline puzzle page for a saved puzzle's URL, else offline Home. */
+/** The offline puzzle page for a saved puzzle's URL, else the offline page. */
 async function standIn(url: string) {
   const slug = getPuzzleSlug(new URL(url).pathname);
   const puzzles = await caches.open(PUZZLE_CACHE);
   const isSaved = slug && (await puzzles.match(getPuzzleFileHref(slug)));
   const cache = await caches.open(CACHE);
-  return cache.match(isSaved ? OFFLINE_PUZZLE : OFFLINE_HOME);
+  return cache.match(isSaved ? OFFLINE_PUZZLE : OFFLINE_PAGE);
 }
 
 /** The network's answer, already on its way with navigation preload. */
@@ -128,7 +128,7 @@ async function load({ request, preloadResponse }: FetchEvent) {
 function isSecondTry({ url, referrer, cache }: Request) {
   // A reload, which keeps the referrer
   if (cache === "no-cache") return false;
-  if (!referrer || !new URL(referrer).searchParams.has("offline")) return false;
+  if (!referrer || new URL(referrer).pathname !== OFFLINE_PAGE) return false;
   const { pathname, search } = new URL(url);
   return getOfflineTarget(referrer) === pathname + search;
 }
@@ -158,7 +158,7 @@ async function page(event: FetchEvent) {
     // A form's way back is the page it was on, not the URL it posted to
     if (request.method !== "GET") {
       const back = encodeURIComponent(request.referrer);
-      return Response.redirect(`${OFFLINE_HOME}&return=${back}`, 303);
+      return Response.redirect(`${OFFLINE_PAGE}?return=${back}`, 303);
     }
     const cached = await standIn(request.url);
     if (!cached) return loading;

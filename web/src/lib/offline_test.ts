@@ -7,6 +7,7 @@ import {
   getOfflineTarget,
   getPuzzleFileHref,
   getPuzzleSlug,
+  needsConnection,
   pickNextSlug,
   isHintWaiting,
   listSolvedSlugs,
@@ -172,7 +173,47 @@ test("canOpenOffline() shuts a page that isn't a puzzle", () => {
   assertEquals(result, false);
 });
 
-test("getOfflineTarget() is the address offline Home stood in for", () => {
+test("needsConnection() holds back a link to a page that isn't kept", () => {
+  const result = needsConnection(
+    "https://skub.app/highscore",
+    "https://skub.app/",
+    [],
+  );
+
+  assertEquals(result, true);
+});
+
+test("needsConnection() lets through a link to this same page", () => {
+  const result = needsConnection(
+    "https://skub.app/puzzles/a?hint=1",
+    "https://skub.app/puzzles/a",
+    [],
+  );
+
+  assertEquals(result, false);
+});
+
+test("needsConnection() lets through a link to a saved puzzle", () => {
+  const result = needsConnection(
+    "https://skub.app/puzzles/a",
+    "https://skub.app/",
+    ["/api/puzzles/a"],
+  );
+
+  assertEquals(result, false);
+});
+
+test("needsConnection() leaves a link to another site alone", () => {
+  const result = needsConnection(
+    "https://example.com/a",
+    "https://skub.app/",
+    [],
+  );
+
+  assertEquals(result, false);
+});
+
+test("getOfflineTarget() is the address the offline page stood in for", () => {
   const result = getOfflineTarget("https://skub.app/highscore?period=all");
 
   assertEquals(result, "/highscore?period=all");
@@ -180,7 +221,7 @@ test("getOfflineTarget() is the address offline Home stood in for", () => {
 
 test("getOfflineTarget() is the return of a form that couldn't be sent", () => {
   const result = getOfflineTarget(
-    "https://skub.app/?offline&return=https%3A%2F%2Fskub.app%2Fprofile",
+    "https://skub.app/offline?return=https%3A%2F%2Fskub.app%2Fprofile",
   );
 
   assertEquals(result, "/profile");
@@ -188,22 +229,22 @@ test("getOfflineTarget() is the return of a form that couldn't be sent", () => {
 
 test("getOfflineTarget() keeps to this site", () => {
   const result = getOfflineTarget(
-    "https://skub.app/?offline&return=https%3A%2F%2Fexample.com%2Fa",
+    "https://skub.app/offline?return=https%3A%2F%2Fexample.com%2Fa",
   );
 
-  assertEquals(result, undefined);
+  assertEquals(result, "/");
 });
 
 test("getOfflineTarget() keeps to this site when the address itself starts with a host", () => {
   const result = getOfflineTarget("https://skub.app//example.com/a");
 
-  assertEquals(result, undefined);
+  assertEquals(result, "/");
 });
 
-test("getOfflineTarget() is nothing for Home itself", () => {
-  const result = getOfflineTarget("https://skub.app/?offline");
+test("getOfflineTarget() is Home for the offline page's own address", () => {
+  const result = getOfflineTarget("https://skub.app/offline");
 
-  assertEquals(result, undefined);
+  assertEquals(result, "/");
 });
 
 test("listSolvedSlugs() names the puzzles solved, not those with a hint used", () => {

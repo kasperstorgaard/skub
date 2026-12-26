@@ -6,6 +6,9 @@ import { getReturnTo } from "@/lib/return-to.ts";
 /** The document that answers any puzzle URL offline. */
 export const OFFLINE_PUZZLE = "/puzzles/offline";
 
+/** The page that stands in for any other that can't be reached. */
+export const OFFLINE_PAGE = "/offline";
+
 /** The player's list of puzzles to keep; the worker stores the answer. */
 export const DEVICE_LIST = "/api/puzzles";
 
@@ -43,15 +46,31 @@ export function canOpenOffline(pathname: string, saved: readonly string[]) {
   return slug !== undefined && saved.includes(getPuzzleFileHref(slug));
 }
 
+/** Whether following a link from `from` needs a connection: it leads to another page of this site, and no saved puzzle. */
+export function needsConnection(
+  href: string,
+  from: string,
+  saved: readonly string[],
+) {
+  const to = new URL(href);
+  const here = new URL(from);
+  return (
+    to.origin === here.origin &&
+    to.pathname !== here.pathname &&
+    !canOpenOffline(to.pathname, saved)
+  );
+}
+
 /**
- * Where the player was going when offline Home came up at `href`: its `return`,
- * else the address itself. Undefined for Home.
+ * Where the player was going when the offline page came up at `href`: its
+ * `return`, else the address itself; Home when that is nowhere to go.
  */
-export function getOfflineTarget(href: string): string | undefined {
+export function getOfflineTarget(href: string): string {
   const url = new URL(href);
   const back = url.searchParams.get("return");
   const target = getReturnTo(back ?? href, url.origin);
-  return new URL(target, url.origin).pathname === "/" ? undefined : target;
+  const { pathname } = new URL(target, url.origin);
+  return pathname === OFFLINE_PAGE ? "/" : target;
 }
 
 /** A write waiting to be sent, by the address it posts to. */

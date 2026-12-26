@@ -32,6 +32,7 @@ export function Dialog({ className, children, closeHref, ...rest }: Props) {
       <dialog
         ref={ref}
         data-modal
+        data-closes={closeHref ? true : undefined}
         open
         className={clsx(
           "m-auto rounded-cond-2 max-sm:max-w-[90vw] max-w-lg shadow-4 z-5 min-w-92 lg:min-w-100",
