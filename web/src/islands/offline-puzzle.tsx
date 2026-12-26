@@ -2,6 +2,7 @@ import type { VNode } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
 import { Header } from "@/components/header.tsx";
+import type { NameSubmitEvent } from "@/components/name-dialog.tsx";
 import { PuzzleError } from "@/components/puzzle-error.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { TutorialNudge } from "@/components/tutorial-nudge.tsx";
@@ -74,24 +75,20 @@ function usePuzzleFile(playerName: string | null) {
 
 /**
  * Sends the name form. Its dialog when the solve stays on the device; nothing
- * when the page is leaving, or the form stays to try again.
+ * when the page is leaving. Throws when the save fails.
  */
 async function saveNamed(
   form: HTMLFormElement,
   solve: Parameters<typeof showQueued>[0],
 ) {
-  try {
-    const result = await submitForm(
-      form.getAttribute("action")!,
-      new FormData(form),
-      { queue: true },
-    );
-    if (result.kind === "queued") return await showQueued(solve);
+  const result = await submitForm(
+    form.getAttribute("action")!,
+    new FormData(form),
+    { queue: true },
+  );
+  if (result.kind === "queued") return await showQueued(solve);
 
-    location.replace(result.href);
-  } catch {
-    // The form stays, to try again
-  }
+  location.replace(result.href);
 }
 
 /**
@@ -118,18 +115,22 @@ function NameForm({
     if (name || !play.solved || play.error) return;
     if (searchParams.has("saved") || searchParams.has("closed")) return;
     const { moves, flash, level } = play;
+    const solve = { slug, moves, flash, level };
+    const id = crypto.randomUUID();
 
-    const ask = async () => {
+    const ask = async (hasFailed = false) => {
       const { NameDialog } = await import("@/components/name-dialog.tsx");
+      const onSubmit = async (event: NameSubmitEvent) => {
+        event.preventDefault();
+        try {
+          const saved = await saveNamed(event.currentTarget, solve);
+          if (saved) setDialog(saved);
+        } catch {
+          ask(true);
+        }
+      };
       setDialog(
-        <NameDialog
-          id={crypto.randomUUID()}
-          {...{ slug, moves, flash, level, backHref }}
-          onSubmit={async (form) => {
-            const saved = await saveNamed(form, { slug, moves, flash, level });
-            if (saved) setDialog(saved);
-          }}
-        />,
+        <NameDialog {...{ id, ...solve, backHref, onSubmit, hasFailed }} />,
       );
     };
     ask();

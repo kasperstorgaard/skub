@@ -70,15 +70,18 @@ test("@offline a puzzle URL opened offline shows the board its moves leave", asy
   context,
 }) => {
   const slug = await getLatestPuzzleSlug();
-  const solution = await getPuzzleSolution(slug);
+  // Short of solved, which would ask for a name over the board
+  const moves = (await getPuzzleSolution(slug)).slice(0, -1);
   await visitHomeAndKeep(page, slug);
 
   await context.setOffline(true);
-  await page.goto(`/puzzles/${slug}?moves=${encodeMoves(solution)}`);
+  await page.goto(`/puzzles/${slug}?moves=${encodeMoves(moves)}`);
 
-  const [, { x, y }] = solution.at(-1)!;
+  const [, { x, y }] = moves.at(-1)!;
   await expect(
-    page.getByRole("link", { name: `puck at ${x},${y}` }),
+    page.getByRole("link", {
+      name: new RegExp(`^(puck|blocker) at ${x},${y}$`),
+    }),
   ).toBeVisible();
 });
 

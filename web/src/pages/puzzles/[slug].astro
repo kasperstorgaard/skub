@@ -63,7 +63,8 @@ if (Astro.request.method === "POST") {
   const result = await puzzleStore(slug!).solve({
     id: action.id,
     playerId: id,
-    name: action.name,
+    // Names are permanent: one typed again offline doesn't replace it
+    name: profile.name ?? action.name,
     moves,
     flash: action.flash,
     level,
