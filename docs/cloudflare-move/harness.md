@@ -80,7 +80,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   `bun test`. Each imports `test` from `bun:test`; `@std/assert` comes from npm
   (`@jsr/std__assert`). The port is scripted (`Deno.test(` → `test(` plus one
   import). Vitest is the fallback runner. New `game/` tests join them: the
-  offline-set function (10 unsolved at random, daily always in, released only).
+  offline-set function (10 unsolved at random, onboarding first, daily always
+  in, released only).
 
 - **Why:** the copied code must keep its behaviour on the new runtime. The tests
   prove it.

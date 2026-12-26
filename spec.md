@@ -14,9 +14,9 @@ playing, and never lose a solve.
 ## Approach
 
 A hand-written service worker keeps Home and a small daily set of puzzles on the
-device, and queues the solves made without a connection. The server still
-renders every page and stays the source of truth. Online, pages still come from
-the network, and without JS nothing changes.
+device, and the page queues the solves made without a connection. The server
+still renders every page and stays the source of truth. Online, pages still come
+from the network, and without JS nothing changes.
 
 The design leaves out some details, needed because a cached page is one document
 served for any URL of its puzzle:
@@ -39,15 +39,17 @@ served for any URL of its puzzle:
   changing theme or remembered level, and logging in or out refresh everything
   cached, offline Home included. Offline Home also refreshes with each day's
   set.
-- **The page sends waiting solves, not the service worker.** They go out the way
-  an online solve does, so the progress cookie doesn't depend on Safari keeping
-  one that a service worker received. They are sent when a page opens, comes
-  back into view or gets its connection back. With no page open they wait for
-  the next visit.
+- **The page queues and sends solves; the service worker never touches them.**
+  An online solve and a waiting one go out the same way as today, so the
+  progress cookie doesn't depend on Safari keeping one that a service worker
+  received. One tab sends at a time, one solve at a time, so results don't
+  overwrite each other. They are sent when a page opens, comes back into view or
+  gets its connection back. With no page open they wait for the next visit.
 - **Waiting solves stay with the player who made them.** They are sent before a
   login or logout. If they can't be sent, a login goes ahead and they count for
-  the account. A logout doesn't, and says why: afterwards they would land on a
-  new player and name them for good.
+  the account. A logout stops, says why, and lets the player log out anyway
+  without them. Otherwise they would land on a new player and name them for
+  good.
 
 ## Stack (bottom first)
 
@@ -77,9 +79,9 @@ one goal: a queue without its dialog, or the reverse.
 
 1. **Home opens offline.** The service worker, its build manifest and its
    registration. It stores the build's assets and offline Home, and serves that
-   Home when a page can't be reached or a form can't be sent. It refreshes
-   offline Home when what it carries changes (above). CI starts checking the 5
-   KB service worker budget.
+   Home when a page can't be reached or a form can't be sent, in which case the
+   way back is the page the form was on. It refreshes offline Home when what it
+   carries changes (above). CI starts checking the 5 KB service worker budget.
 2. **A deploy doesn't break an open tab.** Pages carry their build version, and
    the assets of builds still in use are kept.
 3. **"Play one more" comes from the day's puzzles.** The server picks the day's
@@ -105,8 +107,8 @@ one goal: a queue without its dialog, or the reverse.
    solve is queued on the device, and the dialog says "Saved on this device"
    with placeholder stars, "Next puzzle" and "More puzzles". It is sent once the
    connection is back, and only ever counts once. "Next puzzle" is an unsolved
-   puzzle that is on the device. A form sent before the page is ready still goes
-   straight to the network. For players with a name.
+   puzzle that is on the device. Login and logout send waiting solves first
+   (above). For players with a name.
 9. **You see when your solves are saved.** The open dialog turns to "Saved", and
    offline Home says how many are waiting.
 10. **A new player can name themselves offline.** The name form shows on the
@@ -147,7 +149,8 @@ Measured on this branch, gzipped:
   code must stay under 1.6 KB there or load only when needed.
 - **Entry CSS:** 15.2 KB of 16.
 - **Home:** no JS today. It gets only the small script that registers the
-  service worker.
+  service worker. The code that sends waiting solves loads once a service worker
+  is in charge, on Home and every other page.
 
 ## Risks to settle early
 

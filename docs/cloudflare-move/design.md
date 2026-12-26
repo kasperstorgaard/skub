@@ -16,7 +16,7 @@ PR may improve this design, as long as it keeps the rules.
 | Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). Full page loads, no client router.                                                      |
 | Puzzles        | Bundled at build time as a generated module                                                                                                                                                                                |
 | Static assets  | Workers Static Assets                                                                                                                                                                                                      |
-| Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit; queues offline writes in IndexedDB and answers 202.                                                                                    |
+| Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit. The page queues offline writes in IndexedDB.                                                                                           |
 | Caching        | Shared store reads are not edge-cached. Static pages prerendered. Early Hints. Prefetch.                                                                                                                                   |
 | Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                                                                                                       |
 | Cron           | Cron Triggers: hourly backup; the import cron until the switch                                                                                                                                                             |
@@ -289,7 +289,9 @@ player's projection, the all-time high score) follows through the outbox, never
 inside the request. Cross-object writes are fan-outs from the outbox, not
 awaited calls ([store](#store)).
 
-Online-only is short: login, and any write whose action isn't flagged `offline`.
+Only solves (with their name) and hints work offline; login and every other
+write need a connection
+([decision 77](decisions.md#77-offline-keeps-solves-and-hints)).
 
 ## Client/server alignment
 
@@ -299,9 +301,8 @@ The client and server never diverge on what a request means or where it lands
 1. **Every write answers with a 303** to the page that shows its result, and
    every redirect is a 303. No JSON write endpoints. A JS submit sends the same
    form data through one shared helper, `submitForm()`, and follows the redirect
-   in place. Offline, the service worker answers 202 Queued instead of the 303,
-   the write is queued, and the page stays in place with `submitForm()` still on
-   it (see [offline](#writes)). The action descriptor builds the redirect.
+   in place. Offline, `submitForm()` queues the write and the page stays in
+   place (see [offline](#writes)). The action descriptor builds the redirect.
 2. **The URL is the only navigational state:** moves, cursor, the Flash variant
    (`?variant=flash`), the level (`?level=`) and independent sub-states. The
    hint is one: the `?hint=1` sub-state (item 6). Client state may mirror the
@@ -352,8 +353,8 @@ The client and server never diverge on what a request means or where it lands
 ## Offline
 
 Offline, the player stays where they are. Pages are always the server's HTML;
-the service worker caches them and queues writes, and never renders, redirects
-or sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
+the service worker caches them, and never touches writes, renders, redirects or
+sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
 
 ### Service worker
 
@@ -385,14 +386,16 @@ or sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
   are pruned on activate. Pages refresh lazily after a deploy: on visit, when
   the offline set lists them.
 - **Updates:** the browser checks for a new service worker on every navigation.
-  Navigate-mode POSTs (forms sent before hydration) go straight to the network.
+  A plain form POST goes straight to the network; if that fails the player gets
+  offline Home, whose return is the page the form was on.
 
 ### Navigation
 
-Network first: the cached copy is served on failure or after ~400 ms. With no
-cached copy, the service worker serves offline Home when the request fails or is
-still pending after ~3 s; its return dialog offers to take the player back once
-they're online.
+Network first: the cached copy is served on failure, after ~400 ms for a fresh
+board, or after ~3 s for a puzzle URL with moves or a dialog, whose name form
+and celebration are the server's. With no cached copy, the service worker serves
+offline Home when the request fails or is still pending after ~3 s; its return
+dialog offers to take the player back once they're online.
 
 ### Offline Home
 
@@ -413,26 +416,31 @@ flag.
 
 Each write is declared once as an action descriptor in `game/actions/`, with its
 `path`, `parse(form)`, `redirect(input)` (used by the server only) and an
-`offline` flag. Server routes use `parse` and `redirect`. The service worker
-derives its allowlist from `actions.filter((a) => a.offline)` and runs the cheap
-shared validity check (e.g. `isValidSolution`) before queueing. Offline-capable
-writes always go through the one shared submit helper, `submitForm()`, not plain
-router form submits (a lint).
+`offline` flag. Server routes use `parse` and `redirect`. Offline-capable writes
+always go through the one shared submit helper, `submitForm()`, not plain router
+form submits (a lint).
 
-- A write gets a ~5 s timeout before it's treated as offline, because tunnels
-  hang rather than fail. The service worker queues the request (method, URL,
-  body, id) in IndexedDB via `idb-keyval` and answers 202 Queued, so it survives
-  a closed tab. `submitForm()` stays on the page and switches to the outcome
-  state in place.
+- `submitForm()` puts the write (URL, form fields, id) in IndexedDB via
+  `idb-keyval`, sends it, and takes it out once it is answered, so it survives a
+  closed tab. After ~5 s without an answer it counts as offline, because tunnels
+  hang rather than fail: the write stays queued and the page shows the outcome
+  in place. The service worker handles no writes, so an online write is sent as
+  it would be without one.
 - Replays are idempotent (client-made id plus unique index), in order, each
-  taking effect exactly once even if a response was lost. The page sends them,
-  not the service worker, as an online write is sent, so cookies are stored the
-  usual way in every browser. It sends on load, on the `online` event and on
-  `visibilitychange` (for iOS). A 2xx after the redirect clears the entry, 4xx
-  drops it, a network error or 5xx keeps it.
-- Browsers ignore `Set-Cookie` on synthetic responses, so cookies change only
-  from the server's response on replay. The service worker has no signing key:
-  `server/` never reaches its bundle.
+  taking effect exactly once even if a response was lost. The page sends them as
+  it sends an online write, so cookies are stored the usual way in every
+  browser. It sends on load, on the `online` event and on `visibilitychange`
+  (for iOS). One tab sends at a time, one write at a time (a Web Lock), new
+  writes included: each response rewrites the whole progress cookie. A 2xx after
+  the redirect clears the entry, 4xx drops it, a network error or 5xx keeps it.
+- Every page can send, but loads the code only once a service worker controls
+  it, outside its initial JS.
+- Queued solves stay with their player. They are sent before a login or logout.
+  If they can't be, a login goes ahead and they count for the account; a logout
+  stops, says why, and lets the player log out anyway without them. Otherwise
+  they would name a new player for good.
+- Cookies change only from the server's response. The service worker has no
+  signing key: `server/` never reaches its bundle.
 - After a sync open pages hear about it, so "saved on this device" quietly
   becomes "saved".
 - No cross-page pending overlay for now. Other cached pages show stale progress
@@ -483,14 +491,14 @@ in order, and the dialog shows their local (pending) name.
   the board with `hint_move` and `hint_left` to the hint route, which sets the
   per-puzzle "hint used" flag cookie (path-scoped, 24 h) and 303s to the board
   with the hint; the dialog then shows it, whether or not the post got through
-  (offline it answers 202 and stays in place, queued like the others). Without
-  JS the form posts the board alone, and the server solves from it (the Flash
-  board under `?variant=flash`) with the same solver and a small budget. It sets
-  the flag and 303s to `?hint=1&hint_move=…&hint_left=…` when it finds a hint;
-  otherwise to `?hint=1&hint_none=1` with no flag, and the dialog says "No hint
-  from here". The same goes for the Worker: out of budget or time lands on
-  `hint_none=1` and posts nothing; only a crash says "No hint this time". The
-  solve depends only on the request, so a replay gets the same 303.
+  (offline it is queued like a solve). Without JS the form posts the board
+  alone, and the server solves from it (the Flash board under `?variant=flash`)
+  with the same solver and a small budget. It sets the flag and 303s to
+  `?hint=1&hint_move=…&hint_left=…` when it finds a hint; otherwise to
+  `?hint=1&hint_none=1` with no flag, and the dialog says "No hint from here".
+  The same goes for the Worker: out of budget or time lands on `hint_none=1` and
+  posts nothing; only a crash says "No hint this time". The solve depends only
+  on the request, so a replay gets the same 303.
 - **Allowance:** one hint per puzzle, checked from the server-rendered "hint
   used" flag. A hint that can't be found isn't spent: the flag is set only with
   a hint in hand. It's trust-based, because the solver is public code anyway.

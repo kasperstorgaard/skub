@@ -160,6 +160,8 @@ design in [design.md](design.md).
   custom".
 - **Why:** Kasper: "it should be a queue of requests, for simplicity", and a
   "tiny idb instead". It's the one exception to "server-set cookies only".
+- **Amended by [77](#77-offline-keeps-solves-and-hints):** the page owns the
+  queue, and Background Sync goes.
 
 ## 12. Offline scope: cache everything released
 
@@ -483,8 +485,8 @@ design in [design.md](design.md).
   first version): replaced.
 - **Why:** tunnels hang rather than fail, so a timeout is needed. Staying in
   place needs no synthetic redirect and no cached target page.
-- **Amended by [77](#77-offline-keeps-solves-and-hints):** the page replays the
-  queue, not the service worker.
+- **Amended by [77](#77-offline-keeps-solves-and-hints):** the page queues and
+  sends, not the service worker, so there is no 202.
 
 ## 33. No cross-page pending overlay, for now
 
@@ -1477,13 +1479,17 @@ design in [design.md](design.md).
   lands on offline Home, with no extra text about login. The tutorial isn't
   cached. A new player's unsolved onboarding puzzles take the first places in
   the day's set. Offline Home gets a plain list of the puzzles on the device.
-  The page sends the queued writes, not the service worker, and Background Sync
-  goes. Amends [32](#32-offline-writes-answer-202-and-stay-in-place) (who
-  replays), [34](#34-offline-home-instead-of-an-offline-page) (the list) and
+  The page's `submitForm()` queues, times out and sends the writes; the service
+  worker handles none, so there is no 202 and no Background Sync. Queued solves
+  are sent before a login or logout, so they stay with their player. Amends
+  [11](#11-outbox-a-queue-of-requests-in-indexeddb) and
+  [32](#32-offline-writes-answer-202-and-stay-in-place) (who queues and sends),
+  [34](#34-offline-home-instead-of-an-offline-page) (the list) and
   [55](#55-offline-caches-a-set-per-visit-capped-at-50) (the tutorial and
   onboarding puzzles).
 - **Alternatives:** queueing the tutorial and the level choice too; the service
-  worker replaying the queue.
+  worker queueing and replaying, or the page replaying through it: either way it
+  makes the request, so cookies depend on it.
 - **Why:** Kasper's call on the scope. Home links only a few puzzles, so without
   a list most cached ones are out of reach. Whether Safari keeps a cookie from a
   service worker's replay is unknown and can't be tested on a device now, while
