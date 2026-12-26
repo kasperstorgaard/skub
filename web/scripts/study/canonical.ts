@@ -123,6 +123,8 @@ export function countSolutions(
     distance: (slots: Uint8Array) => number;
     nodes: number;
     cap: number;
+    /** Sees every canonical solution, padded ones included. */
+    onSolution?: (moves: Move[], irreducible: boolean, direct: boolean) => void;
   },
 ) {
   const { slide, holes, goal, start, solves } = rules(board);
@@ -170,9 +172,14 @@ export function countSolutions(
             if (seen.has(canonical)) continue;
             seen.add(canonical);
             const coded = codes(moves);
-            if (!droppable(coded).some((set) => solves(coded, new Set(set)))) {
+            const needed = !droppable(coded).some((set) =>
+              solves(coded, new Set(set)),
+            );
+            const straight = needed && !hasDetour(coded, solves);
+            options.onSolution?.(moves, needed, straight);
+            if (needed) {
               irreducible.push(moves);
-              if (!hasDetour(coded, solves)) direct++;
+              if (straight) direct++;
               if (irreducible.length >= options.cap) {
                 capped = true;
                 return false;
