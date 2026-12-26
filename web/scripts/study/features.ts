@@ -3,7 +3,7 @@
  * Puzzle-quality feature study: a per-board table under `scoring/study/`, the
  * distribution, and the extremes.
  *
- *   bun run scripts/study/features.ts --feature=filler [--concurrency=8]
+ *   bun run scripts/study/features.ts [--feature=filler|filler-v1] [--concurrency=8]
  */
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
@@ -15,16 +15,27 @@ import { decodeMoves, encodePosition } from "../../src/game/strings.ts";
 import { flag } from "../lib/solve-boards.ts";
 import {
   boardFiller,
+  boardStopFiller,
   fillerMoves,
   fillerRuns,
   type ScoredMove,
+  stopFillerMoves,
 } from "./filler.ts";
 import { loadPool, type PoolBoard, solvePool, STUDY_DIR } from "./pool.ts";
 import type { Solved } from "./solve-worker.ts";
 
 const ARROWS = { up: "↑", right: "→", down: "↓", left: "←" };
 
-/** `#C3↑C1 (filler: 2 cells)`; only the head and tail runs count. */
+const feature = flag("--feature=") ?? "filler";
+if (feature !== "filler" && feature !== "filler-v1") {
+  throw new Error(`Unknown feature: ${feature}`);
+}
+const v1 = feature === "filler-v1";
+
+// Boards to trace from v1 to v2.
+const TRACED = ["p:dylan", "p:asbjorn", "c:else-m", "p:mathilde"];
+
+/** `#C3↑C1 (filler: wall)`; v1 only counts the head and tail runs. */
 function writeMoves(moves: ScoredMove[]) {
   const { head, tail } = fillerRuns(moves);
 
@@ -36,13 +47,14 @@ function writeMoves(moves: ScoredMove[]) {
 
       const why = move.filler
         .map((reason) =>
-          reason === "forced"
-            ? "forced"
-            : `${move.distance} cell${move.distance === 1 ? "" : "s"}`,
+          reason === "short"
+            ? `${move.distance} cell${move.distance === 1 ? "" : "s"}`
+            : reason,
         )
+        .concat(!v1 && move.portalled ? ["portalled"] : [])
         .join(", ");
-      const label =
-        i < head || i >= moves.length - tail ? "filler" : "mid, not counted";
+      const counted = !v1 || i < head || i >= moves.length - tail;
+      const label = counted ? "filler" : "mid, not counted";
       return `${path} (${label}: ${why})`;
     })
     .join("  ");
@@ -51,14 +63,24 @@ function writeMoves(moves: ScoredMove[]) {
 const grid = (board: PoolBoard) =>
   formatPuzzle(board.puzzle).split("```")[1].trim();
 
+const count = (moves: ScoredMove[]) =>
+  moves.filter((move) => move.filler.length > 0).length;
+
+/** One solution's filler as the chosen definition counts it. */
+function solutionFiller(moves: ScoredMove[]) {
+  if (!v1) return count(moves);
+  const { head, tail } = fillerRuns(moves);
+  return head + tail;
+}
+
 function measureFiller(board: PoolBoard, solved: Solved) {
   const solutions = solved.optimal.map(decodeMoves);
-  const best = boardFiller(board.puzzle.board, solutions);
-  const worst = Math.max(
-    ...solutions.map((moves) => {
-      const { head, tail } = fillerRuns(fillerMoves(board.puzzle.board, moves));
-      return head + tail;
-    }),
+  const best = (v1 ? boardFiller : boardStopFiller)(
+    board.puzzle.board,
+    solutions,
+  );
+  const all = solutions.map((moves) =>
+    (v1 ? fillerMoves : stopFillerMoves)(board.puzzle.board, moves),
   );
 
   return {
@@ -67,12 +89,12 @@ function measureFiller(board: PoolBoard, solved: Solved) {
     minMoves: solved.minMoves,
     filler: best.filler,
     head: best.head,
+    middle: count(best.moves) - best.head - best.tail,
     tail: best.tail,
     share: best.filler / solved.minMoves,
-    // Filler anywhere in that solution, middle included.
-    anywhere: best.moves.filter((move) => move.filler.length > 0).length,
     effective: solved.minMoves - best.filler,
-    worstFiller: worst,
+    worstFiller: Math.max(...all.map(solutionFiller)),
+    lastAlwaysFiller: all.every((moves) => moves.at(-1)!.filler.length > 0),
     solutions: solved.optimal.length,
     distinctSolutions: deduplicateSolutions(solutions).length,
     capped: solved.optimalCapped,
@@ -115,7 +137,7 @@ function printDistribution(rows: Row[]) {
 
 function printBoard(row: Row, board: PoolBoard, ties: number) {
   console.log(
-    `${row.ref}  ${row.family}  minMoves ${row.minMoves}  filler ${row.filler} (head ${row.head}, tail ${row.tail})  effective ${row.effective}`,
+    `${row.ref}  ${row.family}  minMoves ${row.minMoves}  filler ${row.filler} (head ${row.head}, ${v1 ? "" : `middle ${row.middle}, `}tail ${row.tail})  effective ${row.effective}`,
   );
   console.log(
     `optimal solutions ${row.solutions}${row.capped ? "+ (capped)" : ""}, distinct ${row.distinctSolutions}  |  boards tied on filler and share: ${ties}`,
@@ -184,8 +206,67 @@ function printDiagnostics(rows: Row[]) {
   );
 }
 
-const feature = flag("--feature=") ?? "filler";
-if (feature !== "filler") throw new Error(`Unknown feature: ${feature}`);
+const percent = (n: number, of: number) =>
+  `${n} (${((100 * n) / of).toFixed(1)}%)`;
+
+function printStopDiagnostics(rows: Row[]) {
+  const filler = rows.map((row) =>
+    row.moves.filter((move) => move.filler.length > 0),
+  );
+  const moves = filler.flat();
+  const lastFiller = rows.filter((row) => row.moves.at(-1)!.filler.length > 0);
+
+  console.log("\nDiagnostics (chosen solution per board unless said)");
+  console.log("filler moves by stop", {
+    edge: moves.filter((move) => move.stop.type === "edge").length,
+    wall: moves.filter((move) => move.stop.type === "wall").length,
+  });
+  console.log("filler moves by position", {
+    head: rows.reduce((sum, row) => sum + row.head, 0),
+    middle: rows.reduce((sum, row) => sum + row.middle, 0),
+    tail: rows.reduce((sum, row) => sum + row.tail, 0),
+  });
+  const portals = rows.filter((row) => row.family === "portals");
+  console.log(
+    `portalled filler moves: ${percent(moves.filter((move) => move.portalled).length, moves.length)}, on ${filler.filter((list) => list.some((move) => move.portalled)).length} of ${portals.length} portal boards`,
+  );
+  console.log(
+    `portalled moves, filler or not: ${rows.flatMap((row) => row.moves).filter((move) => move.portalled).length}`,
+  );
+  console.log(
+    `boards whose last move is filler: ${percent(lastFiller.length, rows.length)}; in every optimal solution: ${percent(rows.filter((row) => row.lastAlwaysFiller).length, rows.length)}`,
+  );
+  console.log(
+    `boards whose only filler is the last move: ${rows.filter((row) => row.filler === 1 && row.tail === 1).length}`,
+  );
+  console.log(
+    `boards where another optimal solution has more filler: ${rows.filter((row) => row.worstFiller > row.filler).length}`,
+  );
+}
+
+function printTraced(rows: Row[], pool: PoolBoard[], solved: Solved[]) {
+  console.log("\nv1 -> v2");
+  for (const ref of TRACED) {
+    const row = rows.find((other) => other.ref === ref);
+    const index = pool.findIndex((board) => board.ref === ref);
+    if (!row) continue;
+    const before = boardFiller(
+      pool[index].puzzle.board,
+      solved[index].optimal.map(decodeMoves),
+    );
+    const above = rows.filter(
+      (other) =>
+        other.filler > row.filler ||
+        (other.filler === row.filler && other.share > row.share),
+    ).length;
+    const ties = rows.filter(
+      (other) => other.filler === row.filler && other.share === row.share,
+    ).length;
+    console.log(
+      `${ref}  filler ${before.filler} -> ${row.filler} of ${row.minMoves} moves (head ${row.head}, middle ${row.middle}, tail ${row.tail}); v2: ${above} boards rank above, ${ties} tied`,
+    );
+  }
+}
 
 const started = performance.now();
 const pool = loadPool();
@@ -222,8 +303,16 @@ console.log(
   `solver minMoves differs from file: ${mismatched.join(", ") || "none"}`,
 );
 printDistribution(rows);
-printDiagnostics(rows);
+if (v1) printDiagnostics(rows);
+else printStopDiagnostics(rows);
 printExtremes(rows, pool);
+if (!v1) {
+  printTraced(
+    rows,
+    pool,
+    pool.map((board) => solved.get(board.ref)!),
+  );
+}
 console.log(
   `\ntook ${Math.round((performance.now() - started) / 1000)}s (solve time summed: ${Math.round(all.reduce((sum, s) => sum + s.ms, 0) / 1000)}s)`,
 );

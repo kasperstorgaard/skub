@@ -2,7 +2,13 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { boardFiller, fillerMoves, fillerRuns } from "./filler.ts";
+import {
+  boardFiller,
+  boardStopFiller,
+  fillerMoves,
+  fillerRuns,
+  stopFillerMoves,
+} from "./filler.ts";
 
 test("fillerMoves() marks a slide of two cells as short", () => {
   const board = {
@@ -118,4 +124,97 @@ test("boardFiller() takes the optimal solution with the least filler", () => {
   ]).filler;
 
   assertEquals(result, 0);
+});
+
+test("stopFillerMoves() marks a move only a wall stopped", () => {
+  const board = {
+    pieces: [{ x: 0, y: 0, type: "puck" as const }],
+    walls: [{ x: 6, y: 0, orientation: "vertical" as const }],
+    holes: [],
+    portals: [],
+  };
+
+  const result = stopFillerMoves(board, [
+    [
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+    ],
+  ]);
+
+  assertEquals(result[0].filler, ["wall"]);
+});
+
+test("stopFillerMoves() spares a short move stopped by a piece", () => {
+  const board = {
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 2, y: 0, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+
+  const result = stopFillerMoves(board, [
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+  ]);
+
+  assertEquals(result[0].filler, []);
+});
+
+test("stopFillerMoves() spares a move into a hole", () => {
+  const board = {
+    pieces: [{ x: 0, y: 0, type: "blocker" as const }],
+    walls: [],
+    holes: [{ x: 3, y: 0 }],
+    portals: [],
+  };
+
+  const result = stopFillerMoves(board, [
+    [
+      { x: 0, y: 0 },
+      { x: 3, y: 0 },
+    ],
+  ]);
+
+  assertEquals(result[0].filler, []);
+});
+
+test("boardStopFiller() counts filler between the end runs", () => {
+  const board = {
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 7, y: 0, type: "blocker" as const },
+      { x: 3, y: 7, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+
+  const result = boardStopFiller(board, [
+    [
+      [
+        { x: 0, y: 0 },
+        { x: 6, y: 0 },
+      ],
+      [
+        { x: 3, y: 7 },
+        { x: 0, y: 7 },
+      ],
+      [
+        { x: 7, y: 0 },
+        { x: 7, y: 7 },
+      ],
+      [
+        { x: 0, y: 7 },
+        { x: 6, y: 7 },
+      ],
+    ],
+  ]);
+
+  assertEquals(result.middle, 2);
 });
