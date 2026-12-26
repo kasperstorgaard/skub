@@ -1,7 +1,7 @@
 // oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 /**
  * Checks the built client assets stay under their gzipped budgets (CSS: ≤ 16 KB
- * entry, ≤ 6 KB per theme), and that every `var(--…)` in the CSS and in UI
+ * entry, ≤ 6 KB per theme), the service worker under 5 KB, and that every `var(--…)` in the CSS and in UI
  * source resolves to a declared custom property. Unresolved vars fail
  * silently in the browser.
  *
@@ -31,6 +31,7 @@ import {
   findUnresolvedVars,
   gzippedKb,
   isEntryCss,
+  SERVICE_WORKER_BUDGET_KB,
   THEME_CSS_BUDGET_KB,
 } from "./lib/size-budget.ts";
 
@@ -147,6 +148,13 @@ if (missed.length) {
   );
   overBudget = true;
 }
+const workerKb = gzippedKb(readFileSync(join(ASSETS_ROOT, "sw.js")));
+if (workerKb > SERVICE_WORKER_BUDGET_KB) {
+  overBudget = true;
+  console.error(
+    `sw.js is ${workerKb.toFixed(1)} KB gzipped, over the ${SERVICE_WORKER_BUDGET_KB} KB budget.`,
+  );
+}
 if (overBudget) process.exit(1);
 
 let source = "";
@@ -161,5 +169,5 @@ if (unresolved.length) {
   process.exit(1);
 }
 console.log(
-  `Entry CSS is ${gzippedKb(entryCss).toFixed(1)} KB gzipped; page JS: ${pageJs.join(", ")}; all CSS variables resolve.`,
+  `Entry CSS is ${gzippedKb(entryCss).toFixed(1)} KB gzipped; sw.js ${workerKb.toFixed(1)} KB; page JS: ${pageJs.join(", ")}; all CSS variables resolve.`,
 );

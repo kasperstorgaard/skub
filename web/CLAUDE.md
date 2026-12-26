@@ -44,6 +44,7 @@ Each `src/` folder imports only the layers listed (`import type` is always fine;
 | `server/` (env, cookies, auth) | server, lib, game, db |
 | `db/` | db, server, lib, game |
 | `client/` (signals) | client, game |
+| `sw.ts` (service worker, built to `/sw.js`) | lib, game |
 | `components/` | components, lib, game |
 | `islands/` | islands, components, client, lib, game |
 | `authoring/` (dev-only tool pages, injected by `integrations/authoring.ts`) | authoring, components, islands, layouts, lib, game, server |

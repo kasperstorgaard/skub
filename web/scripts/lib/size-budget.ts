@@ -3,6 +3,8 @@ import { gzipSync } from "node:zlib";
 export const ENTRY_CSS_BUDGET_KB = 16;
 // One theme file is linked per page, on top of the entry stylesheet.
 export const THEME_CSS_BUDGET_KB = 6;
+// The built /sw.js, its inlined asset list included.
+export const SERVICE_WORKER_BUDGET_KB = 5;
 
 // Set at runtime by components not yet ported (inline style keys in deno/);
 // allowed by design, drop each once its component's source declares it.
