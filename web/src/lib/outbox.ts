@@ -1,0 +1,60 @@
+// Writes waiting for the server, kept on the device. Browser only.
+import { get, update } from "idb-keyval";
+
+type Entry = { id: string; action: string; fields: Record<string, string> };
+
+const KEY = "outbox";
+const LOCK = "skub-outbox";
+
+export async function readOutbox(): Promise<Entry[]> {
+  return (await get<Entry[]>(KEY)) ?? [];
+}
+
+/** Queues a form post and returns its id; null when the device can't store. */
+export async function addToOutbox(
+  action: string,
+  form: FormData,
+): Promise<string | null> {
+  const id = crypto.randomUUID();
+  const fields = Object.fromEntries(form) as Record<string, string>;
+  try {
+    await update<Entry[]>(KEY, (entries = []) => [
+      ...entries,
+      { id, action, fields },
+    ]);
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sends the waiting writes, oldest first, one tab at a time, until one gets no
+ * answer (network error or abort). Returns the answers by entry id, 5xx and 429 aside.
+ */
+export async function sendOutbox(signal: AbortSignal) {
+  const answers = new Map<string, Response>();
+  try {
+    await navigator.locks.request(LOCK, { signal }, async () => {
+      for (const { id, action, fields } of await readOutbox()) {
+        const body = new FormData();
+        for (const [name, value] of Object.entries(fields)) {
+          body.set(name, value);
+        }
+        /* oxlint-disable no-await-in-loop -- in order: each answer rewrites the progress cookie */
+        const response = await fetch(action, { method: "POST", body, signal });
+        // Stays queued, without holding up the ones behind it
+        if (response.status >= 500 || response.status === 429) continue;
+        // A 2xx is done, and any other 4xx would only be refused again
+        await update<Entry[]>(KEY, (entries = []) =>
+          entries.filter((entry) => entry.id !== id),
+        );
+        /* oxlint-enable no-await-in-loop */
+        answers.set(id, response);
+      }
+    });
+  } catch {
+    // What is left stays queued
+  }
+  return answers;
+}
