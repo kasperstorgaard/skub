@@ -71,9 +71,14 @@ export async function logOutDroppingOutbox(): Promise<boolean> {
   const signal = AbortSignal.timeout(5000);
   try {
     return await navigator.locks.request(LOCK, { signal }, async () => {
-      const { ok } = await fetch("/auth/logout", { signal });
-      if (ok) await update<Entry[]>(KEY, () => []);
-      return ok;
+      // Its redirect means it went through, whether or not the next page loads
+      const { type } = await fetch("/auth/logout", {
+        redirect: "manual",
+        signal,
+      });
+      const isLoggedOut = type === "opaqueredirect";
+      if (isLoggedOut) await update<Entry[]>(KEY, () => []);
+      return isLoggedOut;
     });
   } catch {
     return false;
