@@ -12,11 +12,14 @@ export async function showQueued(
   // Not for a hint: Firefox asks the player
   navigator.storage.persist?.();
   history.replaceState(history.state, "", getSavedHref(solve));
-  answered.then((isSaved) => isSaved && location.reload());
-  const [{ OfflineSolveDialog }, { findNextPuzzle }] = await Promise.all([
-    import("@/components/offline-solve-dialog.tsx"),
-    import("@/lib/next-puzzle.ts"),
-  ]);
+  const [{ OfflineSolveDialog }, { findNextPuzzle }, { watchLeave }] =
+    await Promise.all([
+      import("@/components/offline-solve-dialog.tsx"),
+      import("@/lib/next-puzzle.ts"),
+      import("@/lib/leave.ts"),
+    ]);
+  const showStars = watchLeave();
+  answered.then((isSaved) => isSaved && showStars(getSavedHref(solve)));
   const nextSlug = await findNextPuzzle(solve.slug);
 
   return <OfflineSolveDialog href={location.href} nextSlug={nextSlug} />;
