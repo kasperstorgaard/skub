@@ -7,8 +7,9 @@ import { Main } from "@/components/main.tsx";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
 import { TutorialCard } from "@/components/tutorial-card.tsx";
+import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { isSolved } from "@/game/progress.ts";
-import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
+import { getOnboardingLabel, listForDevice, pickRecommendedPuzzle } from "@/game/recommendation.ts";
 import { getProgressScore } from "@/game/score.ts";
 import { computeUserStats } from "@/game/streak.ts";
 import { isTutorialDone } from "@/game/tutorial.ts";
@@ -35,14 +36,17 @@ const letters = [..."Skub"];
 // Until the tutorial is done it is the recommendation, and has its own card.
 const { onboardingLevel } = recommendedPuzzle;
 
-// Offline Home lists the rest of the day's puzzles; the page script keeps those on the device
+// Offline Home lists other unsolved puzzles, the day's first; the page script keeps ten of those on the device
+const CANDIDATES = 50;
 const carded = new Set([dailyPuzzle.slug, recommendedPuzzle.slug]);
 const manifest = offline ? await getPuzzleManifest() : [];
-const listed = offline
-  ? Astro.locals.daySet
-      .filter((slug) => !carded.has(slug) && !isSolved(slug, progress))
-      .map((slug) => manifest.find((entry) => entry.slug === slug)!)
+const candidates = offline
+  ? new Set([...Astro.locals.daySet, ...listForDevice(progress, { manifest, today: getTodaysPuzzleNumber() })])
   : [];
+const listed = [...candidates]
+  .filter((slug) => !carded.has(slug) && !isSolved(slug, progress))
+  .slice(0, CANDIDATES)
+  .map((slug) => manifest.find((entry) => entry.slug === slug)!);
 ---
 
 <Layout hideCookieBanner={offline}>

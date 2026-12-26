@@ -7,6 +7,7 @@ import {
   OFFLINE_PUZZLE,
   PUZZLE_CACHE,
 } from "@/lib/offline.ts";
+import { savePuzzle } from "@/lib/save-puzzle.ts";
 
 // Inlined by integrations/service-worker.ts
 declare const SW_MANIFEST: { version: string; assets: string[] };
@@ -95,17 +96,12 @@ async function note(tab: string, response: Response) {
   await notes.put(`/__tab/${tab}`, new Response(getCacheName(build)));
 }
 
-/** Fetches the listed puzzle files it lacks, one at a time; a saved one never changes. */
+/** Saves the listed puzzles it lacks. */
 async function save(slugs: string[]) {
-  const cache = await caches.open(PUZZLE_CACHE);
   try {
     for (const slug of slugs) {
-      const href = getPuzzleFileHref(slug);
-      /* oxlint-disable no-await-in-loop -- one at a time, to leave the connection to the page */
-      if (await cache.match(href)) continue;
-      const response = await fetch(href);
-      if (response.ok && !response.redirected) await cache.put(href, response);
-      /* oxlint-enable no-await-in-loop */
+      // oxlint-disable-next-line no-await-in-loop -- one at a time, to leave the connection to the page
+      await savePuzzle(slug);
     }
   } catch {
     // The next page hands the list over again

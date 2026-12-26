@@ -347,6 +347,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
     the preview, as faking a hang needs `route()`, which e2e doesn't use.
   - A lost response replays without a duplicate solve.
   - The first visit saves the first set, and its puzzles play offline.
+  - A page left open saves puzzles outside the set too.
   - Offline "Play next" lands on a saved puzzle.
   - From the spike: offline navigation between cached pages, islands hydrating
     on a cached page (the `ignoreVary` regression), a form sent before hydration

@@ -10,6 +10,7 @@ import {
   getAuthoredLevel,
   getLatestPuzzleSlug,
   getPuzzleSolution,
+  getReleasedPuzzleSlugs,
   seedUser,
   uniqueName,
 } from "./helpers.ts";
@@ -78,6 +79,19 @@ test("@offline a puzzle URL opened offline shows the board its moves leave", asy
       name: new RegExp(`^(puck|blocker) at ${x},${y}$`),
     }),
   ).toBeVisible();
+});
+
+test("@offline an earlier puzzle opens offline after a while on a page", async ({
+  page,
+  context,
+}) => {
+  const [, yesterdays] = await getReleasedPuzzleSlugs();
+  await visitHomeAndKeep(page, yesterdays);
+
+  await context.setOffline(true);
+  await page.goto(`/puzzles/${yesterdays}`);
+
+  await expect(page.getByRole("link", { name: /^puck at / })).toBeVisible();
 });
 
 test("@offline a visitor who goes offline gets Home, marked offline, where nothing is kept", async ({

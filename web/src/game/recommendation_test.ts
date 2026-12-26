@@ -1,7 +1,11 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { pickDaySet, pickRecommendedSlug } from "@/game/recommendation.ts";
+import {
+  listForDevice,
+  pickDaySet,
+  pickRecommendedSlug,
+} from "@/game/recommendation.ts";
 
 test("pickRecommendedSlug() gives the tutorial until it is done", () => {
   const result = pickRecommendedSlug(
@@ -331,4 +335,65 @@ test("pickDaySet() leaves out unreleased and hidden puzzles", () => {
   );
 
   assertEquals(result, ["yesterday", "today"]);
+});
+
+test("listForDevice() starts with the newest puzzle", () => {
+  const result = listForDevice(
+    { progress: {} },
+    {
+      manifest: [
+        { slug: "older", number: 1 },
+        { slug: "newer", number: 2 },
+      ],
+      today: 2,
+    },
+  );
+
+  assertEquals(result, ["newer", "older"]);
+});
+
+test("listForDevice() puts solved puzzles last", () => {
+  const result = listForDevice(
+    { progress: { newer: 7 } },
+    {
+      manifest: [
+        { slug: "newer", number: 2 },
+        { slug: "older", number: 1 },
+      ],
+      today: 2,
+    },
+  );
+
+  assertEquals(result, ["older", "newer"]);
+});
+
+test("listForDevice() holds released puzzles only", () => {
+  const result = listForDevice(
+    { progress: {} },
+    {
+      manifest: [
+        { slug: "tomorrow", number: 3 },
+        { slug: "today", number: 2 },
+        { slug: "hidden", number: 1, hidden: true },
+      ],
+      today: 2,
+    },
+  );
+
+  assertEquals(result, ["today"]);
+});
+
+test("listForDevice() holds the onboarding puzzles past the tutorial", () => {
+  const result = listForDevice(
+    { progress: {} },
+    {
+      manifest: [
+        { slug: "tutorial", onboardingLevel: 1, hidden: true },
+        { slug: "lars", onboardingLevel: 2, hidden: true },
+      ],
+      today: 2,
+    },
+  );
+
+  assertEquals(result, ["lars"]);
 });
