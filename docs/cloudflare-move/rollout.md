@@ -408,8 +408,10 @@ The switch happens when the bugs are gone, not on a date:
 
 ## Switch runbook
 
-Preconditions: the [switch criterion](#the-switch-criterion) holds, and the
-issue-report address for the launch banner receives mail (TODO.md, UI).
+Preconditions: the [switch criterion](#the-switch-criterion) holds, the
+issue-report address for the launch banner receives mail (TODO.md, UI), and the
+Deno app can serve a `/sw.js` that unregisters the new app's service worker and
+clears its caches ([rollback](#rollback)).
 
 1. **Read-only window.** Turn on read-only mode on the Deno app. Players can
    still read and play; writes are refused.
@@ -441,6 +443,13 @@ session cookie ([design](design.md#store),
 Point `skub.app` back at the Deno app and turn its read-only mode off. It loses
 only the writes made on the new app since the switch. Rollback is possible only
 while Deno Deploy runs (until ~April 2027).
+
+The new app's service worker stays on players' devices after a switch back, and
+would go on serving its cached pages on `skub.app`. So turn on the Deno app's
+removing `/sw.js` with the DNS change: the browser picks it up on the next
+navigation, and it unregisters itself and clears the caches. Solves still
+waiting on a device at a rollback are open, to be settled with the PR that
+queues them (step 5).
 
 Until the rollback window closes, the new app writes the legacy `user_id` cookie
 (and `auth_session` for logged-in players) beside its own session cookie, only

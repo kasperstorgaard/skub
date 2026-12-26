@@ -353,16 +353,25 @@ The client and server never diverge on what a request means or where it lands
 ## Offline
 
 Offline, the player stays where they are. Pages are always the server's HTML;
-the service worker caches them, and never touches writes, renders, redirects or
+the service worker caches them, and never queues or replays writes, renders or
 sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
 
 ### Service worker
 
-- **Worker:** hand-written, ~215 lines, 2.6 KB gz; not Workbox, not
-  `@vite-pwa/astro`. The build manifest is a build-time Vite plugin that emits
-  the hashed assets and a build version, inlined into `sw.ts`: assets only, no
-  puzzles. The service worker bundles `game/`; the layers (see [code](#code))
-  keep server-only code out of it.
+- **Worker:** hand-written in `sw.ts`, budget 5 KB gz, checked in CI with the
+  inlined asset list; not Workbox, not `@vite-pwa/astro`. The build manifest is
+  an Astro integration that, after the client build, builds `sw.ts` to `/sw.js`
+  with the hashed assets and a build version inlined: assets only, no puzzles.
+  The version is new on every build, so every deploy installs a new worker. It
+  may bundle `lib/` and `game/`; the layers (see [code](#code)) keep server-only
+  code out of it. Registered by the layout, in builds only, after load.
+  Navigation preload sends a page's request while the worker starts.
+- **Offline Home refresh:** it is fetched on install, and again after the next
+  page that loads when the worker has seen a write (any non-GET, or `/auth/`) or
+  the copy is from another UTC day than that page (their `Date` headers). The
+  write is noted in Cache Storage, so it survives the worker being stopped. It
+  runs after the page is answered. Assets the fetched page links and the cache
+  lacks are stored with it, so a copy from a newer build still renders.
 - **Offline set:** a pure function in `game/` picks the puzzle slugs to cache
   for a visit from the released puzzles and the progress cookie; it only ever
   holds released puzzles. Chosen on the first page load of the day: 10 random
@@ -371,8 +380,8 @@ sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
   cached ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)). The
   set lives in a small signed cookie and the page lists the slugs.
 - **Caching:** Home and the pages in the offline set load and are interactive
-  offline. On install, precache `/` and every hashed asset of the build. Then
-  the pages in the offline set (~10 × ~6 KB gz ≈ 60 KB per visit) in the
+  offline. On install, precache `/?offline` and every hashed asset of the build.
+  Then the pages in the offline set (~10 × ~6 KB gz ≈ 60 KB per visit) in the
   background, the ones it doesn't have yet. Only when idle and on good
   connections, never on Save-Data. The page calls `navigator.storage.persist()`
   once filled; it's Window-only. Pages accumulate across visits, capped at 50
@@ -387,7 +396,8 @@ sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
   the offline set lists them.
 - **Updates:** the browser checks for a new service worker on every navigation.
   A plain form POST goes straight to the network; if that fails the player gets
-  offline Home, whose return is the page the form was on.
+  offline Home, whose return is the page the form was on: the worker redirects
+  to `/?offline&return=<referrer>`, its one redirect.
 
 ### Navigation
 
@@ -564,6 +574,7 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
 | `server/` (env, cookies, auth)                     | server, lib, game, db                  |
 | `db/`                                              | db, server, lib, game                  |
 | `client/` (signals)                                | client, game                           |
+| `sw.ts` (service worker)                           | lib, game                              |
 | `components/`                                      | components, lib, game                  |
 | `islands/`                                         | islands, components, client, lib, game |
 | `pages/`, `layouts/`, `worker.ts`, `middleware.ts` | anything except `pages/`               |
@@ -617,7 +628,9 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   [decision 57](decisions.md#57-e2e-matrix-and-accessibility-through-e2e)).
 - Every e2e test runs on mobile with JS and on desktop without JS, unless tagged
   `@js-only`, `@desktop-only`, `@mobile-only` or `@nojs-only`: two Playwright
-  projects, `mobile` (WebKit, JS on) and `desktop-nojs` (JS off).
+  projects, `mobile` (WebKit, JS on) and `desktop-nojs` (JS off). `@offline`
+  tests run only in a third, `mobile-offline` (Chromium): Playwright's WebKit
+  can't load pages under `setOffline`.
 - No mocks in e2e (`skub/no-mocks`; `setOffline` is fine).
 - A change runs the nearest page tests of each affected route plus every journey
   (`select-e2e`; unclassified files fail).

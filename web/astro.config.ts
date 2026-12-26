@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
 import { authoring } from "./integrations/authoring.ts";
+import { serviceWorker } from "./integrations/service-worker.ts";
 
 const jsx = { runtime: "automatic", importSource: "preact" } as const;
 
@@ -30,7 +31,7 @@ export default defineConfig({
   // neither: images are served as-is, and state lives in our own cookies.
   adapter: cloudflare({ imageService: "passthrough" }),
   session: false,
-  integrations: [preact(), authoring()],
+  integrations: [preact(), authoring(), serviceWorker()],
   vite: {
     plugins: [tailwindcss()],
     resolve: { dedupe: ["preact"] },

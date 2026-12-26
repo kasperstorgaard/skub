@@ -201,11 +201,12 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **What:** `web/`'s suite only. Two Playwright projects: `mobile` (phone
   viewport, touch, JS on, WebKit with an iPhone profile; WebKit is the lead's
   suggestion) and `desktop-nojs` (desktop Chromium, JS off). Every test runs in
-  both unless tagged `@js-only` (offline, hints, solver), `@desktop-only` /
+  both unless tagged `@js-only` (hints, solver), `@desktop-only` /
   `@mobile-only` (layout) or `@nojs-only` (rare no-JS fallbacks); each project
-  uses `grepInvert` on the tags it doesn't cover. Tests use `getByRole` and
-  `getByLabel` only, never CSS selectors. A few lean tests cover keyboard play,
-  focus into and out of dialogs, and skip links. No axe.
+  uses `grepInvert` on the tags it doesn't cover. `@offline` tests run only in a
+  third project, `mobile-offline` (Chromium, phone profile). Tests use
+  `getByRole` and `getByLabel` only, never CSS selectors. A few lean tests cover
+  keyboard play, focus into and out of dialogs, and skip links. No axe.
 - **Why:** it enforces "JS changes presentation, not outcome", and tests the
   accessible names. See
   [decision 57](decisions.md#57-e2e-matrix-and-accessibility-through-e2e).
@@ -322,17 +323,22 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 ## Service worker manifest plugin
 
-- **What:** a small Vite plugin that emits every hashed asset of the build and a
-  build version, inlined into `sw.ts`. Pages carry the version as `x-build`.
-  Assets only: the puzzle pages to cache come from the per-visit offline set.
+- **What:** an Astro integration that inlines every hashed asset of the build
+  and a build version into `sw.ts`. Pages carry the version as `x-build`. Assets
+  only: the puzzle pages to cache come from the per-visit offline set.
 - **Why:** the service worker precaches every asset from it and keeps per-build
   asset lists in IndexedDB, pruned on activate, so an old tab keeps working.
 - **When:** step 5.
 - **Done when:** the manifest matches the build and holds no puzzle URLs.
+- **Status:** landed (`web/integrations/service-worker.ts`). The list is read
+  from the built `_astro/` folder. `x-build` comes with the PR that keeps old
+  builds' assets.
 
 ## Offline e2e
 
-- **What:** Playwright offline emulation, in the new app only. Scenarios:
+- **What:** Playwright offline emulation, in the new app only, on mobile
+  Chromium: Playwright's WebKit runs the service worker but fails every page
+  load under `setOffline`. Offline on Safari is checked by hand. Scenarios:
   - Solve in a tunnel (requests hang) → the player stays in place with the
     offline solution dialog → reconnect → "saved".
   - The same for a named and an unnamed player (the queued name).

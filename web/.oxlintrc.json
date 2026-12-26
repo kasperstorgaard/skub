@@ -93,6 +93,23 @@
       }
     },
     {
+      "files": ["src/sw.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/((server|db|client|components|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "allowTypeImports": true,
+                "message": "sw.ts may import only lib/, game/ (type-only imports are fine)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/lib/**"],
       "rules": {
         "no-restricted-imports": [

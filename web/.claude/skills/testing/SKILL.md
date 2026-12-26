@@ -67,6 +67,8 @@ tests in its blast radius (`bun run select-e2e`).
 Every test runs in two projects: `mobile` (WebKit, JS on) and `desktop-nojs`
 (Chromium, JS off). Tag the exceptions `@js-only`, `@desktop-only`,
 `@mobile-only` or `@nojs-only`. JS changes presentation, not outcome.
+`@offline` tests run only in `mobile-offline` (Chromium): Playwright's WebKit
+can't load pages under `setOffline`.
 
 ### Selectors
 
