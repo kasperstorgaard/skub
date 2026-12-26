@@ -28,10 +28,10 @@ it offers). Perfect is solving in the level's moves left.
   never replaces a 2-star medium.
 - **The result shows the moves of the solve that earned the stars.** On equal
   stars it shows the one with fewer moves, as decision 70 did (lead's call).
-- **Without JS the save is offered whenever the JS auto-post would store the
-  solve:** new at that level, better there, or a pioneer claim, not only when it
-  beats the puzzle's stars. JS and no-JS store the same, as rule 2 asks (lead's
-  call).
+- **Without JS the save is offered on any solve not known to be recorded**
+  (`?saved=1` says it is), not only when it beats the puzzle's stars. That
+  matches JS posting every solve and the server deciding, so both store the
+  same, as rule 2 asks (lead's call).
 - **Past stars stay as earned,** except pioneer (below); new solves use the new
   rule.
 - **Each level keeps its own high score** ([levels.md](levels.md)). It counts
