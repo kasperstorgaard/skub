@@ -566,9 +566,10 @@ was.
   ([decision 79](decisions.md#79-the-service-worker-loads-the-next-page-ahead)):
   when a link is hovered or touched, the page tells the service worker, which
   starts on it and answers the navigation with it. One page at a time, good for
-  5 s and used once. Any write or `/auth/` request drops it. Only pages on a
-  short list load ahead, as some GETs change something (`/puzzles/build/reset`,
-  logout): a new page joins only if opening it changes nothing.
+  5 s and used once. Any write or `/auth/` request cancels it. Never on
+  Save-Data. Only pages on a short list load ahead, as some GETs change
+  something (`/puzzles/build/reset`, logout): a new page joins only if opening
+  it changes nothing.
 - Speed Brain doesn't prefetch Worker routes, so it isn't relied on.
 
 ## Solver

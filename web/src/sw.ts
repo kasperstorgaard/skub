@@ -33,7 +33,12 @@ const AHEAD_TIMEOUT = 5000;
 
 /** The page of the last link hovered or pressed, on its way before it is followed. */
 let ahead:
-  | { url: string; since: number; loading: Promise<Response | undefined> }
+  | {
+      url: string;
+      since: number;
+      loading: Promise<Response>;
+      controller: AbortController;
+    }
   | undefined;
 
 self.addEventListener("install", (event) => {
@@ -56,7 +61,7 @@ self.addEventListener("fetch", (event) => {
   if (origin !== location.origin) return;
   // Writes end in a navigation, so the copy is refreshed on the next page
   if (request.method !== "GET" || pathname.startsWith("/auth/")) {
-    ahead = undefined;
+    dropAhead();
     event.waitUntil(markStale());
   }
   if (request.mode === "navigate") {
@@ -133,32 +138,45 @@ async function standIn(url: string) {
 
 async function loadAhead(url: string) {
   if (!canLoadAhead(new URL(url).pathname) || isAhead(url)) return;
+  dropAhead();
+  const controller = new AbortController();
+  const loading = fetchAhead(url, controller.signal);
+  ahead = { url, since: Date.now(), loading, controller };
+  // A failure is the navigation's to handle
+  await loading.catch(() => {});
+}
+
+/** Rejects unless the answer can stand in for the navigation's own. */
+async function fetchAhead(url: string, signal: AbortSignal) {
   // Redirects are the browser's to follow, as in a navigation
-  const loading = fetch(url, { redirect: "manual" }).catch(() => undefined);
-  ahead = { url, since: Date.now(), loading };
-  await loading;
+  const response = await fetch(url, { redirect: "manual", signal });
+  if (response.ok || response.type === "opaqueredirect") return response;
+  throw new Error(`${url}: ${response.status}`);
 }
 
 function isAhead(url: string) {
   return ahead?.url === url && Date.now() - ahead.since < AHEAD_TIMEOUT;
 }
 
-/** The page loaded ahead, once; nothing when it failed or is for another link. */
-async function takeAhead({ method, url }: Request) {
-  if (method !== "GET" || !isAhead(url)) return;
-  const { loading } = ahead!;
+/** Cancelled too: a late answer's cookies could undo a write's. */
+function dropAhead() {
+  ahead?.controller.abort();
   ahead = undefined;
-  const response = await loading;
-  if (response?.ok || response?.type === "opaqueredirect") return response;
 }
 
-/** The page loaded ahead, else the network's answer, already on its way with navigation preload. */
-async function load({ request, preloadResponse }: FetchEvent) {
-  const early = await takeAhead(request);
-  if (early) return early;
-
+/** The network's answer, already on its way with navigation preload. */
+async function loadNow({ request, preloadResponse }: FetchEvent) {
   const preloaded: Response | undefined = await preloadResponse;
   return preloaded ?? fetch(request);
+}
+
+/** Whichever is here first: the page loaded ahead, used once, or the network's answer. */
+function load(event: FetchEvent): Promise<Response> {
+  const { method, url } = event.request;
+  if (method !== "GET" || !ahead || !isAhead(url)) return loadNow(event);
+  const { loading } = ahead;
+  ahead = undefined;
+  return Promise.any([loading, loadNow(event)]);
 }
 
 /** A page left with `leave()`: it is still there meanwhile, so a slow connection may take its time. */

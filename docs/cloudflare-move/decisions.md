@@ -1566,8 +1566,11 @@ design in [design.md](design.md).
   ms at 80 ms extra round trip, 293 → 193 ms at 200 ms, and about 55 ms at
   either when the link was hovered first (lead's call).
 - **Accepted cost:** the first page of a first visit has no worker yet. A
-  hovered link that isn't followed costs a request. A page loaded ahead while a
-  solve is still being sent can miss it until the next page.
+  hovered link that isn't followed costs a request, and one that is followed is
+  rendered twice, as navigation preload still goes out: whichever answer is
+  first is used. A page loaded ahead while a solve is still being sent can miss
+  it. If it also resyncs the progress cookie, the solve can be missing on the
+  device until the next resync, 30 minutes later; the store has it.
 
 ## 80. Offline is a dialog, not a Home page
 
