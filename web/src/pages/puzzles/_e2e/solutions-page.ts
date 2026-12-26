@@ -24,20 +24,4 @@ export class SolutionsPage {
       .or(items.filter({ hasText: /^you$/ }))
       .first();
   }
-
-  /** The player's row for a path of this many moves. */
-  ownPath(name: string, moves: number) {
-    const watch = this.page.getByRole("link", {
-      name: new RegExp(`'s ${moves} moves$`),
-    });
-    const you = this.page.getByRole("listitem").filter({ hasText: /^you$/ });
-    const rows = this.page
-      .getByRole("main")
-      .getByRole("listitem")
-      .filter({ has: watch });
-    return rows
-      .filter({ hasText: name })
-      .or(rows.filter({ has: you }))
-      .first();
-  }
 }
