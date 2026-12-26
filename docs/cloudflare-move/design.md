@@ -562,9 +562,13 @@ was.
 - They add the viewer's own row (from cookies) or solutions (a direct PuzzleDO
   read).
 - Early Hints for CSS and fonts.
-- Prefetch of the likely next page: the next released puzzle, the archive, and
-  the solutions page after a solve. Astro prefetch (hover, viewport) or
-  Speculation Rules (open).
+- **The next page loads ahead**
+  ([decision 79](decisions.md#79-the-service-worker-loads-the-next-page-ahead)):
+  when a link is hovered or touched, the page tells the service worker, which
+  starts on it and answers the navigation with it. One page at a time, good for
+  5 s and used once. Any write or `/auth/` request drops it. Only pages on a
+  short list load ahead, as some GETs change something (`/puzzles/build/reset`,
+  logout): a new page joins only if opening it changes nothing.
 - Speed Brain doesn't prefetch Worker routes, so it isn't relied on.
 
 ## Solver
@@ -820,4 +824,3 @@ from production builds: the production route list equals the public route list.
 
 - Backup target: GCS or R2.
 - OTLP backend.
-- Prefetch mechanism: Astro prefetch or Speculation Rules.

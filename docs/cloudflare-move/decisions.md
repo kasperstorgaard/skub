@@ -217,6 +217,8 @@ design in [design.md](design.md).
 - **Superseded in part by
   [entry 68](#68-shared-store-reads-arent-edge-cached):** shared store reads are
   no longer edge-cached. Prerendering, Early Hints and prefetch stand.
+- **Settled by [79](#79-the-service-worker-loads-the-next-page-ahead):** how
+  prefetch works.
 
 ## 15. DO placement: western Europe, no replication
 
@@ -1547,6 +1549,25 @@ design in [design.md](design.md).
   is solved.
 - **Superseded in part by [80](#80-offline-is-a-dialog-not-a-home-page):** the
   way on and the line are in the dialog.
+
+## 79. The service worker loads the next page ahead
+
+- **Date:** 2026-12-26
+- **Decision:** a hovered or touched link is announced to the service worker,
+  which fetches its page and answers the navigation with it. It is kept in
+  memory only, for 5 s, and dropped by any write. Settles the mechanism left
+  open in [14](#14-caching).
+- **Alternatives:** Speculation Rules: nothing on iPhones, as WebKit turned them
+  off in April 2026 over regressions, and Chrome only sends them through a
+  service worker since about version 138. Astro prefetch: needs cacheable pages,
+  and ours carry the player's stats and cookies. Loading every link in view:
+  more requests, and more pages gone stale.
+- **Why:** measured on the preview, tap to first paint (median of 7): 168 → 73
+  ms at 80 ms extra round trip, 293 → 193 ms at 200 ms, and about 55 ms at
+  either when the link was hovered first (lead's call).
+- **Accepted cost:** the first page of a first visit has no worker yet. A
+  hovered link that isn't followed costs a request. A page loaded ahead while a
+  solve is still being sent can miss it until the next page.
 
 ## 80. Offline is a dialog, not a Home page
 

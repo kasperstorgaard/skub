@@ -411,9 +411,17 @@ The switch happens when the bugs are gone, not on a date:
 ## Switch runbook
 
 Preconditions: the [switch criterion](#the-switch-criterion) holds, the
-issue-report address for the launch banner receives mail (TODO.md, UI), and the
-Deno app can serve a `/sw.js` that unregisters the new app's service worker and
-clears its caches ([rollback](#rollback)).
+issue-report address for the launch banner receives mail (TODO.md, UI), the Deno
+app can serve a `/sw.js` that unregisters the new app's service worker and
+clears its caches ([rollback](#rollback)), and offline play is checked by hand
+on an iPhone, as no test runs it in Safari:
+
+- A puzzle and a hint work offline, and the solve is sent once back online.
+- "Continue where you were going" gets there on a very slow connection.
+- A tab that slept while its solve was sent doesn't keep saying "Saved on this
+  device".
+- A tapped card opens its puzzle, with the stars of a solve just made (pages
+  load ahead).
 
 1. **Read-only window.** Turn on read-only mode on the Deno app. Players can
    still read and play; writes are refused.

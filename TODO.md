@@ -142,11 +142,6 @@ PR finishes only part of an item, trim the item to what is left.
   stack land. Trim what the rewrites left behind (unused utilities, one-off
   arbitrary values) and put the budget back to 15.
 
-- **The next page should be ready before you tap it.** Prefetch likely
-  destinations on hover or touch-down so the puzzle appears the moment the card
-  is pressed. Comes after the server work above, so a prefetched page is cheap
-  and the server is measured before prefetch hides it.
-
 ## UI
 
 - **A launch banner says what changed.** When the new app goes live, a
@@ -341,15 +336,6 @@ PR finishes only part of an item, trim the item to what is left.
   solutions where players already are, for new and old players alike, instead of
   behind the highscore page where few find them. Stands on its own; the tiered
   unlock in the stars item can layer on later.
-
-- **Playing keeps working offline.** Solves and progress save to the device
-  (IndexedDB) and sync to the server once back online, so a dropped connection
-  never loses a solve. Not Linear's model as is: IndexedDB is client-only, and
-  the game has to work without JS, so it needs a model of its own where the
-  server path (cookies and KV, as today) and the IndexedDB path are easy to swap
-  behind one shape, JS adding the local copy on top. The server stays the source
-  of truth, since the browser can evict IndexedDB at any time, and reading it
-  may be too slow per move, so the copy might load into memory on page load.
 
 - **A solve says what it did.** Easy's one star reads like a participation
   trophy. Kasper is tempted to drop stars on easy, its celebration stating plain
