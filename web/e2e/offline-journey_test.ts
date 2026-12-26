@@ -1,9 +1,11 @@
 // oxlint-disable skub/use-at-alias -- e2e/ is outside the @/ alias
 import { expect, type Page, test } from "@playwright/test";
 
+import { ProfilePage } from "../src/pages/_e2e/profile-page.ts";
 import { PuzzlePage } from "../src/pages/puzzles/_e2e/puzzle-page.ts";
 import { SolutionsPage } from "../src/pages/puzzles/_e2e/solutions-page.ts";
 import {
+  addSessionCookie,
   addUserCookie,
   getAuthoredLevel,
   getLatestPuzzleSlug,
@@ -162,4 +164,33 @@ test("@offline a solve made offline is on the solutions page once back online", 
       timeout: 2_000,
     });
   }).toPass({ timeout: 20_000 });
+});
+
+test("@offline logging out with a solve still waiting asks first", async ({
+  page,
+  context,
+}) => {
+  const name = uniqueName("offlineout");
+  const player = await seedUser({
+    name,
+    email: `${name}@example.com`,
+    tutorialDone: true,
+  });
+  await addSessionCookie(context, player.id);
+  const slug = await getLatestPuzzleSlug();
+  await visitHomeAndKeep(page, slug);
+  const profile = new ProfilePage(page);
+  await profile.goto();
+  await context.setOffline(true);
+  // Solved in a second tab, so the profile stays open
+  const tab = await context.newPage();
+  await tab.goto(`/puzzles/${slug}?level=${await getAuthoredLevel(slug)}`);
+  await new PuzzlePage(tab).solveByClicking(await getPuzzleSolution(slug));
+  await expect(tab.getByRole("dialog")).toContainText("Saved on this device");
+
+  await profile.logoutLink.click();
+
+  await expect(page.getByRole("dialog")).toContainText(
+    "1 solve is waiting on this device.",
+  );
 });

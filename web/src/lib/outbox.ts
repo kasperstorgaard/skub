@@ -6,6 +6,13 @@ type Entry = { id: string; action: string; fields: Record<string, string> };
 const KEY = "outbox";
 const LOCK = "skub-outbox";
 
+/** What the logout dialog says of the waiting solves; they are all that is queued. */
+export function getWaitingText(count: number): string {
+  return count === 1
+    ? "1 solve is waiting on this device. Logging out deletes it."
+    : `${count} solves are waiting on this device. Logging out deletes them.`;
+}
+
 export async function readOutbox(): Promise<Entry[]> {
   return (await get<Entry[]>(KEY)) ?? [];
 }
@@ -57,4 +64,18 @@ export async function sendOutbox(signal: AbortSignal) {
     // What is left stays queued
   }
   return answers;
+}
+
+/** Logs out, then deletes what waits, with nothing sent in between. False when logout didn't go through. */
+export async function logOutDroppingOutbox(): Promise<boolean> {
+  const signal = AbortSignal.timeout(5000);
+  try {
+    return await navigator.locks.request(LOCK, { signal }, async () => {
+      const { ok } = await fetch("/auth/logout", { signal });
+      if (ok) await update<Entry[]>(KEY, () => []);
+      return ok;
+    });
+  } catch {
+    return false;
+  }
 }

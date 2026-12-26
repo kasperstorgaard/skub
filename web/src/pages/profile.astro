@@ -4,6 +4,7 @@ import { Header } from "@/components/header.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { EnvelopeSimple } from "@/components/icons/envelope-simple.ts";
 import { Trophy } from "@/components/icons/trophy.ts";
+import { LogoutDialog } from "@/components/logout-dialog.tsx";
 import { Main } from "@/components/main.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
 import { ThemeGroup } from "@/components/theme-group.tsx";
@@ -156,6 +157,8 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, 
     </div>
   </Main>
 
+  {profile.email && <LogoutDialog />}
+
   {
     feedbackStep && (
       <FeedbackDialog
@@ -175,4 +178,37 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, 
 
   // The Feedback dialog renders without an island.
   document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
+
+  const dialog = document.querySelector<HTMLDialogElement>("#logout-dialog");
+  const status = dialog?.querySelector('[role="status"]');
+
+  // Waiting solves are sent before the player changes, or they would go out as the new one
+  async function leave(href: string) {
+    const { getWaitingText, readOutbox, sendOutbox } = await import("@/lib/outbox.ts");
+    let { length } = await readOutbox();
+    if (length) {
+      await sendOutbox(AbortSignal.timeout(5000));
+      ({ length } = await readOutbox());
+    }
+    // Only logout has the dialog: a login goes ahead, and the solves count for the account
+    if (!length || !dialog) return location.assign(href);
+    dialog.querySelector("[data-waiting]")!.textContent = getWaitingText(length);
+    status!.textContent = "";
+    dialog.showModal();
+  }
+
+  document.querySelectorAll<HTMLAnchorElement>('a[href^="/auth/"]').forEach((link) => {
+    link.addEventListener("click", (event) => {
+      // Without a worker nothing waits
+      if (!navigator.serviceWorker?.controller) return;
+      event.preventDefault();
+      leave(link.href);
+    });
+  });
+
+  dialog?.querySelector("[data-logout]")!.addEventListener("click", async () => {
+    const { logOutDroppingOutbox } = await import("@/lib/outbox.ts");
+    if (await logOutDroppingOutbox()) location.assign("/profile");
+    else status!.textContent = "Logging out needs a connection.";
+  });
 </script>
