@@ -5,9 +5,9 @@ description: Testing philosophy for web/ — what to test, realistic scenarios, 
 
 # Testing approach
 
-Most rules here are Oxlint rules (`plugins/skub.ts`) and fail `bun run lint`. A
-new rule grandfathers today's violations per file, in a list that only shrinks
-(`docs/cloudflare-move/harness.md#grandfathering`).
+Most rules here are Oxlint rules (`plugins/skub.ts`) and fail `bun run lint`.
+A new rule grandfathers today's violations per file, in a list that only
+shrinks (`docs/cloudflare-move/harness.md#grandfathering`).
 
 ## What to test
 
@@ -66,28 +66,29 @@ tests in its blast radius (`bun run select-e2e`).
 
 Every test runs in two projects: `mobile` (WebKit, JS on) and `desktop-nojs`
 (Chromium, JS off). Tag the exceptions `@js-only`, `@desktop-only`,
-`@mobile-only` or `@nojs-only`. JS changes presentation, not outcome. `@offline`
-tests run only in `mobile-offline` (Chromium), as Playwright's WebKit can't load
-pages under `setOffline`.
+`@mobile-only` or `@nojs-only`. JS changes presentation, not outcome.
+`@offline` tests run only in `mobile-offline` (Chromium): Playwright's WebKit
+can't load pages under `setOffline`.
 
 ### Selectors
 
-Find elements by role and accessible name, `getByRole` and `getByLabel` only. No
-CSS selectors, test IDs, class names or text matchers. If an element has no name
-(icon buttons, etc.), add an `aria-label` to the component.
+Find elements by role and accessible name, `getByRole` and `getByLabel` only.
+No CSS selectors, test IDs, class names or text matchers. If an element has no
+name (icon buttons, etc.), add an `aria-label` to the component.
 
 ### No mocking
 
-Never mock API calls, services, or the database: no `page.route`, no fake clock.
-Tests run against the branch preview with its own database, wiped before each
-run. Offline emulation (`setOffline`) is the browser's own switch and is fine.
+Never mock API calls, services, or the database: no `page.route`, no fake
+clock. Tests run against the branch preview with its own database, wiped before
+each run. Offline emulation (`setOffline`) is the browser's own switch and is
+fine.
 
 ### Shared state
 
 Tests in a run share the database, so never assert on **absolute** aggregate
-values — use **delta assertions**: snapshot before the action, assert it changed
-by exactly the expected amount. User-owned data is isolated per test via
-cookie-based teardown.
+values — use **delta assertions**: snapshot before the action, assert it
+changed by exactly the expected amount. User-owned data is isolated per test
+via cookie-based teardown.
 
 ### Page objects
 
@@ -97,16 +98,16 @@ encapsulate game-solving logic — moves come from the caller.
 
 ### Accessibility as a test constraint
 
-When a test can't find an element because it has no name, the fix belongs in the
-**app** (add `aria-label`), not in the test. The suite is a forcing function for
-accessibility.
+When a test can't find an element because it has no name, the fix belongs in
+the **app** (add `aria-label`), not in the test. The suite is a forcing
+function for accessibility.
 
 ### Starting and end state
 
-**Starting state**: only what another page could realistically produce — a link,
-a cookie, a store write via the seeding endpoints. That includes an independent
-sub-state param (`?hint=1`); a sub-state coupled to game state (the celebration)
-starts from a solved-board URL plus a seeded player.
+**Starting state**: only what another page could realistically produce — a
+link, a cookie, a store write via the seeding endpoints. That includes an
+independent sub-state param (`?hint=1`); a sub-state coupled to game state (the
+celebration) starts from a solved-board URL plus a seeded player.
 
-**End state**: a UI assertion, optionally plus a URL / cookie assertion the next
-page will pick up.
+**End state**: a UI assertion, optionally plus a URL / cookie assertion the
+next page will pick up.
