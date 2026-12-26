@@ -400,9 +400,12 @@ or replays writes, renders or sets cookies. Spike:
   Login and logout leave it: solved puzzles are skipped when picking.
 - **Caching:** every page hands the list to the worker once idle, only on a good
   connection, never on Save-Data, and the worker fetches the files it lacks, one
-  at a time. The other released puzzles trickle in later, about 15 a minute
-  while a page is open, unsolved first, with no cap
-  ([decision 78](decisions.md#78-the-device-keeps-puzzles-not-their-pages)).
+  at a time. After that, and under the same conditions, the page itself saves
+  the other released puzzles, one every 4 s while it is open, unsolved first,
+  then newest, with no cap
+  ([decision 78](decisions.md#78-the-device-keeps-puzzles-not-their-pages)). It
+  asks `/api/puzzles` for the order, and only when the device holds fewer files
+  than the page says there are (`skub-total`), so a full device asks nothing.
 - **Assets** and puzzle files are cache first, matched with
   `cache.match(request, { ignoreVary: true })`. Workerd sends `Vary: Origin` on
   `/_astro/*` and module scripts are CORS requests, so without it islands on
@@ -445,9 +448,10 @@ tappable, rather than hiding it (Kasper, 2026-12-26):
 - A link works when it is a puzzle page whose file is on the device; every other
   link on this site dims, the daily and random cards among them. Stats stay as
   last seen.
-- "On this device" takes the place of "All puzzles": a plain list of the day's
-  unsolved puzzles whose files are saved, without the two on the cards and those
-  whose solve is waiting to be sent.
+- "On this device" takes the place of "All puzzles": a plain list of up to 10
+  unsolved puzzles whose files are saved, the day's first, without the two on
+  the cards and those whose solve is waiting to be sent. The page carries 50, in
+  the order they are saved, so solving offline brings up the next ones.
 - The cookie banner is hidden, here and on the offline puzzle page: its answer
   can't be sent.
 - The status line is in the header, top left where other pages have their back

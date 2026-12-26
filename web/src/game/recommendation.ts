@@ -191,6 +191,29 @@ export function pickDaySet(
 }
 
 /**
+ * Every puzzle a device keeps, in the order it saves them: all released ones
+ * but the tutorial, unsolved first, then the newest.
+ */
+export function listForDevice(
+  solved: Pick<PlayerProgress, "progress">,
+  { manifest, today }: Pick<DaySetPool, "manifest" | "today">,
+): string[] {
+  const slugs = manifest
+    .filter((entry) =>
+      entry.number
+        ? !entry.hidden && entry.number <= today
+        : (entry.onboardingLevel ?? 0) > 1,
+    )
+    .toSorted((a, b) => (b.number ?? 0) - (a.number ?? 0))
+    .map((entry) => entry.slug);
+
+  return [
+    ...slugs.filter((slug) => !(slug in solved.progress)),
+    ...slugs.filter((slug) => slug in solved.progress),
+  ];
+}
+
+/**
  * What an unnumbered onboarding puzzle is called in a title's lead or a card's
  * tagline: the tutorial (itself named "Tutorial"), then starter and quick ones.
  */
