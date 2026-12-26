@@ -10,6 +10,8 @@ import { workerBundle } from "./plugins/worker-bundle.ts";
 
 export default defineConfig({
   server: {
+    // Paseo's Cloudflare tunnel, for picking on a phone.
+    allowedHosts: [".trycloudflare.com"],
     watch: {
       // The generator writes candidate files here at runtime (POST
       // /api/candidates). Without this, Vite's dev watcher treats each new file
