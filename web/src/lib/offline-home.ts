@@ -77,6 +77,15 @@ function showOnline(status: HTMLElement) {
   const back = document.createElement("a");
   back.href = target ?? "/puzzles";
   back.textContent = target ? "Continue where you were going" : "All puzzles";
+  if (target) back.addEventListener("click", (event) => goBack(event, target));
   text.appendChild(back);
   status.querySelector("svg")!.remove();
+}
+
+/** Leaves as offline Home, whatever address it stood in for: the worker then waits as long as it takes. */
+function goBack(event: Event, target: string) {
+  event.preventDefault();
+  const from = `/?offline&return=${encodeURIComponent(target)}`;
+  history.replaceState(null, "", from);
+  location.replace(target);
 }

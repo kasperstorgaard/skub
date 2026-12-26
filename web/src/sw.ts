@@ -129,8 +129,9 @@ async function load({ request, preloadResponse }: FetchEvent) {
 
 /** Offline Home's own way back: the player chose to wait, so a slow connection gets there. */
 function isSecondTry({ url, referrer }: Request) {
+  if (!referrer || !new URL(referrer).searchParams.has("offline")) return false;
   const { pathname, search } = new URL(url);
-  return !!referrer && getOfflineTarget(referrer) === pathname + search;
+  return getOfflineTarget(referrer) === pathname + search;
 }
 
 /** Rejects when a page hangs. Not for writes and `/auth/`: the server may be halfway through. */
