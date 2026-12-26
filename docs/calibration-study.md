@@ -63,10 +63,12 @@ The base pieces are `stop-events.ts` (what stops each move), `pool.ts` and
    66% or 80%. It moves counts a lot (brian 32/83/319 distinct).
 2. **Confirm the profile:** few but more than zero distinct routes at +0..+2,
    few near-optimal detours, longer distinct routes fine.
-3. **Cost before a full-pool run:** half the positions stop at the search cap,
-   mostly the opening ones. Proposed fix: stop counting at a ceiling (say 1,000
-   direct solutions), since "lots" is enough. Full pool at today's cost is about
-   5 h.
+3. **Cost before a full-pool run:** a one-time run of about 5 h at today's cost is
+   acceptable (Kasper, 2026-12-26), but take the quick wins first. Half the
+   positions stop at the search cap, mostly the opening ones. Candidates: stop
+   counting at a ceiling (say 1,000 direct solutions, since "lots" is enough),
+   run boards in parallel workers, and only count +0..+3 exactly, since +4+ is
+   mostly cap-bound anyway.
 4. **Then step 4:** test against picks, beyond what move count explains. Pick
    b002 onwards first (target about 150 picks).
 5. **Features 3–6** (puck locked, stack-only, timing and reuse, clone solutions)
