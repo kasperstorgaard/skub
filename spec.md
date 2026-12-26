@@ -21,8 +21,8 @@ If some can't be sent:
   log out anyway, which deletes them, or stay logged in.
 
 Logging out anyway deletes the solves only once the logout has gone through, and
-nothing is sent in between. Without a connection there is no logging out, so the
-dialog says that and the solves stay.
+nothing is sent in between. If it fails, the dialog says so and the
+solves stay.
 
 ## Non-goals
 

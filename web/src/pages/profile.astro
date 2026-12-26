@@ -184,17 +184,22 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, 
 
   // Waiting solves are sent before the player changes, or they would go out as the new one
   async function leave(href: string) {
-    const { getWaitingText, readOutbox, sendOutbox } = await import("@/lib/outbox.ts");
-    let { length } = await readOutbox();
-    if (length) {
-      await sendOutbox(AbortSignal.timeout(5000));
-      ({ length } = await readOutbox());
+    try {
+      const { getWaitingText, readOutbox, sendOutbox } = await import("@/lib/outbox.ts");
+      let { length } = await readOutbox();
+      if (length) {
+        await sendOutbox(AbortSignal.timeout(5000));
+        ({ length } = await readOutbox());
+      }
+      // Only logout has the dialog: a login goes ahead, and the solves count for the account
+      if (!length || !dialog) return location.assign(href);
+      dialog.querySelector("[data-waiting]")!.textContent = getWaitingText(length);
+      status!.textContent = "";
+      dialog.showModal();
+    } catch {
+      // The queue can't be read: the link still works
+      location.assign(href);
     }
-    // Only logout has the dialog: a login goes ahead, and the solves count for the account
-    if (!length || !dialog) return location.assign(href);
-    dialog.querySelector("[data-waiting]")!.textContent = getWaitingText(length);
-    status!.textContent = "";
-    dialog.showModal();
   }
 
   document.querySelectorAll<HTMLAnchorElement>('a[href^="/auth/"]').forEach((link) => {
@@ -209,6 +214,6 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, 
   dialog?.querySelector("[data-logout]")!.addEventListener("click", async () => {
     const { logOutDroppingOutbox } = await import("@/lib/outbox.ts");
     if (await logOutDroppingOutbox()) location.assign("/profile");
-    else status!.textContent = "Logging out needs a connection.";
+    else status!.textContent = "Couldn't log out. Check your connection and try again.";
   });
 </script>
