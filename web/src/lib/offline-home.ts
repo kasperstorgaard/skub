@@ -37,6 +37,8 @@ export async function showOfflineHome(status: HTMLElement) {
   const listeners = new AbortController();
   const check = async () => {
     if (document.hidden || !(await isOnline())) return;
+    // Another check got through first
+    if (listeners.signal.aborted) return;
     listeners.abort();
     clearInterval(timer);
     showOnline(status);
