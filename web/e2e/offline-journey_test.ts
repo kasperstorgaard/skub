@@ -43,12 +43,7 @@ async function visitHomeAndKeep(page: Page, slug: string) {
 test("@offline a visitor who goes offline plays the daily puzzle", async ({
   page,
   context,
-  baseURL,
 }) => {
-  // The banner would cover the board's corner
-  await context.addCookies([
-    { name: "tracking_id", value: "declined", url: baseURL! },
-  ]);
   const slug = await getLatestPuzzleSlug();
   const [move] = await getPuzzleSolution(slug);
   await visitHomeAndKeep(page, slug);
@@ -97,8 +92,25 @@ test("@offline a visitor who goes offline gets Home, marked offline, where nothi
   await expect(page.getByRole("status")).toHaveText(
     "You're offline. Most pages need a connection.",
   );
-  await expect(page.getByRole("link", { name: "All puzzles" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "High score" })).toBeDisabled();
   await expect(page).toHaveURL(/\/highscore$/);
+});
+
+test("@offline a puzzle listed on offline Home opens", async ({
+  page,
+  context,
+}) => {
+  // The daily is saved last, so its file means the listed ones are there
+  await visitHomeAndKeep(page, await getLatestPuzzleSlug());
+  await context.setOffline(true);
+  await page.goto("/highscore");
+
+  await page
+    .getByRole("region", { name: "On this device" })
+    .getByRole("link", { name: /Starter puzzle/ })
+    .click();
+
+  await expect(page.getByRole("link", { name: /^puck at / })).toBeVisible();
 });
 
 test("@offline offline Home follows what the player did last", async ({
@@ -115,7 +127,7 @@ test("@offline offline Home follows what the player did last", async ({
     .poll(() =>
       page.evaluate(async () => (await caches.match("/?offline"))?.text()),
     )
-    .toContain("Starter puzzle");
+    .not.toContain("Learn the basics");
 
   await context.setOffline(true);
   await page.goto("/highscore");
@@ -126,7 +138,7 @@ test("@offline offline Home follows what the player did last", async ({
   ).toBeVisible();
 });
 
-test("@offline a form that can't be sent keeps the way back to its page", async ({
+test("@offline a form that can't be sent keeps the way back to its page once online", async ({
   page,
   context,
 }) => {
@@ -137,7 +149,13 @@ test("@offline a form that can't be sent keeps the way back to its page", async 
   await page.getByRole("button", { name: "No thanks" }).click();
 
   await expect(page).toHaveURL(/\/\?offline&return=.*highscore$/);
-  await expect(page.getByRole("status")).toBeVisible();
+
+  await context.setOffline(false);
+  await page
+    .getByRole("link", { name: "Continue where you were going" })
+    .click();
+
+  await expect(page).toHaveURL(/\/highscore$/);
 });
 
 test("@offline a solve made offline is on the solutions page once back online", async ({
@@ -172,12 +190,7 @@ test("@offline a solve made offline is on the solutions page once back online", 
 test("@offline a new player names themselves offline and is on the solutions page under that name", async ({
   page,
   context,
-  baseURL,
 }) => {
-  // The banner would cover the board's corner
-  await context.addCookies([
-    { name: "tracking_id", value: "declined", url: baseURL! },
-  ]);
   const slug = await getLatestPuzzleSlug();
   await visitHomeAndKeep(page, slug);
   await context.setOffline(true);

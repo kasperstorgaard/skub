@@ -562,6 +562,12 @@
     filter: opacity(0.8);
     color: var(--color-text-3);
   }
+
+  /* Offline Home: cards, icons and panel links set their own color */
+  :is(.puzzle-card, header a, .panel a)[aria-disabled] {
+    opacity: 0.4;
+    pointer-events: none;
+  }
 }
 
 @layer components {

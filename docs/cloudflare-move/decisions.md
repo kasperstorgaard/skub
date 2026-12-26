@@ -516,6 +516,8 @@ design in [design.md](design.md).
   only the day's offline set is cached, so most links dim offline.
 - **Amended by [77](#77-offline-keeps-solves-and-hints):** it lists the cached
   puzzles.
+- **Amended 2026-12-26:** the way back is a link in the line on top, not a
+  dialog, which would cover the list.
 
 ## 35. The offline overlay opens on timeout or failure
 
@@ -1440,6 +1442,8 @@ design in [design.md](design.md).
 - **Why:** full page loads are already fast: SSR takes 2–4 ms, the store is in
   Amsterdam, assets are cached, and moves already run in the browser through
   `replaceState` and a signal.
+- **Amended 2026-12-26:** the return dialog is a link in offline Home's line on
+  top ([34](#34-offline-home-instead-of-an-offline-page)).
 
 ## 76. The level is a rolling preference
 

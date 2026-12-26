@@ -425,8 +425,7 @@ Network first. A puzzle URL whose file is on the device gets the offline puzzle
 page when the request fails, after ~400 ms for a fresh board, or after ~3 s for
 a URL with moves or a dialog, whose name form and celebration are the server's.
 Any other page gets offline Home when the request fails or is still pending
-after ~3 s; its return dialog offers to take the player back once they're
-online.
+after ~3 s; its status line offers to take the player back once they're online.
 
 ### Offline Home
 
@@ -435,20 +434,25 @@ offline flag (`/?offline`), cached by the service worker as its own document. In
 place of a page, the service worker serves it at the requested URL, with no
 redirect, and the return is read from `location`. The explicit case is
 `/?offline&return=<url>`: the same document, matched ignoring the query, with
-the return from the param. Opened online, it renders the same way and still
-offers the dialog. Which links work is checked against the saved puzzle files.
+the return from the param.
 
 Home with the offline flag keeps its shape and dims what can't be used, not
 tappable, rather than hiding it (Kasper, 2026-12-26):
 
-- The daily and random cards work when their puzzle is on the device, else dim.
-- A short list of unsolved puzzles on the device, "On this device", takes the
-  place of "All puzzles".
-- High score, profile and the tutorial card always dim. Stats stay as last seen.
-- The cookie banner is hidden: its answer can't be sent.
+- A link works when it is a puzzle page whose file is on the device; every other
+  link on this site dims, the daily and random cards among them. Stats stay as
+  last seen.
+- "On this device" takes the place of "All puzzles": a plain list of the day's
+  unsolved puzzles whose files are saved, without the two on the cards and those
+  whose solve is waiting to be sent.
+- The cookie banner is hidden, here and on the offline puzzle page: its answer
+  can't be sent.
 - A quiet "N solves will sync when you're back".
 
-When online again it offers to return; "back home" drops the flag.
+Once a request reaches the network (on load and on `online`), the links work
+again and the status line says "You're back online.", with "Continue where you
+were going", or "All puzzles" when that was Home. This line replaces the agreed
+return dialog.
 
 ### Writes
 

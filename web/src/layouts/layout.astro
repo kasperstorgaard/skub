@@ -11,12 +11,14 @@ type Props = {
   ogImage?: string;
   /** Adds the panel's "Send feedback" link, opening over this page. */
   feedback?: boolean;
+  /** Offline pages: the banner's answer couldn't be sent. */
+  hideCookieBanner?: boolean;
 };
 
 // One stylesheet per theme; only the player's is linked.
 const themeCss = import.meta.glob<string>("../styles/themes/*.css", { query: "?url", import: "default", eager: true });
 
-const { title = "Skub", ogImage, feedback } = Astro.props;
+const { title = "Skub", ogImage, feedback, hideCookieBanner } = Astro.props;
 const bodyClass = [
   "grow grid grid-cols-[minmax(var(--size-fluid-3),auto)_1fr_minmax(var(--size-fluid-3),auto)]",
   "sm:grid-cols-[minmax(var(--size-fluid-3),auto)_max-content_minmax(var(--size-fluid-3),auto)]",
@@ -66,6 +68,16 @@ const description = "Slide the puck to the target. Fewest moves wins.";
         await sendOutbox(AbortSignal.timeout(30_000));
       }
 
+      // Only offline Home has the line. Here: a script of its own reshuffles every page's chunks
+      async function showOffline() {
+        const status = document.getElementById("offline-status");
+        if (!status) return;
+        const { showOfflineHome } = await import("@/lib/offline-home.ts");
+        await showOfflineHome(status);
+      }
+
+      showOffline();
+
       // Built only: dev has no /sw.js. After load, so precaching never slows a page
       if (import.meta.env.PROD) {
         addEventListener("online", sendWaiting);
@@ -89,6 +101,6 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     <Panel feedbackFrom={feedback ? Astro.url.href : undefined}>
       {Astro.slots.has("panel") && <slot name="panel" />}
     </Panel>
-    {!getConsentCookie(Astro.request.headers) && <CookieBanner />}
+    {!hideCookieBanner && !getConsentCookie(Astro.request.headers) && <CookieBanner />}
   </body>
 </html>
