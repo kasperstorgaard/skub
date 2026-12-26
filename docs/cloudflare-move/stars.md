@@ -26,12 +26,17 @@ it offers). Perfect is solving in the level's moves left.
 
 - **A puzzle's best stars count,** whatever level earned them: a 1-star hard
   never replaces a 2-star medium.
-- **The result shows the moves of the solve that earned the stars,** and a save
-  is offered on any board that would beat them.
+- **The result shows the moves of the solve that earned the stars.** On equal
+  stars it shows the one with fewer moves, as decision 70 did (lead's call).
+- **Without JS the save is offered whenever the JS auto-post would store the
+  solve:** new at that level, better there, or a pioneer claim, not only when it
+  beats the puzzle's stars. JS and no-JS store the same, as rule 2 asks (lead's
+  call).
 - **Past stars stay as earned,** except pioneer (below); new solves use the new
   rule.
 - **Each level keeps its own high score** ([levels.md](levels.md)). It counts
-  Stars and Pioneer, in place of Solved, Perfect and Pioneer.
+  Stars and Pioneer, in place of Solved, Perfect and Pioneer, and the profile
+  and home stats switch with it (lead's call).
 
 **Pioneer** leaves the stars and gets its own icon.
 
@@ -73,11 +78,11 @@ lands last, item 7 as listed, deletes the TODO item.
    item 3. About 4.
 3. **Pioneer has its own mark.** It is the `path` icon and no longer a star, old
    pioneer stars included, and a better-starred solve without it no longer drops
-   it, from the puzzle's result or the high score. The high score counts Stars
-   and Pioneer. A puzzle tops out at 2 stars until item 6. About 16, possibly
-   32: the three stores, the cookie and the pages change, and splitting the
-   storage from the mark would leave halves. Over budget, approved by Kasper.
-   Needs the open question.
+   it, from the puzzle's result or the high score. The high score, profile and
+   home stats count Stars and Pioneer. A puzzle tops out at 2 stars until
+   item 6. About 16, possibly 32: the three stores, the cookie and the pages
+   change, and splitting the storage from the mark would leave halves. Over
+   budget, approved by Kasper. Needs the open question.
 4. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
    after the celebration's stars land. About 4.
 5. **Easy below the top is one star.** About 4.

@@ -1373,14 +1373,16 @@ design in [design.md](design.md).
   how close the solve is to perfect: 1 to 3 at the top level, at most 2 on a
   medium below it, 1 on an easy below it. A puzzle's best stars count, whatever
   level earned them, and its result shows the moves of the solve that earned
-  them; a save is offered on any board that would beat them. Pioneer is no
-  longer a star but its own icon, earned at the top level within 1 move of
+  them (the fewer moves on equal stars: lead's call). Without JS a save is
+  offered whenever the JS auto-post would store the solve (lead's call). Pioneer
+  is no longer a star but its own icon, earned at the top level within 1 move of
   perfect by the first X players on a path by time (X is set by hand in a plain
   Cloudflare variable, starting at 1), judged once and worth 50 points on that
   level's boards, once per puzzle and level. Raising X can reopen a full path
-  and never takes a pioneer away. High scores count Stars and Pioneer. Past
-  stars stay as earned, except that an old pioneer star becomes the icon. It is
-  built before the switch, after the rolling-level stack
+  and never takes a pioneer away. High scores count Stars and Pioneer, and so do
+  the profile and home stats (lead's call). Past stars stay as earned, except
+  that an old pioneer star becomes the icon. It is built before the switch,
+  after the rolling-level stack
   ([#524](https://github.com/kasperstorgaard/skub/pull/524)). Supersedes the
   star parts of [67](#67-levels-replace-flash-and-skill-before-the-switch)
   (every level earns the same 1–3 stars) and amends
