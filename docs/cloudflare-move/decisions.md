@@ -664,6 +664,9 @@ design in [design.md](design.md).
   get a hint. Phone figures are estimates until Kasper measures on a real phone.
 - **Revised by [entry 51](#51-big-boards-may-fail-hints):** no phone
   measurement. The figures stay estimates; the ~1.5 s stop is the guard.
+- **Amended 2026-12-26:** offline has no budget of its own. The search runs in
+  the browser either way, so a lower limit would only cost a desktop hints it
+  can find (lead's call).
 
 ## 43. The solver's state key handles any piece count
 

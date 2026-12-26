@@ -174,7 +174,8 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, 
 </Layout>
 
 <script>
-  import { openAsModal } from "@/lib/modal-dialog";
+  import { openAsModal } from "@/lib/modal-dialog.ts";
+import { listSolvedSlugs } from "@/lib/offline.ts";
 
   // The Feedback dialog renders without an island.
   document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
@@ -186,10 +187,10 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, 
   async function leave(href: string) {
     try {
       const { getWaitingText, readOutbox, sendOutbox } = await import("@/lib/outbox.ts");
-      let { length } = await readOutbox();
+      let { length } = listSolvedSlugs(await readOutbox());
       if (length) {
         await sendOutbox(AbortSignal.timeout(5000));
-        ({ length } = await readOutbox());
+        ({ length } = listSolvedSlugs(await readOutbox()));
       }
       // Only logout has the dialog: a login goes ahead, and the solves count for the account
       if (!length || !dialog) return location.assign(href);

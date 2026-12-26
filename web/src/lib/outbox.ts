@@ -36,7 +36,7 @@ function announce(answer: Answer) {
   channel.close();
 }
 
-/** What the logout dialog says of the waiting solves; they are all that is queued. */
+/** What the logout dialog says of the waiting solves. */
 export function getWaitingText(count: number): string {
   return count === 1
     ? "1 solve is waiting on this device. Logging out deletes it."

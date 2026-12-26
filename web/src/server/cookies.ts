@@ -32,8 +32,8 @@ const COOKIES = {
   legacyAuthSession: { name: "auth_session", maxAge: YEAR, httpOnly: true },
   // A tracking id or "declined"; the client reads it to hide the banner.
   consent: { name: "tracking_id", maxAge: YEAR, httpOnly: false },
-  // The puzzle's hint is spent; path-scoped to the puzzle.
-  hint: { name: "hint_used", maxAge: DAY, httpOnly: true },
+  // The puzzle's hint is spent; path-scoped to the puzzle. The offline page reads it.
+  hint: { name: "hint_used", maxAge: DAY, httpOnly: false },
   // Signed `{day, slugs}`: the day's puzzles.
   daySet: { name: "day_set", maxAge: DAY, httpOnly: true },
 } as const;

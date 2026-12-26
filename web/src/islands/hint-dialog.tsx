@@ -91,7 +91,7 @@ async function findHint(
   }
 }
 
-/** Posts the spend with the hint found. Offline or failed, the hint still shows: the spend is only the flag. */
+/** Posts the spend with the hint found, kept on the device until it is sent. False when it is refused. */
 async function spendHint(action: string, asked: string, hint: Found) {
   const { searchParams } = new URL(asked);
   const form = getHintForm({
@@ -100,17 +100,17 @@ async function spendHint(action: string, asked: string, hint: Found) {
     hint: { move: encodeMove(hint.move), left: String(hint.left) },
   });
   try {
-    await submitForm(action, form);
+    await submitForm(action, form, { queue: true });
     return true;
   } catch {
-    // Swallowed: the hint shows regardless; step 5's outbox will queue the spend
+    // Swallowed: the hint shows regardless
     return false;
   }
 }
 
 /**
- * Runs the solver once the dialog is searching. A hint found is spent by
- * posting it, then put in the URL; none found is put in the URL, unspent.
+ * Runs the solver once the dialog is searching. A hint found is put in the URL
+ * and spent by posting it; none found is put in the URL, unspent.
  * Closing the dialog unmounts it, which cancels the Worker.
  */
 function useSearch(
@@ -144,10 +144,10 @@ function useSearch(
         return replaceLocation(href, getHintNoneHref(href.value));
 
       const { hint } = outcome;
+      replaceLocation(href, getHintResultHref(href.value, hint));
+      // After the hint shows: a tunnel would hold it up
       if ((await spendHint(action, asked, hint)) && hintUsed)
         hintUsed.value = true;
-      if (isStale()) return;
-      replaceLocation(href, getHintResultHref(href.value, hint));
     };
     search();
 

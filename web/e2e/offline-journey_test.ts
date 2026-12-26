@@ -221,6 +221,26 @@ test("@offline a new player names themselves offline and is on the solutions pag
   await expect(new SolutionsPage(page).ownSolve(name)).toBeVisible();
 });
 
+test("@offline a hint used offline is still used after a reload", async ({
+  page,
+  context,
+}) => {
+  const slug = await getLatestPuzzleSlug();
+  await visitHomeAndKeep(page, slug);
+  await context.setOffline(true);
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto(slug);
+  await puzzle.hintButton.click();
+  // The answer holds for a few seconds before it shows
+  await expect(page.getByRole("dialog")).toContainText("highlighted", {
+    timeout: 15_000,
+  });
+
+  await puzzle.goto(slug);
+
+  await expect(puzzle.hintButton).toHaveAccessibleName("Hint used");
+});
+
 test("@offline offline Home says a solve is waiting to be sent", async ({
   page,
   context,
