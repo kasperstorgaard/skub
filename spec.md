@@ -17,6 +17,9 @@ Home at the requested URL. When a form can't be sent, it redirects to offline
 Home and keeps the page the form was on as the way back. It never queues or
 replays a write.
 
+The browser sends a page's request while the worker is still starting
+(navigation preload), so online pages don't wait for it.
+
 Offline Home carries the player's theme, stats, stars and the daily, so it is
 fetched again on the next page after a write or a login or logout, and on the
 first page of a new day. The note that it is stale lives in Cache Storage, so it
@@ -27,6 +30,9 @@ left open from before can then fail to load a part it hadn't loaded yet, as it
 can today. Keeping those assets is the next PR.
 
 Without JS there is no service worker and nothing changes.
+
+The offline tests run on mobile Chromium. Playwright's WebKit runs the service
+worker but fails every page load once offline, so Safari is checked by hand.
 
 ## Non-goals
 
