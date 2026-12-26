@@ -19,6 +19,8 @@ const TABS = "skub-tabs";
 const OFFLINE_HOME = "/?offline";
 // The player's and the build's pages, standing in for those out of reach
 const DOCUMENTS = [OFFLINE_HOME, OFFLINE_PUZZLE];
+// Tunnels hang rather than fail: past this, in ms, a page is out of reach
+const PAGE_TIMEOUT = 3000;
 // Holds the id of the last write those may not show yet
 const STALE = "/__stale";
 
@@ -118,12 +120,29 @@ async function standIn(url: string) {
   return cache.match(isSaved ? OFFLINE_PUZZLE : OFFLINE_HOME);
 }
 
+/** The network's answer, already on its way with navigation preload. */
+async function load({ request, preloadResponse }: FetchEvent) {
+  const preloaded: Response | undefined = await preloadResponse;
+  return preloaded ?? fetch(request);
+}
+
+/** Rejects when a page hangs. Not for writes and `/auth/`: the server may be halfway through. */
+function limit({ method, url }: Request, loading: Promise<Response>) {
+  if (method !== "GET" || new URL(url).pathname.startsWith("/auth/")) {
+    return loading;
+  }
+  const timeout = new Promise<never>((_, reject) =>
+    setTimeout(reject, PAGE_TIMEOUT),
+  );
+  return Promise.race([loading, timeout]);
+}
+
 /** The network, redirects untouched; a stored page when it can't be reached. */
 async function page(event: FetchEvent) {
   const { request } = event;
+  const loading = load(event);
   try {
-    const preloaded: Response | undefined = await event.preloadResponse;
-    const response = preloaded ?? (await fetch(request));
+    const response = await limit(request, loading);
     event.waitUntil(note(event.resultingClientId, response));
     if (request.method === "GET" && response.ok) {
       event.waitUntil(refresh(getDay(response)));
@@ -136,7 +155,7 @@ async function page(event: FetchEvent) {
       return Response.redirect(`${OFFLINE_HOME}&return=${back}`, 303);
     }
     const cached = await standIn(request.url);
-    if (!cached) return Response.error();
+    if (!cached) return loading;
     event.waitUntil(note(event.resultingClientId, cached));
     return cached;
   }

@@ -536,6 +536,10 @@ design in [design.md](design.md).
 - **Superseded in part by [75](#75-pages-load-whole-with-no-client-router):**
   the overlay is dropped. Network first with the cached fallback, and offline
   Home, stand.
+- **Amended 2026-12-26:** ~3 s for every page, no ~400 ms. The stand-in is no
+  longer a copy of the page
+  ([78](#78-the-device-keeps-puzzles-not-their-pages)): it has no level choice,
+  so only a connection that hangs should lead there.
 
 ## 36. The name is queued with the solve
 

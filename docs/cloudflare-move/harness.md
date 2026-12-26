@@ -343,7 +343,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
     offline solution dialog → reconnect → "Saved.".
   - The same for a named and an unnamed player (the queued name).
   - A full page load offline → offline Home → the way back once online.
-  - An uncached page that hangs gets offline Home after ~3 s.
+  - A page that hangs gives way to its stand-in after 3 s: checked by hand on
+    the preview, as faking a hang needs `route()`, which e2e doesn't use.
   - A lost response replays without a duplicate solve.
   - The first visit saves the first set, and its puzzles play offline.
   - Offline "Play next" lands on a saved puzzle.

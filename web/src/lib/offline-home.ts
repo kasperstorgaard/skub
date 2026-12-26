@@ -9,6 +9,7 @@ import { getSendingText } from "@/lib/outbox.ts";
 
 // Not the service worker's, so only the network answers it
 const PING = "/favicon-light.svg";
+const PING_INTERVAL = 5000;
 
 export async function showOfflineHome(status: HTMLElement) {
   const { saved, waiting } = await readDevicePuzzles();
@@ -37,8 +38,11 @@ export async function showOfflineHome(status: HTMLElement) {
   const check = async () => {
     if (document.hidden || !(await isOnline())) return;
     listeners.abort();
+    clearInterval(timer);
     showOnline(status);
   };
+  // After a hang nothing says the connection is back
+  const timer = setInterval(check, PING_INTERVAL);
   addEventListener("online", check, listeners);
   // iOS may not fire `online`
   document.addEventListener("visibilitychange", check, listeners);
@@ -48,7 +52,10 @@ export async function showOfflineHome(status: HTMLElement) {
 /** Whether a request gets through; `onLine` alone lies in tunnels. */
 async function isOnline() {
   try {
-    const { ok } = await fetch(PING, { cache: "no-store" });
+    const { ok } = await fetch(PING, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(PING_INTERVAL),
+    });
     return ok;
   } catch {
     return false;
