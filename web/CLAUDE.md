@@ -11,6 +11,8 @@ bun run check        # fmt:check + lint + typecheck + test + check:islands
 bun run test         # bun test src + node --test plugins (RuleTester refuses Bun; never e2e/)
 bun run check:islands # at most one hydrated island per page (a page and the .astro files it imports)
 E2E_BASE_URL=<url> bun run e2e   # Playwright, mobile + desktop-nojs
+bun run score-corpus      # corpus score report (web/scoring/reports/)
+bun run check-calibration # ratings vs composite score (web/scoring/reports/)
 ```
 
 - Run `bun run lint --fix` twice: overlapping fixes need a second pass.
