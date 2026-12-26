@@ -86,7 +86,9 @@ async function saveNamed(
     new FormData(form),
     { queue: true },
   );
-  if (result.kind === "queued") return await showQueued(solve);
+  if (result.kind === "queued") {
+    return await showQueued(solve, result.answered);
+  }
 
   location.replace(result.href);
 }

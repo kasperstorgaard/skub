@@ -5,12 +5,15 @@ import {
   getOfflineTarget,
   getPuzzleSlug,
 } from "@/lib/offline.ts";
+import { getSendingText } from "@/lib/outbox.ts";
 
 // Not the service worker's, so only the network answers it
 const PING = "/favicon-light.svg";
 
 export async function showOfflineHome(status: HTMLElement) {
   const { saved, waiting } = await readDevicePuzzles();
+  if (waiting.length)
+    status.textContent += ` ${getSendingText(waiting.length)}`;
 
   const list = document.getElementById("on-device")!;
   for (const link of list.querySelectorAll("a")) {

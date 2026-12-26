@@ -4,7 +4,10 @@ import { getSavedHref } from "@/game/actions/solve.ts";
  * A queued solve stays in place: its address is marked saved, so a reload online
  * doesn't offer to save it again, and its dialog is loaded only now.
  */
-export async function showQueued(solve: Parameters<typeof getSavedHref>[0]) {
+export async function showQueued(
+  solve: Parameters<typeof getSavedHref>[0],
+  answered: Promise<boolean>,
+) {
   history.replaceState(history.state, "", getSavedHref(solve));
   const [{ OfflineSolveDialog }, { findNextPuzzle }] = await Promise.all([
     import("@/components/offline-solve-dialog.tsx"),
@@ -12,5 +15,11 @@ export async function showQueued(solve: Parameters<typeof getSavedHref>[0]) {
   ]);
   const nextSlug = await findNextPuzzle(solve.slug);
 
-  return <OfflineSolveDialog href={location.href} nextSlug={nextSlug} />;
+  return (
+    <OfflineSolveDialog
+      href={location.href}
+      nextSlug={nextSlug}
+      answered={answered}
+    />
+  );
 }

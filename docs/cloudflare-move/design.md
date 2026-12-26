@@ -447,7 +447,8 @@ tappable, rather than hiding it (Kasper, 2026-12-26):
   whose solve is waiting to be sent.
 - The cookie banner is hidden, here and on the offline puzzle page: its answer
   can't be sent.
-- A quiet "N solves will sync when you're back".
+- With solves waiting, the status line counts them: "1 solve will be sent when
+  you're back online." ("N solves" for more).
 
 Once a request reaches the network (on load and on `online`), the links work
 again and the status line says "You're back online.", with "Continue where you
@@ -510,6 +511,12 @@ the offline puzzle page every solve is posted, a repeated one too, so it gets
 the dialog. A player without a name gets the name form; the name is queued with
 the solve and replayed in order. Until it is sent, the offline puzzle page uses
 the first waiting name as the player's.
+
+The open dialog follows its own solve: whichever tab sends the queue tells the
+open pages what was answered. Once the server has taken it, the placeholders go
+and the text is "Saved." with a "See your stars" link to the page's address,
+where the celebration is. Nothing reloads by itself. A refused solve never turns
+to "Saved.".
 
 ## Caching and prefetch
 

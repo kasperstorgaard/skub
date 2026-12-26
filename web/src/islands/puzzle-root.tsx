@@ -375,7 +375,8 @@ function useAutosave(
         if (result.kind === "landed") return await land(result.href);
 
         await rippled;
-        setOfflineDialog(await showQueued({ slug, moves, flash, level }));
+        const solve = { slug, moves, flash, level };
+        setOfflineDialog(await showQueued(solve, result.answered));
       } catch {
         // Unrecorded, the celebration offers to save it.
         await land(location.href);

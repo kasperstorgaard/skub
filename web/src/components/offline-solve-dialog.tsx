@@ -1,3 +1,5 @@
+import { useEffect, useState } from "preact/hooks";
+
 import { DialogActions } from "@/components/dialog-actions.tsx";
 import { Dialog } from "@/components/dialog.tsx";
 import { Icon } from "@/components/icon.tsx";
@@ -10,21 +12,36 @@ type Props = {
   href: string;
   /** A puzzle on the device to go on to, when there is one. */
   nextSlug?: string;
+  /** Settles when the solve is sent: whether the server took it. */
+  answered: Promise<boolean>;
 };
 
 /** A solve kept on the device: no stars until the server has scored it. */
-export function OfflineSolveDialog({ href, nextSlug }: Props) {
+export function OfflineSolveDialog({ href, nextSlug, answered }: Props) {
+  // A refused solve stays as it was
+  const [isSaved, setSaved] = useState(false);
+  useEffect(() => {
+    answered.then(setSaved);
+  }, []);
+
   return (
     <Dialog closeHref={getCelebrationCloseHref(href)}>
       <div className="flex flex-col gap-fl-2">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-fl-2 font-semibold text-text-1">Solved!</h2>
 
-          <Placeholders />
+          {!isSaved && <Placeholders />}
         </div>
 
-        <p className="text-3 text-text-2 text-balance">
-          Saved on this device until it can be sent.
+        <p className="text-3 text-text-2 text-balance" role="status">
+          {isSaved ? (
+            // The server has the stars now: the same address shows them
+            <>
+              Saved. <a href={href}>See your stars</a>
+            </>
+          ) : (
+            "Saved on this device until it can be sent."
+          )}
         </p>
       </div>
 

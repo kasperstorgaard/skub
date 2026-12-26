@@ -158,7 +158,7 @@ test("@offline a form that can't be sent keeps the way back to its page once onl
   await expect(page).toHaveURL(/\/highscore$/);
 });
 
-test("@offline a solve made offline is on the solutions page once back online", async ({
+test("@offline a solve made offline turns to saved and leads to its stars once back online", async ({
   page,
   context,
 }) => {
@@ -169,22 +169,22 @@ test("@offline a solve made offline is on the solutions page once back online", 
   await addUserCookie(context, player.id);
   const slug = await getLatestPuzzleSlug();
   const solution = await getPuzzleSolution(slug);
-  await visitHomeAndKeep(page, slug);
+  await visitHome(page);
+  // The server's puzzle page, loaded before the connection goes
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto(slug);
   await context.setOffline(true);
-  await page.goto(`/puzzles/${slug}?level=${await getAuthoredLevel(slug)}`);
-  await new PuzzlePage(page).solveByClicking(solution);
+  await puzzle.solveByClicking(solution);
   await expect(page.getByRole("dialog")).toContainText("Saved on this device");
 
   await context.setOffline(false);
+  await expect(page.getByRole("dialog").getByRole("status")).toHaveText(
+    "Saved. See your stars",
+  );
+  await page.getByRole("link", { name: "See your stars" }).click();
+  await puzzle.seeSolutionsLink.click();
 
-  // The queue is sent behind the page's back: reload until it is there
-  const solutions = new SolutionsPage(page);
-  await expect(async () => {
-    await solutions.goto(slug);
-    await expect(solutions.ownSolve(player.name)).toBeVisible({
-      timeout: 2_000,
-    });
-  }).toPass({ timeout: 20_000 });
+  await expect(new SolutionsPage(page).ownSolve(player.name)).toBeVisible();
 });
 
 test("@offline a new player names themselves offline and is on the solutions page under that name", async ({
@@ -203,12 +203,33 @@ test("@offline a new player names themselves offline and is on the solutions pag
 
   await context.setOffline(false);
 
-  // The queue is sent behind the page's back: reload until it is there
-  const solutions = new SolutionsPage(page);
-  await expect(async () => {
-    await solutions.goto(slug);
-    await expect(solutions.ownSolve(name)).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 20_000 });
+  await page.getByRole("link", { name: "See your stars" }).click();
+  await puzzle.seeSolutionsLink.click();
+
+  await expect(new SolutionsPage(page).ownSolve(name)).toBeVisible();
+});
+
+test("@offline offline Home says a solve is waiting to be sent", async ({
+  page,
+  context,
+}) => {
+  const player = await seedUser({
+    name: uniqueName("offlinehome"),
+    tutorialDone: true,
+  });
+  await addUserCookie(context, player.id);
+  const slug = await getLatestPuzzleSlug();
+  await visitHomeAndKeep(page, slug);
+  await context.setOffline(true);
+  await page.goto(`/puzzles/${slug}?level=${await getAuthoredLevel(slug)}`);
+  await new PuzzlePage(page).solveByClicking(await getPuzzleSolution(slug));
+  await expect(page.getByRole("dialog")).toContainText("Saved on this device");
+
+  await page.goto("/highscore");
+
+  await expect(page.getByRole("status")).toHaveText(
+    "You're offline. Most pages need a connection. 1 solve will be sent when you're back online.",
+  );
 });
 
 test("@offline logging out with a solve still waiting asks first", async ({
