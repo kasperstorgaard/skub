@@ -322,13 +322,16 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 ## Service worker manifest plugin
 
-- **What:** a small Vite plugin that emits every hashed asset of the build and a
-  build version, inlined into `sw.ts`. Pages carry the version as `x-build`.
-  Assets only: the puzzle pages to cache come from the per-visit offline set.
+- **What:** an Astro integration that inlines every hashed asset of the build
+  and a build version into `sw.ts`. Pages carry the version as `x-build`. Assets
+  only: the puzzle pages to cache come from the per-visit offline set.
 - **Why:** the service worker precaches every asset from it and keeps per-build
   asset lists in IndexedDB, pruned on activate, so an old tab keeps working.
 - **When:** step 5.
 - **Done when:** the manifest matches the build and holds no puzzle URLs.
+- **Status:** landed (`web/integrations/service-worker.ts`). The list is read
+  from the built `_astro/` folder. `x-build` comes with the PR that keeps old
+  builds' assets.
 
 ## Offline e2e
 

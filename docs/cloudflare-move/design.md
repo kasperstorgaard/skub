@@ -353,16 +353,24 @@ The client and server never diverge on what a request means or where it lands
 ## Offline
 
 Offline, the player stays where they are. Pages are always the server's HTML;
-the service worker caches them, and never touches writes, renders, redirects or
+the service worker caches them, and never queues or replays writes, renders or
 sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
 
 ### Service worker
 
-- **Worker:** hand-written, ~215 lines, 2.6 KB gz; not Workbox, not
-  `@vite-pwa/astro`. The build manifest is a build-time Vite plugin that emits
-  the hashed assets and a build version, inlined into `sw.ts`: assets only, no
-  puzzles. The service worker bundles `game/`; the layers (see [code](#code))
-  keep server-only code out of it.
+- **Worker:** hand-written in `sw.ts`, budget 5 KB gz, checked in CI with the
+  inlined asset list; not Workbox, not `@vite-pwa/astro`. The build manifest is
+  an Astro integration that, after the client build, builds `sw.ts` to `/sw.js`
+  with the hashed assets and a build version inlined: assets only, no puzzles.
+  The version is new on every build, so every deploy installs a new worker. It
+  may bundle `lib/` and `game/`; the layers (see [code](#code)) keep server-only
+  code out of it. Registered by the layout, in builds only, after load.
+- **Offline Home refresh:** it is fetched on install, and again after the next
+  page that loads when the worker has seen a write (any non-GET, or `/auth/`) or
+  the copy is from another UTC day (its `Date` header). The write is noted in
+  Cache Storage, so it survives the worker being stopped. It runs after the page
+  is answered. Assets the fetched page links and the cache lacks are stored with
+  it, so a copy from a newer build still renders.
 - **Offline set:** a pure function in `game/` picks the puzzle slugs to cache
   for a visit from the released puzzles and the progress cookie; it only ever
   holds released puzzles. Chosen on the first page load of the day: 10 random
@@ -387,7 +395,8 @@ sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
   the offline set lists them.
 - **Updates:** the browser checks for a new service worker on every navigation.
   A plain form POST goes straight to the network; if that fails the player gets
-  offline Home, whose return is the page the form was on.
+  offline Home, whose return is the page the form was on: the worker redirects
+  to `/?offline&return=<referrer>`, its one redirect.
 
 ### Navigation
 
@@ -564,6 +573,7 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
 | `server/` (env, cookies, auth)                     | server, lib, game, db                  |
 | `db/`                                              | db, server, lib, game                  |
 | `client/` (signals)                                | client, game                           |
+| `sw.ts` (service worker)                           | lib, game                              |
 | `components/`                                      | components, lib, game                  |
 | `islands/`                                         | islands, components, client, lib, game |
 | `pages/`, `layouts/`, `worker.ts`, `middleware.ts` | anything except `pages/`               |
