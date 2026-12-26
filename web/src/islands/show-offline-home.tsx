@@ -7,7 +7,7 @@ import { Icon } from "@/components/icon.tsx";
 import { Shuffle } from "@/components/icons/shuffle.ts";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
-import { leave, watchLeave } from "@/lib/leave.ts";
+import { leave } from "@/lib/leave.ts";
 import { readDevice } from "@/lib/next-puzzle.ts";
 import {
   canOpenOffline,
@@ -19,7 +19,7 @@ import {
   pickNextSlug,
   type PuzzleFile,
 } from "@/lib/offline.ts";
-import { getSendingText, sendOutbox } from "@/lib/outbox.ts";
+import { getSendingText } from "@/lib/outbox.ts";
 
 // Not the service worker's, so only the network answers it
 const PING = "/favicon-light.svg";
@@ -80,7 +80,6 @@ function NextPuzzle({ first, device, daily }: NextPuzzleProps) {
 }
 
 export async function showOfflineHome(status: HTMLElement) {
-  const goHome = watchLeave();
   const device = await readDevice();
   const { saved, waiting } = device;
   const text = status.querySelector("span")!;
@@ -113,24 +112,14 @@ export async function showOfflineHome(status: HTMLElement) {
     if (listeners.signal.aborted) return;
     listeners.abort();
     clearInterval(timer);
-    if (showOnline(status)) return;
-    // The real Home, with what was waiting
-    await sendOutbox(AbortSignal.timeout(5000));
-    goHome("/");
+    showOnline(status);
   };
   // After a hang nothing says the connection is back
   const timer = setInterval(check, PING_INTERVAL);
   addEventListener("online", check, listeners);
   // iOS may not fire `online`
   document.addEventListener("visibilitychange", check, listeners);
-  // After a way back that failed the next try waits, or it could go round and round
-  if (!isFailedTry()) await check();
-}
-
-/** Whether offline Home stands in for a page it was left for. */
-function isFailedTry() {
-  const { referrer } = document;
-  return !!referrer && new URL(referrer).searchParams.has("offline");
+  await check();
 }
 
 /** Whether a request gets through; `onLine` alone lies in tunnels. */
@@ -146,7 +135,6 @@ async function isOnline() {
   }
 }
 
-/** Lifts the offline state; true with a page to go back to, whose link it shows. */
 function showOnline(status: HTMLElement) {
   for (const link of document.querySelectorAll<HTMLAnchorElement>(
     "a[data-href]",
@@ -158,17 +146,16 @@ function showOnline(status: HTMLElement) {
 
   const text = status.querySelector("span")!;
   text.textContent = "You're back online. ";
-  status.querySelector("svg")!.remove();
-
   const target = getOfflineTarget(location.href);
-  if (!target) return false;
   const back = document.createElement("a");
-  back.href = target;
-  back.textContent = "Continue where you were going";
-  back.addEventListener("click", (event) => {
-    event.preventDefault();
-    leave(target);
-  });
+  back.href = target ?? "/puzzles";
+  back.textContent = target ? "Continue where you were going" : "All puzzles";
+  if (target) {
+    back.addEventListener("click", (event) => {
+      event.preventDefault();
+      leave(target);
+    });
+  }
   text.appendChild(back);
-  return true;
+  status.querySelector("svg")!.remove();
 }

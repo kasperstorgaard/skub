@@ -468,10 +468,8 @@ tappable, rather than hiding it (Kasper, 2026-12-26):
 
 Once a request reaches the network (tried on load, on `online` and every 5 s, as
 a hang may end without an event), the links work again and the status line says
-"You're back online.", with "Continue where you were going". When that was Home,
-it sends what is waiting and turns into the real one by itself, however slow the
-connection, unless the player has followed a link meanwhile. This line replaces
-the agreed return dialog.
+"You're back online.", with "Continue where you were going", or "All puzzles"
+when that was Home. This line replaces the agreed return dialog.
 
 ### Writes
 

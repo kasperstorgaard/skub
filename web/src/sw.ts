@@ -131,7 +131,7 @@ function isSecondTry(request: Request & { isReloadNavigation?: boolean }) {
   if (isReloadNavigation) return false;
   if (!referrer || !new URL(referrer).searchParams.has("offline")) return false;
   const { pathname, search } = new URL(url);
-  return (getOfflineTarget(referrer) ?? "/") === pathname + search;
+  return getOfflineTarget(referrer) === pathname + search;
 }
 
 /** Rejects when a page hangs. Not for writes and `/auth/`: the server may be halfway through. */
