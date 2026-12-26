@@ -10,6 +10,7 @@ import {
   uniqueName,
 } from "../../../../e2e/helpers.ts";
 import { PuzzlePage } from "./puzzle-page.ts";
+import { SolutionsPage } from "./solutions-page.ts";
 
 test("a new player sees the tutorial nudge on the puzzle page", async ({
   page,
@@ -112,6 +113,26 @@ test("a returning player sees the celebration dialog when submitting a duplicate
   await puzzle.solveByClicking(moves);
 
   await expect(puzzle.seeSolutionsLink).toBeVisible();
+});
+
+test("a player who solves a puzzle again in fewer moves finds that solve in the solutions @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eagnes") });
+  await addUserCookie(context, user.id);
+  const moves = await getPuzzleSolution("karla");
+  const puzzle = new PuzzlePage(page);
+  await puzzle.gotoWithMoves("karla", "H6D6-H2H8-D6D5-H5-H8H6-D6");
+  // Saved through the app: a seeded solve reaches the progress cookie late
+  await puzzle.saveSolve();
+  await puzzle.playAgainLink.click();
+
+  await puzzle.solveByClicking(moves);
+  await puzzle.seeSolutionsLink.click();
+
+  const solutions = new SolutionsPage(page);
+  await expect(solutions.ownPath(user.name, moves.length)).toBeVisible();
 });
 
 test("a new player who solves a puzzle using the keyboard is prompted to save their solve @js-only", async ({

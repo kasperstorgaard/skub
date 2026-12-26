@@ -112,11 +112,11 @@ const play = derivePlayState(boardUrl, puzzle);
 const { minMoves } = derivePlayRules(puzzle, play);
 const name = profile.name ?? null;
 // A player sees the top level's result on every board (decision 70).
-const result = getBoardResult(slug!, progress, { ...play, puzzle });
+const { stars, ...result } = getBoardResult(slug!, progress, play);
 const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.
 const hintUsed = !isDev && hintAsked;
-const state = getPuzzleState(url, { name, ...result }, { ...play, levels });
+const state = getPuzzleState(url, { name, stars }, { ...play, levels });
 
 const back = getBackLink(isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle));
 

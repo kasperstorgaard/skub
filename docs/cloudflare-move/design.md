@@ -522,8 +522,8 @@ The offline solution dialog shows no computed stars, only placeholders, and
 marks; the final look is decided in the build. Calls to action: "Next puzzle"
 and "More puzzles" (→ offline Home), no "See solutions". "Next puzzle" is picked
 as offline Home's second card is, today's puzzle included; without one it isn't
-shown. On the offline puzzle page every solve is posted, a repeated one too, so
-it gets the dialog. A player without a name gets the name form; the name is
+shown. Every solve is posted, a repeated one too, as online: the server decides
+what is new. A player without a name gets the name form; the name is
 queued with the solve and replayed in order. Until it is sent, the offline
 puzzle page uses the first waiting name as the player's.
 

@@ -322,21 +322,6 @@ export function buildProgress(
   return result;
 }
 
-/** A board's level against the highest level the player solved the puzzle at. */
-export type LevelVsTop = "above" | "same" | "below";
-
-/**
- * Where a board's level sits against the player's top level. A puzzle with no
- * level solved yet counts as the same: the cookie's stars say what is saved.
- */
-export function getLevelVsTop(
-  top: Level | undefined,
-  board: Level,
-): LevelVsTop {
-  if (!top || top === board) return "same";
-  return rank(board) > rank(top) ? "above" : "below";
-}
-
 /** Whether a puzzle is solved in either variant: a best, or any star. */
 export function isSolved(
   slug: string,
@@ -351,18 +336,11 @@ export function isSolved(
  */
 export function getBoardResult(
   slug: string,
-  solved: Pick<PlayerProgress, "progress" | "score" | "levels">,
-  {
-    flash,
-    level,
-    puzzle,
-  }: { flash: boolean; level: Level | null; puzzle: { minMoves: number } },
+  solved: Pick<PlayerProgress, "progress" | "score">,
+  { flash }: { flash: boolean },
 ) {
   return {
     stars: solved.score[slug] ?? [],
-    levelVsTop: flash
-      ? ("same" as const)
-      : getLevelVsTop(solved.levels[slug], level ?? getLevel(puzzle.minMoves)),
     hasSolved: isSolved(slug, solved),
     bestMoves: flash ? undefined : solved.progress[slug],
   };

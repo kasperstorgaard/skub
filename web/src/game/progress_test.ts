@@ -7,7 +7,6 @@ import {
   getBoardResult,
   encodeProgress,
   getProgress,
-  getLevelVsTop,
   isSolved,
   mergeProgress,
   withRated,
@@ -468,30 +467,6 @@ test("isSolved() doesn't count a puzzle with neither", () => {
   assertEquals(result, false);
 });
 
-test("getLevelVsTop is the same at the top level", () => {
-  const result = getLevelVsTop("medium", "medium");
-
-  assertEquals(result, "same");
-});
-
-test("getLevelVsTop is the same with no level solved", () => {
-  const result = getLevelVsTop(undefined, "hard");
-
-  assertEquals(result, "same");
-});
-
-test("getLevelVsTop is above a lower top level", () => {
-  const result = getLevelVsTop("easy", "hard");
-
-  assertEquals(result, "above");
-});
-
-test("getLevelVsTop is below a higher top level", () => {
-  const result = getLevelVsTop("hard", "easy");
-
-  assertEquals(result, "below");
-});
-
 test("mergeProgress() takes a higher level from the store", () => {
   const result = mergeProgress(
     {
@@ -582,33 +557,22 @@ test("mergeProgress() unites the rated puzzles", () => {
 test("getBoardResult() gives the player's result on the puzzle", () => {
   const result = getBoardResult(
     "a",
-    { progress: { a: 9 }, score: { a: ["solve"] }, levels: { a: "hard" } },
-    { flash: false, level: "hard", puzzle: { minMoves: 9 } },
+    { progress: { a: 9 }, score: { a: ["solve"] } },
+    { flash: false },
   );
 
   assertEquals(result, {
     stars: ["solve"],
-    levelVsTop: "same",
     hasSolved: true,
     bestMoves: 9,
   });
 });
 
-test("getBoardResult() places a lower level below the player's top one", () => {
-  const result = getBoardResult(
-    "a",
-    { progress: { a: 9 }, score: {}, levels: { a: "hard" } },
-    { flash: false, level: "easy", puzzle: { minMoves: 9 } },
-  );
-
-  assertEquals(result.levelVsTop, "below");
-});
-
 test("getBoardResult() shows no best in Flash", () => {
   const result = getBoardResult(
     "a",
-    { progress: { a: 9 }, score: {}, levels: {} },
-    { flash: true, level: null, puzzle: { minMoves: 9 } },
+    { progress: { a: 9 }, score: {} },
+    { flash: true },
   );
 
   assertEquals(result.bestMoves, undefined);

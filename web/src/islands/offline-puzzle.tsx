@@ -166,8 +166,7 @@ function Play({
         href={url.href}
         puzzle={puzzle}
         keepsSolves
-        postsRepeats
-        {...getBoardResult(slug, progress, { ...play, puzzle })}
+        {...getBoardResult(slug, progress, play)}
         // The hint cookie is the puzzle page's own, out of this page's sight
         hintUsed={false}
         hasHintLimit={hasHintLimit}
