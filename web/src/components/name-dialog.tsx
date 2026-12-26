@@ -5,6 +5,8 @@ import type { Level } from "@/game/levels.ts";
 import type { Move } from "@/game/types.ts";
 import { variantQuery } from "@/game/url.ts";
 
+export type NameSubmitEvent = SubmitEvent & { currentTarget: HTMLFormElement };
+
 type Props = {
   slug: string;
   /** The solve's client-made id, minted when the form is rendered. */
@@ -16,9 +18,22 @@ type Props = {
   level?: Level | null;
   /** Where "Not now" goes: the page's back link */
   backHref: string;
+  /** Sends the form from the page itself; without it, a plain post. */
+  onSubmit?: (event: NameSubmitEvent) => void;
+  /** The last try failed. */
+  hasFailed?: boolean;
 };
 
-export function NameDialog({ slug, id, moves, flash, level, backHref }: Props) {
+export function NameDialog({
+  slug,
+  id,
+  moves,
+  flash,
+  level,
+  backHref,
+  onSubmit,
+  hasFailed,
+}: Props) {
   return (
     <Dialog>
       <div className="flex flex-col gap-fl-2 text-text-2">
@@ -32,18 +47,9 @@ export function NameDialog({ slug, id, moves, flash, level, backHref }: Props) {
         className="flex flex-col gap-fl-2"
         action={`/puzzles/${slug}${variantQuery({ flash, level })}`}
         method="post"
+        onSubmit={onSubmit}
       >
-        <label className="flex flex-col">
-          <span className="sr-only">Username</span>
-
-          <input
-            name="name"
-            autocomplete="username"
-            placeholder="fx. Jungleboi87"
-            required
-            className="border border-surface-4 p-2 bg-surface-2 text-2 rounded-1"
-          />
-        </label>
+        <NameField hasFailed={hasFailed} />
 
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="moves" value={JSON.stringify(moves)} />
@@ -61,5 +67,25 @@ export function NameDialog({ slug, id, moves, flash, level, backHref }: Props) {
         </button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+function NameField({ hasFailed }: Pick<Props, "hasFailed">) {
+  return (
+    <>
+      <label className="flex flex-col">
+        <span className="sr-only">Username</span>
+
+        <input
+          name="name"
+          autocomplete="username"
+          placeholder="fx. Jungleboi87"
+          required
+          className="border border-surface-4 p-2 bg-surface-2 text-2 rounded-1"
+        />
+      </label>
+
+      {hasFailed && <p role="alert">Couldn't save it. Try again.</p>}
+    </>
   );
 }

@@ -504,7 +504,8 @@ first of the day's unsolved puzzles (the page's `skub-day` list) whose file is
 on the device and that isn't waiting to be sent; without one it isn't shown. On
 the offline puzzle page every solve is posted, a repeated one too, so it gets
 the dialog. A player without a name gets the name form; the name is queued with
-the solve, replayed in order, and the dialog shows their local (pending) name.
+the solve and replayed in order. Until it is sent, the offline puzzle page uses
+the first waiting name as the player's.
 
 ## Caching and prefetch
 

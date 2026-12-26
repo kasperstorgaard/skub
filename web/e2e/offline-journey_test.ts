@@ -70,15 +70,18 @@ test("@offline a puzzle URL opened offline shows the board its moves leave", asy
   context,
 }) => {
   const slug = await getLatestPuzzleSlug();
-  const solution = await getPuzzleSolution(slug);
+  // Short of solved, which would ask for a name over the board
+  const moves = (await getPuzzleSolution(slug)).slice(0, -1);
   await visitHomeAndKeep(page, slug);
 
   await context.setOffline(true);
-  await page.goto(`/puzzles/${slug}?moves=${encodeMoves(solution)}`);
+  await page.goto(`/puzzles/${slug}?moves=${encodeMoves(moves)}`);
 
-  const [, { x, y }] = solution.at(-1)!;
+  const [, { x, y }] = moves.at(-1)!;
   await expect(
-    page.getByRole("link", { name: `puck at ${x},${y}` }),
+    page.getByRole("link", {
+      name: new RegExp(`^(puck|blocker) at ${x},${y}$`),
+    }),
   ).toBeVisible();
 });
 
@@ -163,6 +166,35 @@ test("@offline a solve made offline is on the solutions page once back online", 
     await expect(solutions.ownSolve(player.name)).toBeVisible({
       timeout: 2_000,
     });
+  }).toPass({ timeout: 20_000 });
+});
+
+test("@offline a new player names themselves offline and is on the solutions page under that name", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  // The banner would cover the board's corner
+  await context.addCookies([
+    { name: "tracking_id", value: "declined", url: baseURL! },
+  ]);
+  const slug = await getLatestPuzzleSlug();
+  await visitHomeAndKeep(page, slug);
+  await context.setOffline(true);
+  await page.goto(`/puzzles/${slug}?level=${await getAuthoredLevel(slug)}`);
+  const puzzle = new PuzzlePage(page);
+  await puzzle.solveByClicking(await getPuzzleSolution(slug));
+  const name = uniqueName("newoff");
+  await puzzle.submitName(name);
+  await expect(page.getByRole("dialog")).toContainText("Saved on this device");
+
+  await context.setOffline(false);
+
+  // The queue is sent behind the page's back: reload until it is there
+  const solutions = new SolutionsPage(page);
+  await expect(async () => {
+    await solutions.goto(slug);
+    await expect(solutions.ownSolve(name)).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
 });
 
