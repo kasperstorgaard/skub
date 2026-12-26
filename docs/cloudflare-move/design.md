@@ -480,10 +480,12 @@ lint).
 - The page calls `navigator.storage.persist()` when a solve is queued, not for
   puzzle files, which can be fetched again; it's Window-only, and Firefox asks
   the player.
-- Queued solves stay with their player. They are sent before a login or logout.
-  If they can't be, a login goes ahead and they count for the account; a logout
-  stops, says why, and lets the player log out anyway, which deletes them.
-  Otherwise they would name a new player for good.
+- Queued solves stay with their player, or they would name a new one for good.
+  With JS and a service worker, the profile page's "Log in" and "Log out" send
+  them first, for up to ~5 s. What can't be sent doesn't stop a login, and
+  counts for the account. It does stop a logout: a dialog says how many solves
+  are waiting, and "Log out anyway" deletes them once the logout has gone
+  through, under the send lock.
 - Cookies change only from the server's response. The service worker has no
   signing key: `server/` never reaches its bundle.
 - After a sync open pages hear about it, so "saved on this device" quietly
