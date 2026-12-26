@@ -36,7 +36,8 @@ it offers). Perfect is solving in the level's moves left.
   rule.
 - **Each level keeps its own high score** ([levels.md](levels.md)). It counts
   Stars and Pioneer, in place of Solved, Perfect and Pioneer, and the profile
-  and home stats switch with it (lead's call).
+  and home stats switch with it (lead's call). Ties break on most pioneers, then
+  most stars.
 
 **Pioneer** leaves the stars and gets its own icon.
 
@@ -85,7 +86,7 @@ lands last, item 7 as listed, deletes the TODO item.
    home stats count Stars and Pioneer. A puzzle tops out at 2 stars until
    item 6. About 16, possibly 32: the three stores, the cookie and the pages
    change, and splitting the storage from the mark would leave halves. Over
-   budget, approved by Kasper. Needs the open question.
+   budget, approved by Kasper.
 4. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
    after the celebration's stars land. About 4.
 5. **Easy below the top is one star.** About 4.
@@ -100,11 +101,6 @@ lands last, item 7 as listed, deletes the TODO item.
 
 The KV import ([levels.md](levels.md), item 8) maps old pioneer stars to the
 icon.
-
-## Open questions
-
-1. **How are high score ties broken** (item 3)? Today most pioneers, then most
-   perfects. Proposed: most pioneers, then most stars.
 
 ## Non-goals
 
