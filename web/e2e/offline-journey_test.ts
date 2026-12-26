@@ -38,10 +38,11 @@ test("@offline offline Home follows what the player did last", async ({
   await page.getByRole("button", { name: "I'm ready!" }).click();
   await expect(page).toHaveURL(/\/$/);
   // Refreshed in the background, which nothing on the page shows
-  await page.waitForFunction(async () => {
-    const copy = await caches.match("/?offline");
-    return (await copy?.text())?.includes("Starter puzzle");
-  });
+  await expect
+    .poll(() =>
+      page.evaluate(async () => (await caches.match("/?offline"))?.text()),
+    )
+    .toContain("Starter puzzle");
 
   await context.setOffline(true);
   await page.goto("/highscore");
