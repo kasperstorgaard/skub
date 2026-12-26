@@ -426,8 +426,9 @@ URL whose file is on the device gets the offline puzzle page, and any other page
 gets offline Home, whose status line offers to take the player back once they're
 online. The limit is the same for a fresh board: the offline puzzle page has no
 level choice, so a slow connection that works shouldn't lead to it. Forms and
-`/auth/` have no limit, as the server may be halfway through them. With no
-stored page to show, the wait goes on.
+`/auth/` have no limit, as the server may be halfway through them. Nor has
+offline Home's way back, so a connection that is always slow still gets there.
+With no stored page to show, the wait goes on.
 
 ### Offline Home
 

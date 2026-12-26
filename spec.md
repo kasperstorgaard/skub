@@ -18,6 +18,8 @@ as the browser keeps trying.
   agreed when the stand-in was a copy of the same page. The offline puzzle page
   has no level button and no rating, and doesn't open at the player's level, so
   a slow connection that works shouldn't lead there.
+- **A second try waits.** "Continue where you were going" has no limit, so a
+  connection that is always slow still gets the player there.
 - **Login and logout, and forms, get no limit.** The server may be halfway
   through them, and a second try could fail or do it twice.
 - **Offline Home keeps looking for the connection,** every 5 seconds: after a

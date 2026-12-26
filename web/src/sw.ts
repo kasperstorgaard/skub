@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { getCacheName, getUnusedCaches } from "@/lib/builds.ts";
 import {
+  getOfflineTarget,
   getPuzzleFileHref,
   getPuzzleSlug,
   OFFLINE_PUZZLE,
@@ -126,11 +127,18 @@ async function load({ request, preloadResponse }: FetchEvent) {
   return preloaded ?? fetch(request);
 }
 
+/** Offline Home's own way back: the player chose to wait, so a slow connection gets there. */
+function isSecondTry({ url, referrer }: Request) {
+  const { pathname, search } = new URL(url);
+  return !!referrer && getOfflineTarget(referrer) === pathname + search;
+}
+
 /** Rejects when a page hangs. Not for writes and `/auth/`: the server may be halfway through. */
-function limit({ method, url }: Request, loading: Promise<Response>) {
-  if (method !== "GET" || new URL(url).pathname.startsWith("/auth/")) {
-    return loading;
-  }
+function limit(request: Request, loading: Promise<Response>) {
+  const { method, url } = request;
+  const isAuth = new URL(url).pathname.startsWith("/auth/");
+  if (method !== "GET" || isAuth || isSecondTry(request)) return loading;
+
   const timeout = new Promise<never>((_, reject) =>
     setTimeout(reject, PAGE_TIMEOUT),
   );
@@ -141,12 +149,10 @@ function limit({ method, url }: Request, loading: Promise<Response>) {
 async function page(event: FetchEvent) {
   const { request } = event;
   const loading = load(event);
+  event.waitUntil(refreshAfter(request, loading));
   try {
     const response = await limit(request, loading);
     event.waitUntil(note(event.resultingClientId, response));
-    if (request.method === "GET" && response.ok) {
-      event.waitUntil(refresh(getDay(response)));
-    }
     return response;
   } catch {
     // A form's way back is the page it was on, not the URL it posted to
@@ -180,6 +186,16 @@ async function readStale(cache: Cache) {
 /** The UTC day of a response's `Date` header: "Sat, 26 Dec 2026". */
 function getDay(response: Response) {
   return response.headers.get("date")?.slice(0, 16);
+}
+
+/** Once a page has loaded, however late. */
+async function refreshAfter({ method }: Request, loading: Promise<Response>) {
+  try {
+    const response = await loading;
+    if (method === "GET" && response.ok) await refresh(getDay(response));
+  } catch {
+    // The next page tries again
+  }
 }
 
 /** Fetches the stored pages again after a write, or when a copy is from another day. */
