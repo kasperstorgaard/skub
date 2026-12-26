@@ -1315,6 +1315,8 @@ design in [design.md](design.md).
   cards, until a design works (levels.md, Non-goals).
 - **Amended by [74](#74-stars-reward-the-harder-levels):** a puzzle's best stars
   count, not the highest level's, with the moves of the solve that earned them.
+- **Amended by [76](#76-the-level-is-a-rolling-preference):** the board names
+  the level on a button that switches it. Cards still don't.
 
 ## 71. The picker is the only level choice
 
@@ -1326,6 +1328,8 @@ design in [design.md](design.md).
   wants another level opens the puzzle again. Amends
   [67](#67-levels-replace-flash-and-skill-before-the-switch) (the lock cookie
   and the toolbar's level label).
+- **Amended by [76](#76-the-level-is-a-rolling-preference):** the level is
+  remembered, and a button on the puzzle page opens the picker again.
 - **Alternatives:** a lock that stops a player from going up a level for 24 h,
   with a toolbar label reopening the picker.
 - **Why:** Kasper's product call: simpler. The dialog up front is the one place
@@ -1347,6 +1351,9 @@ design in [design.md](design.md).
   picker's form is a POST that writes the profile when the box is checked with
   Hard picked, then 303s to `?level=`. Amends
   [71](#71-the-picker-is-the-only-level-choice) (Play was a plain GET).
+- **Amended by [76](#76-the-level-is-a-rolling-preference):** hard mode, its
+  checkbox and its profile switch give way to the remembered level. The pick
+  stays a POST.
 - **Alternatives:** the profile page only, keeping the picker a GET.
 - **Why:** Kasper's call: both.
 - **Accepted cost:** the pick no longer works offline as a plain navigation; the
@@ -1418,3 +1425,37 @@ design in [design.md](design.md).
 - **Why:** full page loads are already fast: SSR takes 2–4 ms, the store is in
   Amsterdam, assets are cached, and moves already run in the browser through
   `replaceState` and a signal.
+
+## 76. The level is a rolling preference
+
+- **Date:** 2026-12-25
+- **Decision:** the level a player last picked is remembered as their intent,
+  and the next puzzle opens at it. A puzzle that lacks it never changes it. The
+  puzzle page has a button naming the player's level that opens the picker; the
+  picker pops up by itself only while no level is remembered, with medium
+  preselected, and never on the tutorial or onboarding puzzles. The picker
+  offers all three levels on every puzzle, hints quietly which are the same
+  board, and names the chosen one; such a pick plays that board and stores the
+  solve at its level. Hard mode, its checkbox, profile switch and stored field
+  go, with no migration: `web/` isn't live and the import doesn't carry it. The
+  level is kept in the profile cookie and the PlayerDO. The button shows on
+  every puzzle, solved boards included; the tutorial and onboarding ones name
+  their own board (easy), and a link opened at another level names that board's
+  level (the lead's default, not asked). Switching mid-puzzle happens in the
+  picker, whose Continue is the confirmation, and starts the new board fresh.
+  Build order: rolling level first, before the stars stack and the switch.
+  Amends [70](#70-a-player-sees-the-highest-level-solved) (the board names a
+  level), [71](#71-the-picker-is-the-only-level-choice) (no in-play control) and
+  [72](#72-hard-mode-is-set-from-the-picker-and-the-profile) (hard mode). Plan
+  in [levels.md](levels.md#a-rolling-level); open: a sketch for the button and
+  the equal-levels hint.
+- **Alternatives:** asking on every puzzle, with hard mode as the only lasting
+  setting.
+- **Why:** Kasper's product call: the next play should default to the level the
+  player last chose, and one remembered level covers what hard mode did. Not
+  disabling hard lets people think it is hard if they want to.
+- **Accepted cost:** the level can now be switched from the board, so climbing
+  easy, medium, hard takes a tap rather than reopening the puzzle. The climb was
+  already accepted in 71. A "Hard" pick on a medium board is stored and listed
+  as medium, with no merged display: Kasper's call that players rarely notice
+  the two are equal on a day.

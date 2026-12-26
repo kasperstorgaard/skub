@@ -74,8 +74,13 @@ has exactly the starts its `minMoves` calls for.
   the picker up front is the one place difficulty is chosen
   ([decision 71](decisions.md#71-the-picker-is-the-only-level-choice)). A player
   who wants another level opens the puzzle again.
+  [A rolling level](#a-rolling-level) replaces this with a button on the puzzle
+  page ([decision 76](decisions.md#76-the-level-is-a-rolling-preference)).
 
 ### Picking a level
+
+How this was first built; [A rolling level](#a-rolling-level) changes when the
+picker shows, where it is opened from and which levels it offers.
 
 - **The picker is a page sub-state** (decision 59), derived on the bare URL
   (`search === ""`) of a puzzle with two or more levels, when hard mode is off.
@@ -102,8 +107,12 @@ has exactly the starts its `minMoves` calls for.
   leaves no level control in the toolbar. The Flash dialog, the stuck-player
   nudge, and the `flash_on` and `flash_explained` cookies go too. A nudge toward
   an easier level can come back later if needed.
+  [A rolling level](#a-rolling-level) brings a level button to the page
+  (decision 76).
 
 ### Hard mode
+
+Replaced by the remembered level: [A rolling level](#a-rolling-level).
 
 - **The only lasting setting;** there is no permanent easy or medium. One
   contract for both PRs that touch it: `hardMode: boolean` in the signed profile
@@ -243,7 +252,8 @@ difference), and design.md and rollout.md where it changes what they say.
     `POST
     /puzzles/[slug]/flash`, `flash_on` and `flash_explained`, and
     their e2e. Mostly deletion. It leaves no level control in the toolbar: a
-    player changes level by opening the puzzle again. Landed. `?variant=flash`,
+    player changes level by opening the puzzle again (until
+    [A rolling level](#a-rolling-level), decision 76). Landed. `?variant=flash`,
     stored Flash solves and the Flash star stay; the Flash-to-level mapping
     (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller, so
     items 8 and 10 bring the mapper back: the import maps past Flash solves, and
@@ -284,10 +294,96 @@ difference), and design.md and rollout.md where it changes what they say.
   and an 8-move one hard. Levels are move bands because moves are what the
   solver can guarantee, and the picker only claims length. Grading levels by a
   difficulty score waits for the scoring revamp (TODO.md, Scoring).
-- A nudge toward an easier level, level analytics (step 6), and an in-play level
-  switch (decision 71).
-- **Showing the level played,** on the board or on a solved puzzle's card. No
-  design worked yet, so nothing names the level for now; it waits in TODO.md
-  with the header redesign. Item 19 drops the `difficulty` label with nothing in
-  its place.
+- A nudge toward an easier level and level analytics (step 6). An in-play level
+  switch was one too, until [A rolling level](#a-rolling-level) (decision 76).
+- **Showing the level played** on a solved puzzle's card. No design worked yet;
+  it waits in TODO.md with the header redesign. The board was here too, until
+  [A rolling level](#a-rolling-level) (decision 76) planned its level button.
+  Item 19 drops the `difficulty` label with nothing in its place.
 - Recomputing past stars.
+
+## A rolling level
+
+A change on top of the stack above, agreed with Kasper (2026-12-25) and recorded
+as [decision 76](decisions.md#76-the-level-is-a-rolling-preference). The level
+stops being asked per puzzle: it is remembered, shown on the puzzle page and
+changed from there.
+
+### Behaviour
+
+1. **The remembered level is what the player intends to play,** the one they
+   last picked, kept in the profile cookie and the PlayerDO, so it follows a
+   logged-in player as late as the resync allows
+   ([decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)).
+   Only a pick changes it: opening a `?level=` link, an old link or a puzzle
+   that lacks the level doesn't.
+2. **The next puzzle opens at it.** A bare puzzle URL 303s to `?level=`. A
+   puzzle that lacks the level opens at the board it equals.
+3. **The picker pops up by itself only the first time,** while no level is
+   remembered, with medium preselected. It never pops up by itself on the
+   tutorial or onboarding puzzles: there it opens only from the button.
+4. **A button on every puzzle, solved boards included, names the level** and
+   opens the picker. This is the only other way the picker shows, and it works
+   without JS. The tutorial and the onboarding puzzles have it too and name
+   their own board, so the tutorial shows itself as easy. On a link opened at
+   another level it names that board's level, and the remembered one stays (the
+   lead's default, not asked).
+5. **The picker always offers all three levels.** None is disabled. Where two
+   are the same board on a puzzle (under 9 moves, hard is the full board, as
+   medium is on a 7–8 move one), a quiet hint in the picker says they're equal;
+   with one level, all three are. It is never a warning or a correction.
+6. **The chosen level is what's named,** on the button and in the picker: a
+   player who picks hard reads "Hard", even when that board equals medium that
+   day. Whoever wants to think it's hard may. The pick plays the board it equals
+   and the solve is stored at that board's level, so scoring and the high score
+   don't change: that board is the puzzle's top one, which already earns full
+   stars. Only older puzzles are affected: new dailies aim at 9+ moves, so they
+   have all three levels. So a "Hard" pick on such a puzzle shows under Medium
+   in the solutions tabs and high score, with no merged "Hard · Medium" display:
+   players rarely notice the two are equal on a day.
+7. **Switching mid-puzzle starts the new board fresh.** The switch happens in
+   the picker, and its Continue (wording open) is the confirmation; there is no
+   separate one.
+8. **Hard mode is gone.** Remembering hard does what it did. The checkbox in the
+   picker, the switch on the profile page and the stored field go. No migration
+   is needed: `web/` isn't live, so no real player has hard mode on, and the
+   import doesn't carry it.
+
+The URL still names the board's level, and the tutorial and the onboarding
+puzzles still play as authored. Stars and scoring are untouched.
+
+Build order: rolling level first, before the [stars stack](stars.md) and the
+switch.
+
+### Stack (bottom first)
+
+Rule 13 estimates; each PR runs the risk-score skill when it opens and splits by
+goal if it scores over 8. Each updates design.md and parity.md where it changes
+what they say. The button comes first, so a remembered level never lands without
+a way to change it.
+
+1. **A player changes level from the board.** The button, the picker opened from
+   it as a page sub-state (decision 59) with all three levels offered, and the
+   new level's board. Nothing is remembered yet: the pick's POST only 303s to
+   `?level=`, and the button names the board's level. About 8. Needs the sketch.
+2. **The next puzzle opens at your level.** A pick is remembered, a bare URL
+   goes to it, the button and picker name it, and the picker pops up only when
+   nothing is remembered, medium preselected. Until item 3, hard mode still
+   wins: a player with it on opens at hard whatever they last picked. Accepted,
+   as no real player has it. About 8.
+3. **Hard mode is gone.** The checkbox, the profile switch and the field, with
+   no migration. About 8.
+
+### Open
+
+- **A sketch for the button and the equal-levels hint** (item 1). The button
+  sits in the header and score badge spot, where earlier level labels failed
+  (TODO.md, "The board and the cards show the level played"), and would finish
+  that item. It only covers the board: whether the cards still need a label is
+  settled with it.
+
+### Non-goals
+
+- Changes to scoring, stars or the high score.
+- Guessing a level from how the player plays.
+- Any change to the Deno app.

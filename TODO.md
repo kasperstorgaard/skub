@@ -158,17 +158,19 @@ PR finishes only part of an item, trim the item to what is left.
   Email Routing, since DNS is there), set up before the switch (rollout.md,
   switch runbook).
 
-- **The board and the cards show the level played.** Since decision 71 nothing
-  on the board says which level is played, and a solved puzzle's card (archive,
+- **The board and the cards show the level played** (plan for the board:
+  [A rolling level](docs/cloudflare-move/levels.md#a-rolling-level)). Nothing on
+  the board says which level is played, and a solved puzzle's card (archive,
   calendar, home) doesn't name the level its stars are from. A plain label
   beside the score badge looked wrong, and the moves / best counter isn't in a
   good spot either, so the two get one design pass together (a sketch first),
-  folding in "The score badge reads at a glance" below. The level is a label,
-  not a control: switching stays in the picker (decision 71). Tried and
+  folding in "The score badge reads at a glance" below. On the board the level
+  is planned as a button that opens the picker (decision 76). Tried and
   rejected: a muted label, a stat line under the title, a bar under the board,
   and a smaller label-over-badge column; closest was the label over the badge
   with the target raised like a price's cents. Parked work: #497, #498. Not now
-  (2026-12-25): no design worked, so no level indication anywhere.
+  for the cards (2026-12-25): no design worked, so they name no level; the
+  board's button waits on a sketch.
 
 - **The hint dialog reads as tight as the rest.** Its wording grew per state and
   drifted: "You've gone a bit off track" grades the play, "(optimal is N)" reads
@@ -254,10 +256,11 @@ PR finishes only part of an item, trim the item to what is left.
 ## Play
 
 - **A stuck player can step down a level.** With Flash gone, a player stuck on
-  hard has no in-play way to an easier level; they reopen the puzzle and pick
-  again. A nudge during play could offer the next level down. Careful with tone:
-  it can read as "this is too hard for you". Copy states facts, never grades,
-  and it only ever points down.
+  hard has no in-play way to an easier level until the level button lands
+  (decision 76); they reopen the puzzle and pick again. A nudge during play
+  could offer the next level down. Careful with tone: it can read as "this is
+  too hard for you". Copy states facts, never grades, and it only ever points
+  down.
 
 - **A first solver names themselves inside the celebration.** After the switch,
   the name form and the celebration become one outcome view: solving as a new
