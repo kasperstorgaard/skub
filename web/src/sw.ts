@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-// Makes this a module, so `self` can be redeclared
+// oxlint-disable-next-line unicorn/require-module-specifiers -- a module, so `self` can be redeclared
 export {};
 
 // Inlined by integrations/service-worker.ts
