@@ -1,7 +1,7 @@
 // oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 /**
- * Canonical solution counts within twice the remaining moves, at each step of a
- * solution. Cached under `scoring/study/counts/`; uncached boards can take half a
+ * Canonical solution counts at each step of a solution, within a budget that is
+ * twice the remaining moves, or what is left of twice the whole. Cached under `scoring/study/counts/`; uncached boards can take half a
  * minute and several GB each.
  */
 import { createHash } from "node:crypto";
@@ -19,6 +19,9 @@ const CACHE_DIR = join(STUDY_DIR, "counts");
 // As in canonical-prototype.ts.
 const LIMITS = { states: 4_000_000, nodes: 300_000, solutions: 10_000 };
 
+/** `remaining`: 2 × moves left. `total`: 2 × all moves, less those made. */
+export type Budget = "remaining" | "total";
+
 export type Count = {
   irreducible: number;
   direct: number;
@@ -26,11 +29,12 @@ export type Count = {
   lowerBound: boolean;
 };
 
-function count(board: Board, solution: Move[]): Count[] {
+function count(board: Board, solution: Move[], kind: Budget): Count[] {
   const growth = measureGrowth(board, solution, LIMITS.states);
 
   return solution.map((_, k) => {
-    const budget = 2 * (solution.length - k);
+    const budget =
+      kind === "total" ? 2 * solution.length - k : 2 * (solution.length - k);
     const state = resolveMoves(board, solution.slice(0, k));
     const found = countSolutions(state, Math.min(budget, growth.complete - k), {
       distance: growth.distanceFrom,
@@ -48,11 +52,16 @@ function count(board: Board, solution: Move[]): Count[] {
   });
 }
 
-export function cachedCounts(board: Board, solution: Move[]): Count[] {
+export function cachedCounts(
+  board: Board,
+  solution: Move[],
+  budget: Budget,
+): Count[] {
   const key = JSON.stringify([
     encodeBoard(board),
     encodeMoves(solution),
     LIMITS,
+    ...(budget === "total" ? [budget] : []),
   ]);
   const path = join(
     CACHE_DIR,
@@ -60,7 +69,7 @@ export function cachedCounts(board: Board, solution: Move[]): Count[] {
   );
   if (existsSync(path)) return JSON.parse(readFileSync(path, "utf8"));
 
-  const counts = count(board, solution);
+  const counts = count(board, solution, budget);
   mkdirSync(CACHE_DIR, { recursive: true });
   writeFileSync(path, JSON.stringify(counts));
   return counts;

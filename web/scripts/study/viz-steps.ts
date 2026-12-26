@@ -1,9 +1,10 @@
 // oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 /**
  * A measure at each step of a board's first optimal solution, drawn as one
- * waveform track per board into `scoring/study/{steps,solutions}.{svg,png}`.
+ * waveform track per board into `scoring/study/{steps,solutions*}.{svg,png}`.
  *
  *   bun run scripts/study/viz-steps.ts [--metric=moves|solutions]
+ *     [--budget=remaining|total|compare]  (solutions only)
  *     [--rows="label=ref,ref;label=ref"] [--refs=ref,ref]
  */
 import { chromium } from "@playwright/test";
@@ -15,7 +16,7 @@ import type { Move } from "../../src/game/types.ts";
 import { flag } from "../lib/solve-boards.ts";
 import { measureSteps } from "./openings.ts";
 import { loadPool, type PoolBoard, solvePool, STUDY_DIR } from "./pool.ts";
-import { cachedCounts } from "./solution-counts.ts";
+import { type Budget, cachedCounts } from "./solution-counts.ts";
 
 const DEFAULT_ROWS = [
   "one route=p:heino,p:magne,p:manfred,c:candidate-12",
@@ -42,45 +43,91 @@ const DARK = "#1757ac";
 /** One bar: `outer` and the `core` within it, in the metric's scale units. */
 type Step = { outer: number; core: number; bound: boolean; note: string };
 
-const METRICS = {
-  moves: {
-    file: "steps",
-    title: "Moves at each step",
-    subtitle: "First optimal solution, step 1 on the left",
-    legend: ["legal moves", "good (stays optimal)"],
-    /** Pixels per scale unit, and the scale key. */
-    unit: 2,
-    key: { units: 10, label: "10 moves", width: 66 },
-    measure: (board: PoolBoard, solutions: Move[][]): Step[] =>
-      measureSteps(board.puzzle.board, solutions)[0].map((s) => ({
-        outer: s.choices,
-        core: s.good,
-        bound: false,
-        note: `${s.good}/${s.choices}`,
-      })),
+type Metric = {
+  file: string;
+  title: string;
+  subtitle: string;
+  legend: string[];
+  /** Pixels per scale unit, and the scale key. */
+  unit: number;
+  key: { units: number; label: string; width: number };
+  /** Side by side tracks; a lone one needs no label. */
+  panels: {
+    label: string;
+    measure: (board: PoolBoard, solutions: Move[][]) => Step[];
+  }[];
+};
+
+const moves = (board: PoolBoard, solutions: Move[][]): Step[] =>
+  measureSteps(board.puzzle.board, solutions)[0].map((s) => ({
+    outer: s.choices,
+    core: s.good,
+    bound: false,
+    note: `${s.good}/${s.choices}`,
+  }));
+
+const counts =
+  (budget: Budget) =>
+  (board: PoolBoard, solutions: Move[][]): Step[] =>
+    cachedCounts(board.puzzle.board, solutions[0], budget).map((c) => ({
+      outer: Math.log10(c.irreducible),
+      core: Math.log10(c.direct),
+      bound: c.lowerBound,
+      note: `${c.direct}/${c.irreducible}${c.lowerBound ? "*" : ""}`,
+    }));
+
+const BUDGETS = {
+  remaining: {
+    suffix: "",
+    subtitle: "Within twice the moves left",
+    panels: [{ label: "", measure: counts("remaining") }],
   },
-  solutions: {
-    file: "solutions",
-    title: "Solutions from each step",
-    subtitle: "Within twice the moves left, log scale, step 1 on the left",
-    legend: ["irreducible", "direct (no detours)"],
-    unit: 16,
-    key: { units: 1, label: "×10 solutions", width: 96 },
-    measure: (board: PoolBoard, solutions: Move[][]): Step[] =>
-      cachedCounts(board.puzzle.board, solutions[0]).map((c) => ({
-        outer: Math.log10(c.irreducible),
-        core: Math.log10(c.direct),
-        bound: c.lowerBound,
-        note: `${c.direct}/${c.irreducible}${c.lowerBound ? "*" : ""}`,
-      })),
+  total: {
+    suffix: "-total",
+    subtitle: "Whole solution within twice the optimal",
+    panels: [{ label: "", measure: counts("total") }],
+  },
+  compare: {
+    suffix: "-compare",
+    subtitle: "Two budgets",
+    panels: [
+      { label: "remaining: 2 × moves left", measure: counts("remaining") },
+      { label: "total: 2 × all moves", measure: counts("total") },
+    ],
   },
 };
 
-const name = flag("--metric=") ?? "moves";
-if (name !== "moves" && name !== "solutions") {
-  throw new Error(`Unknown metric: ${name}`);
+function pickMetric(name: string, budget: string): Metric {
+  if (name === "moves") {
+    return {
+      file: "steps",
+      title: "Moves at each step",
+      subtitle: "First optimal solution, step 1 on the left",
+      legend: ["legal moves", "good (stays optimal)"],
+      unit: 2,
+      key: { units: 10, label: "10 moves", width: 66 },
+      panels: [{ label: "", measure: moves }],
+    };
+  }
+  if (name !== "solutions") throw new Error(`Unknown metric: ${name}`);
+  if (!(budget in BUDGETS)) throw new Error(`Unknown budget: ${budget}`);
+
+  const { suffix, subtitle, panels } = BUDGETS[budget as keyof typeof BUDGETS];
+  return {
+    file: `solutions${suffix}`,
+    title: "Solutions from each step",
+    subtitle: `${subtitle}, log scale, step 1 on the left`,
+    legend: ["irreducible", "direct (no detours)"],
+    unit: 16,
+    key: { units: 1, label: "×10 solutions", width: 96 },
+    panels,
+  };
 }
-const metric = METRICS[name];
+
+const metric = pickMetric(
+  flag("--metric=") ?? "moves",
+  flag("--budget=") ?? "remaining",
+);
 
 const pool = loadPool();
 const boards = groups
@@ -100,7 +147,7 @@ function measure(board: PoolBoard) {
     ref: board.ref,
     minMoves: entry.minMoves,
     capped: entry.optimalCapped,
-    steps: metric.measure(board, solutions),
+    panels: metric.panels.map((panel) => panel.measure(board, solutions)),
   };
 }
 
@@ -111,15 +158,22 @@ const BAR = 10;
 const PITCH = 14;
 const LEFT = 204;
 const PAD = 24;
+// Wide enough for a column label.
+const GUTTER = 48;
 const SECTION = 40;
 
 const trackHeight = Math.max(
   28,
-  Math.max(...all.flatMap((t) => t.steps.map((s) => s.outer))) * metric.unit +
+  Math.max(...all.flatMap((t) => t.panels.flat().map((s) => s.outer))) *
+    metric.unit +
     14,
 );
-const longest = Math.max(...all.map((t) => t.steps.length));
-const width = Math.max(520, LEFT + longest * PITCH + PAD);
+const longest = Math.max(...all.map((t) => t.panels[0].length));
+const panelWidth = longest * PITCH + GUTTER;
+const width = Math.max(
+  520,
+  LEFT + metric.panels.length * panelWidth - GUTTER + PAD,
+);
 
 const text = (x: number, y: number, body: string, attrs = "") =>
   `<text x="${x}" y="${y}" fill="${INK}" ${attrs}>${body.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</text>`;
@@ -161,6 +215,15 @@ parts.push(
 parts.push(text(scaleX + 12, keyY + 9, metric.key.label, small));
 
 let y = keyY + 24;
+if (metric.panels.length > 1) {
+  y += 20;
+  for (const [p, panel] of metric.panels.entries()) {
+    parts.push(
+      text(LEFT + p * panelWidth, y + 8, panel.label, `font-size="12"`),
+    );
+  }
+  y += 8;
+}
 for (const group of groups) {
   if (group.label) {
     parts.push(
@@ -189,22 +252,24 @@ for (const group of groups) {
         `${small} text-anchor="end"`,
       ),
     );
-    for (const [i, step] of track.steps.entries()) {
-      const x = LEFT + i * PITCH;
-      parts.push(
-        bar(x, middle, step.outer, LIGHT),
-        bar(x, middle, step.core, DARK),
-      );
-      if (step.bound) {
-        const top = middle - barHeight(step.outer) / 2;
-        parts.push(boundMark(x + BAR / 2, top - 5));
+    for (const [p, steps] of track.panels.entries()) {
+      for (const [i, step] of steps.entries()) {
+        const x = LEFT + p * panelWidth + i * PITCH;
+        parts.push(
+          bar(x, middle, step.outer, LIGHT),
+          bar(x, middle, step.core, DARK),
+        );
+        if (step.bound) {
+          const top = middle - barHeight(step.outer) / 2;
+          parts.push(boundMark(x + BAR / 2, top - 5));
+        }
       }
     }
     y += trackHeight;
   }
 }
 
-if (all.some((t) => t.steps.some((step) => step.bound))) {
+if (all.some((t) => t.panels.flat().some((step) => step.bound))) {
   y += 20;
   parts.push(boundMark(PAD + 3, y - 4));
   const note = "lower bound: the search stopped short of the budget";
@@ -235,8 +300,11 @@ await page.setContent(`<body style="margin:0">${svg}</body>`);
 await page.screenshot({ path: pngPath });
 await browser.close();
 
-for (const t of all) {
-  const counts = t.steps.map((s) => s.note).join(" ");
-  console.log(`${t.ref.padEnd(20)} ${counts}`);
+for (const [p, panel] of metric.panels.entries()) {
+  if (panel.label) console.log(panel.label);
+  for (const t of all) {
+    const notes = t.panels[p].map((s) => s.note).join(" ");
+    console.log(`${t.ref.padEnd(20)} ${notes}`);
+  }
 }
 console.log(`\n${svgPath}\n${pngPath}`);
