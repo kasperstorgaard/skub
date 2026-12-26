@@ -18,12 +18,18 @@ export default defineConfig({
     {
       name: "mobile",
       use: { ...devices["iPhone 15"] },
-      grepInvert: /@desktop-only|@nojs-only/,
+      grepInvert: /@desktop-only|@nojs-only|@offline/,
+    },
+    {
+      // Playwright's WebKit fails every navigation under setOffline
+      name: "mobile-offline",
+      use: { ...devices["Pixel 7"] },
+      grep: /@offline/,
     },
     {
       name: "desktop-nojs",
       use: { ...devices["Desktop Chrome"], javaScriptEnabled: false },
-      grepInvert: /@js-only|@mobile-only/,
+      grepInvert: /@js-only|@mobile-only|@offline/,
     },
   ],
 });

@@ -41,7 +41,6 @@ export default [
   ["src/layouts/**", "full"],
   // Serves every page; built by integrations/, so no page imports it
   ["src/sw.ts", "full"],
-  ["src/lib/same-utc-day.ts", "full"],
   ["src/middleware.*", "full"],
   // Not reachable from a page or test import graph root
   ["src/worker.ts", "full"],

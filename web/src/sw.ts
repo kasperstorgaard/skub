@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
-import { isSameUtcDay } from "@/lib/same-utc-day.ts";
+// Makes this a module, so `self` can be redeclared
+export {};
 
 // Inlined by integrations/service-worker.ts
 declare const SW_MANIFEST: { version: string; assets: string[] };
@@ -9,7 +10,7 @@ const { version, assets } = SW_MANIFEST;
 // One cache per build: a new worker drops the previous build's
 const CACHE = `skub-${version}`;
 const OFFLINE_HOME = "/?offline";
-// Present while offline Home is older than the player's last write
+// Holds the id of the last write offline Home may not show yet
 const STALE = "/__stale";
 
 self.addEventListener("install", (event) => {
@@ -47,6 +48,8 @@ async function activate() {
   await Promise.all(
     names.filter((name) => name !== CACHE).map((name) => caches.delete(name)),
   );
+  // The request goes out while the worker starts
+  await self.registration.navigationPreload.enable();
   await self.clients.claim();
 }
 
@@ -54,8 +57,11 @@ async function activate() {
 async function page(event: FetchEvent) {
   const { request } = event;
   try {
-    const response = await fetch(request);
-    if (request.method === "GET" && response.ok) event.waitUntil(refresh());
+    const preloaded: Response | undefined = await event.preloadResponse;
+    const response = preloaded ?? (await fetch(request));
+    if (request.method === "GET" && response.ok) {
+      event.waitUntil(refresh(getDay(response)));
+    }
     return response;
   } catch {
     // A form's way back is the page it was on, not the URL it posted to
@@ -76,22 +82,29 @@ async function asset(request: Request) {
 
 async function markStale() {
   const cache = await caches.open(CACHE);
-  await cache.put(STALE, new Response());
+  await cache.put(STALE, new Response(crypto.randomUUID()));
+}
+
+async function readStale(cache: Cache) {
+  const marker = await cache.match(STALE);
+  return marker?.text();
+}
+
+/** The UTC day of a response's `Date` header: "Sat, 26 Dec 2026". */
+function getDay(response: Response) {
+  return response.headers.get("date")?.slice(0, 16);
 }
 
 /** Fetches offline Home again after a write, or when the copy is from another day. */
-async function refresh() {
+async function refresh(today: string | undefined) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(OFFLINE_HOME);
-  const stale = await cache.delete(STALE);
-  const date = cached?.headers.get("date");
-  if (!stale && date && isSameUtcDay(new Date(date), new Date())) return;
-  try {
-    await storeOfflineHome(cache);
-  } catch {
-    // Not stored: try again on the next page
-    await markStale();
-  }
+  const stale = await readStale(cache);
+  if (!stale && cached && getDay(cached) === today) return;
+
+  await storeOfflineHome(cache);
+  // A write made meanwhile left its own id: that one stays
+  if (stale && (await readStale(cache)) === stale) await cache.delete(STALE);
 }
 
 async function storeOfflineHome(cache: Cache) {

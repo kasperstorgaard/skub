@@ -19,7 +19,7 @@ bun run check-calibration # ratings vs composite score (web/scoring/reports/)
 - Always `bunx --bun` for Oxlint, Oxfmt and Playwright; without `--bun` the shebang runs them on whatever Node is installed.
 - Tests import `test` from `bun:test` (plugin tests use `node:test`) and asserts from `@std/assert` (JSR mirror via `.npmrc`).
 - `@/` resolves to `src/` (tsconfig `paths`, as Astro documents).
-- E2E tags: `@js-only`, `@desktop-only`, `@mobile-only`, `@nojs-only`.
+- E2E tags: `@js-only`, `@desktop-only`, `@mobile-only`, `@nojs-only`, and `@offline`, which runs only on mobile Chromium: Playwright's WebKit can't load pages under `setOffline`.
 
 ## Unit tests
 
