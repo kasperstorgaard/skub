@@ -391,9 +391,13 @@ sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
   `/_astro/*` and module scripts are CORS requests, so without it islands on
   cached pages never hydrate offline.
 - **Builds:** a deploy doesn't break an open tab or a cached page. Every page
-  carries an `x-build` header; the per-build asset lists live in IndexedDB and
-  are pruned on activate. Pages refresh lazily after a deploy: on visit, when
-  the offline set lists them.
+  carries an `x-build` header, the same version the worker is built with, and
+  each build has its own asset cache. Assets are matched across all of them. The
+  worker notes the build of each tab it answers, in Cache Storage. On activate
+  it keeps its own cache and those of open tabs' builds, and everything while a
+  tab has no note (a first visit that never navigated). Cached puzzle pages will
+  keep their builds the same way. Pages refresh lazily after a deploy: on visit,
+  when the offline set lists them.
 - **Updates:** the browser checks for a new service worker on every navigation.
   A plain form POST goes straight to the network; if that fails the player gets
   offline Home, whose return is the page the form was on: the worker redirects

@@ -137,9 +137,14 @@ async function writeCookies(
   }
 }
 
-/** A copy of the response (its headers may be immutable) with `out`'s cookies the handler left alone. */
-function withCookies(upstream: Response, out: Headers): Response {
+/**
+ * A copy of the response (its headers may be immutable) with the build's version,
+ * and `out`'s cookies the handler left alone.
+ */
+function withHeaders(upstream: Response, out: Headers): Response {
   const response = new Response(upstream.body, upstream);
+  // The service worker keeps a build's files while a tab runs on it
+  response.headers.set("x-build", BUILD_VERSION);
   const ours = withoutOverridden(
     out.getSetCookie(),
     response.headers.getSetCookie(),
@@ -197,5 +202,5 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
   }
   if (legacy.userId) setLegacyUserId(out, legacy.userId, secure);
 
-  return withCookies(await next(), out);
+  return withHeaders(await next(), out);
 });

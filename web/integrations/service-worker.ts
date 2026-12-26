@@ -5,22 +5,27 @@ import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
 /**
- * Builds src/sw.ts to /sw.js, after the client assets, with the list of them
- * and a version that changes on every build inlined.
+ * Makes the build's version, defined as BUILD_VERSION, and builds src/sw.ts to
+ * /sw.js, after the client assets, with the list of them and the version inlined.
  */
 export function serviceWorker(): AstroIntegration {
+  const version = randomUUID();
   let srcDir = "";
 
   return {
     name: "skub-service-worker",
     hooks: {
+      "astro:config:setup": ({ updateConfig }) => {
+        const define = { BUILD_VERSION: JSON.stringify(version) };
+        updateConfig({ vite: { define } });
+      },
       "astro:config:done": ({ config }) => {
         srcDir = fileURLToPath(config.srcDir);
       },
       "astro:build:done": async ({ dir }) => {
         const files = await readdir(new URL("_astro/", dir));
         const manifest = {
-          version: randomUUID(),
+          version,
           assets: files.toSorted().map((file) => `/_astro/${file}`),
         };
 
