@@ -308,14 +308,20 @@ changed from there.
 ### Behaviour
 
 1. **The remembered level is what the player intends to play,** the one they
-   last picked. Only a pick changes it: opening a `?level=` link, an old link or
-   a puzzle that lacks the level doesn't.
+   last picked, kept in the profile cookie and the PlayerDO, so it follows a
+   logged-in player as late as the resync allows
+   ([decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)).
+   Only a pick changes it: opening a `?level=` link, an old link or a puzzle
+   that lacks the level doesn't.
 2. **The next puzzle opens at it.** A bare puzzle URL 303s to `?level=`. A
    puzzle that lacks the level opens at the board it equals.
 3. **The picker pops up by itself only the first time,** while no level is
-   remembered.
-4. **A button on the puzzle page names the player's level** and opens the
-   picker. This is the only other way the picker shows, and it works without JS.
+   remembered, with medium preselected.
+4. **A button on every puzzle names the level** and opens the picker. This is
+   the only other way the picker shows, and it works without JS. The tutorial
+   and the onboarding puzzles have it too and name their own board, so the
+   tutorial shows itself as easy. On a link opened at another level it names the
+   board's level, and the remembered one stays (the lead's default, not asked).
 5. **The picker always offers all three levels.** None is disabled. Where two
    are the same board on a puzzle (under 9 moves, hard is the full board, as
    medium is on a 7–8 move one), a quiet hint in the picker says they're equal;
@@ -329,13 +335,20 @@ changed from there.
    have all three levels. So a "Hard" pick on such a puzzle shows under Medium
    in the solutions tabs and high score, with no merged "Hard · Medium" display:
    players rarely notice the two are equal on a day.
-7. **Hard mode is gone.** Remembering hard does what it did. The checkbox in the
+7. **Switching mid-puzzle starts the new board fresh.** The switch happens in
+   the picker, and its Continue (wording open) is the confirmation; there is no
+   separate one.
+8. **Hard mode is gone.** Remembering hard does what it did. The checkbox in the
    picker, the switch on the profile page and the stored field go. No migration
    is needed: `web/` isn't live, so no real player has hard mode on, and the
    import doesn't carry it.
 
 The URL still names the board's level, and the tutorial and the onboarding
 puzzles still play as authored. Stars and scoring are untouched.
+
+This stack is built first, before the
+[stars stack](https://github.com/kasperstorgaard/skub/pull/522) and before the
+switch.
 
 ### Stack (bottom first)
 
@@ -347,47 +360,23 @@ a way to change it.
 1. **A player changes level from the board.** The button, the picker opened from
    it as a page sub-state (decision 59) with all three levels offered, and the
    new level's board. Nothing is remembered yet: the pick's POST only 303s to
-   `?level=`, and the button names the board's level. About 4–8. Needs open
-   questions 2, 3, 5 and 6.
+   `?level=`, and the button names the board's level. About 4–8. Needs the
+   sketch.
 2. **The next puzzle opens at your level.** A pick is remembered, a bare URL
    goes to it, the button and picker name it, and the picker pops up only when
-   nothing is remembered. Until item 3, hard mode still wins: a player with it
-   on opens at hard whatever they last picked. Accepted, as no real player has
-   it. About 8. Needs open questions 1 and 7.
+   nothing is remembered, medium preselected. Until item 3, hard mode still
+   wins: a player with it on opens at hard whatever they last picked. Accepted,
+   as no real player has it. About 8.
 3. **Hard mode is gone.** The checkbox, the profile switch and the field, with
    no migration. About 8.
 
-### Open questions
+### Open
 
-Not yet confirmed by Kasper. Each names the one stack item that needs it, order
-aside.
-
-1. **Where is the level remembered** (item 2)? Proposed: the profile cookie and
-   PlayerDO, so it follows a logged-in player, as late as the resync allows
-   ([decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)).
-2. **What does changing level mid-puzzle do** (item 1)? Proposed: the new
-   level's board starts fresh, and with moves on the board it asks first.
-   Without JS the pick is a form POST that 303s to `?level=`.
-3. **What do the button and equal levels look like** (item 1)? Proposed: both
-   wait for one sketch. The button sits in the header and score badge spot,
-   where earlier level labels failed (TODO.md, "The board and the cards show the
-   level played"), and would finish that item. The same sketch settles the hint
-   for equal levels. The button only covers the board: whether the cards still
-   need a label is open with it.
-4. **Where does this go in the order?** Proposed: before the switch, before or
-   after the [stars stack](https://github.com/kasperstorgaard/skub/pull/522),
-   whichever is ready. Neither needs the other.
-5. **Does the button show after a solve** (item 1)? Already set: Play again
-   keeps its level and offers no picker (decision 71), and Play next goes to a
-   bare URL, so from item 2 it opens at the remembered level. Open: whether the
-   button stays over a solved board, where it would offer the climb that
-   decision 71 keeps out of the celebration. No default yet.
-6. **What do the tutorial and onboarding puzzles show** (item 1)? They play as
-   authored. Proposed: no button, as there is nothing to pick.
-7. **What about a link opened at another level, and the first pick** (item 2)?
-   What the button names when a `?level=` link differs from the remembered
-   level, and which level is preselected while nothing is remembered. No default
-   yet.
+- **A sketch for the button and the equal-levels hint** (item 1). The button
+  sits in the header and score badge spot, where earlier level labels failed
+  (TODO.md, "The board and the cards show the level played"), and would finish
+  that item. It only covers the board: whether the cards still need a label is
+  settled with it.
 
 ### Non-goals
 

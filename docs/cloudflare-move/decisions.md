@@ -1367,15 +1367,22 @@ design in [design.md](design.md).
 - **Decision:** the level a player last picked is remembered as their intent,
   and the next puzzle opens at it. A puzzle that lacks it never changes it. The
   puzzle page has a button naming the player's level that opens the picker; the
-  picker pops up by itself only while no level is remembered. The picker offers
-  all three levels on every puzzle, hints quietly which are the same board, and
-  names the chosen one; such a pick plays that board and stores the solve at its
-  level. Hard mode, its checkbox, profile switch and stored field go, with no
-  migration: `web/` isn't live and the import doesn't carry it. Amends
+  picker pops up by itself only while no level is remembered, with medium
+  preselected. The picker offers all three levels on every puzzle, hints quietly
+  which are the same board, and names the chosen one; such a pick plays that
+  board and stores the solve at its level. Hard mode, its checkbox, profile
+  switch and stored field go, with no migration: `web/` isn't live and the
+  import doesn't carry it. The level is kept in the profile cookie and the
+  PlayerDO. The button shows on every puzzle, the tutorial and onboarding ones
+  naming their own board, and on a link opened at another level names the
+  board's (the lead's default, not asked). Switching mid-puzzle happens in the
+  picker, whose Continue is the confirmation, and starts the new board fresh.
+  This is built before the stars stack and the switch. Amends
   [70](#70-a-player-sees-the-highest-level-solved) (the board names a level),
   [71](#71-the-picker-is-the-only-level-choice) (no in-play control) and
   [72](#72-hard-mode-is-set-from-the-picker-and-the-profile) (hard mode). Plan
-  and open questions in [levels.md](levels.md#a-rolling-level).
+  in [levels.md](levels.md#a-rolling-level); open: a sketch for the button and
+  the equal-levels hint.
 - **Alternatives:** asking on every puzzle, with hard mode as the only lasting
   setting.
 - **Why:** Kasper's product call: the next play should default to the level the
