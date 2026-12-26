@@ -2,7 +2,7 @@
 import { readDeviceList } from "@/lib/device-list.ts";
 import {
   type Device,
-  getPuzzleSlug,
+  listSolvedSlugs,
   pickNextSlug,
   PUZZLE_CACHE,
 } from "@/lib/offline.ts";
@@ -11,9 +11,7 @@ import { readOutbox } from "@/lib/outbox.ts";
 export async function readDevice(): Promise<Device> {
   const cache = await caches.open(PUZZLE_CACHE);
   const saved = (await cache.keys()).map(({ url }) => new URL(url).pathname);
-  const waiting = (await readOutbox()).map(({ action }) =>
-    getPuzzleSlug(new URL(action, location.origin).pathname),
-  );
+  const waiting = listSolvedSlugs(await readOutbox());
   return { list: await readDeviceList(), saved, waiting };
 }
 

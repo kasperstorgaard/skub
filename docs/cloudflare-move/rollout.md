@@ -295,7 +295,7 @@ conventions. Login seeds a session rather than driving Auth0.
 - Offline Home (`/?offline&return=<url>`) and the offline solution dialog.
 - "Play next" as a concrete link, picked from the offline set.
 - Prefetch for the likely next page.
-- The solver precached for offline hints, with the offline/phone budget.
+- The solver precached for offline hints.
 - Login needs a connection: offline it lands on offline Home, with no extra
   text.
 - The offline e2e scenarios in [harness.md](harness.md#offline-e2e).

@@ -8,6 +8,8 @@ import {
   getPuzzleFileHref,
   getPuzzleSlug,
   pickNextSlug,
+  isHintWaiting,
+  listSolvedSlugs,
 } from "./offline.ts";
 
 test("getPuzzleFileHref() names a puzzle's file", () => {
@@ -202,4 +204,31 @@ test("getOfflineTarget() is nothing for Home itself", () => {
   const result = getOfflineTarget("https://skub.app/?offline");
 
   assertEquals(result, undefined);
+});
+
+test("listSolvedSlugs() names the puzzles solved, not those with a hint used", () => {
+  const result = listSolvedSlugs([
+    { action: "/puzzles/karla/hint?level=easy" },
+    { action: "/puzzles/alba?level=easy" },
+  ]);
+
+  assertEquals(result, ["alba"]);
+});
+
+test("isHintWaiting() finds the puzzle's hint at any level", () => {
+  const result = isHintWaiting(
+    [{ action: "/puzzles/karla/hint?level=easy" }],
+    "karla",
+  );
+
+  assertEquals(result, true);
+});
+
+test("isHintWaiting() is false with only a solve waiting", () => {
+  const result = isHintWaiting(
+    [{ action: "/puzzles/karla?level=easy" }],
+    "karla",
+  );
+
+  assertEquals(result, false);
 });

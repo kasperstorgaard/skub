@@ -498,12 +498,13 @@ lint).
   would send it: the write goes out plainly.
 - Every page can send, but loads the code only once a service worker controls
   it, outside its initial JS.
-- The page calls `navigator.storage.persist()` when a solve is queued, not for
-  puzzle files, which can be fetched again; it's Window-only, and Firefox asks
-  the player.
+- The page calls `navigator.storage.persist()` when a solve is queued, not for a
+  hint or puzzle files, which can be fetched again; it's Window-only, and
+  Firefox asks the player.
 - Queued solves stay with their player, or they would name a new one for good.
   With JS and a service worker, the profile page's "Log in" and "Log out" send
-  them first, for up to ~5 s. What can't be sent doesn't stop a login, and
+  them first, for up to ~5 s. A waiting hint isn't counted or mentioned: its
+  flag belongs to the device. What can't be sent doesn't stop a login, and
   counts for the account. It does stop a logout: a dialog says how many solves
   are waiting, and "Log out anyway" deletes them once the logout has gone
   through, under the send lock.
@@ -567,21 +568,23 @@ to "Saved.".
   URL in place and the dialog runs the Worker. A hint found is spent by posting
   the board with `hint_move` and `hint_left` to the hint route, which sets the
   per-puzzle "hint used" flag cookie (path-scoped, 24 h) and 303s to the board
-  with the hint; the dialog then shows it, whether or not the post got through
-  (offline it is queued like a solve). Without JS the form posts the board
-  alone, and the server solves from it (the Flash board under `?variant=flash`)
-  with the same solver and a small budget. It sets the flag and 303s to
+  with the hint; the dialog shows it without waiting for the post (offline it is
+  queued like a solve). Without JS the form posts the board alone, and the
+  server solves from it (the Flash board under `?variant=flash`) with the same
+  solver and a small budget. It sets the flag and 303s to
   `?hint=1&hint_move=…&hint_left=…` when it finds a hint; otherwise to
   `?hint=1&hint_none=1` with no flag, and the dialog says "No hint from here".
   The same goes for the Worker: out of budget or time lands on `hint_none=1` and
   posts nothing; only a crash says "No hint this time". The solve depends only
   on the request, so a replay gets the same 303.
 - **Allowance:** one hint per puzzle, checked from the server-rendered "hint
-  used" flag. A hint that can't be found isn't spent: the flag is set only with
-  a hint in hand. It's trust-based, because the solver is public code anyway.
-  The POST never refuses: setting the flag again is a no-op, so a replay is
-  safe. A typed `?hint=1` just runs the same search, and spends only if it finds
-  a hint. There is no limit in dev.
+  used" flag. The offline puzzle page is one document for every puzzle, so it
+  reads the flag cookie itself, and looks for a hint still waiting to be sent. A
+  hint that can't be found isn't spent: the flag is set only with a hint in
+  hand. It's trust-based, because the solver is public code anyway. The POST
+  never refuses: setting the flag again is a no-op, so a replay is safe. A typed
+  `?hint=1` just runs the same search, and spends only if it finds a hint. There
+  is no limit in dev.
 - **Language:** TypeScript, no Rust. `game/solver.ts` already packs states into
   typed arrays with a number-based visited set. Phones are limited by speed, not
   memory, and WASM's likely 1.5–2× wouldn't change which positions get a hint
@@ -592,15 +595,15 @@ to "Saved.".
   MB and no usable clock to stop on), so it covers ~77% of start positions and
   more as play goes on; the rest say "No hint from here".
 
-Budgets, lower offline and on low-end devices. Positions over the budget say "No
-hint available from here":
+Budgets, lower on low-end devices. Positions over the budget say "No hint
+available from here":
 
-| Use                     | States | Cost                                                                                    |
-| ----------------------- | ------ | --------------------------------------------------------------------------------------- |
-| Hint, phone and offline | 500k   | ~0.6–1 s, ~40 MB on a phone; covers ~93% of start and off-track positions, all mid-game |
-| Hint, desktop           | 3M     | ~1.5–2 s, ~165 MB; ~99%                                                                 |
-| Editor, desktop         | 3M     | ~1.5 s, ~160 MB                                                                         |
-| Editor, phone           | 1M     | ~70 MB                                                                                  |
+| Use             | States | Cost                                                                                    |
+| --------------- | ------ | --------------------------------------------------------------------------------------- |
+| Hint, phone     | 500k   | ~0.6–1 s, ~40 MB on a phone; covers ~93% of start and off-track positions, all mid-game |
+| Hint, desktop   | 3M     | ~1.5–2 s, ~165 MB; ~99%                                                                 |
+| Editor, desktop | 3M     | ~1.5 s, ~160 MB                                                                         |
+| Editor, phone   | 1M     | ~70 MB                                                                                  |
 
 The server's no-JS budget is under Hint controls without JS above. The page also
 stops the worker after ~1.5 s, so slow devices give up on time rather than state

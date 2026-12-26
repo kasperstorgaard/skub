@@ -8,6 +8,8 @@ export async function showQueued(
   solve: Parameters<typeof getSavedHref>[0],
   answered: Promise<boolean>,
 ) {
+  // Not for a hint: Firefox asks the player
+  navigator.storage.persist?.();
   history.replaceState(history.state, "", getSavedHref(solve));
   const [{ OfflineSolveDialog }, { findNextPuzzle }] = await Promise.all([
     import("@/components/offline-solve-dialog.tsx"),

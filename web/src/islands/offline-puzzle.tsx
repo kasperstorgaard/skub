@@ -20,6 +20,7 @@ import { showQueued } from "@/islands/show-queued.tsx";
 import {
   getPuzzleFileHref,
   getPuzzleSlug,
+  isHintWaiting,
   type PuzzleFile,
 } from "@/lib/offline.ts";
 import { submitForm } from "@/lib/submit-form.ts";
@@ -34,22 +35,36 @@ type OfflinePuzzleProps = {
   hasHintLimit: boolean;
 };
 
-type Found = { slug: string; puzzle: PuzzleFile; name: string | null };
+type Found = {
+  slug: string;
+  puzzle: PuzzleFile;
+  name: string | null;
+  hintUsed: boolean;
+};
 
-/** The first name waiting to be sent: the one the server will keep. */
-async function readWaitingName() {
+/** What waits on the device: the first name, which the server will keep, and the puzzle's hint. */
+async function readWaiting(slug: string) {
   try {
     const { readOutbox } = await import("@/lib/outbox.ts");
-    const entry = (await readOutbox()).find(({ fields }) => fields.name);
-    return entry?.fields.name ?? null;
+    const entries = await readOutbox();
+    const named = entries.find(({ fields }) => fields.name);
+    return {
+      name: named?.fields.name ?? null,
+      hintUsed: isHintWaiting(entries, slug),
+    };
   } catch {
-    return null;
+    return { name: null, hintUsed: false };
   }
 }
 
+/** The server's hint cookie, scoped to this puzzle's address. */
+function hasHintCookie() {
+  return document.cookie.split("; ").includes("hint_used=1");
+}
+
 /**
- * The address's puzzle, from its saved file (home when there is none), and the
- * player's name, which may still be waiting on the device.
+ * The address's puzzle, from its saved file (home when there is none), with the
+ * player's name and used hint, which may still be waiting on the device.
  */
 function usePuzzleFile(playerName: string | null) {
   const [found, setFound] = useState<Found>();
@@ -64,8 +79,13 @@ function usePuzzleFile(playerName: string | null) {
       const oldLink = getOldLinkHref(new URL(location.href), puzzle);
       if (oldLink) history.replaceState(null, "", oldLink);
       document.title = `${puzzle.name} · Skub`;
-      const name = playerName ?? (await readWaitingName());
-      setFound({ slug, puzzle, name });
+      const waiting = await readWaiting(slug);
+      setFound({
+        slug,
+        puzzle,
+        name: playerName ?? waiting.name,
+        hintUsed: hasHintCookie() || waiting.hintUsed,
+      });
     };
     load();
   }, []);
@@ -146,6 +166,7 @@ function Play({
   slug,
   puzzle,
   name,
+  hintUsed,
   progress,
   tutorialDone,
   hasHintLimit,
@@ -167,8 +188,7 @@ function Play({
         puzzle={puzzle}
         keepsSolves
         {...getBoardResult(slug, progress, play)}
-        // The hint cookie is the puzzle page's own, out of this page's sight
-        hintUsed={false}
+        hintUsed={hasHintLimit && hintUsed}
         hasHintLimit={hasHintLimit}
         title={
           <h1 className="text-text-1">

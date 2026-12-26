@@ -54,11 +54,28 @@ export function getOfflineTarget(href: string): string | undefined {
   return new URL(target, url.origin).pathname === "/" ? undefined : target;
 }
 
-/** What the device holds: the player's list, the saved files' paths, and the solves waiting to be sent. */
+/** A write waiting to be sent, by the address it posts to. */
+type Waiting = { action: string };
+
+/** The puzzles with a solve waiting, one per solve; hints wait too, but nobody is told. */
+export function listSolvedSlugs(entries: Waiting[]): string[] {
+  return entries.flatMap(
+    ({ action }) => getPuzzleSlug(action.split("?")[0]) ?? [],
+  );
+}
+
+/** Whether a hint used on the puzzle is waiting, at any level. */
+export function isHintWaiting(entries: Waiting[], slug: string) {
+  return entries.some(
+    ({ action }) => action.split("?")[0] === `/puzzles/${slug}/hint`,
+  );
+}
+
+/** What the device holds: the player's list, the saved files' paths, and the puzzles with a solve waiting to be sent. */
 export type Device = {
   list: DeviceList;
   saved: readonly string[];
-  waiting: readonly (string | undefined)[];
+  waiting: readonly string[];
 };
 
 /** The released puzzles whose files are saved; onboarding ones aren't in the rotation. */
@@ -79,7 +96,7 @@ export function pickNextSlug(
 ): string | undefined {
   const { list, saved, waiting } = device;
   // A waiting solve of another puzzle puts the player past onboarding too
-  const isPast = waiting.some((slug) => slug && list.unsolved.includes(slug));
+  const isPast = waiting.some((slug) => list.unsolved.includes(slug));
   const onboarding = list.onboarding.find(
     (slug) =>
       !isPast &&

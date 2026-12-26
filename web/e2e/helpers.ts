@@ -160,7 +160,6 @@ export async function addHintCookie(context: BrowserContext, slug: string) {
       value: "1",
       domain: hostname,
       path: pathname,
-      httpOnly: true,
     },
   ]);
 }
