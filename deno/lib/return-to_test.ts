@@ -23,6 +23,12 @@ Deno.test("getReturnTo - rejects a backslash-escaped host", () => {
   assertEquals(getReturnTo("/\\evil.example/profile", ORIGIN), "/");
 });
 
+Deno.test("getReturnTo - rejects a path that resolves to a protocol-relative host", () => {
+  const result = getReturnTo("/.//evil.example/profile", ORIGIN);
+
+  assertEquals(result, "/");
+});
+
 Deno.test("getReturnTo - rejects an absolute URL on another origin", () => {
   assertEquals(getReturnTo("https://evil.example/profile", ORIGIN), "/");
 });
