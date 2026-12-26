@@ -1,23 +1,21 @@
 // Saves the released puzzles the device lacks, slowly, while the page is open. Browser only.
+import { readDeviceList } from "@/lib/device-list.ts";
 import { getPuzzleFileHref, PUZZLE_CACHE } from "@/lib/offline.ts";
 import { savePuzzle } from "@/lib/save-puzzle.ts";
 
 // About 15 a minute
 const PAUSE = 4000;
 
-/** `total` is how many puzzles a full device keeps; `today` are the worker's to save. */
-export async function trickle(total: number, today: readonly string[]) {
-  const cache = await caches.open(PUZZLE_CACHE);
-  const saved = (await cache.keys()).map(({ url }) => new URL(url).pathname);
-  if (saved.length >= total) return;
-
+/** `today` are the worker's to save. */
+export async function trickle(today: readonly string[]) {
   try {
-    const response = await fetch("/api/puzzles");
-    if (!response.ok) return;
-    const slugs: string[] = await response.json();
-    const missing = slugs.filter(
-      (slug) =>
-        !today.includes(slug) && !saved.includes(getPuzzleFileHref(slug)),
+    const { onboarding, unsolved, solved } = await readDeviceList();
+    const cache = await caches.open(PUZZLE_CACHE);
+    const saved = new Set(
+      (await cache.keys()).map(({ url }) => new URL(url).pathname),
+    );
+    const missing = [...onboarding, ...unsolved, ...Object.keys(solved)].filter(
+      (slug) => !today.includes(slug) && !saved.has(getPuzzleFileHref(slug)),
     );
 
     /* oxlint-disable no-await-in-loop -- one at a time, to leave the connection to the page */

@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { getCacheName, getUnusedCaches } from "@/lib/builds.ts";
 import {
+  DEVICE_LIST,
   getOfflineTarget,
   getPuzzleFileHref,
   getPuzzleSlug,
@@ -208,7 +209,16 @@ async function refresh(today: string | undefined) {
 }
 
 async function storeDocuments(cache: Cache) {
-  await Promise.all(DOCUMENTS.map((path) => storeDocument(cache, path)));
+  await Promise.all([
+    ...DOCUMENTS.map((path) => storeDocument(cache, path)),
+    storeList(),
+  ]);
+}
+
+/** The player's list goes with the puzzle files, whatever the build. */
+async function storeList() {
+  const cache = await caches.open(PUZZLE_CACHE);
+  await cache.add(DEVICE_LIST);
 }
 
 async function storeDocument(cache: Cache, path: string) {

@@ -1,9 +1,13 @@
 // What the service worker and the offline puzzle page agree on.
+import type { DeviceList } from "@/game/recommendation.ts";
 import type { Puzzle } from "@/game/types.ts";
 import { getReturnTo } from "@/lib/return-to.ts";
 
 /** The document that answers any puzzle URL offline. */
 export const OFFLINE_PUZZLE = "/puzzles/offline";
+
+/** The player's list of puzzles to keep; the worker stores the answer. */
+export const DEVICE_LIST = "/api/puzzles";
 
 /** The cache of puzzle files, kept by every build. Bump with the file's shape: the worker drops the old name. */
 export const PUZZLE_CACHE = "skub-puzzles-1";
@@ -50,16 +54,50 @@ export function getOfflineTarget(href: string): string | undefined {
   return new URL(target, url.origin).pathname === "/" ? undefined : target;
 }
 
-/** The first listed puzzle whose file is saved (`saved` holds paths) and isn't excluded. */
+/** What the device holds: the player's list, the saved files' paths, and the solves waiting to be sent. */
+export type Device = {
+  list: DeviceList;
+  saved: readonly string[];
+  waiting: readonly (string | undefined)[];
+};
+
+function listSaved({ list, saved }: Device) {
+  return [
+    ...list.onboarding,
+    ...list.unsolved,
+    ...Object.keys(list.solved),
+  ].filter((slug) => saved.includes(getPuzzleFileHref(slug)));
+}
+
+/**
+ * The puzzle to play next without a connection: an onboarding one, else a
+ * random unsolved one, else a random solved one. Undefined with none saved.
+ */
 export function pickNextSlug(
-  listed: readonly string[],
-  {
-    saved,
-    excluded,
-  }: { saved: readonly string[]; excluded: readonly (string | undefined)[] },
-) {
-  return listed.find(
-    (slug) =>
-      saved.includes(getPuzzleFileHref(slug)) && !excluded.includes(slug),
+  device: Device,
+  // Returns [0, 1), like Math.random
+  { excluded, random = Math.random }: PickOptions,
+): string | undefined {
+  const { list, waiting } = device;
+  const open = listSaved(device).filter((slug) => !excluded.includes(slug));
+  const unsolved = open.filter(
+    (slug) => !(slug in list.solved) && !waiting.includes(slug),
   );
+  const [first] = unsolved;
+  if (list.onboarding.includes(first)) return first;
+
+  const pool = unsolved.length ? unsolved : open;
+  return pool[Math.floor(random() * pool.length)];
+}
+
+type PickOptions = { excluded: readonly string[]; random?: () => number };
+
+/** How many puzzles are on the device, and how many of them are solved. */
+export function getDeviceText(device: Device): string {
+  const slugs = listSaved(device);
+  const solved = slugs.filter(
+    (slug) => slug in device.list.solved || device.waiting.includes(slug),
+  );
+  const puzzles = slugs.length === 1 ? "1 puzzle" : `${slugs.length} puzzles`;
+  return `${puzzles} on this device, ${solved.length} solved.`;
 }

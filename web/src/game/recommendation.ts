@@ -6,7 +6,8 @@ import {
   getPuzzleManifest,
   getTodaysPuzzle,
 } from "@/game/loader.ts";
-import type { PlayerProgress } from "@/game/progress.ts";
+import { isSolved, type PlayerProgress } from "@/game/progress.ts";
+import type { ScoreProgress } from "@/game/score.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 
 type RecommendationPool = {
@@ -190,14 +191,21 @@ export function pickDaySet(
   return [...picks, daily.slug];
 }
 
-/**
- * Every puzzle a device keeps, in the order it saves them: the released and the
- * onboarding ones (not the tutorial, nor "loke"), unsolved first, then newest.
- */
+/** The puzzles a device keeps, in the order it saves them. */
+export type DeviceList = {
+  /** Unsolved ones past the tutorial, in order. */
+  onboarding: string[];
+  /** The other unsolved ones, newest first. */
+  unsolved: string[];
+  /** The solved ones, with their stars. */
+  solved: ScoreProgress;
+};
+
+/** All released and onboarding puzzles, the tutorial and "loke" aside. */
 export function listForDevice(
-  solved: Pick<PlayerProgress, "progress">,
+  { progress, score }: Pick<PlayerProgress, "progress" | "score">,
   { manifest, today }: Pick<DaySetPool, "manifest" | "today">,
-): string[] {
+): DeviceList {
   const slugs = manifest
     .filter((entry) =>
       entry.number
@@ -206,11 +214,16 @@ export function listForDevice(
     )
     .toSorted((a, b) => (b.number ?? 0) - (a.number ?? 0))
     .map((entry) => entry.slug);
+  const onboarding = listUnsolvedOnboarding(progress, manifest);
+  const solved = slugs.filter((slug) => isSolved(slug, { progress, score }));
 
-  return [
-    ...slugs.filter((slug) => !(slug in solved.progress)),
-    ...slugs.filter((slug) => slug in solved.progress),
-  ];
+  return {
+    onboarding,
+    unsolved: slugs.filter(
+      (slug) => !onboarding.includes(slug) && !solved.includes(slug),
+    ),
+    solved: Object.fromEntries(solved.map((slug) => [slug, score[slug] ?? []])),
+  };
 }
 
 /**

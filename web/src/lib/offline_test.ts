@@ -3,6 +3,7 @@ import { test } from "bun:test";
 
 import {
   canOpenOffline,
+  getDeviceText,
   getOfflineTarget,
   getPuzzleFileHref,
   getPuzzleSlug,
@@ -27,40 +28,102 @@ test("getPuzzleSlug() finds no slug in the path of a puzzle's solutions", () => 
   assertEquals(result, undefined);
 });
 
-test("pickNextSlug() takes the first listed puzzle", () => {
-  const result = pickNextSlug(["a", "b"], {
-    saved: ["/api/puzzles/b", "/api/puzzles/a"],
-    excluded: [],
-  });
+test("pickNextSlug() starts with the onboarding puzzles", () => {
+  const result = pickNextSlug(
+    {
+      list: { onboarding: ["lars"], unsolved: ["a"], solved: {} },
+      saved: ["/api/puzzles/a", "/api/puzzles/lars"],
+      waiting: [],
+    },
+    { excluded: [], random: () => 0.9 },
+  );
 
-  assertEquals(result, "a");
+  assertEquals(result, "lars");
 });
 
-test("pickNextSlug() passes over a puzzle whose file isn't saved", () => {
-  const result = pickNextSlug(["a", "b"], {
-    saved: ["/api/puzzles/b"],
-    excluded: [],
-  });
+test("pickNextSlug() gives a random unsolved puzzle", () => {
+  const result = pickNextSlug(
+    {
+      list: { onboarding: [], unsolved: ["a", "b"], solved: { c: [] } },
+      saved: ["/api/puzzles/a", "/api/puzzles/b", "/api/puzzles/c"],
+      waiting: [],
+    },
+    { excluded: [], random: () => 0.9 },
+  );
 
   assertEquals(result, "b");
 });
 
-test("pickNextSlug() passes over an excluded puzzle", () => {
-  const result = pickNextSlug(["a", "b"], {
-    saved: ["/api/puzzles/a", "/api/puzzles/b"],
-    excluded: ["a"],
-  });
+test("pickNextSlug() passes over a puzzle whose file isn't saved", () => {
+  const result = pickNextSlug(
+    {
+      list: { onboarding: [], unsolved: ["a", "b"], solved: {} },
+      saved: ["/api/puzzles/b"],
+      waiting: [],
+    },
+    { excluded: [], random: () => 0 },
+  );
+
+  assertEquals(result, "b");
+});
+
+test("pickNextSlug() passes over a puzzle whose solve is waiting", () => {
+  const result = pickNextSlug(
+    {
+      list: { onboarding: [], unsolved: ["a", "b"], solved: {} },
+      saved: ["/api/puzzles/a", "/api/puzzles/b"],
+      waiting: ["a"],
+    },
+    { excluded: [], random: () => 0 },
+  );
+
+  assertEquals(result, "b");
+});
+
+test("pickNextSlug() gives a solved puzzle once none are unsolved", () => {
+  const result = pickNextSlug(
+    {
+      list: { onboarding: [], unsolved: ["a"], solved: { b: [] } },
+      saved: ["/api/puzzles/a", "/api/puzzles/b"],
+      waiting: ["a"],
+    },
+    { excluded: ["a"], random: () => 0 },
+  );
 
   assertEquals(result, "b");
 });
 
 test("pickNextSlug() finds none when every saved puzzle is excluded", () => {
-  const result = pickNextSlug(["a"], {
-    saved: ["/api/puzzles/a"],
-    excluded: ["a"],
-  });
+  const result = pickNextSlug(
+    {
+      list: { onboarding: [], unsolved: ["a"], solved: {} },
+      saved: ["/api/puzzles/a"],
+      waiting: [],
+    },
+    { excluded: ["a"] },
+  );
 
   assertEquals(result, undefined);
+});
+
+test("getDeviceText() counts the saved puzzles, and a waiting solve as solved", () => {
+  const result = getDeviceText({
+    list: { onboarding: [], unsolved: ["a", "b", "c"], solved: { d: [] } },
+    saved: ["/api/puzzles/a", "/api/puzzles/b", "/api/puzzles/d"],
+    waiting: ["a"],
+  });
+
+  assertEquals(result, "3 puzzles on this device, 2 solved.");
+});
+
+test("getDeviceText() speaks of one puzzle", () => {
+  const result = getDeviceText({
+    list: { onboarding: [], unsolved: ["a"], solved: {} },
+    saved: ["/api/puzzles/a"],
+    waiting: [],
+  });
+
+  assertEquals(result, "1 puzzle on this device, 0 solved.");
 });
 
 test("canOpenOffline() opens a puzzle whose file is saved", () => {

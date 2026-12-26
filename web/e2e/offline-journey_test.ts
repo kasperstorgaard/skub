@@ -107,7 +107,7 @@ test("@offline a visitor who goes offline gets Home, marked offline, where nothi
   await expect(page).toHaveURL(/\/highscore$/);
 });
 
-test("@offline a puzzle in offline Home's row opens", async ({
+test("@offline the next puzzle on offline Home opens", async ({
   page,
   context,
 }) => {
@@ -116,10 +116,7 @@ test("@offline a puzzle in offline Home's row opens", async ({
   await context.setOffline(true);
   await page.goto("/highscore");
 
-  await page
-    .getByRole("list", { name: "Puzzles on this device" })
-    .getByRole("link", { name: /Starter puzzle/ })
-    .click();
+  await page.getByRole("link", { name: /Starter puzzle/ }).click();
 
   await expect(page.getByRole("link", { name: /^puck at / })).toBeVisible();
 });

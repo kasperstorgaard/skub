@@ -1,9 +1,22 @@
-// Offline Home's links: what the device can't open is off until it is back online. Browser only.
-import { readDevicePuzzles } from "@/lib/next-puzzle.ts";
+// Offline Home: the next puzzle on the device, and links the device can't open off until it is back online.
+import { clsx } from "clsx/lite";
+import { render } from "preact";
+import { useState } from "preact/hooks";
+
+import { Icon } from "@/components/icon.tsx";
+import { Shuffle } from "@/components/icons/shuffle.ts";
+import { PuzzleCard } from "@/components/puzzle-card.tsx";
+import { getOnboardingLabel } from "@/game/recommendation.ts";
+import { readDevice } from "@/lib/next-puzzle.ts";
 import {
   canOpenOffline,
+  type Device,
+  getDeviceText,
   getOfflineTarget,
+  getPuzzleFileHref,
   getPuzzleSlug,
+  pickNextSlug,
+  type PuzzleFile,
 } from "@/lib/offline.ts";
 import { getSendingText } from "@/lib/outbox.ts";
 
@@ -11,19 +24,75 @@ import { getSendingText } from "@/lib/outbox.ts";
 const PING = "/favicon-light.svg";
 const PING_INTERVAL = 5000;
 
+type Next = { slug: string; puzzle: PuzzleFile };
+
+async function findNext(device: Device, excluded: string[]) {
+  const slug = pickNextSlug(device, { excluded });
+  if (!slug) return;
+  const response = await fetch(getPuzzleFileHref(slug));
+  const puzzle: PuzzleFile = await response.json();
+  return { slug, puzzle };
+}
+
+type NextPuzzleProps = { first: Next; device: Device; daily: string };
+
+/** Home's second card, with a button for another random puzzle. */
+function NextPuzzle({ first, device, daily }: NextPuzzleProps) {
+  const [{ slug, puzzle }, setNext] = useState(first);
+  const { onboardingLevel } = puzzle;
+
+  const onShuffle = async () => {
+    const next = await findNext(device, [daily, slug]);
+    if (next) setNext(next);
+  };
+
+  return (
+    <div className="relative">
+      <PuzzleCard
+        puzzle={{ ...puzzle, slug }}
+        tagline={
+          onboardingLevel
+            ? getOnboardingLabel(onboardingLevel)
+            : "Random puzzle"
+        }
+        score={device.list.solved[slug]}
+      />
+
+      {!onboardingLevel && (
+        <button
+          type="button"
+          onClick={onShuffle}
+          className={clsx(
+            "absolute bottom-0 right-0 inline-flex items-center justify-center min-w-[44px] min-h-[44px]",
+            // The icon, not its tap box, lines up with the card's edge
+            "translate-x-[calc((44px_-_1em)/2)] text-4 text-text-2 hover:text-link",
+          )}
+          aria-label="Another random puzzle"
+          title="Another random puzzle"
+        >
+          <Icon icon={Shuffle} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export async function showOfflineHome(status: HTMLElement) {
-  const { saved, waiting } = await readDevicePuzzles();
+  const device = await readDevice();
+  const { saved, waiting } = device;
   const text = status.querySelector("span")!;
   if (waiting.length) text.append(` ${getSendingText(waiting.length)}`);
+  document.getElementById("device-text")!.textContent = getDeviceText(device);
 
-  const row = document.getElementById("on-device")!;
-  for (const link of row.querySelectorAll("a")) {
-    const isWaiting = waiting.includes(getPuzzleSlug(link.pathname));
-    if (isWaiting || !canOpenOffline(link.pathname, saved)) {
-      link.closest("li")!.remove();
-    }
+  const card = document.querySelector<HTMLAnchorElement>("a.puzzle-card")!;
+  const daily = getPuzzleSlug(card.pathname)!;
+  const first = await findNext(device, [daily]);
+  if (first) {
+    render(
+      <NextPuzzle {...{ first, device, daily }} />,
+      document.getElementById("offline-next")!,
+    );
   }
-  row.hidden = !row.querySelector("li");
 
   for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     if (link.origin !== location.origin) continue;

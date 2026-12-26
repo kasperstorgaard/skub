@@ -337,9 +337,9 @@ test("pickDaySet() leaves out unreleased and hidden puzzles", () => {
   assertEquals(result, ["yesterday", "today"]);
 });
 
-test("listForDevice() starts with the newest puzzle", () => {
-  const result = listForDevice(
-    { progress: {} },
+test("listForDevice() has the newest unsolved puzzle first", () => {
+  const { unsolved } = listForDevice(
+    { progress: {}, score: {} },
     {
       manifest: [
         { slug: "older", number: 1 },
@@ -349,12 +349,12 @@ test("listForDevice() starts with the newest puzzle", () => {
     },
   );
 
-  assertEquals(result, ["newer", "older"]);
+  assertEquals(unsolved, ["newer", "older"]);
 });
 
-test("listForDevice() puts solved puzzles last", () => {
-  const result = listForDevice(
-    { progress: { newer: 7 } },
+test("listForDevice() has the solved puzzles with their stars", () => {
+  const { solved } = listForDevice(
+    { progress: { newer: 7 }, score: { newer: ["solve"] } },
     {
       manifest: [
         { slug: "newer", number: 2 },
@@ -364,12 +364,12 @@ test("listForDevice() puts solved puzzles last", () => {
     },
   );
 
-  assertEquals(result, ["older", "newer"]);
+  assertEquals(solved, { newer: ["solve"] });
 });
 
 test("listForDevice() holds released puzzles only", () => {
-  const result = listForDevice(
-    { progress: {} },
+  const { unsolved } = listForDevice(
+    { progress: {}, score: {} },
     {
       manifest: [
         { slug: "tomorrow", number: 3 },
@@ -380,20 +380,21 @@ test("listForDevice() holds released puzzles only", () => {
     },
   );
 
-  assertEquals(result, ["today"]);
+  assertEquals(unsolved, ["today"]);
 });
 
-test("listForDevice() holds the onboarding puzzles past the tutorial", () => {
-  const result = listForDevice(
-    { progress: {} },
+test("listForDevice() has the onboarding puzzles past the tutorial, in order", () => {
+  const { onboarding } = listForDevice(
+    { progress: {}, score: {} },
     {
       manifest: [
         { slug: "tutorial", onboardingLevel: 1, hidden: true },
+        { slug: "lone", onboardingLevel: 3, hidden: true },
         { slug: "lars", onboardingLevel: 2, hidden: true },
       ],
       today: 2,
     },
   );
 
-  assertEquals(result, ["lars"]);
+  assertEquals(onboarding, ["lars", "lone"]);
 });

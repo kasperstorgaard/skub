@@ -7,14 +7,12 @@ import { Main } from "@/components/main.tsx";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
 import { TutorialCard } from "@/components/tutorial-card.tsx";
-import { getTodaysPuzzleNumber } from "@/game/date.ts";
-import { isSolved } from "@/game/progress.ts";
-import { getOnboardingLabel, listForDevice, pickRecommendedPuzzle } from "@/game/recommendation.ts";
+import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
 import { getProgressScore } from "@/game/score.ts";
 import { computeUserStats } from "@/game/streak.ts";
 import { isTutorialDone } from "@/game/tutorial.ts";
 import Layout from "@/layouts/layout.astro";
-import { getAvailableEntries, getPuzzle, getPuzzleManifest, getTodaysPuzzle } from "@/server/puzzles.ts";
+import { getAvailableEntries, getTodaysPuzzle } from "@/server/puzzles.ts";
 
 const { profile, progress } = Astro.locals.player;
 // The copy the service worker serves when a page can't be reached
@@ -35,17 +33,6 @@ const letters = [..."Skub"];
 
 // Until the tutorial is done it is the recommendation, and has its own card.
 const { onboardingLevel } = recommendedPuzzle;
-
-// Offline Home has a row of puzzles instead: today's, the day's unsolved, then in the order they are saved.
-// The page script keeps those on the device
-const ROW_SIZE = 30;
-const pool = { manifest: await getPuzzleManifest(), today: getTodaysPuzzleNumber() };
-const rowSlugs = new Set([
-  dailyPuzzle.slug,
-  ...Astro.locals.daySet.filter((slug) => !isSolved(slug, progress)),
-  ...listForDevice(progress, pool),
-]);
-const row = offline ? await Promise.all([...rowSlugs].slice(0, ROW_SIZE).map(getPuzzle)) : [];
 ---
 
 <Layout hideCookieBanner={offline}>
@@ -76,58 +63,34 @@ const row = offline ? await Promise.all([...rowSlugs].slice(0, ROW_SIZE).map(get
       <p class="text-text-2 text-balance">Slide the puck to the target. Fewest moves wins.</p>
     </div>
 
-    {offline ? (
-      <ul
-        id="on-device"
-        aria-label="Puzzles on this device"
-        hidden
-        class:list={[
-          // Full bleed on phones, two cards and a piece of the next showing; it starts at the text's edge
-          "grid grid-flow-col auto-cols-(--col) gap-(--gap) m-0 p-0 pb-2 self-start",
-          "overflow-x-auto overscroll-x-contain max-sm:snap-x max-sm:snap-proximity",
-          "[--gap:var(--size-fluid-2)] [--col:min(38dvw,12rem)]",
-          "max-lg:no-scrollbar max-lg:w-dvw max-lg:ml-[calc(50%_-_50dvw)]",
-          "max-lg:px-[calc(50dvw_-_50%)] max-sm:scroll-px-(--size-fluid-3)",
-        ]}
-      >
-        {row.map((puzzle) => (
-          <li class="list-none pl-0 min-w-0 snap-start">
+    <div class="grid content-start gap-fl-2">
+      <ul class="grid grid-cols-[repeat(2,1fr)] gap-fl-4 list-none pl-0">
+        <li class="list-none pl-0 min-w-0">
+          <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} />
+        </li>
+
+        {/* Offline, the browser fills it with a puzzle on the device */}
+        <li id={offline ? "offline-next" : undefined} class="list-none pl-0 min-w-0">
+          {!offline && !tutorialDone && <TutorialCard />}
+          {!offline && tutorialDone && (
             <PuzzleCard
-              puzzle={puzzle!}
-              tagline={
-                puzzle!.slug === dailyPuzzle.slug
-                  ? "Daily puzzle"
-                  : puzzle!.onboardingLevel && getOnboardingLabel(puzzle!.onboardingLevel)
-              }
-              score={progress.score[puzzle!.slug]}
+              puzzle={recommendedPuzzle}
+              tagline={onboardingLevel ? getOnboardingLabel(onboardingLevel) : "Random puzzle"}
+              score={onboardingLevel ? undefined : progress.score[recommendedPuzzle.slug]}
             />
-          </li>
-        ))}
+          )}
+        </li>
       </ul>
-    ) : (
-      <div class="grid content-start gap-fl-2">
-        <ul class="grid grid-cols-[repeat(2,1fr)] gap-fl-4 list-none pl-0">
-          <li class="list-none pl-0 min-w-0">
-            <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} />
-          </li>
 
-          <li class="list-none pl-0 min-w-0">
-            {!tutorialDone && <TutorialCard />}
-            {tutorialDone && (
-              <PuzzleCard
-                puzzle={recommendedPuzzle}
-                tagline={onboardingLevel ? getOnboardingLabel(onboardingLevel) : "Random puzzle"}
-                score={onboardingLevel ? undefined : progress.score[recommendedPuzzle.slug]}
-              />
-            )}
-          </li>
-        </ul>
-
+      {!offline && (
         <a href="/puzzles" class="btn place-self-start" data-size="lg">
           All puzzles <Icon icon={ArrowRight} />
         </a>
-      </div>
-    )}
+      )}
+
+      {offline && <p id="device-text" class="text-2 text-text-2 text-pretty" />}
+    </div>
+
   </Main>
 
   {stats.totalSolves > 0 && (
