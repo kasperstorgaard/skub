@@ -9,6 +9,7 @@ import { getSendingText } from "@/lib/outbox.ts";
 
 // Not the service worker's, so only the network answers it
 const PING = "/favicon-light.svg";
+const PING_INTERVAL = 5000;
 
 export async function showOfflineHome(status: HTMLElement) {
   const { saved, waiting } = await readDevicePuzzles();
@@ -36,9 +37,14 @@ export async function showOfflineHome(status: HTMLElement) {
   const listeners = new AbortController();
   const check = async () => {
     if (document.hidden || !(await isOnline())) return;
+    // Another check got through first
+    if (listeners.signal.aborted) return;
     listeners.abort();
+    clearInterval(timer);
     showOnline(status);
   };
+  // After a hang nothing says the connection is back
+  const timer = setInterval(check, PING_INTERVAL);
   addEventListener("online", check, listeners);
   // iOS may not fire `online`
   document.addEventListener("visibilitychange", check, listeners);
@@ -48,7 +54,10 @@ export async function showOfflineHome(status: HTMLElement) {
 /** Whether a request gets through; `onLine` alone lies in tunnels. */
 async function isOnline() {
   try {
-    const { ok } = await fetch(PING, { cache: "no-store" });
+    const { ok } = await fetch(PING, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(PING_INTERVAL),
+    });
     return ok;
   } catch {
     return false;
@@ -70,6 +79,15 @@ function showOnline(status: HTMLElement) {
   const back = document.createElement("a");
   back.href = target ?? "/puzzles";
   back.textContent = target ? "Continue where you were going" : "All puzzles";
+  if (target) back.addEventListener("click", (event) => goBack(event, target));
   text.appendChild(back);
   status.querySelector("svg")!.remove();
+}
+
+/** Leaves as offline Home, whatever address it stood in for: the worker then waits as long as it takes. */
+function goBack(event: Event, target: string) {
+  event.preventDefault();
+  const from = `/?offline&return=${encodeURIComponent(target)}`;
+  history.replaceState(null, "", from);
+  location.replace(target);
 }

@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { getCacheName, getUnusedCaches } from "@/lib/builds.ts";
 import {
+  getOfflineTarget,
   getPuzzleFileHref,
   getPuzzleSlug,
   OFFLINE_PUZZLE,
@@ -19,6 +20,8 @@ const TABS = "skub-tabs";
 const OFFLINE_HOME = "/?offline";
 // The player's and the build's pages, standing in for those out of reach
 const DOCUMENTS = [OFFLINE_HOME, OFFLINE_PUZZLE];
+// Tunnels hang rather than fail: past this, in ms, a page is out of reach
+const PAGE_TIMEOUT = 3000;
 // Holds the id of the last write those may not show yet
 const STALE = "/__stale";
 
@@ -118,16 +121,39 @@ async function standIn(url: string) {
   return cache.match(isSaved ? OFFLINE_PUZZLE : OFFLINE_HOME);
 }
 
+/** The network's answer, already on its way with navigation preload. */
+async function load({ request, preloadResponse }: FetchEvent) {
+  const preloaded: Response | undefined = await preloadResponse;
+  return preloaded ?? fetch(request);
+}
+
+/** Offline Home's own way back: the player chose to wait, so a slow connection gets there. */
+function isSecondTry({ url, referrer }: Request) {
+  if (!referrer || !new URL(referrer).searchParams.has("offline")) return false;
+  const { pathname, search } = new URL(url);
+  return getOfflineTarget(referrer) === pathname + search;
+}
+
+/** Rejects when a page hangs. Not for writes and `/auth/`: the server may be halfway through. */
+function limit(request: Request, loading: Promise<Response>) {
+  const { method, url } = request;
+  const isAuth = new URL(url).pathname.startsWith("/auth/");
+  if (method !== "GET" || isAuth || isSecondTry(request)) return loading;
+
+  const timeout = new Promise<never>((_, reject) =>
+    setTimeout(reject, PAGE_TIMEOUT),
+  );
+  return Promise.race([loading, timeout]);
+}
+
 /** The network, redirects untouched; a stored page when it can't be reached. */
 async function page(event: FetchEvent) {
   const { request } = event;
+  const loading = load(event);
+  event.waitUntil(refreshAfter(request, loading));
   try {
-    const preloaded: Response | undefined = await event.preloadResponse;
-    const response = preloaded ?? (await fetch(request));
+    const response = await limit(request, loading);
     event.waitUntil(note(event.resultingClientId, response));
-    if (request.method === "GET" && response.ok) {
-      event.waitUntil(refresh(getDay(response)));
-    }
     return response;
   } catch {
     // A form's way back is the page it was on, not the URL it posted to
@@ -136,7 +162,7 @@ async function page(event: FetchEvent) {
       return Response.redirect(`${OFFLINE_HOME}&return=${back}`, 303);
     }
     const cached = await standIn(request.url);
-    if (!cached) return Response.error();
+    if (!cached) return loading;
     event.waitUntil(note(event.resultingClientId, cached));
     return cached;
   }
@@ -161,6 +187,16 @@ async function readStale(cache: Cache) {
 /** The UTC day of a response's `Date` header: "Sat, 26 Dec 2026". */
 function getDay(response: Response) {
   return response.headers.get("date")?.slice(0, 16);
+}
+
+/** Once a page has loaded, however late. */
+async function refreshAfter({ method }: Request, loading: Promise<Response>) {
+  try {
+    const response = await loading;
+    if (method === "GET" && response.ok) await refresh(getDay(response));
+  } catch {
+    // The next page tries again
+  }
 }
 
 /** Fetches the stored pages again after a write, or when a copy is from another day. */
