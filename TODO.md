@@ -11,10 +11,11 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## Scoring
 
-- **Stars reward the harder levels.** Today every level earns the same 1–3 stars
-  (solve, perfect, pioneer), so an easy solve scores like a hard one. Agreed
-  with Kasper (2026-12-25), replacing the per-level stars in levels.md and
-  decision 67, and amending decision 70:
+- **Stars reward the harder levels** (plan:
+  [stars.md](docs/cloudflare-move/stars.md)). Today every level earns the same
+  1–3 stars (solve, perfect, pioneer), so an easy solve scores like a hard one.
+  Agreed with Kasper (2026-12-25), replacing the per-level stars in levels.md
+  and decision 67, and amending decision 70:
   - **Stars:** at the puzzle's top level (hard, or medium/easy when that's the
     hardest it offers) 3 for perfect, 2 within 1–2 moves of perfect, 1
     otherwise. Medium below the top: 2 for perfect, else 1. Easy below the top:
@@ -23,12 +24,14 @@ PR finishes only part of an item, trim the item to what is left.
     never replaces a 2-star medium (decision 70 kept the highest level's).
   - **Pioneer leaves the stars:** its own icon, earned only at the puzzle's top
     level (as for 3 stars), within 1 move of perfect. The first X players on a
-    path earn it, X = max(1, weekly active players / 100), so today it is still
-    unique. Judged once, when the solve is stored, and never taken back. Worth
-    50 points on that level's weekly and all-time boards. Its icon is Phosphor's
-    `path`, redrawn as a stroke so it draws in (`stroke-dashoffset`, CSS only,
-    after the stars land; drawn at once under reduced motion).
-  - **Past stars stay as earned;** new solves use the new rule.
+    path earn it. X is set by hand (a plain Cloudflare variable, decision 69),
+    starting at 1, so today it is still unique. Judged once, when the solve is
+    stored, and never taken back. Worth 50 points on that level's weekly and
+    all-time boards. Its icon is Phosphor's `path`, redrawn as a stroke so it
+    draws in (`stroke-dashoffset`, CSS only, after the stars land; drawn at once
+    under reduced motion).
+  - **Past stars stay as earned,** except that an old pioneer star becomes the
+    icon; new solves use the new rule.
 
 - **Revamp scoring now that we have better data.** Weight fitting was previously
   blocked on label count. That block is gone.
@@ -338,6 +341,14 @@ PR finishes only part of an item, trim the item to what is left.
   of truth, since the browser can evict IndexedDB at any time, and reading it
   may be too slow per move, so the copy might load into memory on page load.
 
+- **A solve says what it did.** Easy's one star reads like a participation
+  trophy. Kasper is tempted to drop stars on easy, its celebration stating plain
+  facts, and to explore facts about the solve itself instead, shown as icons
+  with a short legend below each (a blocker icon over "3 blockers"), not as text
+  explainers. A mid-move block, where a blocker stops a piece partway, his
+  favourite kind of puzzle moment, could be one. Facts, not points or badges.
+  Needs an idea pass and a sketch. Exploring, not agreed.
+
 ## Login
 
 - **Logging in on a second device should bring that device's solves along.**
@@ -377,6 +388,14 @@ PR finishes only part of an item, trim the item to what is left.
   optimal-solution count, tempting near-misses), not the rater's composite,
   which mixes difficulty and interest; interest stays Kasper's pick, building on
   the candidates' manual rating.
+
+- **A puzzle can have a double target.** An old idea brought back: a second
+  target, either a checkpoint the piece must pass through before it can finish,
+  or an optional extra target that earns something more. Under "A solve says
+  what it did" it could have an icon of its own. Touches the solver (its state
+  includes whether the checkpoint was visited), the editor, the puzzle format
+  and levels (starts cut from an optimal solution still work; one cut after the
+  checkpoint begins with it visited). Exploring, not agreed.
 
 ## Login
 

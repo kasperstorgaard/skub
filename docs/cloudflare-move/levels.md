@@ -40,7 +40,7 @@ A level is how many moves are left to solve:
   at medium is mostly an archive case.
 - **Every level earns 1–3 stars** (solve, perfect, first), as a puzzle does
   today. A solve's `moves` for scoring are the moves played after the level's
-  start.
+  start. What a level earns changes with [stars.md](stars.md).
 - **Every puzzle has levels,** dailies and archive alike. The tutorial and the
   onboarding puzzles skip the picker and play as authored.
 
@@ -128,6 +128,10 @@ Replaced by the remembered level: [A rolling level](#a-rolling-level).
   onboarding puzzles play as authored.
 
 ### Stars and the high score per level
+
+The stars here are as first built; [stars.md](stars.md) changes what a level
+earns, which stars a puzzle shows and where pioneer goes
+([decision 74](decisions.md#74-stars-reward-the-harder-levels)).
 
 - Path claims and best stars are per puzzle per level in the store. A player
   sees one result per puzzle: the stars at the highest level they've solved it
@@ -348,8 +352,8 @@ changed from there.
 The URL still names the board's level, and the tutorial and the onboarding
 puzzles still play as authored. Stars and scoring are untouched.
 
-Build order: rolling level first, before the
-[stars stack](https://github.com/kasperstorgaard/skub/pull/522) and the switch.
+Build order: rolling level first, before the [stars stack](stars.md) and the
+switch.
 
 ### Stack (bottom first)
 
