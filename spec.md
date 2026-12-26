@@ -32,13 +32,16 @@ served for any URL of its puzzle:
   dialog in it waits for the server up to ~3 s, because the name form and the
   celebration are the server's. Otherwise a slow connection would hide them from
   a player who is online. After that, or if the request fails, it gets the cached
-  page too.
+  page too. A slow connection can therefore skip the level picker and open the
+  cached level. That is accepted: the rolling level makes the picker a first-time
+  thing.
 - **Cached pages carry the player's name, theme and stats.** Taking a name,
-  changing theme, and logging in or out refresh everything cached, offline Home
+  changing theme or remembered level, and logging in or out refresh everything cached, offline Home
   included. Offline Home also refreshes with each day's set.
-- **Waiting solves are sent before a login or logout**, so they land on the player
-  who made them. If they can't be sent within ~5 s the login goes ahead, and they
-  stay queued and count for whoever is signed in when they are sent.
+- **Waiting solves stay with the player who made them.** They are sent before a
+  login or logout. If they can't be sent, a login goes ahead and they count for
+  the account. A logout doesn't, and says why: afterwards they would land on a new
+  player and name them for good.
 
 ## Stack (bottom first)
 
@@ -66,7 +69,8 @@ the risk-score skill when it opens.
 
 1. **Home opens offline.** The service worker, its build manifest and its
    registration. It stores the build's assets and offline Home, and serves that
-   Home when a page can't be reached. CI starts checking the 5 KB service worker
+   Home when a page can't be reached. It refreshes offline Home when what it
+   carries changes (above). CI starts checking the 5 KB service worker
    budget.
 2. **A deploy doesn't break an open tab.** Pages carry their build version, and
    the assets of builds still in use are kept.
@@ -77,7 +81,8 @@ the risk-score skill when it opens.
    take the first places, so the next puzzle is always in the set. That amends
    decision 55, which has no onboarding puzzles in the set.
 4. **The day's puzzles open offline.** The set is cached in the background when
-   idle, never on Save-Data, and the browser is asked to keep it. Until 6, a new
+   idle, never on Save-Data, and the browser is asked to keep it. It refreshes with
+   the player, as offline Home does. Until 6, a new
    day's set replaces the last. Until 8 (10 without a name), a board solved
    offline shows no dialog; its URL keeps the solve, so reloading it online
    offers to save it.
@@ -102,7 +107,8 @@ the risk-score skill when it opens.
 11. **Hints work offline.** The solver is already on the device from 1. This
     queues the hint's spend and uses the smaller offline search budget.
 12. **The tutorial works offline.** Its steps are separate server pages today, so
-    each is cached. Its solve and "I'm ready" are queued.
+    each is cached. The solved step depends on the player's moves, so it has to
+    show on the device. Its solve and "I'm ready" are queued.
 13. **You can change level offline.** The picker's choice opens that level on the
     cached page, and the choice is queued.
 14. **The next page is ready before you tap it.** Prefetch for the likely next
@@ -126,7 +132,7 @@ solve flow. Offline touches those in few places:
 - 8 adds one branch after a solve is posted, and a dialog loaded only when it is
   needed. Stars item 1 edits the same function, so whichever lands second
   rebases.
-- 10 to 13 each touch one existing form or dialog.
+- 10, 11 and 13 each touch one existing form or dialog, and 12 the tutorial's.
 
 1, 2 and 5–7 leave the puzzle page's code alone, and 3 only changes where "Play one
 more" goes. Only 13 has to wait for the rolling level, because that rewrites
