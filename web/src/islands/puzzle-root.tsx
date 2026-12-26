@@ -17,11 +17,7 @@ import {
 } from "@/client/swipe.ts";
 import { Board as BoardView } from "@/components/board.tsx";
 import { getHintPostHref } from "@/game/actions/hint.ts";
-import {
-  getSavedHref,
-  getSolveForm,
-  getSolvePostHref,
-} from "@/game/actions/solve.ts";
+import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
 import {
   type FallingPiece,
@@ -44,6 +40,7 @@ import { decodeStateOrEmpty, getActiveHref, getMovesHref } from "@/game/url.ts";
 import { HintDialog } from "@/islands/hint-dialog.tsx";
 import { PlayControls } from "@/islands/play-controls.tsx";
 import { ScoreBadge } from "@/islands/score-badge.tsx";
+import { showQueued } from "@/islands/show-queued.tsx";
 import { getBoardRippleDuration } from "@/lib/board-ripple.ts";
 import { submitForm } from "@/lib/submit-form.ts";
 
@@ -323,21 +320,6 @@ function isSolveSaved(
     levelVsTop === "same" &&
     stars.includes(flash ? "flash" : "solve")
   );
-}
-
-/**
- * A queued solve stays in place: its address is marked saved, so a reload online
- * doesn't offer to save it again, and its dialog is loaded only now.
- */
-async function showQueued(solve: Parameters<typeof getSavedHref>[0]) {
-  history.replaceState(history.state, "", getSavedHref(solve));
-  const [{ OfflineSolveDialog }, { findNextPuzzle }] = await Promise.all([
-    import("@/components/offline-solve-dialog.tsx"),
-    import("@/lib/next-puzzle.ts"),
-  ]);
-  const nextSlug = await findNextPuzzle(solve.slug);
-
-  return <OfflineSolveDialog href={location.href} nextSlug={nextSlug} />;
 }
 
 /** Waits for the slide and the ripple to play out, unless motion is reduced. */

@@ -1,3 +1,4 @@
+import type { VNode } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
 import { Header } from "@/components/header.tsx";
@@ -6,15 +7,21 @@ import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { TutorialNudge } from "@/components/tutorial-nudge.tsx";
 import { getOldLinkHref } from "@/game/old-link.ts";
 import { getBoardResult, type PlayerProgress } from "@/game/progress.ts";
-import { derivePlayState, getBoardUrl } from "@/game/puzzle-state.ts";
+import {
+  derivePlayState,
+  getBoardUrl,
+  type PlayState,
+} from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { getBackLink, getStartOverHref } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
+import { showQueued } from "@/islands/show-queued.tsx";
 import {
   getPuzzleFileHref,
   getPuzzleSlug,
   type PuzzleFile,
 } from "@/lib/offline.ts";
+import { submitForm } from "@/lib/submit-form.ts";
 
 type OfflinePuzzleProps = {
   name: string | null;
@@ -26,10 +33,24 @@ type OfflinePuzzleProps = {
   hasHintLimit: boolean;
 };
 
-type Found = { slug: string; puzzle: PuzzleFile };
+type Found = { slug: string; puzzle: PuzzleFile; name: string | null };
 
-/** The address's puzzle, from its saved file; home when there is none. */
-function usePuzzleFile() {
+/** The first name waiting to be sent: the one the server will keep. */
+async function readWaitingName() {
+  try {
+    const { readOutbox } = await import("@/lib/outbox.ts");
+    const entry = (await readOutbox()).find(({ fields }) => fields.name);
+    return entry?.fields.name ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The address's puzzle, from its saved file (home when there is none), and the
+ * player's name, which may still be waiting on the device.
+ */
+function usePuzzleFile(playerName: string | null) {
   const [found, setFound] = useState<Found>();
 
   useEffect(() => {
@@ -42,12 +63,79 @@ function usePuzzleFile() {
       const oldLink = getOldLinkHref(new URL(location.href), puzzle);
       if (oldLink) history.replaceState(null, "", oldLink);
       document.title = `${puzzle.name} · Skub`;
-      setFound({ slug, puzzle });
+      const name = playerName ?? (await readWaitingName());
+      setFound({ slug, puzzle, name });
     };
     load();
   }, []);
 
   return found;
+}
+
+/**
+ * Sends the name form. Its dialog when the solve stays on the device; nothing
+ * when the page is leaving, or the form stays to try again.
+ */
+async function saveNamed(
+  form: HTMLFormElement,
+  solve: Parameters<typeof showQueued>[0],
+) {
+  try {
+    const result = await submitForm(
+      form.getAttribute("action")!,
+      new FormData(form),
+      { queue: true },
+    );
+    if (result.kind === "queued") return await showQueued(solve);
+
+    location.replace(result.href);
+  } catch {
+    // The form stays, to try again
+  }
+}
+
+/**
+ * A board that arrives solved asks a player without a name for one, as the
+ * server's page does, and keeps the solve on the device with it.
+ */
+function NameForm({
+  url,
+  slug,
+  name,
+  play,
+  backHref,
+}: Pick<Found, "slug" | "name"> & {
+  url: URL;
+  play: PlayState;
+  backHref: string;
+}) {
+  const [dialog, setDialog] = useState<VNode>();
+
+  useEffect(() => {
+    // getPuzzleState's "name", inline: importing it grows every puzzle page.
+    // Saved or closed, the solve has had its form
+    const { searchParams } = url;
+    if (name || !play.solved || play.error) return;
+    if (searchParams.has("saved") || searchParams.has("closed")) return;
+    const { moves, flash, level } = play;
+
+    const ask = async () => {
+      const { NameDialog } = await import("@/components/name-dialog.tsx");
+      setDialog(
+        <NameDialog
+          id={crypto.randomUUID()}
+          {...{ slug, moves, flash, level, backHref }}
+          onSubmit={async (form) => {
+            const saved = await saveNamed(form, { slug, moves, flash, level });
+            if (saved) setDialog(saved);
+          }}
+        />,
+      );
+    };
+    ask();
+  }, []);
+
+  return dialog ?? null;
 }
 
 /** The puzzle page as the browser makes it: the board the address describes. */
@@ -58,7 +146,8 @@ function Play({
   progress,
   tutorialDone,
   hasHintLimit,
-}: OfflinePuzzleProps & Found) {
+  backHref,
+}: Omit<OfflinePuzzleProps, "name"> & Found & { backHref: string }) {
   const url = getBoardUrl(new URL(location.href), puzzle);
   const play = derivePlayState(url, puzzle);
   const lead =
@@ -67,25 +156,29 @@ function Play({
       : undefined;
 
   return (
-    <PuzzleRoot
-      slug={slug}
-      name={name}
-      href={url.href}
-      puzzle={puzzle}
-      keepsSolves
-      postsRepeats
-      {...getBoardResult(slug, progress, { ...play, puzzle })}
-      // The hint cookie is the puzzle page's own, out of this page's sight
-      hintUsed={false}
-      hasHintLimit={hasHintLimit}
-      title={
-        <h1 className="text-text-1">
-          <PuzzleName puzzle={puzzle} lead={lead} />
-        </h1>
-      }
-      nudge={!tutorialDone && <TutorialNudge />}
-      error={<PuzzleError href={getStartOverHref(url.href)} />}
-    />
+    <>
+      <PuzzleRoot
+        slug={slug}
+        name={name}
+        href={url.href}
+        puzzle={puzzle}
+        keepsSolves
+        postsRepeats
+        {...getBoardResult(slug, progress, { ...play, puzzle })}
+        // The hint cookie is the puzzle page's own, out of this page's sight
+        hintUsed={false}
+        hasHintLimit={hasHintLimit}
+        title={
+          <h1 className="text-text-1">
+            <PuzzleName puzzle={puzzle} lead={lead} />
+          </h1>
+        }
+        nudge={!tutorialDone && <TutorialNudge />}
+        error={<PuzzleError href={getStartOverHref(url.href)} />}
+      />
+
+      <NameForm {...{ url, slug, name, play, backHref }} />
+    </>
   );
 }
 
@@ -94,16 +187,17 @@ function Play({
  * comes from the address and everything about it is made in the browser.
  */
 export function OfflinePuzzle(props: OfflinePuzzleProps) {
-  const found = usePuzzleFile();
+  const found = usePuzzleFile(props.name);
   const isToday = found?.puzzle.number === props.today;
+  const back = getBackLink(
+    isToday ? null : (found?.puzzle.archiveHref ?? null),
+  );
 
   return (
     <>
-      <Header
-        back={getBackLink(isToday ? null : (found?.puzzle.archiveHref ?? null))}
-      />
+      <Header back={back} />
 
-      {found && <Play {...props} {...found} />}
+      {found && <Play {...props} {...found} backHref={back.href} />}
     </>
   );
 }

@@ -16,9 +16,19 @@ type Props = {
   level?: Level | null;
   /** Where "Not now" goes: the page's back link */
   backHref: string;
+  /** Sends the form from the page itself; without it, a plain post. */
+  onSubmit?: (form: HTMLFormElement) => void;
 };
 
-export function NameDialog({ slug, id, moves, flash, level, backHref }: Props) {
+export function NameDialog({
+  slug,
+  id,
+  moves,
+  flash,
+  level,
+  backHref,
+  onSubmit,
+}: Props) {
   return (
     <Dialog>
       <div className="flex flex-col gap-fl-2 text-text-2">
@@ -32,18 +42,15 @@ export function NameDialog({ slug, id, moves, flash, level, backHref }: Props) {
         className="flex flex-col gap-fl-2"
         action={`/puzzles/${slug}${variantQuery({ flash, level })}`}
         method="post"
+        onSubmit={
+          onSubmit &&
+          ((event) => {
+            event.preventDefault();
+            onSubmit(event.currentTarget);
+          })
+        }
       >
-        <label className="flex flex-col">
-          <span className="sr-only">Username</span>
-
-          <input
-            name="name"
-            autocomplete="username"
-            placeholder="fx. Jungleboi87"
-            required
-            className="border border-surface-4 p-2 bg-surface-2 text-2 rounded-1"
-          />
-        </label>
+        <NameField />
 
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="moves" value={JSON.stringify(moves)} />
@@ -61,5 +68,21 @@ export function NameDialog({ slug, id, moves, flash, level, backHref }: Props) {
         </button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+function NameField() {
+  return (
+    <label className="flex flex-col">
+      <span className="sr-only">Username</span>
+
+      <input
+        name="name"
+        autocomplete="username"
+        placeholder="fx. Jungleboi87"
+        required
+        className="border border-surface-4 p-2 bg-surface-2 text-2 rounded-1"
+      />
+    </label>
   );
 }

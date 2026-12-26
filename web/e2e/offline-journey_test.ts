@@ -166,6 +166,35 @@ test("@offline a solve made offline is on the solutions page once back online", 
   }).toPass({ timeout: 20_000 });
 });
 
+test("@offline a new player names themselves offline and is on the solutions page under that name", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  // The banner would cover the board's corner
+  await context.addCookies([
+    { name: "tracking_id", value: "declined", url: baseURL! },
+  ]);
+  const slug = await getLatestPuzzleSlug();
+  await visitHomeAndKeep(page, slug);
+  await context.setOffline(true);
+  await page.goto(`/puzzles/${slug}?level=${await getAuthoredLevel(slug)}`);
+  const puzzle = new PuzzlePage(page);
+  await puzzle.solveByClicking(await getPuzzleSolution(slug));
+  const name = uniqueName("newoff");
+  await puzzle.submitName(name);
+  await expect(page.getByRole("dialog")).toContainText("Saved on this device");
+
+  await context.setOffline(false);
+
+  // The queue is sent behind the page's back: reload until it is there
+  const solutions = new SolutionsPage(page);
+  await expect(async () => {
+    await solutions.goto(slug);
+    await expect(solutions.ownSolve(name)).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+});
+
 test("@offline logging out with a solve still waiting asks first", async ({
   page,
   context,
