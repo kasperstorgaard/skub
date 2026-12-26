@@ -3,9 +3,10 @@
 The plan for scoring across [levels](levels.md) in `web/`, built before the
 switch, after the rolling-level stack
 ([#524](https://github.com/kasperstorgaard/skub/pull/524)). The KV import
-(rollout step 6) lands after both. The Deno app is unchanged. Each stacked PR
-below gets its own `spec.md` when it's picked up; this doc is the agreed whole,
-recorded as [decision 74](decisions.md#74-stars-reward-the-harder-levels).
+(rollout step 6) lands after both (lead's call). The Deno app is unchanged. Each
+stacked PR below gets its own `spec.md` when it's picked up; this doc is the
+agreed whole, recorded as
+[decision 74](decisions.md#74-stars-reward-the-harder-levels).
 
 ## The problem
 

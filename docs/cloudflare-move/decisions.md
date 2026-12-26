@@ -1181,6 +1181,9 @@ design in [design.md](design.md).
 - **Why:** Kasper chose "save until recorded", and then to fold it into the
   celebration. A recorded solve earns its variant's star (`flash` for Flash,
   `solve` otherwise), so a missing star means that variant isn't recorded.
+- **Amended by [74](#74-stars-reward-the-harder-levels):** the save is offered
+  on any solve not known to be recorded (`?saved=1` says it is), not by a
+  missing star, so a reload without it offers the save again.
 
 ## 67. Levels replace Flash and skill, before the switch
 
@@ -1388,7 +1391,8 @@ design in [design.md](design.md).
   star parts of [67](#67-levels-replace-flash-and-skill-before-the-switch)
   (every level earns the same 1–3 stars) and amends
   [70](#70-a-player-sees-the-highest-level-solved) (the highest level's stars
-  and moves). Details in [stars.md](stars.md).
+  and moves), and [66](#66-without-js-a-named-player-saves-from-the-celebration)
+  (when the save is offered). Details in [stars.md](stars.md).
 - **Alternatives:** the same stars at every level; X counted from weekly active
   players (max(1, players / 100)).
 - **Why:** an easy solve scored like a hard one. Kasper chose to adjust X by
