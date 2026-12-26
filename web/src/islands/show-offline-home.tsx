@@ -18,7 +18,7 @@ import {
   pickNextSlug,
   type PuzzleFile,
 } from "@/lib/offline.ts";
-import { getSendingText } from "@/lib/outbox.ts";
+import { getSendingText, sendOutbox } from "@/lib/outbox.ts";
 
 // Not the service worker's, so only the network answers it
 const PING = "/favicon-light.svg";
@@ -145,18 +145,32 @@ function showOnline(status: HTMLElement) {
 
   const text = status.querySelector("span")!;
   text.textContent = "You're back online. ";
-  const target = getOfflineTarget(location.href);
-  const back = document.createElement("a");
-  back.href = target ?? "/puzzles";
-  back.textContent = target ? "Continue where you were going" : "All puzzles";
-  if (target) back.addEventListener("click", (event) => goBack(event, target));
-  text.appendChild(back);
   status.querySelector("svg")!.remove();
+
+  const target = getOfflineTarget(location.href);
+  if (!target) return showHome();
+  const back = document.createElement("a");
+  back.href = target;
+  back.textContent = "Continue where you were going";
+  back.addEventListener("click", (event) => {
+    event.preventDefault();
+    leave(target);
+  });
+  text.appendChild(back);
+}
+
+/** The real Home, with what was waiting; not when a link was followed meanwhile. */
+async function showHome() {
+  let isLeaving = false;
+  document.addEventListener("click", ({ target }) => {
+    if ((target as Element).closest("a[href]")) isLeaving = true;
+  });
+  await sendOutbox(AbortSignal.timeout(5000));
+  if (!isLeaving) leave("/");
 }
 
 /** Leaves as offline Home, whatever address it stood in for: the worker then waits as long as it takes. */
-function goBack(event: Event, target: string) {
-  event.preventDefault();
+function leave(target: string) {
   const from = `/?offline&return=${encodeURIComponent(target)}`;
   history.replaceState(null, "", from);
   location.replace(target);

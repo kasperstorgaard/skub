@@ -170,7 +170,7 @@ test("@offline a form that can't be sent keeps the way back to its page once onl
   await expect(page).toHaveURL(/\/highscore$/);
 });
 
-test("@offline a solve made offline turns to saved and leads to its stars once back online", async ({
+test("@offline a solve made offline is celebrated once back online", async ({
   page,
   context,
 }) => {
@@ -190,10 +190,6 @@ test("@offline a solve made offline turns to saved and leads to its stars once b
   await expect(page.getByRole("dialog")).toContainText("Saved on this device");
 
   await context.setOffline(false);
-  await expect(page.getByRole("dialog").getByRole("status")).toHaveText(
-    "Saved. See your stars",
-  );
-  await page.getByRole("link", { name: "See your stars" }).click();
   await puzzle.seeSolutionsLink.click();
 
   await expect(new SolutionsPage(page).ownSolve(player.name)).toBeVisible();
@@ -214,8 +210,6 @@ test("@offline a new player names themselves offline and is on the solutions pag
   await expect(page.getByRole("dialog")).toContainText("Saved on this device");
 
   await context.setOffline(false);
-
-  await page.getByRole("link", { name: "See your stars" }).click();
   await puzzle.seeSolutionsLink.click();
 
   await expect(new SolutionsPage(page).ownSolve(name)).toBeVisible();

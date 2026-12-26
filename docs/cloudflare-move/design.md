@@ -468,8 +468,10 @@ tappable, rather than hiding it (Kasper, 2026-12-26):
 
 Once a request reaches the network (tried on load, on `online` and every 5 s, as
 a hang may end without an event), the links work again and the status line says
-"You're back online.", with "Continue where you were going", or "All puzzles"
-when that was Home. This line replaces the agreed return dialog.
+"You're back online.", with "Continue where you were going". When that was Home,
+it sends what is waiting and turns into the real one by itself, however slow the
+connection, unless the player has followed a link meanwhile. This line replaces
+the agreed return dialog.
 
 ### Writes
 
@@ -529,10 +531,8 @@ the solve and replayed in order. Until it is sent, the offline puzzle page uses
 the first waiting name as the player's.
 
 The open dialog follows its own solve: whichever tab sends the queue tells the
-open pages what was answered. Once the server has taken it, the placeholders go
-and the text is "Saved." with a "See your stars" link to the page's address,
-where the celebration is. Nothing reloads by itself. A refused solve never turns
-to "Saved.".
+open pages what was answered. Once the server has taken it, the page reloads
+itself, and its address shows the celebration. A refused solve stays as it was.
 
 ## Caching and prefetch
 
