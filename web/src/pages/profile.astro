@@ -174,8 +174,7 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, 
 </Layout>
 
 <script>
-  import { openAsModal } from "@/lib/modal-dialog.ts";
-  import { listSolvedSlugs } from "@/lib/offline.ts";
+  import { openAsModal } from "@/lib/modal-dialog";
 
   // The Feedback dialog renders without an island.
   document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
@@ -187,6 +186,7 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, 
   async function leave(href: string) {
     try {
       const { getWaitingText, readOutbox, sendOutbox } = await import("@/lib/outbox.ts");
+      const { listSolvedSlugs } = await import("@/lib/offline.ts");
       let { length } = listSolvedSlugs(await readOutbox());
       if (length) {
         await sendOutbox(AbortSignal.timeout(5000));
