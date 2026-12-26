@@ -4,13 +4,25 @@
  * ranking, weighted toward boards with few picks; a few far pairs anchor the
  * ends. Pairs never cross a board family (plain / holes / portals): a hole
  * board judged against a plain one measures the mechanic, not the puzzle.
+ * Pairs never stay inside an edit family (`lilli-d` / `lilli-e`) either: a pick
+ * between two edits of one board measures the edit, not the ranking.
  */
 import type { Ranked } from "./rank.ts";
 import { type BoardRef, pairKey, type Pick } from "#/game/comparison.ts";
 
 export type Family = "plain" | "holes" | "portals";
 
-export type PoolEntry = { ref: BoardRef; family: Family };
+export type PoolEntry = {
+  ref: BoardRef;
+  family: Family;
+  /** Edit family, when the slug alone doesn't give it. */
+  lineage?: string;
+};
+
+/** The slug without source or edit suffix: `c:lilli-d` is `lilli`. */
+export function editFamily(ref: BoardRef) {
+  return ref.slice(2).replace(/-[a-z]$/, "");
+}
 
 type Options = {
   size: number;
@@ -30,6 +42,10 @@ export function selectPairs(
   const asked = new Set(picks.map(pairKey));
   const used = new Set<BoardRef>();
   const chosen: { a: BoardRef; b: BoardRef }[] = [];
+
+  const lineages = new Map(
+    pool.map((entry) => [entry.ref, entry.lineage ?? editFamily(entry.ref)]),
+  );
 
   const families = new Map<Family, BoardRef[]>();
   for (const entry of pool) {
@@ -57,6 +73,7 @@ export function selectPairs(
       for (let k = 1; k <= window && i + k < list.length; k++) {
         const a = list[i];
         const b = list[i + k];
+        if (lineages.get(a) === lineages.get(b)) continue;
         if (asked.has(pairKey({ a, b }))) continue;
         const ra = ranking.get(a)!;
         const rb = ranking.get(b)!;
@@ -86,6 +103,7 @@ export function selectPairs(
     const low = list[Math.floor(random() * quarter)];
     const high = list[list.length - 1 - Math.floor(random() * quarter)];
     if (used.has(low) || used.has(high)) continue;
+    if (lineages.get(low) === lineages.get(high)) continue;
     if (asked.has(pairKey({ a: low, b: high }))) continue;
     take(low, high);
   }

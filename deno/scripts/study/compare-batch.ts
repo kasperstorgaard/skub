@@ -12,7 +12,12 @@
  * already in), onboarding puzzles, anything under 4 moves, and generated
  * boards rated 2 or less (known bad; picks on them add little).
  */
-import { type Family, type PoolEntry, selectPairs } from "./pairs.ts";
+import {
+  editFamily,
+  type Family,
+  type PoolEntry,
+  selectPairs,
+} from "./pairs.ts";
 import { fitRanking } from "./rank.ts";
 import { readCandidates } from "#/game/candidate-store.ts";
 import { candidateSource } from "#/game/candidates.ts";
@@ -51,24 +56,35 @@ const pool: PoolEntry[] = [];
 const prior = new Map<BoardRef, number>();
 const boards = new Map<BoardRef, Board>();
 
+const candidates = await readCandidates();
+
+// A puzzle shipped under a new name stays in its candidate's edit family.
+const shippedFrom = new Map(
+  candidates.flatMap(({ slug, promotedAs }) =>
+    promotedAs ? [[promotedAs, editFamily(`c:${slug}`)]] : []
+  ),
+);
+const lineage = (ref: BoardRef) =>
+  shippedFrom.get(editFamily(ref)) ?? editFamily(ref);
+
 for (const slug of await getCorpusSlugs()) {
   const puzzle = await getPuzzle(slug);
   if (!puzzle || puzzle.hidden || puzzle.onboardingLevel != null) continue;
   if (puzzle.minMoves < MIN_MOVES) continue;
   const ref: BoardRef = `p:${slug}`;
-  pool.push({ ref, family: family(puzzle.board) });
+  pool.push({ ref, family: family(puzzle.board), lineage: lineage(ref) });
   boards.set(ref, puzzle.board);
   // Shipped is the trusted signal: it starts at a 4.
   prior.set(ref, 4);
 }
 
-for (const candidate of await readCandidates()) {
+for (const candidate of candidates) {
   const source = candidateSource(candidate);
   if (candidate.promotedAs || source === "corpus") continue;
   if ((candidate.minMoves ?? 0) < MIN_MOVES) continue;
   if (source === "generated" && (candidate.rating ?? 3) <= 2) continue;
   const ref: BoardRef = `c:${candidate.slug}`;
-  pool.push({ ref, family: family(candidate.board) });
+  pool.push({ ref, family: family(candidate.board), lineage: lineage(ref) });
   boards.set(ref, candidate.board);
   // Rated ones start at their rating; the old composite only breaks ties.
   prior.set(
