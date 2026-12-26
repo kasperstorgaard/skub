@@ -61,6 +61,8 @@ design in [design.md](design.md).
 - **Date:** 2026-11-24
 - **Superseded in part by [59](#59-pages-have-sub-states-not-dialogs)** in
   `web/`: Skub's own `?dialog=` router is gone.
+- **Superseded in part by [75](#75-pages-load-whole-with-no-client-router):** no
+  `ClientRouter`.
 - **Decision:** Astro 7 (see 44) with `@astrojs/preact` and
   `@astrojs/cloudflare`. Pages are thin `.astro` shells; components and islands
   stay TSX. Shared signals move to one island root per page. Skub's own
@@ -178,6 +180,9 @@ design in [design.md](design.md).
 - **Why:** the numbers came in small: the whole released set is about 2 MB.
 - **Superseded by [entry 55](#55-offline-caches-a-set-per-visit-capped-at-50):**
   a set per visit, not every released puzzle.
+- **Superseded in part by [75](#75-pages-load-whole-with-no-client-router):**
+  there is no `ClientRouter`; pages still come from the server through the
+  service worker.
 
 ## 13. "Play next" is a concrete link
 
@@ -520,6 +525,9 @@ design in [design.md](design.md).
 - **Why:** Kasper: "Might be on offline after a timeout or a failed navigation."
   Keyed to what actually happens, not a route list, so cached pages just work
   and the player may choose to wait.
+- **Superseded in part by [75](#75-pages-load-whole-with-no-client-router):**
+  the overlay is dropped. Network first with the cached fallback, and offline
+  Home, stand.
 
 ## 36. The name is queued with the solve
 
@@ -1303,7 +1311,7 @@ design in [design.md](design.md).
 - **Amended 2026-12-25:** the level is stored but not shown, on the board or on
   cards, until a design works (levels.md, Non-goals).
 - **Amended by [74](#74-stars-reward-the-harder-levels):** a puzzle's best stars
-  count, not the highest level's.
+  count, not the highest level's, with the moves of the solve that earned them.
 
 ## 71. The picker is the only level choice
 
@@ -1364,15 +1372,42 @@ design in [design.md](design.md).
 - **Decision:** stars depend on the level against the puzzle's top one and on
   how close the solve is to perfect: 1 to 3 at the top level, at most 2 on a
   medium below it, 1 on an easy below it. A puzzle's best stars count, whatever
-  level earned them. Pioneer is no longer a star but its own icon, earned at the
-  top level within 1 move of perfect by the first X players on a path (X is set
-  by hand in a plain Cloudflare variable, starting at 1), judged once and worth
-  50 points on that level's boards. Past stars stay as earned. Supersedes the
+  level earned them, and its result shows the moves of the solve that earned
+  them; a save is offered on any board that would beat them. Pioneer is no
+  longer a star but its own icon, earned at the top level within 1 move of
+  perfect by the first X players on a path by time (X is set by hand in a plain
+  Cloudflare variable, starting at 1), judged once and worth 50 points on that
+  level's boards, once per puzzle and level. Raising X can reopen a full path
+  and never takes a pioneer away. High scores count Stars and Pioneer. Past
+  stars stay as earned, except that an old pioneer star becomes the icon. It is
+  built before the switch, after the rolling-level stack
+  ([#524](https://github.com/kasperstorgaard/skub/pull/524)). Supersedes the
   star parts of [67](#67-levels-replace-flash-and-skill-before-the-switch)
   (every level earns the same 1–3 stars) and amends
-  [70](#70-a-player-sees-the-highest-level-solved) (the highest level's stars).
-  Details and open questions in [stars.md](stars.md).
+  [70](#70-a-player-sees-the-highest-level-solved) (the highest level's stars
+  and moves). Details in [stars.md](stars.md).
 - **Alternatives:** the same stars at every level; X counted from weekly active
   players (max(1, players / 100)).
 - **Why:** an easy solve scored like a hard one. Kasper chose to adjust X by
   hand rather than count players.
+
+## 75. Pages load whole, with no client router
+
+- **Date:** 2026-12-25
+- **Decision:** `web/` doesn't adopt Astro's `ClientRouter`. Every navigation is
+  a full page load. View transitions, if any, come later as CSS cross-document
+  view transitions (`@view-transition { navigation: auto }`); their design is
+  open. The offline overlay, which needed the router, is dropped: with no cached
+  copy, the service worker serves offline Home when the request fails or is
+  still pending after ~3 s, and its return dialog offers to take the player back
+  once they're online. Amends [5](#5-framework-astro-7--preact-islands),
+  [12](#12-offline-scope-cache-everything-released) and
+  [35](#35-the-offline-overlay-opens-on-timeout-or-failure).
+- **Alternatives:** `ClientRouter`. A paused port found its cost: `data-js` lost
+  on swap, page scripts running only once, the board's inert-until-hydrated
+  script, stale islands on popstate, the delayed solve landing pulling a player
+  back, cross-origin login and logout GETs, hover prefetch hitting logout or
+  reset, and 5.7 KB gz on the puzzle page.
+- **Why:** full page loads are already fast: SSR takes 2–4 ms, the store is in
+  Amsterdam, assets are cached, and moves already run in the browser through
+  `replaceState` and a signal.

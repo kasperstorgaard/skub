@@ -30,7 +30,8 @@ PR finishes only part of an item, trim the item to what is left.
     all-time boards. Its icon is Phosphor's `path`, redrawn as a stroke so it
     draws in (`stroke-dashoffset`, CSS only, after the stars land; drawn at once
     under reduced motion).
-  - **Past stars stay as earned;** new solves use the new rule.
+  - **Past stars stay as earned,** except that an old pioneer star becomes the
+    icon; new solves use the new rule.
 
 - **Revamp scoring now that we have better data.** Weight fitting was previously
   blocked on label count. That block is gone.
@@ -148,6 +149,15 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## UI
 
+- **A launch banner says what changed.** When the new app goes live, a
+  dismissible banner lists what returning players will notice: levels replace
+  Flash, the high score is per level, the retro themes are gone, and a few
+  puzzles play offline. It gives an email address to report issues to, for what
+  the feedback dialog can't carry (a page that won't load, a lost solve).
+  skub.app has no inbound mail yet, so the address needs one first (Cloudflare
+  Email Routing, since DNS is there), set up before the switch (rollout.md,
+  switch runbook).
+
 - **The board and the cards show the level played.** Since decision 71 nothing
   on the board says which level is played, and a solved puzzle's card (archive,
   calendar, home) doesn't name the level its stars are from. A plain label
@@ -218,12 +228,14 @@ PR finishes only part of an item, trim the item to what is left.
   reads as a ratio, so it likely needs another shape, e.g. a small "best 9" by
   the stars. The celebration item's "6/4" example assumes the old badge.
 
-- **Smoother page changes.** View transitions between pages, opt-in per
-  navigation. Going into a board page zones in, the page settling back around
-  the board, so its narrower mobile width reads as focusing in rather than a
-  jump. Opening a puzzle from its card swaps that card's thumbnail for the real
-  board, one element morphing into the other. The thumbnail may need to be
-  higher quality than today's, so the hand-off doesn't show a jump in detail.
+- **A puzzle grows into its page.** Clicking a puzzle card makes its board into
+  the full page's board. Native cross-document view transitions
+  (`@view-transition { navigation: auto }`, no router, no JS), with a
+  `view-transition-name` per puzzle, unique per page. Unsupported browsers just
+  navigate; reduced motion is instant. The thumbnail may need more detail so the
+  hand-off doesn't jump. Kasper's idea (2026-12-25). A product change, so after
+  the switch unless he says otherwise (decision 58). Other transitions, e.g.
+  zoning in on a board page, need a sketch.
 
 - **Styling speaks the design system.** Sizes are design-system tokens (the
   `fl-*` spacing, type and radius scales), not loose rems and ems in arbitrary
