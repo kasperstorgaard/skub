@@ -41,8 +41,8 @@ PR finishes only part of an item, trim the item to what is left.
 
   Last measured board-level fit is **ρ = 0.302 at n=119**
   (`scoring/reports/rating-separation-v5.0.0.md`, 2026-08-30). Not yet re-run at
-  n=163 — `deno task check-calibration` needs ~15+ min when the solve cache is
-  cold for new boards, so budget for it.
+  n=163 — `bun run check-calibration` (in `web/`) needs ~15+ min when the solve
+  cache is cold for new boards, so budget for it.
 
   **Preliminary route-level finding (2026-09-03, boards as the unit of analysis
   — sign test over per-board means, so it is not inflated by boards contributing

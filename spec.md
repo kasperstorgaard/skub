@@ -11,7 +11,9 @@ Copy the corpus score report and the calibration check into `web/scripts/`, run
 with `bun run`. They read the puzzles and candidates in `deno/`, as the
 authoring pages do, and keep the same reports, so numbers from before and after
 the move compare. Solves are cached by file content, in a gitignored
-`web/scoring/`; a cache from the Deno scripts can be copied there.
+`web/scoring/`; a cache from the Deno scripts can be copied there. One
+difference: Bun has no V8 heap cap, so the heavy boards that crashed the Deno
+worker are now solved and scored.
 
 The metric catalog is already in `web/`.
 
