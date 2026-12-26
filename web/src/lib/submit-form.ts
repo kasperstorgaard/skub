@@ -28,10 +28,7 @@ export async function submitForm(
   if (outbox && entry) {
     const answers = await outbox.sendOutbox(AbortSignal.timeout(TIMEOUT));
     response = answers.get(entry.id);
-    if (!response) {
-      navigator.storage.persist?.();
-      return { kind: "queued", answered: entry.answered };
-    }
+    if (!response) return { kind: "queued", answered: entry.answered };
   } else {
     response = await fetch(action, { method: "POST", body: form });
   }

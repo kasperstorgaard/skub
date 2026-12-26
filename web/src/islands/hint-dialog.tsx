@@ -91,7 +91,7 @@ async function findHint(
   }
 }
 
-/** Posts the spend with the hint found, kept on the device until it is sent. False when it is refused. */
+/** Posts the spend with the hint found, kept on the device until it is sent. */
 async function spendHint(action: string, asked: string, hint: Found) {
   const { searchParams } = new URL(asked);
   const form = getHintForm({
@@ -101,10 +101,8 @@ async function spendHint(action: string, asked: string, hint: Found) {
   });
   try {
     await submitForm(action, form, { queue: true });
-    return true;
   } catch {
     // Swallowed: the hint shows regardless
-    return false;
   }
 }
 
@@ -145,9 +143,9 @@ function useSearch(
 
       const { hint } = outcome;
       replaceLocation(href, getHintResultHref(href.value, hint));
-      // After the hint shows: a tunnel would hold it up
-      if ((await spendHint(action, asked, hint)) && hintUsed)
-        hintUsed.value = true;
+      if (hintUsed) hintUsed.value = true;
+      // Last: a tunnel holds it up
+      await spendHint(action, asked, hint);
     };
     search();
 

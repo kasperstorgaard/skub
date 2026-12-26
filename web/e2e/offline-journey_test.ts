@@ -232,9 +232,10 @@ test("@offline a hint used offline is still used after a reload", async ({
   await puzzle.goto(slug);
   await puzzle.hintButton.click();
   // The answer holds for a few seconds before it shows
-  await expect(page.getByRole("dialog")).toContainText("highlighted", {
-    timeout: 15_000,
-  });
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: "Got it" })
+    .click({ timeout: 15_000 });
 
   await puzzle.goto(slug);
 

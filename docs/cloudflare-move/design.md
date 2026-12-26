@@ -498,9 +498,9 @@ lint).
   would send it: the write goes out plainly.
 - Every page can send, but loads the code only once a service worker controls
   it, outside its initial JS.
-- The page calls `navigator.storage.persist()` when a write is queued, not for
-  puzzle files, which can be fetched again; it's Window-only, and Firefox asks
-  the player.
+- The page calls `navigator.storage.persist()` when a solve is queued, not for a
+  hint or puzzle files, which can be fetched again; it's Window-only, and
+  Firefox asks the player.
 - Queued solves stay with their player, or they would name a new one for good.
   With JS and a service worker, the profile page's "Log in" and "Log out" send
   them first, for up to ~5 s. A waiting hint isn't counted or mentioned: its

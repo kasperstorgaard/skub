@@ -175,7 +175,7 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, 
 
 <script>
   import { openAsModal } from "@/lib/modal-dialog.ts";
-import { listSolvedSlugs } from "@/lib/offline.ts";
+  import { listSolvedSlugs } from "@/lib/offline.ts";
 
   // The Feedback dialog renders without an island.
   document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
