@@ -209,10 +209,9 @@ async function refresh(today: string | undefined) {
 }
 
 async function storeDocuments(cache: Cache) {
-  await Promise.all([
-    ...DOCUMENTS.map((path) => storeDocument(cache, path)),
-    storeList(),
-  ]);
+  // First: the documents' dates say whether a refresh went through
+  await storeList();
+  await Promise.all(DOCUMENTS.map((path) => storeDocument(cache, path)));
 }
 
 /** The player's list goes with the puzzle files, whatever the build. */

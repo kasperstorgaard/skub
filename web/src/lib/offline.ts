@@ -9,7 +9,7 @@ export const OFFLINE_PUZZLE = "/puzzles/offline";
 /** The player's list of puzzles to keep; the worker stores the answer. */
 export const DEVICE_LIST = "/api/puzzles";
 
-/** The cache of puzzle files, kept by every build. Bump with the file's shape: the worker drops the old name. */
+/** The cache of puzzle files, kept by every build. Holds the player's list too. Bump with either's shape: the worker drops the old name. */
 export const PUZZLE_CACHE = "skub-puzzles-1";
 
 /** A puzzle as the device keeps it: the same for every player and build. */

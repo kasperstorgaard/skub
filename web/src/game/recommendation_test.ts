@@ -398,3 +398,19 @@ test("listForDevice() has the onboarding puzzles past the tutorial, in order", (
 
   assertEquals(onboarding, ["lars", "lone"]);
 });
+
+test("listForDevice() has an onboarding puzzle with only a Flash star as solved", () => {
+  const result = listForDevice(
+    { progress: {}, score: { lone: ["flash"] } },
+    {
+      manifest: [{ slug: "lone", onboardingLevel: 3, hidden: true }],
+      today: 2,
+    },
+  );
+
+  assertEquals(result, {
+    onboarding: [],
+    unsolved: [],
+    solved: { lone: ["flash"] },
+  });
+});

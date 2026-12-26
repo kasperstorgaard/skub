@@ -121,12 +121,12 @@ test("@offline the next puzzle on offline Home opens", async ({
   await expect(page.getByRole("link", { name: /^puck at / })).toBeVisible();
 });
 
-test("@offline offline Home shows the stars of a solve made online", async ({
+test("@offline offline Home counts a solve made online", async ({
   page,
   context,
 }) => {
   const player = await seedUser({
-    name: uniqueName("offlinestars"),
+    name: uniqueName("offlinecount"),
     tutorialDone: true,
   });
   await addUserCookie(context, player.id);
@@ -140,14 +140,14 @@ test("@offline offline Home shows the stars of a solve made online", async ({
   // Refreshed in the background, which nothing on the page shows
   await expect
     .poll(() =>
-      page.evaluate(async () => (await caches.match("/?offline"))?.text()),
+      page.evaluate(async () => (await caches.match("/api/puzzles"))?.text()),
     )
-    .toContain("Streak");
+    .toContain(`"solved":{"${slug}"`);
 
   await context.setOffline(true);
   await page.goto("/highscore");
 
-  await expect(page.getByRole("group", { name: "Streak" })).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(", 1 solved.");
 });
 
 test("@offline a form that can't be sent keeps the way back to its page once online", async ({

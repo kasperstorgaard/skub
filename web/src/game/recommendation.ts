@@ -214,8 +214,10 @@ export function listForDevice(
     )
     .toSorted((a, b) => (b.number ?? 0) - (a.number ?? 0))
     .map((entry) => entry.slug);
-  const onboarding = listUnsolvedOnboarding(progress, manifest);
   const solved = slugs.filter((slug) => isSolved(slug, { progress, score }));
+  const onboarding = listUnsolvedOnboarding(progress, manifest).filter(
+    (slug) => !solved.includes(slug),
+  );
 
   return {
     onboarding,

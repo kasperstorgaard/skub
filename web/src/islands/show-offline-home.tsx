@@ -39,7 +39,9 @@ type NextPuzzleProps = { first: Next; device: Device; daily: string };
 /** Home's second card, with a button for another random puzzle. */
 function NextPuzzle({ first, device, daily }: NextPuzzleProps) {
   const [{ slug, puzzle }, setNext] = useState(first);
-  const { onboardingLevel } = puzzle;
+  // A solved one is as random as any
+  const isOnboarding =
+    device.list.onboarding.includes(slug) && !device.waiting.includes(slug);
 
   const onShuffle = async () => {
     const next = await findNext(device, [daily, slug]);
@@ -51,14 +53,14 @@ function NextPuzzle({ first, device, daily }: NextPuzzleProps) {
       <PuzzleCard
         puzzle={{ ...puzzle, slug }}
         tagline={
-          onboardingLevel
-            ? getOnboardingLabel(onboardingLevel)
+          isOnboarding
+            ? getOnboardingLabel(puzzle.onboardingLevel!)
             : "Random puzzle"
         }
         score={device.list.solved[slug]}
       />
 
-      {!onboardingLevel && (
+      {!isOnboarding && (
         <button
           type="button"
           onClick={onShuffle}
