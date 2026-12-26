@@ -365,10 +365,10 @@ or sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
 - **Offline set:** a pure function in `game/` picks the puzzle slugs to cache
   for a visit from the released puzzles and the progress cookie; it only ever
   holds released puzzles. Chosen on the first page load of the day: 10 random
-  released puzzles the player hasn't solved, plus the daily puzzle. No
-  handpicked list: the tutorial covers a new player's start and is cached with
-  the first set. The set lives in a small signed cookie and the page lists the
-  slugs.
+  released puzzles the player hasn't solved, plus the daily puzzle. A new
+  player's unsolved onboarding puzzles take the first places. The tutorial isn't
+  cached ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)). The
+  set lives in a small signed cookie and the page lists the slugs.
 - **Caching:** Home and the pages in the offline set load and are interactive
   offline. On install, precache `/` and every hashed asset of the build. Then
   the pages in the offline set (~10 × ~6 KB gz ≈ 60 KB per visit) in the
@@ -405,8 +405,9 @@ the return from the param. Opened online, it renders the same way and still
 offers the dialog. Cached links are checked via `caches.keys()`.
 
 Home with the offline flag dims links whose target isn't cached (most of the
-archive) and shows a quiet "N solves will sync when you're back". When online
-again it offers to return; "back home" drops the flag.
+archive), lists the puzzles on the device and shows a quiet "N solves will sync
+when you're back". When online again it offers to return; "back home" drops the
+flag.
 
 ### Writes
 
@@ -424,17 +425,16 @@ router form submits (a lint).
   a closed tab. `submitForm()` stays on the page and switches to the outcome
   state in place.
 - Replays are idempotent (client-made id plus unique index), in order, each
-  taking effect exactly once even if a response was lost. They are triggered by
-  the page relaying the `online` event, `visibilitychange` (for iOS), any
-  successful request draining the queue first, and Background Sync
-  (Chromium-only bonus). They use `redirect: "manual"`, so the write's 303 comes
-  back as `opaqueredirect`, which counts as success. A 2xx or the 303 clears the
-  entry, 4xx drops it, a network error or 5xx keeps it.
+  taking effect exactly once even if a response was lost. The page sends them,
+  not the service worker, as an online write is sent, so cookies are stored the
+  usual way in every browser. It sends on load, on the `online` event and on
+  `visibilitychange` (for iOS). A 2xx after the redirect clears the entry, 4xx
+  drops it, a network error or 5xx keeps it.
 - Browsers ignore `Set-Cookie` on synthetic responses, so cookies change only
   from the server's response on replay. The service worker has no signing key:
   `server/` never reaches its bundle.
-- After a sync the service worker messages open pages, so "saved on this device"
-  quietly becomes "saved".
+- After a sync open pages hear about it, so "saved on this device" quietly
+  becomes "saved".
 - No cross-page pending overlay for now. Other cached pages show stale progress
   until the next online render.
 - Path claims go by server receipt. A late solve quietly misses the claim.

@@ -483,6 +483,8 @@ design in [design.md](design.md).
   first version): replaced.
 - **Why:** tunnels hang rather than fail, so a timeout is needed. Staying in
   place needs no synthetic redirect and no cached target page.
+- **Amended by [77](#77-offline-keeps-solves-and-hints):** the page replays the
+  queue, not the service worker.
 
 ## 33. No cross-page pending overlay, for now
 
@@ -510,6 +512,8 @@ design in [design.md](design.md).
   page". `return` lives in the URL, as all navigational state does.
 - **Revised by [entry 55](#55-offline-caches-a-set-per-visit-capped-at-50):**
   only the day's offline set is cached, so most links dim offline.
+- **Amended by [77](#77-offline-keeps-solves-and-hints):** it lists the cached
+  puzzles.
 
 ## 35. The offline overlay opens on timeout or failure
 
@@ -873,6 +877,8 @@ design in [design.md](design.md).
   limit"; then "Could also just keep it simple really. The current tutorial
   handles the first 3. Rest random". About 60 KB per visit instead of ~2 MB is
   kinder on mobile data, and less is lost when Safari evicts storage.
+- **Amended by [77](#77-offline-keeps-solves-and-hints):** the tutorial isn't
+  cached, and a new player's onboarding puzzles come first in the set.
 
 ## 56. PR 0.5: rules and guardrails before the port
 
@@ -1358,6 +1364,8 @@ design in [design.md](design.md).
 - **Why:** Kasper's call: both.
 - **Accepted cost:** the pick no longer works offline as a plain navigation; the
   service worker has to handle the POST.
+- **Settled by [77](#77-offline-keeps-solves-and-hints):** picking a level needs
+  a connection.
 
 ## 73. A logged-in device resyncs every 30 minutes
 
@@ -1459,3 +1467,25 @@ design in [design.md](design.md).
   already accepted in 71. A "Hard" pick on a medium board is stored and listed
   as medium, with no merged display: Kasper's call that players rarely notice
   the two are equal on a day.
+
+## 77. Offline keeps solves and hints
+
+- **Date:** 2026-12-26
+- **Decision:** the only writes that work offline are solves, with the player's
+  name, and hints. The tutorial, the level choice, ratings, feedback, the
+  profile and the editor need a connection, and opening an uncached page offline
+  lands on offline Home, with no extra text about login. The tutorial isn't
+  cached. A new player's unsolved onboarding puzzles take the first places in
+  the day's set. Offline Home gets a plain list of the puzzles on the device.
+  The page sends the queued writes, not the service worker, and Background Sync
+  goes. Amends [32](#32-offline-writes-answer-202-and-stay-in-place) (who
+  replays), [34](#34-offline-home-instead-of-an-offline-page) (the list) and
+  [55](#55-offline-caches-a-set-per-visit-capped-at-50) (the tutorial and
+  onboarding puzzles).
+- **Alternatives:** queueing the tutorial and the level choice too; the service
+  worker replaying the queue.
+- **Why:** Kasper's call on the scope. Home links only a few puzzles, so without
+  a list most cached ones are out of reach. Whether Safari keeps a cookie from a
+  service worker's replay is unknown and can't be tested on a device now, while
+  a page's own request is how every online solve already works (lead's call).
+- **Accepted cost:** with no page open, a queued solve waits for the next visit.

@@ -91,7 +91,8 @@ picker shows, where it is opened from and which levels it offers.
   to `?level=<pick>`. It works without JS and writes nothing unless it turns
   hard mode on
   ([decision 72](decisions.md#72-hard-mode-is-set-from-the-picker-and-the-profile)).
-  Offline, web/'s service worker will have to handle the POST.
+  Picking a level needs a connection
+  ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)).
 - **A small dialog, styled like the rating dialog:** a title, one row of
   segments (Easy, Medium, Hard, in the rating's teal, violet and orange), one
   line of explainer below that follows the selection, and Play. The segments are
