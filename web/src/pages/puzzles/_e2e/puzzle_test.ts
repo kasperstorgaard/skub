@@ -3,12 +3,22 @@ import { expect, test } from "@playwright/test";
 
 import {
   addUserCookie,
+  getLevelPuzzleSolution,
   getPuzzleSolution,
   seedSolution,
   seedUser,
   uniqueName,
 } from "../../../../e2e/helpers.ts";
 import { PuzzlePage } from "./puzzle-page.ts";
+
+test("a new player sees the tutorial nudge on the puzzle page", async ({
+  page,
+}) => {
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto("karla");
+
+  await expect(puzzle.tutorialNudge).toBeVisible();
+});
 
 test("a named player saves a solve through portals without JS @nojs-only", async ({
   page,
@@ -44,7 +54,13 @@ test("a new player's solve lands on the solved board @nojs-only", async ({
 
 test("a duplicate solve lands on the solved board @nojs-only", async ({
   page,
+  context,
+  baseURL,
 }) => {
+  // The banner would cover the board's corner
+  await context.addCookies([
+    { name: "tracking_id", value: "declined", url: baseURL! },
+  ]);
   const first = await seedUser({ name: uniqueName("e2ebbe") });
   const moves = await getPuzzleSolution("laerke");
   await seedSolution({
@@ -145,7 +161,7 @@ test("a beginner's first solve offers Play one more, which opens the next onboar
 }) => {
   const user = await seedUser({
     name: uniqueName("e2enna"),
-    skillLevel: "beginner",
+    tutorialDone: true,
   });
   await addUserCookie(context, user.id);
   const moves = await getPuzzleSolution("lars");
@@ -157,4 +173,114 @@ test("a beginner's first solve offers Play one more, which opens the next onboar
   await puzzle.playOneMoreLink.click();
 
   await expect(page).toHaveURL(/\/puzzles\/lone$/);
+});
+
+// The save offer hides Play again; saving a lower level's solve lifts it.
+test("a named player saves a solve on a lower level, and the offer is gone", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2elvl") });
+  await addUserCookie(context, user.id);
+  const moves = await getLevelPuzzleSolution("alba", "easy");
+  const puzzle = new PuzzlePage(page);
+  await puzzle.gotoSolved("alba", moves, "easy");
+
+  await puzzle.saveSolve();
+
+  await expect(puzzle.playAgainLink).toBeVisible();
+});
+
+// A form, a 303 and a link, so this runs with and without JS.
+test("a player picks a level before playing and lands on that board", async ({
+  page,
+}) => {
+  const puzzle = new PuzzlePage(page);
+  await puzzle.gotoBare("alice");
+  await puzzle.levelRadio("Easy").check();
+
+  await puzzle.playButton.click();
+
+  await expect(page).toHaveURL(/\/puzzles\/alice\?level=easy$/);
+});
+
+// A form and a 303, so this runs with and without JS.
+test("a player who picks Hard with hard mode stays on hard", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  // The banner would cover the dialog's Play
+  await context.addCookies([
+    { name: "tracking_id", value: "declined", url: baseURL! },
+  ]);
+  const puzzle = new PuzzlePage(page);
+  await puzzle.gotoBare("laerke");
+  await puzzle.levelRadio("Hard").check();
+  await puzzle.hardModeCheckbox.check();
+  await puzzle.playButton.click();
+
+  // Only a stored hard mode sends the bare URL on
+  await puzzle.gotoBare("laerke");
+
+  await expect(page).toHaveURL(/\/puzzles\/laerke\?level=hard$/);
+});
+
+// A read redirect, so this runs with and without JS.
+test("a player in hard mode opens a puzzle straight on hard", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({
+    name: uniqueName("e2ehard"),
+    hardMode: true,
+  });
+  await addUserCookie(context, user.id);
+  const puzzle = new PuzzlePage(page);
+
+  await puzzle.gotoBare("laerke");
+
+  await expect(page).toHaveURL(/\/puzzles\/laerke\?level=hard$/);
+});
+
+// The move is a plain link, so this runs with and without JS.
+test("a board opened on the bare URL names its level once played", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  // The banner would cover the board's corner
+  await context.addCookies([
+    { name: "tracking_id", value: "declined", url: baseURL! },
+  ]);
+  const [firstMove] = await getPuzzleSolution("karla");
+  const puzzle = new PuzzlePage(page);
+  await puzzle.gotoBare("karla");
+
+  await puzzle.solveByClicking([firstMove]);
+
+  await expect(page).toHaveURL(/level=easy/);
+});
+
+// A read redirect, so this runs with and without JS.
+test("an old link with moves lands on the authored level, moves kept", async ({
+  page,
+}) => {
+  const [firstMove] = await getPuzzleSolution("karla");
+  const puzzle = new PuzzlePage(page);
+
+  await puzzle.gotoWithPlayed("karla", [firstMove]);
+
+  await expect(page).toHaveURL(/\/puzzles\/karla\?moves=[^&]+&level=easy$/);
+});
+
+// Alba's Flash leaves 6 moves: easy.
+test("an old Flash link lands on its level, without its moves", async ({
+  page,
+}) => {
+  const puzzle = new PuzzlePage(page);
+
+  await puzzle.gotoFlash("alba", "A1A2");
+
+  await expect(page).toHaveURL(/\/puzzles\/alba\?level=easy$/);
 });

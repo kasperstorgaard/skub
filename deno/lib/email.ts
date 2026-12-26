@@ -19,6 +19,9 @@ export const canSendEmail = Deno.env.has("RESEND_API_KEY");
 export const canSubmitPuzzles = canSendEmail &&
   Deno.env.has("SUBMISSIONS_EMAIL");
 
+// Branch deploys run the e2e suite: Resend's test inbox, not ours.
+const isBranchDeploy = Deno.env.get("DENO_TIMELINE")?.startsWith("git-branch/");
+
 /** Sends an email through Resend's HTTP API. */
 export async function sendEmail(email: Email): Promise<void> {
   const apiKey = Deno.env.get("RESEND_API_KEY");
@@ -32,7 +35,7 @@ export async function sendEmail(email: Email): Promise<void> {
     },
     body: JSON.stringify({
       from: email.from,
-      to: email.to,
+      to: isBranchDeploy ? "delivered@resend.dev" : email.to,
       subject: email.subject,
       text: email.text,
       reply_to: email.replyTo,

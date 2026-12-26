@@ -78,7 +78,7 @@
           {
             "patterns": [
               {
-                "regex": "^@/((lib|server|db|client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((lib|server|db|client|components|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "game/ may import only game/ (type-only imports are fine)."
               },
@@ -93,6 +93,23 @@
       }
     },
     {
+      "files": ["src/sw.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/((server|db|client|components|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "allowTypeImports": true,
+                "message": "sw.ts may import only lib/, game/ (type-only imports are fine)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/lib/**"],
       "rules": {
         "no-restricted-imports": [
@@ -100,7 +117,7 @@
           {
             "patterns": [
               {
-                "regex": "^@/((server|db|client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((server|db|client|components|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "lib/ may import only lib/, game/ (type-only imports are fine)."
               }
@@ -117,7 +134,7 @@
           {
             "patterns": [
               {
-                "regex": "^@/((client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((client|components|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "server/ may import only server/, lib/, game/, db/ (type-only imports are fine)."
               }
@@ -134,7 +151,7 @@
           {
             "patterns": [
               {
-                "regex": "^@/((client|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((client|components|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "db/ may import only db/, server/, lib/, game/ (type-only imports are fine)."
               }
@@ -151,7 +168,7 @@
           {
             "patterns": [
               {
-                "regex": "^@/((lib|server|db|components|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((lib|server|db|components|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "client/ may import only client/, game/ (type-only imports are fine)."
               }
@@ -168,7 +185,7 @@
           {
             "patterns": [
               {
-                "regex": "^@/((server|db|client|islands|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((server|db|client|islands|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "components/ may import only components/, lib/, game/ (type-only imports are fine)."
               }
@@ -185,9 +202,26 @@
           {
             "patterns": [
               {
-                "regex": "^@/((server|db|pages|layouts)/|(worker|middleware)\\.ts$)",
+                "regex": "^@/((server|db|authoring|pages|layouts)/|(worker|middleware)\\.ts$)",
                 "allowTypeImports": true,
                 "message": "islands/ may import only islands/, components/, client/, lib/, game/ (type-only imports are fine)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/authoring/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/((client|db|pages)/|(worker|middleware)\\.ts$)",
+                "allowTypeImports": true,
+                "message": "authoring/ may import only authoring/, components/, islands/, layouts/, lib/, game/, server/ (type-only imports are fine)."
               }
             ]
           }
@@ -210,6 +244,10 @@
                 "regex": "^@/pages/",
                 "allowTypeImports": true,
                 "message": "Nothing imports pages/ (type-only imports are fine)."
+              },
+              {
+                "regex": "^@/authoring/",
+                "message": "Dev-only authoring/ is injected by the integration; pages, layouts, the worker and the middleware never import it."
               }
             ]
           }
@@ -334,7 +372,6 @@
       "files": [
         "src/game/board.ts",
         "src/game/parser.ts",
-        "src/game/recommendation.ts",
         "src/game/solver.ts",
         "src/game/streak.ts",
         "src/game/wall-runs.ts"
@@ -377,11 +414,8 @@
         "src/game/flash_test.ts",
         "src/game/metric-catalog_test.ts",
         "src/game/paths_test.ts",
-        "src/game/progress_test.ts",
-        "src/game/recommendation_test.ts",
         "src/game/score_test.ts",
         "src/game/scoring_test.ts",
-        "src/game/skill_test.ts",
         "src/game/solution-path_test.ts",
         "src/game/solver_test.ts",
         "src/game/streak_test.ts",
@@ -402,7 +436,6 @@
         "src/game/parser_test.ts",
         "src/game/scoring_test.ts",
         "src/game/solver_test.ts",
-        "src/game/streak_test.ts",
         "src/lib/themes_test.ts"
       ],
       "rules": {
@@ -435,11 +468,9 @@
         "src/game/list.ts",
         "src/game/loader.ts",
         "src/game/paths.ts",
-        "src/game/recommendation.ts",
         "src/game/score.ts",
         "src/game/score_test.ts",
         "src/game/scoring.ts",
-        "src/game/skill_test.ts",
         "src/game/solver-worker.ts",
         "src/game/solver.ts",
         "src/game/strings.ts",

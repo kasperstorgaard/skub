@@ -1,6 +1,8 @@
 import type { APIRoute } from "astro";
 
 import { puzzle as puzzleStore } from "@/db/store.ts";
+import { getLevelStart } from "@/game/level-start.ts";
+import { getLevel, type Level } from "@/game/levels.ts";
 import type { Move } from "@/game/types.ts";
 import { isE2eAuthorized } from "@/server/e2e-auth.ts";
 import { getPuzzle } from "@/server/puzzles.ts";
@@ -12,6 +14,8 @@ type SeedSolution = {
   name: string;
   moves: Move[];
   flash?: boolean;
+  /** The level `moves` are played at; its start is put in front. */
+  level?: Level;
 };
 
 /**
@@ -42,12 +46,16 @@ export const POST: APIRoute = async ({ request }) => {
     id: crypto.randomUUID(),
     playerId: body.userId,
     name: body.name,
-    moves: body.moves,
+    moves: [...getLevelStart(puzzle, body.level ?? null), ...body.moves],
     flash: body.flash ?? false,
+    level: body.level ?? getLevel(puzzle.minMoves),
     at: Date.now(),
     puzzle,
   });
   if (!result.isNew) return new Response("Duplicate solution", { status: 409 });
+
+  // Respond settled: the projections have landed, so a test never races the outbox.
+  await puzzleStore(body.puzzleSlug).flushOutbox();
 
   return Response.json({ id: result.id, stars: result.stars });
 };

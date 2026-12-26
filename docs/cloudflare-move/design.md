@@ -13,11 +13,11 @@ PR may improve this design, as long as it keeps the rules.
 | Runtime + host | Cloudflare Workers (workerd). One Worker serves everything.                                                                                                                                                                |
 | Store          | PuzzleDO per puzzle (the record), PlayerDO per player, one HighscoreDO, one FeedbackDO, one RegistryDO and one AuthDO, outbox-projected ([60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)) |
 | Framework      | Astro 7.4+ + `@astrojs/preact` + `@astrojs/cloudflare` 15 (beta). Thin `.astro` page shells, TSX components and islands.                                                                                                   |
-| Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). `ClientRouter`.                                                                         |
+| Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). Full page loads, no client router.                                                      |
 | Puzzles        | Bundled at build time as a generated module                                                                                                                                                                                |
 | Static assets  | Workers Static Assets                                                                                                                                                                                                      |
-| Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit; queues offline writes in IndexedDB and answers 202.                                                                                    |
-| Caching        | Edge cache for shared DO query results. Static pages prerendered. Early Hints. Prefetch.                                                                                                                                   |
+| Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit. The page queues offline writes in IndexedDB.                                                                                           |
+| Caching        | Shared store reads are not edge-cached. Static pages prerendered. Early Hints. Prefetch.                                                                                                                                   |
 | Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                                                                                                       |
 | Cron           | Cron Triggers: hourly backup; the import cron until the switch                                                                                                                                                             |
 | Observability  | OTLP export to an external backend. PostHog via `waitUntil`, `/ph` proxy.                                                                                                                                                  |
@@ -32,12 +32,13 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
 
 - **Pages render without the store.** They render from the URL, signed cookies
   and the puzzles shipped with the build. Only the high score and solutions
-  pages read the store, through the edge cache where the data is shared (see
+  pages read the store, on every request, uncached (see
   [caching](#caching-and-prefetch)). The one other reader is the middleware,
-  when a signed cookie is missing or fails verification and it rebuilds it. Only
-  those page files and the middleware import `db/` ([rule 4](rules.md)).
-- **Every flow works without JS**, except the editor and hints
-  ([rule 2](rules.md)).
+  when it rebuilds the signed cookies: one is missing or fails verification, or
+  a logged-in device last synced over 30 minutes ago
+  ([decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)).
+  Only those page files and the middleware import `db/` ([rule 4](rules.md)).
+- **Every flow works without JS**, except the editor ([rule 2](rules.md)).
 - **Replay safety** is a client-made id plus a unique index: a repeat write has
   no further effect.
 - **Cookies are set by the server.** The offline write queue, in IndexedDB, is
@@ -70,9 +71,16 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   `isDev` ("not on Deploy"). `game/` never reads it: its lint bans
   `process.env`, `Deno.env`, `Bun.env`, `import.meta.env` and `env` from
   `cloudflare:workers` ([rule 6](rules.md)).
-- Secrets are Worker secrets. `COOKIE_SIGNING_KEY` is the new app's own key;
+- Deploy config lives in Cloudflare
+  ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)).
+  Plain vars are Workers Builds build variables (production and previews sets),
+  read from `process.env` at build time by `cloudflare.config.ts` and deployed
+  as text bindings. Secrets are Worker secrets in production and Previews Base
+  config secrets on previews. `COOKIE_SIGNING_KEY` is the new app's own key;
   previews get a separate one
   ([decision 62](decisions.md#62-the-new-app-signs-cookies-with-its-own-key)).
+  GitHub holds only the cleanup token and account ID, and `E2E_SECRET` for
+  Playwright.
 - Workers limits: 128 MB memory per isolate, 30 s CPU by default (max 5 min),
   10k subrequests. Cron triggers on hourly or slower schedules get 15 min CPU.
 - Temporal: Bun has it natively; workerd has none, so `temporal-polyfill` loads
@@ -93,20 +101,21 @@ and the [spike](spikes/entity-dos.md).
   feedback on the puzzle, with each player's latest rating (difficulty, liked)
   per puzzle. The next daily's PuzzleDO is created by cron before release (a
   mitigation for first-access latency, unmeasured).
-- **PlayerDO** (one per player): profile (name, skill, theme, editor draft,
-  linked Auth0 `sub`), auth sessions, and a projection of the player's solves
-  and best stars per puzzle, plus which puzzles they've rated (for the cookie
-  rebuild). The session cookie is signed and carries `{sessionId, playerId}`;
-  the middleware reaches the PlayerDO by player id, and the session record lives
-  there (revocable). New players get `newUniqueId()` (no global name check: ~76
-  ms vs ~208 ms first access); imported Deno players get `idFromName(legacyId)`,
-  created by the import. Placement: a `locationHint` from the request's
-  continent where it matters. Measured: a hint made no latency difference from
-  Denmark; untested from other continents (open).
-- **HighscoreDO** (one): the all-time ranking, a projection. The weekly high
-  score is computed from that week's seven daily PuzzleDOs and edge-cached per
-  week (new: the Deno app has no edge cache). The spike measured the 7-object
-  merge uncached at p50 60 / p95 65 ms.
+- **PlayerDO** (one per player): profile (name, theme, hard mode, tutorial done,
+  editor draft, linked Auth0 `sub`), auth sessions, and a projection of the
+  player's solves and best stars per puzzle, plus which puzzles they've rated
+  (for the cookie rebuild). The session cookie is signed and carries
+  `{sessionId, playerId}`; the middleware reaches the PlayerDO by player id, and
+  the session record lives there (revocable). New players get `newUniqueId()`
+  (no global name check: ~76 ms vs ~208 ms first access); imported Deno players
+  get `idFromName(legacyId)`, created by the import. Placement: a `locationHint`
+  from the request's continent where it matters. Measured: a hint made no
+  latency difference from Denmark; untested from other continents (open).
+- **HighscoreDO** (one): the all-time ranking per level, a projection of each
+  player's best stars per puzzle and level. The weekly high score is computed
+  from that week's seven daily PuzzleDOs on every request, not edge-cached
+  ([decision 68](decisions.md#68-shared-store-reads-arent-edge-cached)). The
+  spike measured the 7-object merge at p50 60 / p95 65 ms.
 - **FeedbackDO** (one): feedback on the game rather than a puzzle, from the high
   score, profile and sidebar links. Low volume: an inbox, written once per
   message and emailed through its outbox.
@@ -138,34 +147,34 @@ and the [spike](spikes/entity-dos.md).
 
   On the next response the middleware issues the new signed session cookie. A
   GET that arrives with a vouched `profile` and `progress` needs no store read
-  ([rule 4](rules.md)). An unknown `auth_session` costs one auth-object read on
-  that request and writes nothing; the cookie is then cleared, so it is once per
-  stale cookie. A legacy `user_id` without a valid `progress` or `profile`
-  cookie (Deno-signed ones fail verification under the new key) triggers their
-  rebuild (one PlayerDO read, as when the cookie is missing); for an id with no
-  imported record it finds nothing, issues an empty progress cookie and mints no
-  store object (a read writes nothing, and only a write creates an object's
-  storage). Logout deletes the session in the PlayerDO and its index entry, and
-  clears the session cookie, `user_id`, `auth_session`, `profile` and
-  `progress`, so honouring legacy cookies can't bring a login back. Until the
-  [rollback window](rollout.md#rollback) closes, the legacy cookies are written
-  only for players who arrived with them, so a switch back to the Deno app
-  recognises everyone it knew; players new to the new app never get them, since
-  a rollback can't carry their data. A player who logs in on the new app during
-  the window gets no `auth_session`, as the Deno app has no record of that
-  session; after a rollback they stay anonymous on that device until they log in
-  again. After the window it stops writing them. Reading them stays until
-  cleanup.
+  ([rule 4](rules.md)), unless a resync is due. An unknown `auth_session` costs
+  one auth-object read on that request and writes nothing; the cookie is then
+  cleared, so it is once per stale cookie. A legacy `user_id` without a valid
+  `progress` or `profile` cookie (Deno-signed ones fail verification under the
+  new key) triggers their rebuild (one PlayerDO read, as when the cookie is
+  missing); for an id with no imported record it finds nothing, issues an empty
+  progress cookie and mints no store object (a read writes nothing, and only a
+  write creates an object's storage). Logout deletes the session in the PlayerDO
+  and its index entry, and clears the session cookie, `user_id`, `auth_session`,
+  `profile` and `progress`, so honouring legacy cookies can't bring a login
+  back. Until the [rollback window](rollout.md#rollback) closes, the legacy
+  cookies are written only for players who arrived with them, so a switch back
+  to the Deno app recognises everyone it knew; players new to the new app never
+  get them, since a rollback can't carry their data. A player who logs in on the
+  new app during the window gets no `auth_session`, as the Deno app has no
+  record of that session; after a rollback they stay anonymous on that device
+  until they log in again. After the window it stops writing them. Reading them
+  stays until cleanup.
 - **Reaching them:** through `exports` from `cloudflare:workers`, never a named
   binding: a named binding shares the main Worker's storage with every preview
   ([decision 52](decisions.md#52-reach-the-do-through-exports-previews-through-cf-previews)).
   One store accessor reaches all of them; page and route code never names an
   object.
 - **Solve:** one transaction in the PuzzleDO, in one synchronous turn: decide
-  the path claim (no non-Flash solution on that path yet), compute the solve's
-  stars with the existing `game/` score functions, then one insert with the
-  final values (unique on the client-made id, `ON CONFLICT DO NOTHING`, never
-  `INSERT OR IGNORE`, which swallows NOT NULL violations), flagged for the
+  the path claim (no non-Flash solution on that path at the level yet), compute
+  the solve's stars with the existing `game/` score functions, then one insert
+  with the final values (unique on the client-made id, `ON CONFLICT DO NOTHING`,
+  never `INSERT OR IGNORE`, which swallows NOT NULL violations), flagged for the
   outbox, and arm the alarm (no awaited `getAlarm` first). The claim is decided
   once and stored on the row, never recomputed: the `first` star is an event the
   player saw. Stars are 0/1 columns plus a comparable `rank`; bits exist only in
@@ -183,12 +192,16 @@ and the [spike](spikes/entity-dos.md).
   due. Measured: projection lag p50 211 / p95 570 ms.
 - **Reads after a write** go to the record: the viewer's own solutions come from
   the PuzzleDO, not the PlayerDO. Profile and the all-time high score may lag by
-  the drain. The progress-cookie rebuild (middleware, only when the cookie is
-  missing or fails verification) reads the PlayerDO projection; lag is
-  acceptable there. Progress-cookie writes merge with the incoming cookie: best
-  moves take the fewer, score kinds and rated puzzles are a union; nothing is
-  dropped. No GET mints or reads a store object for a new visitor
-  ([rule 4](rules.md)); "no record yet" lives in the cookie.
+  the drain. The progress-cookie rebuild (middleware, when the cookie is missing
+  or fails verification, or a resync is due) reads the PlayerDO projection; lag
+  is acceptable there, as a resync merges it into the cookie. The cookie holds
+  each puzzle's highest level solved, with the best moves played and the stars
+  at it (a Flash star has no level); a solve stored with no level counts at the
+  puzzle's authored level. Progress-cookie writes merge with the incoming
+  cookie: a higher level replaces a puzzle's result, the same level takes the
+  fewer moves and the better solution's stars, a lower level changes nothing;
+  rated puzzles are a union. No GET mints or reads a store object for a new
+  visitor ([rule 4](rules.md)); "no record yet" lives in the cookie.
 - **Cross-object changes** (a first name onto earlier solves, login merge) are
   outbox fan-outs from the PlayerDO to PuzzleDO rows and the HighscoreDO, not
   only the PlayerDO. Login merge is this design's clearest extra cost against
@@ -234,14 +247,16 @@ and the [spike](spikes/entity-dos.md).
   renders the board and dialogs as ordinary children. The build check counts
   `client:` directives per page in `.astro` sources, transitively over their
   `.astro` imports.
-- **Moves:** `history.replaceState` plus a signal. A `ClientRouter` swap per
-  move would remount the board island, so moves don't navigate.
-- **Prerendering and bundling:** static pages (cookie policy and similar) are
-  built ahead of time. Puzzles are a generated module; `danish-names.json` loads
-  the same way. No runtime disk reads: no file-system imports in `src/`.
+- **Moves:** `history.replaceState` plus a signal, so moves don't navigate.
+- **Prerendering and bundling:** no page is prerendered: the layout reads the
+  consent cookie for the banner, so the cookie policy renders on demand too.
+  Puzzles are a generated module; `danish-names.json` loads the same way. No
+  runtime disk reads: no file-system imports in `src/`.
 - **Play next:** the server renders the pseudo-random recommendation as
-  `/puzzles/<slug>`, not a link to the `/puzzles/recommended` redirect. It picks
-  from the player's offline set, so offline it lands on a cached page.
+  `/puzzles/<slug>`, not a link to the `/puzzles/recommended` redirect. Its
+  random step picks from the player's offline set, so offline it lands on a
+  cached page, and from any puzzle once the set is solved. It doesn't link the
+  puzzle being left, unless only `loke` remains.
 - **Themes:** colour-only variants of one look: skub, dracula, acid, catppuccin,
   solarized-light and ember, plus high-contrast for accessibility. Theme ids are
   a closed type; an unknown saved theme falls back to skub. There are no retro
@@ -251,20 +266,11 @@ and the [spike](spikes/entity-dos.md).
   [write model](#write-model)).
 - **One Preact instance** needs `resolve.dedupe` plus `optimizeDeps.include`.
   The JSX setting must apply to the server environment too.
-- **`ClientRouter`** handles client navigation and view transitions. Back and
-  forward work across client navigation: history state survives and no island
-  goes stale. It replaces Fresh Partials, and its fetches go through the service
-  worker. Skub's own `?dialog=` router is gone
+- **Navigation is full page loads**, with no client router
+  ([decision 75](decisions.md#75-pages-load-whole-with-no-client-router)).
+  Skub's own `?dialog=` router is gone
   ([decision 59](decisions.md#59-pages-have-sub-states-not-dialogs)); sub-state
   params are read by the page's state function (alignment 6) and the island.
-  What it needs:
-  - Keep `history.state`; never write `{}`.
-  - Unmount islands on `astro:before-swap`. Open bug: back navigation hits a
-    stale island (`Invalid move`).
-  - `ClientRouter` drops `data-js` on swap; the layout sets it again.
-  - If the port keeps `data-router` links: listen for clicks on `document` in
-    the capture phase so `ClientRouter` leaves them alone, and make `useRouter`
-    ignore other pathnames.
 
 ## Write model
 
@@ -285,7 +291,9 @@ player's projection, the all-time high score) follows through the outbox, never
 inside the request. Cross-object writes are fan-outs from the outbox, not
 awaited calls ([store](#store)).
 
-Online-only is short: login, and any write whose action isn't flagged `offline`.
+Only solves (with their name) and hints work offline; login and every other
+write need a connection
+([decision 77](decisions.md#77-offline-keeps-solves-and-hints)).
 
 ## Client/server alignment
 
@@ -295,25 +303,25 @@ The client and server never diverge on what a request means or where it lands
 1. **Every write answers with a 303** to the page that shows its result, and
    every redirect is a 303. No JSON write endpoints. A JS submit sends the same
    form data through one shared helper, `submitForm()`, and follows the redirect
-   in place. Offline, the service worker answers 202 Queued instead of the 303,
-   the write is queued, and the page stays in place with `submitForm()` still on
-   it (see [offline](#writes)). The action descriptor builds the redirect.
-2. **The URL is the only navigational state:** moves, cursor, Flash variant and
-   independent sub-states. The hint is one: the `?hint=1` sub-state (item 6).
-   Client state may mirror the URL: a signal may mirror it. Nothing the server
-   reads may exist only in client state, or in an httpOnly cookie the client has
-   to shadow: the hint count is server-rendered into props, not mirrored in a
-   signal.
+   in place. Offline, `submitForm()` queues the write and the page stays in
+   place (see [offline](#writes)). The action descriptor builds the redirect.
+2. **The URL is the only navigational state:** moves, cursor, the Flash variant
+   (`?variant=flash`), the level (`?level=`) and independent sub-states. The
+   hint is one: the `?hint=1` sub-state (item 6). Client state may mirror the
+   URL: a signal may mirror it. Nothing the server reads may exist only in
+   client state, or in an httpOnly cookie the client has to shadow: whether the
+   hint is spent is server-rendered into props, not mirrored in a signal.
 3. **Requests are self-contained.** A write carries everything the server needs:
-   for a solve, puzzle, moves, name, the Flash variant and a client-made id. The
-   server verifies on its own terms, for example by replaying the moves.
+   for a solve, puzzle, moves, name, the Flash variant (`?variant=flash`) or
+   level (`?level=`) and a client-made id. The server verifies on its own terms,
+   for example by replaying the moves.
    - It never reads a cookie to decide what a request means; write handlers take
      only the parsed request.
    - Cookies hold only identity (the signed session, plus the legacy `user_id`
      and `auth_session` read during the transition), progress, profile, the
      offline set, consent (`tracking_id`) and the short-lived per-puzzle hint
-     cookie, through a typed cookie registry. The Flash variant is `?flash=1`,
-     not a cookie.
+     flag, through a typed cookie registry. The Flash variant is
+     `?variant=flash`, kept for old links; no Flash cookie remains.
 4. **One pure function per derived view of the URL**, in `game/`, shared by the
    server, the islands and the service worker: `derivePlayState(url, puzzle)`
    for moves, board and solved. Islands never re-derive these themselves.
@@ -347,26 +355,37 @@ The client and server never diverge on what a request means or where it lands
 ## Offline
 
 Offline, the player stays where they are. Pages are always the server's HTML;
-the service worker caches them and queues writes, and never renders, redirects
-or sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
+the service worker caches them, and never queues or replays writes, renders or
+sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
 
 ### Service worker
 
-- **Worker:** hand-written, ~215 lines, 2.6 KB gz; not Workbox, not
-  `@vite-pwa/astro`. The build manifest is a build-time Vite plugin that emits
-  the hashed assets and a build version, inlined into `sw.ts`: assets only, no
-  puzzles. The service worker bundles `game/`; the layers (see [code](#code))
-  keep server-only code out of it.
+- **Worker:** hand-written in `sw.ts`, budget 5 KB gz, checked in CI with the
+  inlined asset list; not Workbox, not `@vite-pwa/astro`. The build manifest is
+  an Astro integration that, after the client build, builds `sw.ts` to `/sw.js`
+  with the hashed assets and a build version inlined: assets only, no puzzles.
+  The version is new on every build, so every deploy installs a new worker. It
+  may bundle `lib/` and `game/`; the layers (see [code](#code)) keep server-only
+  code out of it. Registered by the layout, in builds only, after load.
+  Navigation preload sends a page's request while the worker starts.
+- **Offline Home refresh:** it is fetched on install, and again after the next
+  page that loads when the worker has seen a write (any non-GET, or `/auth/`) or
+  the copy is from another UTC day than that page (their `Date` headers). The
+  write is noted in Cache Storage, so it survives the worker being stopped. It
+  runs after the page is answered. Assets the fetched page links and the cache
+  lacks are stored with it, so a copy from a newer build still renders.
 - **Offline set:** a pure function in `game/` picks the puzzle slugs to cache
   for a visit from the released puzzles and the progress cookie; it only ever
-  holds released puzzles. Chosen on the first page load of the day: 10 random
-  released puzzles the player hasn't solved, plus the daily puzzle. No
-  handpicked list: the tutorial covers a new player's start and is cached with
-  the first set. The set lives in a small signed cookie and the page lists the
-  slugs.
+  holds released puzzles, in dev too. Chosen by the middleware on the first page
+  load of the day (the daily's day, UTC): up to 10 released puzzles the player
+  hasn't solved, plus the daily puzzle. A new player's unsolved onboarding
+  puzzles take the first places. The tutorial isn't cached
+  ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)). The set lives
+  in a small signed cookie and the page lists the slugs. Login and logout leave
+  it: solved puzzles are skipped when picking.
 - **Caching:** Home and the pages in the offline set load and are interactive
-  offline. On install, precache `/` and every hashed asset of the build. Then
-  the pages in the offline set (~10 × ~6 KB gz ≈ 60 KB per visit) in the
+  offline. On install, precache `/?offline` and every hashed asset of the build.
+  Then the pages in the offline set (~10 × ~6 KB gz ≈ 60 KB per visit) in the
   background, the ones it doesn't have yet. Only when idle and on good
   connections, never on Save-Data. The page calls `navigator.storage.persist()`
   once filled; it's Window-only. Pages accumulate across visits, capped at 50
@@ -376,65 +395,81 @@ or sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
   `/_astro/*` and module scripts are CORS requests, so without it islands on
   cached pages never hydrate offline.
 - **Builds:** a deploy doesn't break an open tab or a cached page. Every page
-  carries an `x-build` header; the per-build asset lists live in IndexedDB and
-  are pruned on activate. Pages refresh lazily after a deploy: on visit, when
-  the offline set lists them.
-- **Updates:** an hourly `registration.update()`, and a full reload when
-  `x-build` changes during a `ClientRouter` swap. Navigate-mode POSTs (forms
-  sent before hydration) go straight to the network.
+  carries an `x-build` header, the same version the worker is built with, and
+  each build has its own asset cache. Assets are matched across all of them. The
+  worker notes the build of each tab it answers, in Cache Storage. On activate
+  it keeps its own cache and those of open tabs' builds, and everything while a
+  tab has no note (a first visit that never navigated). Cached puzzle pages will
+  keep their builds the same way. Pages refresh lazily after a deploy: on visit,
+  when the offline set lists them.
+- **Updates:** the browser checks for a new service worker on every navigation.
+  A plain form POST goes straight to the network; if that fails the player gets
+  offline Home, whose return is the page the form was on: the worker redirects
+  to `/?offline&return=<referrer>`, its one redirect.
 
 ### Navigation
 
-Network first: the cached copy is served on failure or after ~400 ms. The
-offline overlay opens when the request fails or is still pending after ~3 s.
-
-- No cached copy, client navigation: the player stays on the current page and
-  can either wait for the navigation to complete or go offline. A global offline
-  overlay dialog opens over the current page ("Waiting for connection…" plus a
-  "Play offline" call to action). If the request completes, the navigation
-  continues and the overlay closes.
-- No cached copy, full page load (typed URL, reload, new tab): offline Home is
-  served directly.
+Network first: the cached copy is served on failure, after ~400 ms for a fresh
+board, or after ~3 s for a puzzle URL with moves or a dialog, whose name form
+and celebration are the server's. With no cached copy, the service worker serves
+offline Home when the request fails or is still pending after ~3 s; its return
+dialog offers to take the player back once they're online.
 
 ### Offline Home
 
-There is no dedicated offline page: offline Home is Home with an offline flag
-and a return URL in the URL, `/?offline&return=<url>`. The service worker serves
-cached Home for it, matched ignoring the query. Cached links are checked via
-`caches.keys()`. `return` lives in the URL, so opened online `/?offline` renders
-normal Home and still offers the dialog.
+There is no dedicated offline page: offline Home is Home rendered with the
+offline flag (`/?offline`), cached by the service worker as its own document. In
+place of a page, the service worker serves it at the requested URL, with no
+redirect, and the return is read from `location`. The explicit case is
+`/?offline&return=<url>`: the same document, matched ignoring the query, with
+the return from the param. Opened online, it renders the same way and still
+offers the dialog. Cached links are checked via `caches.keys()`.
 
-Home with the offline flag dims links whose target isn't cached (most of the
-archive) and shows a quiet "N solves will sync when you're back". When online
-again it offers to return; "back home" drops the flag.
+Home with the offline flag keeps its shape and dims what can't be used, not
+tappable, rather than hiding it (Kasper, 2026-12-26):
+
+- The daily and random cards work when their puzzle is on the device, else dim.
+- A plain list, "On this device", takes the place of "All puzzles".
+- High score, profile and the tutorial card always dim. Stats stay as last seen.
+- The cookie banner is hidden: its answer can't be sent.
+- A quiet "N solves will sync when you're back".
+
+When online again it offers to return; "back home" drops the flag. On a cached
+puzzle, changing level and rating dim too, as they need a connection.
 
 ### Writes
 
 Each write is declared once as an action descriptor in `game/actions/`, with its
 `path`, `parse(form)`, `redirect(input)` (used by the server only) and an
-`offline` flag. Server routes use `parse` and `redirect`. The service worker
-derives its allowlist from `actions.filter((a) => a.offline)` and runs the cheap
-shared validity check (e.g. `isValidSolution`) before queueing. Offline-capable
-writes always go through the one shared submit helper, `submitForm()`, not plain
-router form submits (a lint).
+`offline` flag. Server routes use `parse` and `redirect`. Offline-capable writes
+always go through the one shared submit helper, `submitForm()`, not plain router
+form submits (a lint).
 
-- A write gets a ~5 s timeout before it's treated as offline, because tunnels
-  hang rather than fail. The service worker queues the request (method, URL,
-  body, id) in IndexedDB via `idb-keyval` and answers 202 Queued, so it survives
-  a closed tab. `submitForm()` stays on the page and switches to the outcome
-  state in place.
+- For an action flagged `offline`, `submitForm()` puts the write (URL, form
+  fields, id) in IndexedDB via `idb-keyval`, sends it, and takes it out once it
+  is answered, so it survives a closed tab. After ~5 s without an answer it
+  counts as offline, because tunnels hang rather than fail: the write stays
+  queued and the page shows the outcome in place. The service worker handles no
+  writes, so an online write is sent as it would be without one.
 - Replays are idempotent (client-made id plus unique index), in order, each
-  taking effect exactly once even if a response was lost. They are triggered by
-  the page relaying the `online` event, `visibilitychange` (for iOS), any
-  successful request draining the queue first, and Background Sync
-  (Chromium-only bonus). They use `redirect: "manual"`, so the write's 303 comes
-  back as `opaqueredirect`, which counts as success. A 2xx or the 303 clears the
-  entry, 4xx drops it, a network error or 5xx keeps it.
-- Browsers ignore `Set-Cookie` on synthetic responses, so cookies change only
-  from the server's response on replay. The service worker has no signing key:
-  `server/` never reaches its bundle.
-- After a sync the service worker messages open pages, so "saved on this device"
-  quietly becomes "saved".
+  taking effect exactly once even if a response was lost. The page sends them as
+  it sends an online write, so cookies are stored the usual way in every
+  browser. It sends on load, on the `online` event and on `visibilitychange`
+  (for iOS). One tab sends at a time, one write at a time (a Web Lock), new
+  writes included: each response rewrites the whole progress cookie. A timed-out
+  request is cancelled and stops the replay, and a new write's ~5 s includes its
+  wait for the lock. A 2xx after the redirect clears the entry, 4xx drops it, a
+  network error or 5xx keeps it.
+- Every page can send, but loads the code only once a service worker controls
+  it, outside its initial JS.
+- Queued solves stay with their player. They are sent before a login or logout.
+  If they can't be, a login goes ahead and they count for the account; a logout
+  stops, says why, and lets the player log out anyway, which deletes them.
+  Otherwise they would name a new player for good.
+- Cookies change only from the server's response. The service worker has no
+  signing key: `server/` never reaches its bundle.
+- After a sync open pages hear about it, so "saved on this device" quietly
+  becomes "saved".
 - No cross-page pending overlay for now. Other cached pages show stale progress
   until the next online render.
 - Path claims go by server receipt. A late solve quietly misses the claim.
@@ -450,19 +485,15 @@ in order, and the dialog shows their local (pending) name.
 
 ## Caching and prefetch
 
-- The edge cache holds shared store query results only: never HTML and never a
-  player's own data. Puzzle and archive pages aren't edge-cached. Warm SSR is
-  2–4 ms, so HTMLRewriter isn't needed. They render from bundled data and
-  cookies, with no store call.
-- The Worker's Cache API holds the top high score entries with names (the weekly
-  one cached per week), and each puzzle's path groups, for 30–60 s with
-  stale-while-revalidate. The cache helper takes query results only.
-- `/highscore` and the solutions pages add the viewer's own row (from cookies)
-  or solutions (a direct PuzzleDO read, never cached).
-- A solve invalidates its puzzle's cached path groups, so the player sees their
-  path at once: it deletes that puzzle's cached entry (Cache API `delete`) in
-  its colo, from the one solve path. The player's next request usually hits the
-  same colo. Other players may lag by up to the TTL.
+- Nothing is edge-cached: no HTML and no store results
+  ([decision 68](decisions.md#68-shared-store-reads-arent-edge-cached)). Puzzle
+  and archive pages aren't edge-cached. Warm SSR is 2–4 ms, so HTMLRewriter
+  isn't needed. They render from bundled data and cookies, with no store call.
+- `/highscore` and the solutions pages read the store on every request: the top
+  high score entries with names (the weekly one computed from seven PuzzleDOs),
+  and each puzzle's path groups. A solve is visible on the next read.
+- They add the viewer's own row (from cookies) or solutions (a direct PuzzleDO
+  read).
 - Early Hints for CSS and fonts.
 - Prefetch of the likely next page: the next released puzzle, the archive, and
   the solutions page after a solve. Astro prefetch (hover, viewport) or
@@ -471,29 +502,45 @@ in order, and the dialog shows their local (pending) name.
 
 ## Solver
 
-- **Runtime:** the solver runs only in the browser, off the main thread: a Web
-  Worker started by the page. The editor solves in the same one, by messages.
-  There is no `POST /api/solve`, no search on the server and no streamed solve.
-  It never runs in the service worker, which can't start workers, and a long
-  solve there would block every fetch. Only the solver's worker entry imports
-  it.
+- **Runtime:** with JS the solver runs in the browser, off the main thread: a
+  Web Worker started by the page. The editor solves in the same one, by
+  messages. There is no `POST /api/solve` and no streamed solve; the one search
+  on the server is the no-JS hint POST (see Hint). It never runs in the service
+  worker, which can't start workers, and a long solve there would block every
+  fetch. Only the solver's worker entry imports it.
 - **Loading:** lazy-loaded when a hint is requested or the editor opens, as its
   own chunk, never in a page's initial JS; precached by the service worker for
   offline use. It doesn't count against the puzzle page's JS budget
   ([mission](mission.md)).
-- **Hint:** always computed in the browser, online and offline, from the
-  player's current position. The hint POST only records the spend: it sets the
-  hint-count cookie; offline it answers 202 and stays in place, queued like the
-  others.
-- **Allowance:** one hint per puzzle, checked from the server-rendered hint
-  count. It's trust-based, because the solver is public code anyway. On replay,
-  a spend over the allowance is rejected and dropped quietly.
+- **Hint:** with JS, computed in the browser, online and offline, from the
+  player's current position. "Get a hint" doesn't post: it puts `?hint=1` in the
+  URL in place and the dialog runs the Worker. A hint found is spent by posting
+  the board with `hint_move` and `hint_left` to the hint route, which sets the
+  per-puzzle "hint used" flag cookie (path-scoped, 24 h) and 303s to the board
+  with the hint; the dialog then shows it, whether or not the post got through
+  (offline it is queued like a solve). Without JS the form posts the board
+  alone, and the server solves from it (the Flash board under `?variant=flash`)
+  with the same solver and a small budget. It sets the flag and 303s to
+  `?hint=1&hint_move=…&hint_left=…` when it finds a hint; otherwise to
+  `?hint=1&hint_none=1` with no flag, and the dialog says "No hint from here".
+  The same goes for the Worker: out of budget or time lands on `hint_none=1` and
+  posts nothing; only a crash says "No hint this time". The solve depends only
+  on the request, so a replay gets the same 303.
+- **Allowance:** one hint per puzzle, checked from the server-rendered "hint
+  used" flag. A hint that can't be found isn't spent: the flag is set only with
+  a hint in hand. It's trust-based, because the solver is public code anyway.
+  The POST never refuses: setting the flag again is a no-op, so a replay is
+  safe. A typed `?hint=1` just runs the same search, and spends only if it finds
+  a hint. There is no limit in dev.
 - **Language:** TypeScript, no Rust. `game/solver.ts` already packs states into
   typed arrays with a number-based visited set. Phones are limited by speed, not
   memory, and WASM's likely 1.5–2× wouldn't change which positions get a hint
   ([solver spike](spikes/solver-budget.md)).
-- **Hint controls without JS:** there are no hints without JS; the control is
-  hidden under `noscript:` or shows a quiet "Hints need JavaScript".
+- **Hint controls without JS:** the button posts the form as with JS. The
+  server's budget is 200k states, scaled down by piece count and skipped above
+  12 pieces (Nis, Ulf) (about 55 ms and ~6 MB at five pieces; a Worker has 128
+  MB and no usable clock to stop on), so it covers ~77% of start positions and
+  more as play goes on; the rest say "No hint from here".
 
 Budgets, lower offline and on low-end devices. Positions over the budget say "No
 hint available from here":
@@ -505,8 +552,9 @@ hint available from here":
 | Editor, desktop         | 3M     | ~1.5 s, ~160 MB                                                                         |
 | Editor, phone           | 1M     | ~70 MB                                                                                  |
 
-The page also stops the worker after ~1.5 s, so slow devices give up on time
-rather than state count. The old 7M hint budget is dropped.
+The server's no-JS budget is under Hint controls without JS above. The page also
+stops the worker after ~1.5 s, so slow devices give up on time rather than state
+count. The old 7M hint budget is dropped.
 
 - **Big boards may fail.** The state key is exact only up to 8 pieces: Ulf (28
   pieces) hits the time stop and Nis (15) may get an approximate hint. Accepted
@@ -541,6 +589,7 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
 | `server/` (env, cookies, auth)                     | server, lib, game, db                  |
 | `db/`                                              | db, server, lib, game                  |
 | `client/` (signals)                                | client, game                           |
+| `sw.ts` (service worker)                           | lib, game                              |
 | `components/`                                      | components, lib, game                  |
 | `islands/`                                         | islands, components, client, lib, game |
 | `pages/`, `layouts/`, `worker.ts`, `middleware.ts` | anything except `pages/`               |
@@ -594,7 +643,9 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   [decision 57](decisions.md#57-e2e-matrix-and-accessibility-through-e2e)).
 - Every e2e test runs on mobile with JS and on desktop without JS, unless tagged
   `@js-only`, `@desktop-only`, `@mobile-only` or `@nojs-only`: two Playwright
-  projects, `mobile` (WebKit, JS on) and `desktop-nojs` (JS off).
+  projects, `mobile` (WebKit, JS on) and `desktop-nojs` (JS off). `@offline`
+  tests run only in a third, `mobile-offline` (Chromium): Playwright's WebKit
+  can't load pages under `setOffline`.
 - No mocks in e2e (`skub/no-mocks`; `setOffline` is fine).
 - A change runs the nearest page tests of each affected route plus every journey
   (`select-e2e`; unclassified files fail).
@@ -608,23 +659,29 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   `nodejs_compat` and secrets all live in `cloudflare.config.ts`, and the
   adapter doesn't read `wrangler.*`. The adapter's auto-added `SESSION` and
   `IMAGES` bindings are turned off.
-- Previews: every push to a stack's tip (or a lone PR) gets one, with its own
-  store, named `<branch-slug>-<short sha>`
+- Previews: Workers Builds builds them (non-production branch builds, no watch
+  paths), not GitHub Actions
+  ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)).
+  Every push gets one, with its own store, named `<branch-slug>-<short sha>`
   (`cf previews deploy --preview-name`), at `<name>-<worker>.skub.workers.dev`.
   e2e runs against it. Because the DOs are reached through `exports`, not a
   named binding, each preview has its own storage and so starts empty: the app
   has no reset endpoint. It does have preview-only seeding endpoints
-  (`POST /api/e2e/users`, `POST /api/e2e/solutions`) behind `E2E_SECRET`,
-  because nothing outside the Worker can write a preview's DOs. They are absent
-  in production: the secret is bound only on previews, `resolveEnv` drops it,
-  and they refuse when it is unset. A second preview named after the branch
-  stays for humans. Lower PRs of a stack get neither, nor e2e: the tip's e2e
-  covers the whole stack. KV, D1 and R2 are shared unless bound separately. Cron
-  triggers and routes target production only.
-- Previews are deleted by CI: the push's after its e2e run, the branch's when
-  the PR closes. Free caps Durable Object namespaces account-wide at 100, about
-  6 per preview, so that binds before the 100 previews per Worker (500 on Paid),
-  where Cloudflare deletes the least recently deployed one as a backstop.
+  (`POST /api/e2e/users`, `POST /api/e2e/solutions`, `POST /api/e2e/sessions`)
+  behind `E2E_SECRET`, because nothing outside the Worker can write a preview's
+  DOs. They are absent in production: the secret is bound only on previews,
+  `resolveEnv` drops it, and they refuse when it is unset. A second preview
+  named after the branch stays for humans. CI waits for the "Workers Builds:
+  skub" check run on the head SHA, derives the URL from the name, waits for it
+  to answer, then runs e2e. Every PR branch gets previews, lower PRs of a stack
+  included; only a stack's tip (or a lone PR) runs e2e, and its e2e covers the
+  whole stack. KV, D1 and R2 are shared unless bound separately. Cron triggers
+  and routes target production only.
+- Builds doesn't delete previews, so CI does: each push's after its e2e run (or
+  once it is skipped, on lower stack PRs), each branch's when its PR closes.
+  Free caps Durable Object namespaces account-wide at 100, about 6 per preview,
+  so that binds before the 100 previews per Worker (500 on Paid), where
+  Cloudflare deletes the least recently deployed one as a backstop.
 - E2E suites are duplicated per app
   ([decision 53](decisions.md#53-e2e-suites-are-duplicated-per-app)). `web/`'s
   copy runs against the preview on `@playwright/test` under Bun with the base
@@ -682,11 +739,13 @@ from production builds: the production route list equals the public route list.
 
 ## Parked
 
-- **View transitions.** `ClientRouter` brings them; the design is decided later.
-  Ideas already in TODO.md: zoom into the board page, and the puzzle card's
-  thumbnail morphing into the board. Moves never navigate, so there are no
-  transitions per move. Nothing in the port should block them: keep stable
-  element identities for the board and thumbnails.
+- **View transitions.** If any, CSS cross-document view transitions
+  (`@view-transition { navigation: auto }`), with no router
+  ([decision 75](decisions.md#75-pages-load-whole-with-no-client-router)); the
+  design is open. See "A puzzle grows into its page" in
+  [TODO.md](../../TODO.md). Moves never navigate, so there are no transitions
+  per move. Nothing in the port should block them: keep stable element
+  identities for the board and thumbnails.
 
 ## Open
 

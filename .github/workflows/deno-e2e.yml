@@ -9,9 +9,11 @@ on:
 
 jobs:
   check-pr:
+    # web-verify's `environment: preview` job also creates deployments, without a URL
     if: >-
       github.event_name == 'pull_request' ||
-      (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'preview')
+      (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'preview' &&
+      github.event.deployment_status.environment_url != '')
     runs-on: ubuntu-latest
     outputs:
       should-run: ${{ steps.pr.outputs.should-run }}

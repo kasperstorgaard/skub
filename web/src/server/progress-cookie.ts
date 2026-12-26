@@ -1,8 +1,7 @@
 import { deleteCookie, getCookies, setCookie } from "@std/http/cookie";
 
-import type { Progress } from "@/game/progress.ts";
+import type { PlayerProgress } from "@/game/progress.ts";
 import { decodeProgress, encodeProgress } from "@/game/progress.ts";
-import type { ScoreProgress } from "@/game/score.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 import { deflate, inflate } from "@/lib/deflate.ts";
 import { signBytes, verifyBytes } from "@/server/signed-cookie.ts";
@@ -10,7 +9,8 @@ import { signBytes, verifyBytes } from "@/server/signed-cookie.ts";
 const PROGRESS_KEY = "progress";
 // Bumping it makes every device rebuild its progress from KV once.
 // 2: solution score beside best moves.
-const PROGRESS_VERSION = 2;
+// 3: best moves and stars per level.
+const PROGRESS_VERSION = 3;
 // 5 years in seconds, same as user_id
 const PROGRESS_DURATION = 60 * 60 * 24 * 365 * 5;
 // Leave headroom under the 4 KB cookie cap; bigger progress stays in KV only.
@@ -23,11 +23,7 @@ type Entry = Pick<PuzzleManifestEntry, "slug" | "number">;
 
 type Keys = { secret: string; manifest: Entry[] };
 
-export type ProgressCookie = {
-  progress: Progress;
-  score: ScoreProgress;
-  rated: string[];
-};
+export type ProgressCookie = PlayerProgress;
 
 /** The verified `progress` cookie, or `null` if absent, tampered with or another user's. */
 export async function getProgressCookie(
@@ -55,13 +51,13 @@ export async function getProgressCookie(
 
 /** Signs progress bound to its user, or `null` if it won't fit in a cookie. */
 export async function signProgress(
-  { progress, score, rated }: ProgressCookie,
+  { progress, score, levels, rated }: ProgressCookie,
   userId: string,
   { secret, manifest }: Keys,
 ): Promise<string | null> {
   const id = encoder.encode(userId);
   const body = await deflate(
-    encodeProgress(progress, manifest, { score, rated }),
+    encodeProgress(progress, manifest, { score, levels, rated }),
   );
   const payload = new Uint8Array([PROGRESS_VERSION, id.length, ...id, ...body]);
 

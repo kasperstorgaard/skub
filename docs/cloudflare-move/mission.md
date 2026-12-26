@@ -47,8 +47,8 @@ it's built; [rules](rules.md) are what every change is held to.
   the rest of the archive needs a connection.
 - A solve made offline is kept on the device and synced when back online. The
   player stays in place; offline Home is the way around.
-- Hints and the editor solve run in the browser, so they work offline. Login
-  needs a connection.
+- Hints run in the browser, so they work offline. Login and the editor need a
+  connection.
 
 ### Works fully without JS
 
@@ -61,6 +61,7 @@ in the browser.
 - No account is needed to play, solve or appear on the high score.
 - Pages render from signed cookies and bundled puzzles. Only the high score and
   solutions pages read the store (the viewer's own solutions from the puzzle's
-  record), plus the middleware when a signed cookie is missing or fails
-  verification and it rebuilds it.
+  record), plus the middleware when it rebuilds a signed cookie: one that is
+  missing or fails verification, or a logged-in device's profile last synced
+  over 30 minutes ago.
 - Login stays optional and only carries a player's history across devices.

@@ -11,6 +11,28 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## Scoring
 
+- **Stars reward the harder levels** (plan:
+  [stars.md](docs/cloudflare-move/stars.md)). Today every level earns the same
+  1–3 stars (solve, perfect, pioneer), so an easy solve scores like a hard one.
+  Agreed with Kasper (2026-12-25), replacing the per-level stars in levels.md
+  and decision 67, and amending decision 70:
+  - **Stars:** at the puzzle's top level (hard, or medium/easy when that's the
+    hardest it offers) 3 for perfect, 2 within 1–2 moves of perfect, 1
+    otherwise. Medium below the top: 2 for perfect, else 1. Easy below the top:
+    always 1.
+  - **A puzzle's best stars count,** whatever level earned them: a 1-star hard
+    never replaces a 2-star medium (decision 70 kept the highest level's).
+  - **Pioneer leaves the stars:** its own icon, earned only at the puzzle's top
+    level (as for 3 stars), within 1 move of perfect. The first X players on a
+    path earn it. X is set by hand (a plain Cloudflare variable, decision 69),
+    starting at 1, so today it is still unique. Judged once, when the solve is
+    stored, and never taken back. Worth 50 points on that level's weekly and
+    all-time boards. Its icon is Phosphor's `path`, redrawn as a stroke so it
+    draws in (`stroke-dashoffset`, CSS only, after the stars land; drawn at once
+    under reduced motion).
+  - **Past stars stay as earned,** except that an old pioneer star becomes the
+    icon; new solves use the new rule.
+
 - **Revamp scoring now that we have better data.** Weight fitting was previously
   blocked on label count. That block is gone.
 
@@ -22,8 +44,8 @@ PR finishes only part of an item, trim the item to what is left.
 
   Last measured board-level fit is **ρ = 0.302 at n=119**
   (`scoring/reports/rating-separation-v5.0.0.md`, 2026-08-30). Not yet re-run at
-  n=163 — `deno task check-calibration` needs ~15+ min when the solve cache is
-  cold for new boards, so budget for it.
+  n=163 — `bun run check-calibration` (in `web/`) needs ~15+ min when the solve
+  cache is cold for new boards, so budget for it.
 
   **Preliminary route-level finding (2026-09-03, boards as the unit of analysis
   — sign test over per-board means, so it is not inflated by boards contributing
@@ -57,11 +79,6 @@ PR finishes only part of an item, trim the item to what is left.
   Re-read the calibration history before re-weighting — several past conclusions
   were fit to a one-directional `too-easy` bias that the board/route tag split
   has since corrected.
-
-- **Pioneer stays within reach as players grow.** Today only the first to find a
-  path is its pioneer; with more players the paths get claimed early and the
-  star stops being earnable. Make it the first X on a path, X growing with the
-  player count.
 
 ## Hosting
 
@@ -132,6 +149,29 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## UI
 
+- **A launch banner says what changed.** When the new app goes live, a
+  dismissible banner lists what returning players will notice: levels replace
+  Flash, the high score is per level, the retro themes are gone, and a few
+  puzzles play offline. It gives an email address to report issues to, for what
+  the feedback dialog can't carry (a page that won't load, a lost solve).
+  skub.app has no inbound mail yet, so the address needs one first (Cloudflare
+  Email Routing, since DNS is there), set up before the switch (rollout.md,
+  switch runbook).
+
+- **The board and the cards show the level played** (plan for the board:
+  [A rolling level](docs/cloudflare-move/levels.md#a-rolling-level)). Nothing on
+  the board says which level is played, and a solved puzzle's card (archive,
+  calendar, home) doesn't name the level its stars are from. A plain label
+  beside the score badge looked wrong, and the moves / best counter isn't in a
+  good spot either, so the two get one design pass together (a sketch first),
+  folding in "The score badge reads at a glance" below. On the board the level
+  is planned as a button that opens the picker (decision 76). Tried and
+  rejected: a muted label, a stat line under the title, a bar under the board,
+  and a smaller label-over-badge column; closest was the label over the badge
+  with the target raised like a price's cents. Parked work: #497, #498. Not now
+  for the cards (2026-12-25): no design worked, so they name no level; the
+  board's button waits on a sketch.
+
 - **The hint dialog reads as tight as the rest.** Its wording grew per state and
   drifted: "You've gone a bit off track" grades the play, "(optimal is N)" reads
   like a score, full stops come and go, and "Found it" isn't bold like the other
@@ -190,12 +230,14 @@ PR finishes only part of an item, trim the item to what is left.
   reads as a ratio, so it likely needs another shape, e.g. a small "best 9" by
   the stars. The celebration item's "6/4" example assumes the old badge.
 
-- **Smoother page changes.** View transitions between pages, opt-in per
-  navigation. Going into a board page zones in, the page settling back around
-  the board, so its narrower mobile width reads as focusing in rather than a
-  jump. Opening a puzzle from its card swaps that card's thumbnail for the real
-  board, one element morphing into the other. The thumbnail may need to be
-  higher quality than today's, so the hand-off doesn't show a jump in detail.
+- **A puzzle grows into its page.** Clicking a puzzle card makes its board into
+  the full page's board. Native cross-document view transitions
+  (`@view-transition { navigation: auto }`, no router, no JS), with a
+  `view-transition-name` per puzzle, unique per page. Unsupported browsers just
+  navigate; reduced motion is instant. The thumbnail may need more detail so the
+  hand-off doesn't jump. Kasper's idea (2026-12-25). A product change, so after
+  the switch unless he says otherwise (decision 58). Other transitions, e.g.
+  zoning in on a board page, need a sketch.
 
 - **Styling speaks the design system.** Sizes are design-system tokens (the
   `fl-*` spacing, type and radius scales), not loose rems and ems in arbitrary
@@ -212,6 +254,13 @@ PR finishes only part of an item, trim the item to what is left.
   the cleanup can land piece by piece.
 
 ## Play
+
+- **A stuck player can step down a level.** With Flash gone, a player stuck on
+  hard has no in-play way to an easier level until the level button lands
+  (decision 76); they reopen the puzzle and pick again. A nudge during play
+  could offer the next level down. Careful with tone: it can read as "this is
+  too hard for you". Copy states facts, never grades, and it only ever points
+  down.
 
 - **A first solver names themselves inside the celebration.** After the switch,
   the name form and the celebration become one outcome view: solving as a new
@@ -254,9 +303,9 @@ PR finishes only part of an item, trim the item to what is left.
   solves have.
 
 - **A player's first stars come with an explainer.** The first celebration a
-  player sees says what stars are and how to earn them: one for a solution, two
-  for perfect or pioneer, three for both, and that a puzzle's stars are your
-  best solution's, not a sum.
+  player sees says what stars are and how to earn them: how they're earned (see
+  "Stars reward the harder levels"), and that a puzzle's stars are your best
+  solution's, not a sum.
 
 - **A first solve feels celebrated.** Today a player's first solve, with no name
   yet, gets the plain name dialog ("Solved!", a name field, Post), while every
@@ -270,12 +319,11 @@ PR finishes only part of an item, trim the item to what is left.
   to lose, no account, no email, nothing tied to it but your solutions, so
   players pick one rather than reach for "Not now".
 
-- **A player's name stays the name others saw.** Once picked, a name is
-  permanent: the profile shows it but can't change it. Players have seen names
-  next to solutions, so a name changing under them would break that. Today the
-  profile's name field renames freely (past solves keep the old name).
+- **A player's name is theirs alone.** Permanence is delivered on the new app
+  (the profile shows a set name read-only); Deno renames freely until the
+  switch.
 
-  The open part is collisions: nothing stops two players picking the same name
+  What's left is collisions: nothing stops two players picking the same name
   today, and a permanent name makes a clash permanent too. Claim names
   atomically when picked, so one name is one player.
 
@@ -293,14 +341,15 @@ PR finishes only part of an item, trim the item to what is left.
   of truth, since the browser can evict IndexedDB at any time, and reading it
   may be too slow per move, so the copy might load into memory on page load.
 
-## Login
+- **A solve says what it did.** Easy's one star reads like a participation
+  trophy. Kasper is tempted to drop stars on easy, its celebration stating plain
+  facts, and to explore facts about the solve itself instead, shown as icons
+  with a short legend below each (a blocker icon over "3 blockers"), not as text
+  explainers. A mid-move block, where a blocker stops a piece partway, his
+  favourite kind of puzzle moment, could be one. Facts, not points or badges.
+  Needs an idea pass and a sketch. Exploring, not agreed.
 
-- **A device's stars catch up with solves made elsewhere.** On the new app the
-  progress cookie is rebuilt from the player's store only when it's missing, and
-  never refreshed after. A solve that hasn't reached the player's store yet (the
-  outbox delivers it a moment later), or one made on another device, stays
-  missing from that cookie until it's cleared. Refresh it when the store has
-  moved on. Found by the Play next e2e (#384).
+## Login
 
 - **Logging in on a second device should bring that device's solves along.**
   Today the account keeps the first device's history and later devices'
@@ -314,3 +363,42 @@ PR finishes only part of an item, trim the item to what is left.
   risk scorer ([rule 13](docs/cloudflare-move/rules.md)) and the reviewer, fix
   what they find, push, and watch CI until it's green. Over budget, it stops and
   asks to split.
+
+- **An author can use the dev-only tools in production after logging in.** The
+  authoring flows (browse, review, edit, promote) only exist under `astro dev`
+  today, writing files on the host through a dev-only bridge. Gate them behind a
+  login with an author role instead (simple RBAC: one role, nothing finer).
+  Writes (imports, edits, ratings) commit the files to a long-lived `candidates`
+  branch via the GitHub API, which Kasper merges from time to time.
+
+## Puzzles
+
+- **Short puzzles get a hard level.** Walk a 7–8 move puzzle's board back,
+  moving as few pieces as possible, until the solver confirms 9+ moves, and
+  store it as the puzzle's hard start. Released puzzles keep their authored
+  board as medium; old links already redirect
+  (`docs/cloudflare-move/levels.md`). Boards the walk can't do go to Kasper.
+- **Easy and medium are puzzles of their own.** Today a lower level starts
+  partway along the hard solution, so playing easy, then medium, then hard hands
+  you the hard one's ending. Instead, find each lower level its own starting
+  position on the same walls, one the solver confirms sits in the level's band
+  and whose solution isn't a tail of the level above. Computed, not hand-made,
+  with the same tooling as the hard walk above; a level the search can't find
+  keeps its prefix start. The ladder runs on solver facts (band,
+  optimal-solution count, tempting near-misses), not the rater's composite,
+  which mixes difficulty and interest; interest stays Kasper's pick, building on
+  the candidates' manual rating.
+
+- **A puzzle can have a double target.** An old idea brought back: a second
+  target, either a checkpoint the piece must pass through before it can finish,
+  or an optional extra target that earns something more. Under "A solve says
+  what it did" it could have an icon of its own. Touches the solver (its state
+  includes whether the checkpoint was visited), the editor, the puzzle format
+  and levels (starts cut from an optimal solution still work; one cut after the
+  checkpoint begins with it visited). Exploring, not agreed.
+
+## Login
+
+- **A login can only be finished in the browser that started it.** Today any
+  browser holding a valid `state` can complete the callback (login CSRF); bind
+  the state to the browser that began it.

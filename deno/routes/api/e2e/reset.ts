@@ -10,10 +10,6 @@ export const handler = define.handlers({
     if (!isAuthorized(ctx.req)) {
       return new Response("Forbidden", { status: 403 });
     }
-    // Only branch timelines (own database) or local dev.
-    if (TIMELINE !== null && !TIMELINE.startsWith("git-branch/")) {
-      return new Response("Forbidden", { status: 403 });
-    }
 
     const entries = await Array.fromAsync(rawKv.list({ prefix: [] }));
     await Promise.all(entries.map(({ key }) => rawKv.delete(key)));

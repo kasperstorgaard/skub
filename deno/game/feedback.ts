@@ -12,15 +12,13 @@ export type Rating = {
 /**
  * Where the feedback came from, so prompted ratings can be told apart from
  * ones players went looking to give: `prompted` is Rate in the celebration's
- * action slot, `nudge` the solutions page's ask, `celebration` the
- * celebration's always-there icon, `panel` the sidebar link.
+ * action slot, `nudge` the solutions page's ask, `panel` the sidebar link.
  */
-export type FeedbackSource = "prompted" | "nudge" | "celebration" | "panel";
+export type FeedbackSource = "prompted" | "nudge" | "panel";
 
 export const FEEDBACK_SOURCES: FeedbackSource[] = [
   "prompted",
   "nudge",
-  "celebration",
   "panel",
 ];
 

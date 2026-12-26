@@ -15,7 +15,14 @@ import type {
   Position,
   Wall,
 } from "@/game/types.ts";
-import { type GameState, getActiveHref, getMovesHref } from "@/game/url.ts";
+import {
+  decodeStateOrEmpty,
+  type GameState,
+  getActiveHref,
+  getMovesHref,
+  getReplaySpeed,
+  setFlashVariant,
+} from "@/game/url.ts";
 import {
   getWallShapes,
   WALL_BEND_RADIUS,
@@ -26,6 +33,8 @@ import { getRippleDelay, TILE_DURATION_MS } from "@/lib/board-ripple.ts";
 import {
   buildPortalKeyframes,
   buildPortalLoopKeyframes,
+  buildReplayKeyframes,
+  type KeyframeStop,
   loopDuration,
   loopName,
   type PortalLoop,
@@ -53,17 +62,21 @@ type BoardProps = {
   /** The piece the last move dropped in a hole. */
   fall?: FallingPiece | null;
   onFallDone?: () => void;
+  /** The moves play out from the start, one a second, ending on the board shown. */
+  replay?: { stops: KeyframeStop[]; dropped: TrackedPiece[] };
   /** The board was just solved: its tiles ripple out from the destination. */
   ripple?: boolean;
   /** The page's URL: every link is this with the next state in its query. */
   href: string;
   solved: boolean;
-  /** Flash is on: every link keeps `?flash=1`. */
+  /** Flash is on: every link keeps `?variant=flash`. */
   flash?: boolean;
   /** A piece circles between portals: no moves until it is undone. */
   locked?: boolean;
   /** With JS the links play in place: it gets each link's href instead of a navigation. */
   onNavigate?: (href: string) => void;
+  /** The editor's board: every space is a link that selects it, and no move guides show. */
+  editing?: boolean;
 };
 
 /**
@@ -71,40 +84,38 @@ type BoardProps = {
  * every guide of the selected piece a link that makes the move.
  */
 export function Board(props: BoardProps) {
-  const { board, moves, ripple, active, solved, locked } = props;
+  const { board, moves, ripple, active, editing } = props;
   const state = { moves, active };
   const activePiece = board.pieces.find(
     (piece) => active && isPositionSame(piece, active),
   );
-  const guides = solved || locked ? [] : getGuides(board, { active });
+  const guides = getBoardGuides(props);
 
   return (
     <BoardSwipeRegion region={props.swipeRegionRef}>
       <div
         ref={props.boardRef}
-        style={getBoardStyle(activePiece)}
+        style={getBoardStyle(activePiece, props)}
         className={clsx(
           "board relative grid gap-(--gap) w-full",
           "grid-cols-[repeat(8,var(--space-w))] grid-rows-[repeat(8,var(--space-w))]",
           "print:[--space-w:62px]! print:[--gap:var(--size-2)]!",
         )}
       >
-        {getGrid().map((row) =>
-          row.map((space) => (
-            <BoardSpace
-              {...space}
-              destination={ripple ? board.destination : undefined}
-            />
-          )),
-        )}
+        <BoardSpaces
+          active={active}
+          destination={ripple ? board.destination : undefined}
+          getHref={
+            editing
+              ? (space) => getActiveHref(space, { ...state, href: props.href })
+              : undefined
+          }
+          onNavigate={props.onNavigate}
+        />
 
-        {board.holes.map((hole) => (
-          <BoardHole key={`hole-${hole.x}-${hole.y}`} {...hole} />
-        ))}
+        <BoardHazards holes={board.holes} portals={board.portals} />
 
-        {board.portals.map((portal) => (
-          <BoardPortal key={`portal-${portal.x}-${portal.y}`} {...portal} />
-        ))}
+        {editing && active && <BoardActiveCell {...active} />}
 
         {board.destination && <BoardDestination {...board.destination} />}
 
@@ -117,6 +128,21 @@ export function Board(props: BoardProps) {
       <script dangerouslySetInnerHTML={{ __html: INERT_UNTIL_HYDRATED }} />
     </BoardSwipeRegion>
   );
+}
+
+function getBoardGuides({
+  board,
+  active,
+  href,
+  solved,
+  locked,
+  editing,
+}: BoardProps) {
+  if (solved || locked || editing) return [];
+
+  // The hinted move's guide blinks, with or without a selected piece
+  const hint = decodeStateOrEmpty(href).hint?.move;
+  return getGuides(board, { active, hint });
 }
 
 // With JS the board can't act until the island hydrates; the island lifts this
@@ -150,6 +176,7 @@ type BoardPiecesProps = Pick<
   | "warp"
   | "loop"
   | "fall"
+  | "replay"
   | "onFallDone"
   | "moves"
   | "active"
@@ -165,6 +192,7 @@ function BoardPieces({
   warp,
   loop,
   fall,
+  replay,
   onFallDone,
   moves,
   active,
@@ -186,9 +214,12 @@ function BoardPieces({
           href={withFlash(getActiveHref(piece, { ...state, href }), flash)}
           isActive={!!active && isPositionSame(piece, active)}
           isReadonly={solved || locked}
+          replay={replay && "piece"}
           onNavigate={onNavigate}
         />
       ))}
+
+      {replay && <BoardReplay replay={replay} moves={moves} />}
 
       {warp && <style>{buildPortalKeyframes(warp)}</style>}
 
@@ -201,6 +232,31 @@ function BoardPieces({
           onDone={() => onFallDone?.()}
         />
       )}
+    </>
+  );
+}
+
+/** A swallowed piece is gone from the board shown: it falls at its move. */
+function BoardReplay({
+  replay,
+  moves,
+}: {
+  replay: NonNullable<BoardProps["replay"]>;
+  moves: Move[];
+}) {
+  return (
+    <>
+      {replay.dropped.map((piece) => (
+        <BoardPiece
+          key={piece.id}
+          {...piece}
+          href="#"
+          isReadonly
+          replay="dropped"
+        />
+      ))}
+
+      <style>{buildReplayKeyframes(replay.stops, moves.length)}</style>
     </>
   );
 }
@@ -228,17 +284,30 @@ function BoardGuides({
 
 function withFlash(href: string, flash?: boolean) {
   const url = new URL(href);
-  if (flash) url.searchParams.set("flash", "1");
+  if (flash) setFlashVariant(url.searchParams);
   return url.href;
 }
 
-function getBoardStyle(activePiece: Piece | undefined) {
+function getReplayStyle(moveCount: number, href: string) {
   return {
+    "--replay-len": moveCount,
+    "--replay-speed": `${1 / (getReplaySpeed(href) ?? 1)}s`,
+    "--replay-duration": "calc(var(--replay-len) * var(--replay-speed))",
+  };
+}
+
+function getBoardStyle(
+  activePiece: Piece | undefined,
+  { replay, moves, href }: Pick<BoardProps, "replay" | "moves" | "href">,
+) {
+  return {
+    ...(replay && getReplayStyle(moves.length, href)),
     "--active-bg": activePiece
       ? activePiece.type === "puck"
         ? "var(--color-ui-2)"
         : "var(--color-ui-3)"
       : null,
+    "--hint-bg": "var(--color-ui-contrast)",
     "--gap": "var(--size-1)",
     // Walls, and their offsets from a tile edge
     "--wall-w": `${WALL_WIDTH}px`,
@@ -326,28 +395,113 @@ const BEND_CLASS = {
     "-ml-(--wall-bend-out) -mt-(--wall-bend-out) border-r-(length:--wall-w) border-b-(length:--wall-w) rounded-br-(--wall-bend)",
 };
 
+function BoardSpaces({
+  active,
+  destination,
+  getHref,
+  onNavigate,
+}: {
+  /** The selected space. */
+  active?: Position;
+  destination?: Position;
+  /** The editor's spaces are links that select them. */
+  getHref?: (space: Position) => string;
+  onNavigate?: (href: string) => void;
+}) {
+  return getGrid().map((row) =>
+    row.map((space) => (
+      <BoardSpace
+        {...space}
+        destination={destination}
+        href={getHref?.(space)}
+        isActive={!!active && isPositionSame(space, active)}
+        onNavigate={onNavigate}
+      />
+    )),
+  );
+}
+
 function BoardSpace({
   x,
   y,
   destination,
-}: Position & { destination?: Position }) {
+  href,
+  isActive,
+  onNavigate,
+}: Position & {
+  destination?: Position;
+  isActive?: boolean;
+  /** The editor's space is a link that selects it. */
+  href?: string;
+  onNavigate?: (href: string) => void;
+}) {
+  const className = clsx(
+    "board-space grid col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] aspect-square rounded-1",
+    "border-1 border-stone-9 border-b-1 border-r-1 border-r-stone-7 border-b-stone-7",
+    destination && "tile-ripple",
+  );
+  const style = {
+    "--x": x,
+    "--y": y,
+    ...(destination && {
+      "--ripple-tx": Math.sign(x - destination.x),
+      "--ripple-ty": Math.sign(y - destination.y),
+      "--ripple-delay": `${getRippleDelay({ x, y }, destination)}ms`,
+    }),
+  };
+
+  if (!href) return <div className={className} style={style} />;
+
+  return (
+    <a
+      href={href}
+      className={className}
+      style={style}
+      aria-label={`space at ${x},${y}`}
+      aria-current={isActive ? true : undefined}
+      onClick={(event) => {
+        if (!onNavigate) return;
+        event.preventDefault();
+        onNavigate(href);
+      }}
+    />
+  );
+}
+
+/**
+ * The editor's selection tint, drawn as its own cell rather than on the space
+ * beneath, because a hole or a portal fills its cell opaquely and would bury it.
+ */
+function BoardActiveCell({ x, y }: Position) {
   return (
     <div
       className={clsx(
-        "board-space grid col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] aspect-square rounded-1",
-        "border-1 border-stone-9 border-b-1 border-r-1 border-r-stone-7 border-b-stone-7",
-        destination && "tile-ripple",
+        "col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] w-full aspect-square",
+        // Positioned: a portal's wrapper is, and it would paint above this
+        "relative rounded-1 bg-brand/30 animate-blink pointer-events-none",
       )}
-      style={{
-        "--x": x,
-        "--y": y,
-        ...(destination && {
-          "--ripple-tx": Math.sign(x - destination.x),
-          "--ripple-ty": Math.sign(y - destination.y),
-          "--ripple-delay": `${getRippleDelay({ x, y }, destination)}ms`,
-        }),
-      }}
+      style={{ "--x": x, "--y": y }}
     />
+  );
+}
+
+function BoardHazards({
+  holes,
+  portals,
+}: {
+  holes: Position[];
+  portals: Position[];
+}) {
+  return (
+    <>
+      {holes.map((hole) => (
+        <BoardHole key={`hole-${hole.x}-${hole.y}`} {...hole} />
+      ))}
+
+      {portals.map((portal) => (
+        <BoardPortal key={`portal-${portal.x}-${portal.y}`} {...portal} />
+      ))}
+    </>
   );
 }
 
@@ -411,7 +565,7 @@ type MoveGuideProps = Guide & {
 
 // `to` is the end of the slide's first leg, not where the piece comes to rest —
 // a slide through a portal is drawn only as far as the portal it goes in by.
-function MoveGuide({ move, to, href, onNavigate }: MoveGuideProps) {
+function MoveGuide({ move, to, href, isHint, onNavigate }: MoveGuideProps) {
   const [active] = move;
   const isVertical = active.x === to.x;
 
@@ -419,7 +573,10 @@ function MoveGuide({ move, to, href, onNavigate }: MoveGuideProps) {
     <>
       {/* Guide strip from active to target */}
       <div
-        className="bg-(--active-bg) opacity-20 pointer-events-none"
+        className={clsx(
+          "bg-(--active-bg) opacity-20 pointer-events-none",
+          isHint && "bg-(--hint-bg)/50 animate-blink",
+        )}
         style={
           isVertical
             ? {
@@ -443,7 +600,11 @@ function MoveGuide({ move, to, href, onNavigate }: MoveGuideProps) {
           event.preventDefault();
           onNavigate(href);
         }}
-        className="w-full aspect-square border-2 place-self-center col-[calc(var(--x)+1)] row-[calc(var(--y)+1)] border-(--active-bg)"
+        className={clsx(
+          "w-full aspect-square border-2 place-self-center col-[calc(var(--x)+1)] row-[calc(var(--y)+1)]",
+          "border-(--active-bg)",
+          isHint && "border-(--hint-bg) animate-blink",
+        )}
         style={{
           "--x": to.x,
           "--y": to.y,
@@ -456,6 +617,9 @@ function MoveGuide({ move, to, href, onNavigate }: MoveGuideProps) {
 }
 
 type BoardPieceProps = Piece & {
+  id: string;
+  /** Plays its move on the replay's keyframes; a dropped piece shrinks into its hole. */
+  replay?: "piece" | "dropped";
   warp?: PortalWarp;
   loop?: PortalLoop;
   href: string;
@@ -468,7 +632,23 @@ type BoardPieceProps = Piece & {
  * A slide through a portal is not a straight line, so it animates on generated
  * keyframes; a loop circles until the move is undone.
  */
-function getPieceAnimations(warp?: PortalWarp, loop?: PortalLoop) {
+function getPieceAnimations({
+  id,
+  replay,
+  warp,
+  loop,
+}: Pick<BoardPieceProps, "id" | "replay" | "warp" | "loop">) {
+  // Kept at its opening keyframe until its move, not painted where it ends up
+  if (replay) {
+    const name = `replay-${id}`;
+    const duration =
+      "var(--replay-duration) var(--replay-easing, ease-in-out) both";
+    return {
+      piece: `${name} ${duration}`,
+      shape: replay === "dropped" ? `${name}-drop ${duration}` : undefined,
+    };
+  }
+
   if (warp) {
     const name = warpName(warp);
     const duration = `${warpDuration(warp)}ms linear`;
@@ -506,21 +686,13 @@ function BoardPieceShape({
   );
 }
 
-function BoardPiece({
-  x,
-  y,
-  type,
-  href,
-  isReadonly,
-  isActive,
-  warp,
-  loop,
-  onNavigate,
-}: BoardPieceProps) {
-  const animation = getPieceAnimations(warp, loop);
+function BoardPiece(props: BoardPieceProps) {
+  const { id, x, y, type, href, isReadonly, isActive, onNavigate } = props;
+  const animation = getPieceAnimations(props);
 
   return (
     <a
+      id={id}
       href={isReadonly ? "#" : href}
       onClick={(event) => {
         if (!onNavigate) return;
@@ -531,6 +703,7 @@ function BoardPiece({
       onFocus={() => {
         if (!isReadonly) onNavigate?.(href);
       }}
+      data-replay={props.replay ? "" : undefined}
       style={{
         "--x": x,
         "--y": y,

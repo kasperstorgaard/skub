@@ -22,6 +22,16 @@ import { registryMigrations } from "@/db/registry-store.ts";
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags } from "@/db/stars.ts";
 import * as store from "@/db/store.ts";
+import { getSolveLevel, type Level } from "@/game/levels.ts";
+import type { StoredProgress } from "@/game/progress.ts";
+import {
+  gameFeedbackEmail,
+  puzzleFeedbackEmail,
+} from "@/server/feedback-email.ts";
+import { getPuzzle, levelsOf } from "@/server/puzzles.ts";
+import { readEnv } from "@/server/read-env.ts";
+import { sendEmail, type OutgoingEmail } from "@/server/resend.ts";
+import { submissionEmail } from "@/server/submission-email.ts";
 
 /** A delivery call that takes longer is a failed delivery; the outbox retries it. */
 const deliveryTimeoutMs = 5_000;
@@ -37,8 +47,9 @@ type ObjectConfig = {
 type Row = Parameters<Deliver>[1];
 
 /**
- * Wires a store module to its Durable Object: migrates on write only, answers
- * reads on unwritten objects with empty, arms and drains the outbox alarm.
+ * Wires a store module to its Durable Object: migrates on write and when a
+ * written object wakes, answers reads on unwritten objects with empty, arms
+ * and drains the outbox alarm.
  */
 abstract class StoreObject extends DurableObject {
   protected readonly exec: Exec = (sql, ...params) =>
@@ -59,8 +70,8 @@ abstract class StoreObject extends DurableObject {
       ? [outboxMigration, ...config.migrations]
       : config.migrations;
 
-    // A read: it creates nothing on an unwritten object.
-    if (this.isMigrated() && config.sources.length > 0) {
+    // A written object migrates first, so a new outbox source's table exists.
+    if (config.sources.length > 0 && this.#current()) {
       const at = nextRun(this.exec, config.sources, Date.now());
       if (at !== null) {
         void ctx.blockConcurrencyWhile(() => ctx.storage.setAlarm(at));
@@ -113,7 +124,8 @@ abstract class StoreObject extends DurableObject {
   }
 
   async alarm(): Promise<void> {
-    if (!this.isMigrated()) return;
+    // Migrate first: a step may settle rows the constructor armed the alarm for.
+    if (!this.#current()) return;
     const { sources, deliver } = this.#config;
     const result = await drain(this.exec, {
       sources,
@@ -135,9 +147,12 @@ export class PuzzleDO extends StoreObject {
     super(ctx, env, {
       migrations: puzzleMigrations,
       hasOutbox: true,
-      // Feedback rows are not a source until the feedback flow (step 4).
-      sources: [{ table: "solution", key: "id" }],
-      deliver: deliverSolution,
+      sources: [
+        { table: "solution", key: "id" },
+        { table: "feedback", key: "id" },
+      ],
+      deliver: (durable, table, row) =>
+        deliverPuzzleRow(durable, env, { table, row }),
     });
   }
 
@@ -151,6 +166,35 @@ export class PuzzleDO extends StoreObject {
 
   latestRating(playerId: string) {
     return this.read(undefined, (exec) => puzzle.latestRating(exec, playerId));
+  }
+
+  listBestSolves(level: Level, stored: { full: Level; flash: Level }) {
+    return this.read([], (exec) => puzzle.listBestSolves(exec, level, stored));
+  }
+
+  listPathGroups(board: puzzle.LevelBoard) {
+    return this.read([], (exec) => puzzle.listPathGroups(exec, board));
+  }
+
+  readOwnPaths(playerId: string, board: puzzle.LevelBoard) {
+    return this.read({ found: [], latest: null }, (exec) =>
+      puzzle.readOwnPaths(exec, { playerId, ...board }),
+    );
+  }
+
+  readOwnFlashPaths(playerId: string, skip: number) {
+    return this.read([], (exec) =>
+      puzzle.readOwnFlashPaths(exec, { playerId, skip }),
+    );
+  }
+
+  readSolution(id: string) {
+    return this.read(undefined, (exec) => puzzle.readSolution(exec, id));
+  }
+
+  /** Delivers what's due now; the e2e seeding settles its projections with it. */
+  flushOutbox(): Promise<void> {
+    return this.alarm();
   }
 }
 
@@ -172,8 +216,25 @@ export class PlayerDO extends StoreObject {
     return this.write((exec) => player.patchProfile(exec, patch));
   }
 
-  setName(name: string): Promise<boolean> {
-    return this.write((exec) => player.setName(exec, name));
+  /** A first pick also names the player on the all-time ranking. */
+  async setName(name: string): Promise<boolean> {
+    const isSet = await this.write((exec) => player.setName(exec, name));
+    if (isSet) {
+      // A hex id is the player id itself (`store.player` uses `idFromString`).
+      const playerId = this.ctx.id.name ?? this.ctx.id.toString();
+      try {
+        await store.highscore().setPlayerName(playerId, name);
+      } catch (error) {
+        // Cosmetic: the next solve names the ranking row.
+        console.error("naming the ranking failed:", error);
+      }
+    }
+    return isSet;
+  }
+
+  /** Drops the record, for the e2e suite's teardown; the next write starts over. */
+  wipe(): Promise<void> {
+    return this.ctx.storage.deleteAll();
   }
 
   createSession(session: player.Session): Promise<void> {
@@ -196,9 +257,9 @@ export class PlayerDO extends StoreObject {
     return this.write((exec) => player.projectSolve(exec, row));
   }
 
-  readProgress(): player.ProgressRead {
+  readProgress(): StoredProgress {
     return this.read(
-      { progress: {}, score: {}, rated: [] },
+      { best: [], stars: [], flash: [], rated: [] },
       player.readProgress,
     );
   }
@@ -214,16 +275,28 @@ export class HighscoreDO extends StoreObject {
     });
   }
 
-  projectSolve(row: highscore.HighscoreSolve): Promise<void> {
-    return this.write((exec) => highscore.projectSolve(exec, row));
+  /** The solve's ranking, and the name it was made under, which the first one keeps. */
+  projectSolve(
+    row: highscore.HighscoreSolve & { name: string },
+  ): Promise<void> {
+    return this.write((exec) => {
+      highscore.projectSolve(exec, row);
+      highscore.setPlayerName(exec, row.playerId, row.name);
+    });
   }
 
-  readTop(limit: number): highscore.HighscoreRow[] {
-    return this.read([], (exec) => highscore.readTop(exec, limit));
+  setPlayerName(playerId: string, name: string): Promise<void> {
+    return this.write((exec) => highscore.setPlayerName(exec, playerId, name));
   }
 
-  readRank(playerId: string) {
-    return this.read(null, (exec) => highscore.readRank(exec, playerId));
+  readTop(level: Level, limit: number): highscore.HighscoreRow[] {
+    return this.read([], (exec) => highscore.readTop(exec, level, limit));
+  }
+
+  readPlayer(playerId: string, level: Level) {
+    return this.read(null, (exec) =>
+      highscore.readPlayer(exec, playerId, level),
+    );
   }
 }
 
@@ -261,6 +334,20 @@ export class AuthDO extends StoreObject {
   unlinkLegacySession(id: string): void {
     this.remove((exec) => auth.unlinkLegacySession(exec, id));
   }
+
+  saveOAuthState(
+    input: Parameters<typeof auth.saveOAuthState>[1],
+  ): Promise<void> {
+    return this.write((exec) => auth.saveOAuthState(exec, input));
+  }
+
+  /** One-time: a second consume finds nothing. */
+  consumeOAuthState(
+    state: string,
+    now: number,
+  ): Promise<auth.OAuthState | undefined> {
+    return this.write((exec) => auth.consumeOAuthState(exec, state, now));
+  }
 }
 
 export class RegistryDO extends StoreObject {
@@ -287,9 +374,11 @@ export class FeedbackDO extends StoreObject {
     super(ctx, env, {
       migrations: gameFeedbackMigrations,
       hasOutbox: true,
-      // No source until the feedback flow (step 4): rows stay pending.
-      sources: [],
-      deliver: noDelivery,
+      sources: [
+        { table: "feedback", key: "id" },
+        { table: "submission", key: "id" },
+      ],
+      deliver: (_ctx, table, row) => deliverInbox(env, { table, row }),
     });
   }
 
@@ -297,6 +386,12 @@ export class FeedbackDO extends StoreObject {
     input: gameFeedback.GameFeedbackInput,
   ): Promise<gameFeedback.GameFeedbackResult> {
     return this.write((exec) => gameFeedback.sendGameFeedback(exec, input));
+  }
+
+  sendSubmission(
+    input: gameFeedback.SubmissionInput,
+  ): Promise<gameFeedback.GameFeedbackResult> {
+    return this.write((exec) => gameFeedback.sendSubmission(exec, input));
   }
 }
 
@@ -315,13 +410,83 @@ async function withTimeout<T>(call: Promise<T>): Promise<T> {
   }
 }
 
+async function deliverPuzzleRow(
+  ctx: DurableObjectState,
+  env: Cloudflare.Env,
+  { table, row }: { table: string; row: Row },
+): Promise<void> {
+  if (table === "solution") return deliverSolution(ctx, row);
+  if (table !== "feedback") throw new Error(`no delivery for ${table}`);
+
+  const slug = ctx.id.name;
+  if (slug === undefined) throw new Error("a PuzzleDO is reached by slug");
+  const named = await getPuzzle(slug);
+  const email = puzzleFeedbackEmail(named?.name ?? slug, slug, {
+    ...feedbackFields(row),
+    difficulty: nullable(row.difficulty),
+    liked: row.liked === null ? null : Number(row.liked),
+  });
+  await emailFeedback(env, `puzzle-${slug}-${String(row.id)}`, email);
+}
+
+async function deliverInbox(
+  env: Cloudflare.Env,
+  { table, row }: { table: string; row: Row },
+): Promise<void> {
+  if (table === "submission") {
+    const email = submissionEmail({
+      name: nullable(row.name),
+      reply_to: nullable(row.reply_to),
+      message: String(row.message),
+      puzzle_name: String(row.puzzle_name),
+      puzzle_slug: String(row.puzzle_slug),
+      min_moves: Number(row.min_moves),
+      markdown: String(row.markdown),
+    });
+    await emailFeedback(env, `submission-${String(row.id)}`, email);
+    return;
+  }
+  if (table !== "feedback") throw new Error(`no delivery for ${table}`);
+  const email = gameFeedbackEmail({
+    ...feedbackFields(row),
+    page: nullable(row.page),
+  });
+  await emailFeedback(env, `game-${String(row.id)}`, email);
+}
+
+function nullable(value: Row[string] | undefined): string | null {
+  return value === null || value === undefined ? null : String(value);
+}
+
+function feedbackFields(row: Row) {
+  return {
+    name: nullable(row.name),
+    message: nullable(row.message),
+    reply_to: nullable(row.reply_to),
+    source: String(row.source),
+  };
+}
+
+/** Sends one inbox email (feedback or a submission); only production sends, dev and previews just store. */
+async function emailFeedback(
+  env: Cloudflare.Env,
+  idempotencyKey: string,
+  email: Omit<OutgoingEmail, "to" | "idempotencyKey">,
+): Promise<void> {
+  if (readEnv().appEnvironment !== "production") return;
+  if (!env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set");
+  if (!env.SUBMISSIONS_EMAIL) throw new Error("SUBMISSIONS_EMAIL is not set");
+  const to = env.SUBMISSIONS_EMAIL;
+  await withTimeout(
+    sendEmail(env.RESEND_API_KEY, { ...email, to, idempotencyKey }),
+  );
+}
+
 /** A solution goes to its player's projection and the all-time ranking. */
 async function deliverSolution(
   ctx: DurableObjectState,
-  table: string,
   row: Row,
 ): Promise<void> {
-  if (table !== "solution") throw new Error(`no delivery for ${table}`);
   const slug = ctx.id.name;
   if (slug === undefined) throw new Error("a PuzzleDO is reached by slug");
   const playerId = String(row.player_id);
@@ -332,18 +497,30 @@ async function deliverSolution(
     flash: Number(row.flash),
   });
 
+  const level = row.level === null ? null : (String(row.level) as Level);
+  const flash = row.flash === 1;
+
   await Promise.all([
     withTimeout(
       store.player(playerId).projectSolve({
         id: String(row.id),
         slug,
         moveCount: Number(row.move_count),
-        flash: row.flash === 1,
+        flash,
+        level,
         stars,
         at: Number(row.created_at),
       }),
     ),
-    withTimeout(store.highscore().projectSolve({ playerId, slug, stars })),
+    withTimeout(
+      store.highscore().projectSolve({
+        playerId,
+        slug,
+        level: getSolveLevel({ level, flash }, levelsOf(slug)),
+        stars,
+        name: String(row.name),
+      }),
+    ),
   ]);
 }
 

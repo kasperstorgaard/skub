@@ -6,6 +6,7 @@ difficulty: medium
 minMoves: 7
 number: 203
 flashStart: G3G6
+easyStart: G3G6
 ---
 
 ```

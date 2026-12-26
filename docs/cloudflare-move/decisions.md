@@ -61,6 +61,8 @@ design in [design.md](design.md).
 - **Date:** 2026-11-24
 - **Superseded in part by [59](#59-pages-have-sub-states-not-dialogs)** in
   `web/`: Skub's own `?dialog=` router is gone.
+- **Superseded in part by [75](#75-pages-load-whole-with-no-client-router):** no
+  `ClientRouter`.
 - **Decision:** Astro 7 (see 44) with `@astrojs/preact` and
   `@astrojs/cloudflare`. Pages are thin `.astro` shells; components and islands
   stay TSX. Shared signals move to one island root per page. Skub's own
@@ -158,6 +160,8 @@ design in [design.md](design.md).
   custom".
 - **Why:** Kasper: "it should be a queue of requests, for simplicity", and a
   "tiny idb instead". It's the one exception to "server-set cookies only".
+- **Amended by [77](#77-offline-keeps-solves-and-hints):** the page owns the
+  queue, and Background Sync goes.
 
 ## 12. Offline scope: cache everything released
 
@@ -178,6 +182,9 @@ design in [design.md](design.md).
 - **Why:** the numbers came in small: the whole released set is about 2 MB.
 - **Superseded by [entry 55](#55-offline-caches-a-set-per-visit-capped-at-50):**
   a set per visit, not every released puzzle.
+- **Superseded in part by [75](#75-pages-load-whole-with-no-client-router):**
+  there is no `ClientRouter`; pages still come from the server through the
+  service worker.
 
 ## 13. "Play next" is a concrete link
 
@@ -207,6 +214,9 @@ design in [design.md](design.md).
   - Server islands: rejected. They need JS.
 - **Why:** keep the store off the critical path without caching anything
   personal.
+- **Superseded in part by
+  [entry 68](#68-shared-store-reads-arent-edge-cached):** shared store reads are
+  no longer edge-cached. Prerendering, Early Hints and prefetch stand.
 
 ## 15. DO placement: western Europe, no replication
 
@@ -217,8 +227,9 @@ design in [design.md](design.md).
   - `jurisdiction("eu")`: available (hard, permanent); not chosen.
 - **Why:** Kasper wanted the DB closest to the user "if not too complex to
   replicate". The design already keeps the DB off the critical path: pages
-  render from cookies at the edge, shared reads are edge-cached, solves are
-  optimistic. Revisit if non-EU traffic grows.
+  render from cookies at the edge, solves are optimistic, and shared reads touch
+  the DB only on the high score and solutions pages. Revisit if non-EU traffic
+  grows.
 - **Superseded by
   [60](#60-store-entity-durable-objects-with-the-puzzle-as-the-record)**:
   per-entity placement, the PuzzleDO stays in `weur`.
@@ -327,6 +338,8 @@ design in [design.md](design.md).
 - **Why:** read-after-write matters on solve → solutions page. The player's next
   request usually hits the same colo, so they see their path at once. Other
   players may lag by up to the TTL, which is fine.
+- **Superseded by [entry 68](#68-shared-store-reads-arent-edge-cached):** with
+  no cache there is nothing to delete; a solve is visible on the next read.
 
 ## 23. Schema gaps closed, auth sessions imported
 
@@ -381,6 +394,11 @@ design in [design.md](design.md).
 - **Alternatives:** cutting either in the "kill your darlings" review.
 - **Why:** Kasper: "Streak 100% stays, and skill is a good engine to tie into
   and evolve for onboarding."
+- **Amended by [67](#67-levels-replace-flash-and-skill-before-the-switch):** the
+  skill level is retired in `web/`. Nothing assesses or stores it, and the
+  `difficulty` label is only written to puzzle files for Deno. The tutorial is
+  done when the stored `tutorialDone` says so (tutorial solve or "I'm ready") or
+  the progress cookie holds any solve.
 
 ## 27. Client/server alignment invariants
 
@@ -403,8 +421,11 @@ design in [design.md](design.md).
 ## 28. The Flash variant lives in the URL
 
 - **Date:** 2026-11-24
-- **Decision:** the Flash variant is `?flash=1` in the URL and is sent with the
-  solve. The server never reads the Flash cookie to decide what a solve means.
+- **Decision:** the Flash variant is `?variant=flash` in the URL and is sent
+  with the solve. The server never reads the Flash cookie to decide what a URL
+  or a solve means; a Flash cookie may remember the mode, to choose which URL
+  the player is sent to. `?flash=1` is not the variant: it is the independent
+  sub-state that asks for the Flash dialog (alignment 6, decision 59).
 - **Alternatives:** today's Flash cookie as the source of the variant.
 - **Why:** follows from alignment 2 and 3. It fixes the TODO "A solve saves as
   the variant it was played": a back/forward cache restore or a second tab can
@@ -464,6 +485,8 @@ design in [design.md](design.md).
   first version): replaced.
 - **Why:** tunnels hang rather than fail, so a timeout is needed. Staying in
   place needs no synthetic redirect and no cached target page.
+- **Amended by [77](#77-offline-keeps-solves-and-hints):** the page queues and
+  sends, not the service worker, so there is no 202.
 
 ## 33. No cross-page pending overlay, for now
 
@@ -491,6 +514,8 @@ design in [design.md](design.md).
   page". `return` lives in the URL, as all navigational state does.
 - **Revised by [entry 55](#55-offline-caches-a-set-per-visit-capped-at-50):**
   only the day's offline set is cached, so most links dim offline.
+- **Amended by [77](#77-offline-keeps-solves-and-hints):** it lists the cached
+  puzzles.
 
 ## 35. The offline overlay opens on timeout or failure
 
@@ -506,6 +531,9 @@ design in [design.md](design.md).
 - **Why:** Kasper: "Might be on offline after a timeout or a failed navigation."
   Keyed to what actually happens, not a route list, so cached pages just work
   and the player may choose to wait.
+- **Superseded in part by [75](#75-pages-load-whole-with-no-client-router):**
+  the overlay is dropped. Network first with the cached fallback, and offline
+  Home, stand.
 
 ## 36. The name is queued with the solve
 
@@ -526,20 +554,37 @@ design in [design.md](design.md).
     would block every fetch).
   - The hint dialog computes the hint in the Web Worker, online and offline. The
     hint POST only records the spend; it's offline-capable and queued. The
-    allowance (one per puzzle) is checked from the server-rendered count and is
-    trust-based; an over-allowance spend is dropped on replay. A lower budget
-    applies offline and on low-end devices ("No hint available from here").
-  - Without JS there are no hints.
+    allowance (one per puzzle) is checked from the server-rendered "hint used"
+    flag and is trust-based; the POST sets the flag and never refuses, so a
+    replay is a no-op. A lower budget applies offline and on low-end devices
+    ("No hint available from here").
+  - Without JS the server solves the hint (see the amendment below).
   - The editor solves in the same Web Worker. `POST /api/solve` and the streamed
     solve are removed.
   - Submit and solve stay cheap on the server: replay the moves, stars from the
     static minimum moves.
   - The solver is lazy-loaded, precached for offline, and outside the 40 KB page
     budget.
-- **Alternatives:** a small server solver kept only for no-JS hints: rejected.
+- **Alternatives:** a small server solver kept only for no-JS hints: rejected
+  here, then adopted (amendment below).
 - **Why:** Kasper: "Let's actually go option 2: hints need js". The server
   becomes I/O-only, the Workers memory risk goes, and hints work offline. The
   solver is public code, so a trust-based allowance gives nothing away.
+- **Amended 2026-12-19:** the server solves, but only for no-JS hints, with a
+  small budget (200k states, scaled down by piece count) well under the Worker's
+  memory and CPU limits. The Web Worker stays for JS, online and offline; the
+  Worker posts the spend only after it finds a hint (with `hint_move` and
+  `hint_left`), and the server never solves that post. Hints now work without JS
+  and rule 2's exception is the editor alone. Kasper: "we can have both worker
+  and server side separately". The `POST /api/solve` and the streamed solve stay
+  removed; the memory risk is bounded by the budget rather than gone.
+- **Amended 2026-12-20:** a hint that can't be found isn't spent. Kasper's call:
+  "No hint from here" no longer costs the player their one hint. The flag is set
+  only with a hint in hand: the server solves first, and with JS the Worker
+  finds the hint before the spend is posted. With JS "Get a hint" opens
+  `?hint=1` in place and posts nothing, so the Worker's answer is the spend (a
+  write that depends only on its request, so rule 4 holds). This replaces "the
+  hint POST only records the spend, before the dialog searches".
 
 ## 38. Shared tests use `node:test`
 
@@ -671,6 +716,9 @@ design in [design.md](design.md).
   IndexedDB and are pruned on activate.
 - **Why:** the offline spike. A cached page must hydrate offline, and an old tab
   must keep loading its own assets after a deploy.
+- **Amended 2026-12-26:** no lists and no IndexedDB. Each build has its own
+  cache, pruned whole on activate, by the builds of open tabs: the cache already
+  is the list of a build's assets.
 
 ## 50. Temporary monorepo, no shared code
 
@@ -736,6 +784,14 @@ design in [design.md](design.md).
 - **Revised 2026-12-04:** each push also gets its own preview
   (`<branch>-<short sha>`), so e2e starts on empty DOs with no reset endpoint;
   the branch preview stays for humans.
+- **Superseded in part by
+  [69](#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews):**
+  Workers Builds, not CI, deploys the previews (the 2026-12-04 revision's
+  per-push and branch previews stand), and their secrets come from Cloudflare,
+  not the workflow's `--secrets-file` built from GitHub secrets. Every PR gets
+  previews, not only a stack's tip, and CI cleans up all of them, replacing the
+  2026-12-09 tip-only claim and the new-tip deletion of the old tip's branch
+  preview.
 - **Revised 2026-12-09:** CI deletes previews: the push's after its e2e run, the
   branch's when the PR closes. Each preview holds a Durable Object namespace per
   class, and Free caps them at 100 per account, which deploys hit after a
@@ -826,6 +882,8 @@ design in [design.md](design.md).
   limit"; then "Could also just keep it simple really. The current tutorial
   handles the first 3. Rest random". About 60 KB per visit instead of ~2 MB is
   kinder on mobile data, and less is lost when Safari evicts storage.
+- **Amended by [77](#77-offline-keeps-solves-and-hints):** the tutorial isn't
+  cached, and a new player's onboarding puzzles come first in the set.
 
 ## 56. PR 0.5: rules and guardrails before the port
 
@@ -934,8 +992,8 @@ design in [design.md](design.md).
     ranking, a projection. **FeedbackDO** (one): game-level feedback with no
     puzzle, an inbox. **RegistryDO** (one): an append-only list of players,
     appended by the PlayerDO's outbox; backup finds players from it. The weekly
-    high score is computed from that week's seven daily PuzzleDOs and
-    edge-cached.
+    high score is computed from that week's seven daily PuzzleDOs (not
+    edge-cached, [entry 68](#68-shared-store-reads-arent-edge-cached)).
   - Projections are idempotent on the solution id and monotonic, fed by an
     outbox (a flag on the record row plus the alarm). The viewer's own solutions
     are read from the PuzzleDO, so reads after a write never lag.
@@ -949,8 +1007,9 @@ design in [design.md](design.md).
   - Fan-outs (a first name onto earlier solves, login merge) reach PuzzleDO rows
     and the HighscoreDO. The progress-cookie rebuild reads the PlayerDO
     projection and may lag by the drain.
-  - The weekly high score is edge-cached per week, new: the Deno app has no edge
-    cache (7-object merge uncached p50 60 / p95 65 ms). A returning player's
+  - The weekly high score is computed per request (7-object merge p50 60 / p95
+    65 ms; not edge-cached,
+    [entry 68](#68-shared-store-reads-arent-edge-cached)). A returning player's
     solve costs p50 72 / p95 97 ms against 43 for one DO, from arming the alarm
     on the write path.
   - The design is in [design.md](design.md#store).
@@ -964,7 +1023,7 @@ design in [design.md](design.md).
   - **B1/B2, fan-out in the request:** an awaited fan-out is slow for new
     players; `waitUntil` isn't durable.
   - **C, D1 with read replicas:** writes stay single-primary, 10 GB cap, and
-    replicas solve a read problem the edge cache already solves.
+    replicas speed up reads, which are already fast enough uncached.
 - **Why:** Kasper: "the right one for the goal of this app, not just the quick
   solution", "move DOs closer to the user where possible", "multiple DO should
   be fine with the eventual consistency approach we already have", "the 400ms
@@ -1051,6 +1110,10 @@ design in [design.md](design.md).
   first, as entry 61 already requires. Revises entry
   [18](#18-transition-nextskubapp-and-a-one-way-import)'s "same key", the
   design.md line and the switch runbook.
+- **Note 2026-12-23:** the preview key is a Previews Base config secret in
+  Cloudflare
+  ([69](#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)),
+  still a separate key.
 
 ## 63. SQL access: typed helpers
 
@@ -1115,12 +1178,12 @@ design in [design.md](design.md).
 
 - **Date:** 2026-12-07
 - **Decision:** the celebration for a named player whose progress cookie lacks
-  the star of the variant viewed (`solve`, or `flash` with `?flash=1`) is a
-  variant, not its own sub-state: a "Save solve" form (name, client id and moves
-  as hidden fields, `?flash=1` kept) takes the stars' place and posts to the
-  solve POST. The stars appear after the redirect, and a reload celebrates as
-  usual. Without JS a second, different path on an already-solved puzzle isn't
-  saved; JS posts it on its own. The name form stays its own state
+  the star of the variant viewed (`solve`, or `flash` with `?variant=flash`) is
+  a variant, not its own sub-state: a "Save solve" form (name, client id and
+  moves as hidden fields, `?variant=flash` kept) takes the stars' place and
+  posts to the solve POST. The stars appear after the redirect, and a reload
+  celebrates as usual. Without JS a second, different path on an already-solved
+  puzzle isn't saved; JS posts it on its own. The name form stays its own state
   ([58](#58-flows-stay-as-they-are-during-the-port)).
 - **Alternatives:**
   - A separate save sub-state: a second dialog beside the celebration.
@@ -1129,3 +1192,309 @@ design in [design.md](design.md).
 - **Why:** Kasper chose "save until recorded", and then to fold it into the
   celebration. A recorded solve earns its variant's star (`flash` for Flash,
   `solve` otherwise), so a missing star means that variant isn't recorded.
+- **Amended by [74](#74-stars-reward-the-harder-levels):** the save is offered
+  on any solve not known to be recorded (`?saved=1` says it is), not by a
+  missing star, so a reload without it offers the save again.
+
+## 67. Levels replace Flash and skill, before the switch
+
+- **Date:** 2026-12-19
+- **Decision:** a deliberate break of
+  [58](#58-flows-stay-as-they-are-during-the-port): once the port's flows are
+  done, `web/` replaces Flash and the skill level with three levels (easy,
+  medium, hard) picked before playing, and a hard mode that skips the picker.
+  The level is `?level=` in the URL; a per-puzzle cookie stops a player from
+  going up a level for 24 h. Each level earns 1–3 stars and has its own high
+  score. The front-matter `difficulty` label is retired in `web/` too. Amends
+  [26](#26-streak-and-skill-stay) (skill is retired) and
+  [28](#28-the-flash-variant-lives-in-the-url) (`?level=` replaces
+  `?variant=flash`; the cookie still only picks where the player is sent). The
+  Deno app is unchanged. Details in [levels.md](levels.md).
+- **Alternatives:** ship it after the switch; port Flash and skill only as they
+  are.
+- **Why:** Kasper wants difficulty to be a choice made up front rather than an
+  escape hatch, and to "finally put the existing difficulty detected to bed".
+  Flash and skill are ported first so the parity check stays real, then
+  replaced.
+- **Amended by [71](#71-the-picker-is-the-only-level-choice):** no lock cookie
+  and no in-play level switch; the picker is the only level choice.
+- **Superseded in part by [74](#74-stars-reward-the-harder-levels):** what each
+  level earns.
+
+## 68. Shared store reads aren't edge-cached
+
+- **Date:** 2026-12-20
+- **Decision:** the high score (all-time and weekly) and the solutions pages'
+  path groups are read from the store on every request, with no Cache API.
+  Supersedes the shared-read part of [14](#14-caching) and all of
+  [22](#22-a-solve-invalidates-its-path-groups-in-its-colo): a solve is visible
+  on the next read, and there is nothing to invalidate. Prerendering, Early
+  Hints and prefetch stand. The high score is not an offline priority. Revisit
+  if `/highscore` or solutions are measured slow on next.skub.app, or traffic
+  grows.
+- **Alternatives:** edge-cache them for 30–60 s with stale-while-revalidate
+  ([#412](https://github.com/kasperstorgaard/skub/pull/412), closed).
+- **Why:** at Skub's traffic, per-colo hits inside a 30–60 s TTL would be rare.
+  The uncached 7-object weekly merge measured p50 60 / p95 65 ms. A cache adds a
+  window where a player's own fresh solve is missing from the weekly list.
+  Cloudflare doesn't promise the Cache API on `*.workers.dev`, so previews
+  couldn't test it.
+
+## 69. Deploy config lives in Cloudflare; Workers Builds builds previews
+
+- **Date:** 2026-12-23
+- **Decision:**
+  - All deploy config for `web/` lives in Cloudflare. Plain vars (such as
+    `AUTH0_DOMAIN` and `AUTH0_CLIENT_ID`) are Workers Builds build variables, a
+    production set and a previews set. `web/cloudflare.config.ts` reads them
+    from `process.env` at build time and deploys them as text bindings
+    ([#467](https://github.com/kasperstorgaard/skub/pull/467)). Runtime secrets
+    are Worker secrets for production and Previews Base config secrets for
+    previews: the preview `COOKIE_SIGNING_KEY`
+    ([62](#62-the-new-app-signs-cookies-with-its-own-key) still stands: a
+    separate key), `E2E_SECRET`, and the dev `AUTH0_CLIENT_SECRET`. Production
+    also has `RESEND_API_KEY` as a Worker secret and `SUBMISSIONS_EMAIL` as a
+    production build variable; previews skip emails like dev and have no Resend
+    key. GitHub keeps only what CI itself needs: `CLOUDFLARE_API_TOKEN` and
+    `CLOUDFLARE_ACCOUNT_ID` for cleanup, and `E2E_SECRET`, which Playwright
+    sends.
+  - Previews are built by Workers Builds (Worker Previews, non-production branch
+    builds), not by GitHub Actions. Its preview command deploys a fresh
+    `<branch>-<short sha>` preview per push, plus the branch-named one for
+    humans, as CI did, so e2e still starts on empty DOs with no reset endpoint.
+    The Preview command is `bash scripts/preview-deploy.sh` (root directory
+    `web`); it names the previews from `WORKERS_CI_BRANCH` and
+    `WORKERS_CI_COMMIT_SHA` with `.github/scripts/preview-slug.sh`, and deploys
+    the per-push one first, the branch-named one last. Nothing reads a secret at
+    module load, since upload validation runs without them: the puzzle list
+    reads only the app environment. CI waits for the "Workers Builds: skub"
+    check run on the head SHA, derives the preview URL from the name, waits for
+    it to answer, then runs e2e.
+  - Builds builds every push of every branch, lower PRs of a stack, docs-only
+    PRs and drafts included: no build watch paths. Per-push watch paths left PRs
+    untested: a docs-only push on a PR that changes `web/` got no build, so CI
+    saw no preview and skipped e2e, green on code it never ran. Now each commit
+    has its own preview and e2e runs against exactly that one; a missing check
+    run is a failure, and the wait is 10 minutes since Free runs one build at a
+    time. Only PRs that change `web/` or the corpus wait on Builds, so deno-only
+    and docs-only PRs never go red because of Cloudflare. CI cleans up the
+    previews it waited for: each push preview is deleted once its e2e has run or
+    been skipped (lower stack PRs don't run e2e), each branch preview when its
+    PR closes. Each run's cleanup also deletes the previous push's preview.
+    Builds doesn't delete previews, and Free caps Durable Object namespaces
+    account-wide. What those miss (drafts, branches without a PR, PRs without
+    `web/` changes, pushes where `web` failed) a sweep every 6 hours
+    (`web-preview-sweep.yml`, also dispatchable with a wider `days`) deletes:
+    preview names are deterministic, so it derives `<slug>-<sha7>` from every
+    commit pushed in the last 3 days (live branches, recently closed PRs) and
+    `<slug>` from each branch, and deletes all but open PRs' heads and branch
+    previews. It never lists Cloudflare, skips main, and names no production
+    resource.
+  - Every main push now deploys production too, docs-only and deno-only ones
+    included: a redeploy of the same code, accepted.
+  - Accepted: every open PR keeps its branch preview, about 6 Durable Object
+    namespaces each against the Free plan's account-wide cap, which bounds all
+    open PRs whose previews exist at roughly 15, plus in-flight push previews.
+    If stacks near that, delete lower PRs' branch previews early.
+- **Alternatives:** GitHub as the single home for config, with production
+  deployed from Actions.
+- **Why:** production deploys through Workers Builds, and its config file owns
+  the Worker's runtime vars, so vars set in the dashboard conflict with the
+  deploy. Every production deploy failed from #424 to #467 for this reason.
+  Keeping preview builds in the same place means one set of config. Kasper is
+  fine with CI waiting for the deploy.
+- **Supersedes in part:**
+  [52](#52-reach-the-do-through-exports-previews-through-cf-previews)'s
+  CI-deployed previews and secrets file.
+
+## 70. A player sees the highest level solved
+
+- **Date:** 2026-12-24
+- **Decision:** a player sees one result per puzzle: the stars at the highest
+  level they've solved it at, shown with that level. The store keeps per-level
+  stars and path claims; the progress cookie and the pages carry only the top
+  level, its moves and its stars. A solve at a higher level replaces the result,
+  at the same level it keeps the fewer moves and the better solution's stars, at
+  a lower level it changes nothing. Amends
+  [67](#67-levels-replace-flash-and-skill-before-the-switch) (stars per level).
+- **Alternatives:** a result per level in the cookie, at three times the
+  encoding and a collapse at every page.
+- **Why:** Kasper's product call: three results per puzzle made difficulty
+  unclear; one result, its level and its stars, reads plainly. It also keeps the
+  cookie at two bytes per puzzle and the pages as they are.
+- **Amended 2026-12-25:** the level is stored but not shown, on the board or on
+  cards, until a design works (levels.md, Non-goals).
+- **Amended by [74](#74-stars-reward-the-harder-levels):** a puzzle's best stars
+  count, not the highest level's, with the moves of the solve that earned them.
+- **Amended by [76](#76-the-level-is-a-rolling-preference):** the board names
+  the level on a button that switches it. Cards still don't.
+
+## 71. The picker is the only level choice
+
+- **Date:** 2026-12-25
+- **Decision:** no per-puzzle lock cookie and no level switch while playing. The
+  picker dialog on the bare puzzle URL is the one place a player chooses a
+  level; its Play is a plain GET to `?level=` (a POST since
+  [72](#72-hard-mode-is-set-from-the-picker-and-the-profile)). A player who
+  wants another level opens the puzzle again. Amends
+  [67](#67-levels-replace-flash-and-skill-before-the-switch) (the lock cookie
+  and the toolbar's level label).
+- **Amended by [76](#76-the-level-is-a-rolling-preference):** the level is
+  remembered, and a button on the puzzle page opens the picker again.
+- **Alternatives:** a lock that stops a player from going up a level for 24 h,
+  with a toolbar label reopening the picker.
+- **Why:** Kasper's product call: simpler. The dialog up front is the one place
+  difficulty is chosen; the lock and the in-play switch added a cookie, a
+  redirect rule, a POST and a toolbar control for a rule that was only
+  trust-based anyway.
+- **Accepted cost:** climbing easy, then medium, then hard is the easiest way to
+  a hard solve, since each lower level is the end of the same solution.
+  Accepted: the lock never stopped it (a private window or another device resets
+  a cookie), and scoring stays low-stakes. The celebration's Play again keeps
+  its level and never offers the picker: after a solve the only switch is up,
+  which would turn the accepted climb into a nudge.
+
+## 72. Hard mode is set from the picker and the profile
+
+- **Date:** 2026-12-25
+- **Decision:** hard mode is switched in two places: a checkbox in the level
+  picker, shown with Hard checked, and a switch on the profile page. The
+  picker's form is a POST that writes the profile when the box is checked with
+  Hard picked, then 303s to `?level=`. Amends
+  [71](#71-the-picker-is-the-only-level-choice) (Play was a plain GET).
+- **Amended by [76](#76-the-level-is-a-rolling-preference):** hard mode, its
+  checkbox and its profile switch give way to the remembered level. The pick
+  stays a POST.
+- **Alternatives:** the profile page only, keeping the picker a GET.
+- **Why:** Kasper's call: both.
+- **Accepted cost:** the pick no longer works offline as a plain navigation; the
+  service worker has to handle the POST.
+- **Settled by [77](#77-offline-keeps-solves-and-hints):** picking a level needs
+  a connection.
+
+## 73. A logged-in device resyncs every 30 minutes
+
+- **Date:** 2026-12-25
+- **Decision:** when a logged-in device's `profile` cookie was last synced over
+  30 minutes ago, the middleware reads the PlayerDO, rebuilds the profile and
+  merges the stored progress into the `progress` cookie. Logged in means the
+  profile has an email, and a missing `syncedAt` counts as due. If the read
+  fails and both cookies are still valid, the page renders from them, nothing is
+  written and the next request retries. Anonymous players never resync. The Deno
+  app already resynced both, unrecorded.
+- **Alternatives:** replace `progress` as the Deno app does. Its writes are
+  synchronous; here a solve reaches the PlayerDO after the response, so a
+  replace could drop one just made.
+- **Why:** Kasper's call: keep the Deno behaviour.
+- **Accepted cost:** one round trip to the PlayerDO (profile and progress) per
+  logged-in device per 30 minutes, and changes from elsewhere can be that late.
+
+## 74. Stars reward the harder levels
+
+- **Date:** 2026-12-25
+- **Decision:** stars depend on the level against the puzzle's top one and on
+  how close the solve is to perfect: 1 to 3 at the top level, at most 2 on a
+  medium below it, 1 on an easy below it. A puzzle's best stars count, whatever
+  level earned them, and its result shows the moves of the solve that earned
+  them (the fewer moves on equal stars: lead's call). Without JS a save is
+  offered on any solve not known to be recorded (`?saved=1` says it is), as JS
+  posts every solve and the server decides (lead's call). Pioneer is no longer a
+  star but its own icon, earned at the top level within 1 move of perfect by the
+  first X players on a path by time (X is set by hand in a plain Cloudflare
+  variable, starting at 1), judged once and worth 50 points on that level's
+  boards, once per puzzle and level. Raising X can reopen a full path and never
+  takes a pioneer away. High scores count Stars and Pioneer, and so do the
+  profile and home stats (lead's call). Ties break on most pioneers, then most
+  stars. Past stars stay as earned, except that an old pioneer star becomes the
+  icon. It is built before the switch, after the rolling-level stack
+  ([#524](https://github.com/kasperstorgaard/skub/pull/524)). Supersedes the
+  star parts of [67](#67-levels-replace-flash-and-skill-before-the-switch)
+  (every level earns the same 1–3 stars) and amends
+  [70](#70-a-player-sees-the-highest-level-solved) (the highest level's stars
+  and moves), and [66](#66-without-js-a-named-player-saves-from-the-celebration)
+  (when the save is offered). Details in [stars.md](stars.md).
+- **Alternatives:** the same stars at every level; X counted from weekly active
+  players (max(1, players / 100)).
+- **Why:** an easy solve scored like a hard one. Kasper chose to adjust X by
+  hand rather than count players.
+
+## 75. Pages load whole, with no client router
+
+- **Date:** 2026-12-25
+- **Decision:** `web/` doesn't adopt Astro's `ClientRouter`. Every navigation is
+  a full page load. View transitions, if any, come later as CSS cross-document
+  view transitions (`@view-transition { navigation: auto }`); their design is
+  open. The offline overlay, which needed the router, is dropped: with no cached
+  copy, the service worker serves offline Home when the request fails or is
+  still pending after ~3 s, and its return dialog offers to take the player back
+  once they're online. Amends [5](#5-framework-astro-7--preact-islands),
+  [12](#12-offline-scope-cache-everything-released) and
+  [35](#35-the-offline-overlay-opens-on-timeout-or-failure).
+- **Alternatives:** `ClientRouter`. A paused port found its cost: `data-js` lost
+  on swap, page scripts running only once, the board's inert-until-hydrated
+  script, stale islands on popstate, the delayed solve landing pulling a player
+  back, cross-origin login and logout GETs, hover prefetch hitting logout or
+  reset, and 5.7 KB gz on the puzzle page.
+- **Why:** full page loads are already fast: SSR takes 2–4 ms, the store is in
+  Amsterdam, assets are cached, and moves already run in the browser through
+  `replaceState` and a signal.
+
+## 76. The level is a rolling preference
+
+- **Date:** 2026-12-25
+- **Decision:** the level a player last picked is remembered as their intent,
+  and the next puzzle opens at it. A puzzle that lacks it never changes it. The
+  puzzle page has a button naming the player's level that opens the picker; the
+  picker pops up by itself only while no level is remembered, with medium
+  preselected, and never on the tutorial or onboarding puzzles. The picker
+  offers all three levels on every puzzle, hints quietly which are the same
+  board, and names the chosen one; such a pick plays that board and stores the
+  solve at its level. Hard mode, its checkbox, profile switch and stored field
+  go, with no migration: `web/` isn't live and the import doesn't carry it. The
+  level is kept in the profile cookie and the PlayerDO. The button shows on
+  every puzzle, solved boards included; the tutorial and onboarding ones name
+  their own board (easy), and a link opened at another level names that board's
+  level (the lead's default, not asked). Switching mid-puzzle happens in the
+  picker, whose Continue is the confirmation, and starts the new board fresh.
+  Build order: rolling level first, before the stars stack and the switch.
+  Amends [70](#70-a-player-sees-the-highest-level-solved) (the board names a
+  level), [71](#71-the-picker-is-the-only-level-choice) (no in-play control) and
+  [72](#72-hard-mode-is-set-from-the-picker-and-the-profile) (hard mode). Plan
+  in [levels.md](levels.md#a-rolling-level); open: a sketch for the button and
+  the equal-levels hint.
+- **Alternatives:** asking on every puzzle, with hard mode as the only lasting
+  setting.
+- **Why:** Kasper's product call: the next play should default to the level the
+  player last chose, and one remembered level covers what hard mode did. Not
+  disabling hard lets people think it is hard if they want to.
+- **Accepted cost:** the level can now be switched from the board, so climbing
+  easy, medium, hard takes a tap rather than reopening the puzzle. The climb was
+  already accepted in 71. A "Hard" pick on a medium board is stored and listed
+  as medium, with no merged display: Kasper's call that players rarely notice
+  the two are equal on a day.
+
+## 77. Offline keeps solves and hints
+
+- **Date:** 2026-12-26
+- **Decision:** the only writes that work offline are solves, with the player's
+  name, and hints. The tutorial, the level choice, ratings, feedback, the
+  profile and the editor need a connection, and opening an uncached page offline
+  lands on offline Home, with no extra text about login. The tutorial isn't
+  cached. A new player's unsolved onboarding puzzles take the first places in
+  the day's set. Offline Home gets a plain list of the puzzles on the device.
+  The page's `submitForm()` queues, times out and sends the writes; the service
+  worker handles none, so there is no 202 and no Background Sync. Queued solves
+  are sent before a login or logout, so they stay with their player. Amends
+  [11](#11-outbox-a-queue-of-requests-in-indexeddb) and
+  [32](#32-offline-writes-answer-202-and-stay-in-place) (who queues and sends),
+  [34](#34-offline-home-instead-of-an-offline-page) (the list) and
+  [55](#55-offline-caches-a-set-per-visit-capped-at-50) (the tutorial and
+  onboarding puzzles).
+- **Alternatives:** queueing the tutorial and the level choice too; the service
+  worker queueing and replaying, or the page replaying through it: either way it
+  makes the request, so cookies depend on it.
+- **Why:** Kasper's call on the scope. Home links only a few puzzles, so without
+  a list most cached ones are out of reach. Whether Safari keeps a cookie from a
+  service worker's replay is unknown and can't be tested on a device now, while
+  a page's own request is how every online solve already works (lead's call).
+- **Accepted cost:** with no page open, a queued solve waits for the next visit.

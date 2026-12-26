@@ -6,6 +6,8 @@ difficulty: medium
 minMoves: 10
 number: 113
 flashStart: D3D8-H8-F6F1
+mediumStart: D3D8-H8
+easyStart: D3D8-H8-F6F1-A7H7
 ---
 
 ```

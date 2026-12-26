@@ -1,0 +1,178 @@
+---
+import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
+import { Header } from "@/components/header.tsx";
+import { Icon } from "@/components/icon.tsx";
+import { EnvelopeSimple } from "@/components/icons/envelope-simple.ts";
+import { Trophy } from "@/components/icons/trophy.ts";
+import { Main } from "@/components/main.tsx";
+import { StatsSummary } from "@/components/stats-summary.tsx";
+import { ThemeGroup } from "@/components/theme-group.tsx";
+import { player as playerStore } from "@/db/store.ts";
+import { getFeedbackCloseHref, getFeedbackSource, getFeedbackStep } from "@/game/actions/feedback.ts";
+import { parseProfile } from "@/game/actions/profile.ts";
+import { getProgressScore, getTotalScore } from "@/game/score.ts";
+import { computeUserStats } from "@/game/streak.ts";
+import Layout from "@/layouts/layout.astro";
+import { resolveTheme, THEMES, type Theme } from "@/lib/themes.ts";
+import { writeProfileCookie } from "@/server/cookies.ts";
+import { getNextHref } from "@/server/next-href.ts";
+import { withProfileUpdate } from "@/server/player.ts";
+import { getAvailableEntries } from "@/server/puzzles.ts";
+import { readEnv } from "@/server/read-env.ts";
+
+const { id, profile, progress } = Astro.locals.player;
+
+if (Astro.request.method === "POST") {
+  const { name, theme, hardMode } = parseProfile(await Astro.request.formData());
+
+  // Names are permanent: a player without one is named, and a stored name wins.
+  let named: string | undefined;
+  if (name && !profile.name) {
+    named = (await playerStore(id).setName(name)) ? name : (await playerStore(id).getProfile())?.name ?? undefined;
+  }
+  if (theme || hardMode !== undefined) await playerStore(id).patchProfile({ theme, hardMode });
+
+  const headers = new Headers({ location: "/profile" });
+  const next = withProfileUpdate(profile, { name: named, theme, hardMode });
+  if (next !== profile) {
+    const { cookieSigningKey: secret, secure } = readEnv();
+    await writeProfileCookie(headers, next, { secret, secure });
+  }
+  return new Response(null, { status: 303, headers });
+}
+
+const entries = await getAvailableEntries();
+const stats = computeUserStats(entries, progress.progress, progress.score);
+const userScore = getProgressScore(progress.score);
+const activeTheme = resolveTheme(profile.theme);
+const inSection = (section: Theme["section"]) => THEMES.filter((theme) => theme.section === section);
+const feedbackStep = getFeedbackStep(Astro.url);
+const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, { daySet: Astro.locals.daySet }) : "/";
+---
+
+<Layout feedback title="Profile · Skub">
+  <Main className="max-lg:row-span-full">
+    <Header back={{ href: "/" }} hideProfile />
+
+    <div class="flex flex-col gap-fl-4">
+      <h1 class="text-6">Profile</h1>
+
+      <section class="flex flex-col gap-fl-2 md:gap-fl-1">
+        {profile.email ? (
+          <div class="flex items-center gap-fl-2">
+            <p class="ph-no-capture">{profile.email}</p>
+            <a href="/auth/logout">Log out</a>
+          </div>
+        ) : (
+          <div class="flex flex-col gap-fl-2 p-fl-3 border border-surface-4 rounded-2">
+            <div class="flex flex-col gap-fl-1">
+              <h2 class="text-text-1 leading-flat">Sync your progress</h2>
+              <p class="text-text-2">Log in to keep your solved puzzles and best scores across all your devices.</p>
+            </div>
+            <div>
+              <a href="/auth/login?return_to=/profile" class="btn">
+                <Icon icon={EnvelopeSimple} />
+                Log in with email
+              </a>
+            </div>
+          </div>
+        )}
+
+        <form method="post" action="/profile">
+          <div class="flex flex-col gap-1 place-content-end">
+            <label for="name" class="sr-only">Username</label>
+
+            <div class="flex items-stretch">
+              {profile.name ? (
+                <input id="name" value={profile.name} readonly class="min-w-0 px-2 py-1 border border-surface-4 bg-surface-2" />
+              ) : (
+                <>
+                  <input
+                    name="name"
+                    id="name"
+                    placeholder="Set a username"
+                    maxlength={30}
+                    class="min-w-0 px-2 py-1 border border-r-0 border-surface-4 bg-surface-2 rounded-r-none"
+                  />
+                  <button type="submit" class="btn shrink-0 rounded-l-none!">Save</button>
+                </>
+              )}
+            </div>
+          </div>
+        </form>
+      </section>
+
+      {stats.totalSolves > 0 && (
+        <>
+          <hr class="m-0 p-0" />
+
+          <section class="flex flex-col gap-fl-2">
+            <h2 class="text-5">Stats</h2>
+
+            <StatsSummary stats={stats} userScore={userScore} />
+
+            {getTotalScore(userScore) > 0 && (
+              <a href="/highscore" class="btn place-self-start">
+                <Icon icon={Trophy} /> High score
+              </a>
+            )}
+          </section>
+        </>
+      )}
+
+      <hr class="m-0 p-0" />
+
+      <section class="flex flex-col gap-fl-1">
+        {/* The button posts the other state, so it works without JS */}
+        <form method="post" action="/profile" class="flex items-center gap-fl-2">
+          <h2 id="hard-mode" class="text-5">Hard mode</h2>
+          <button
+            type="submit"
+            name="hard_mode"
+            value={profile.hardMode ? "off" : "on"}
+            role="switch"
+            aria-checked={profile.hardMode ? "true" : "false"}
+            aria-labelledby="hard-mode"
+            aria-describedby="hard-mode-note"
+            class="gui-switch"
+          >
+            <span></span>
+          </button>
+        </form>
+        <p id="hard-mode-note" class="text-text-2">Puzzles open on their hardest level.</p>
+      </section>
+
+      <hr class="m-0 p-0" />
+
+      <section class="flex flex-col gap-fl-2">
+        <h2 class="text-5">Theme</h2>
+
+        <form method="post" action="/profile" class="flex flex-col gap-fl-3 lg:grid lg:grid-cols-2">
+          <ThemeGroup label="Dark" themes={inSection("dark")} active={activeTheme} />
+          <ThemeGroup label="Light" themes={inSection("light")} active={activeTheme} />
+          <ThemeGroup label="Accessibility" themes={inSection("accessibility")} active={activeTheme} />
+        </form>
+      </section>
+    </div>
+  </Main>
+
+  {
+    feedbackStep && (
+      <FeedbackDialog
+        step={feedbackStep}
+        closeHref={getFeedbackCloseHref(Astro.url.href)}
+        source={getFeedbackSource(Astro.url)}
+        id={crypto.randomUUID()}
+        email={profile.email}
+        nextHref={nextHref}
+      />
+    )
+  }
+</Layout>
+
+<script>
+  import { openAsModal } from "@/lib/modal-dialog";
+
+  // The Feedback dialog renders without an island.
+  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
+</script>

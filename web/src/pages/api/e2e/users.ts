@@ -1,18 +1,19 @@
 import type { APIRoute } from "astro";
 
 import { player } from "@/db/store.ts";
-import type { SkillLevel } from "@/game/types.ts";
 import { isE2eAuthorized } from "@/server/e2e-auth.ts";
 import { readEnv } from "@/server/read-env.ts";
 
 type SeedUser = {
   name: string;
   id?: string;
-  skillLevel?: SkillLevel | null;
   theme?: string;
+  email?: string;
+  hardMode?: boolean;
+  tutorialDone?: boolean;
 };
 
-/** Seeds a player: name, skill level and theme. Returns `{ id, name, skillLevel }`. */
+/** Seeds a player: name, theme, hard mode and tutorial done. Returns `{ id, name }`. */
 export const POST: APIRoute = async ({ request }) => {
   if (!isE2eAuthorized(readEnv().e2eSecret, request)) {
     return new Response("Forbidden", { status: 403 });
@@ -30,15 +31,13 @@ export const POST: APIRoute = async ({ request }) => {
   const id = body.id ?? crypto.randomUUID();
   const stub = player(id);
   await stub.patchProfile({
-    skillLevel: body.skillLevel ?? null,
     theme: body.theme,
+    email: body.email,
+    hardMode: body.hardMode,
+    tutorialDone: body.tutorialDone,
   });
   await stub.setName(body.name);
 
   const profile = await stub.getProfile();
-  return Response.json({
-    id,
-    name: profile?.name ?? null,
-    skillLevel: profile?.skillLevel ?? null,
-  });
+  return Response.json({ id, name: profile?.name ?? null });
 };

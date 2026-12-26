@@ -11,13 +11,15 @@ bun run check        # fmt:check + lint + typecheck + test + check:islands
 bun run test         # bun test src + node --test plugins (RuleTester refuses Bun; never e2e/)
 bun run check:islands # at most one hydrated island per page (a page and the .astro files it imports)
 E2E_BASE_URL=<url> bun run e2e   # Playwright, mobile + desktop-nojs
+bun run score-corpus      # corpus score report (web/scoring/reports/)
+bun run check-calibration # ratings vs composite score (web/scoring/reports/)
 ```
 
 - Run `bun run lint --fix` twice: overlapping fixes need a second pass.
 - Always `bunx --bun` for Oxlint, Oxfmt and Playwright; without `--bun` the shebang runs them on whatever Node is installed.
 - Tests import `test` from `bun:test` (plugin tests use `node:test`) and asserts from `@std/assert` (JSR mirror via `.npmrc`).
 - `@/` resolves to `src/` (tsconfig `paths`, as Astro documents).
-- E2E tags: `@js-only`, `@desktop-only`, `@mobile-only`, `@nojs-only`.
+- E2E tags: `@js-only`, `@desktop-only`, `@mobile-only`, `@nojs-only`, and `@offline`, which runs only on mobile Chromium: Playwright's WebKit can't load pages under `setOffline`.
 
 ## Unit tests
 
@@ -42,9 +44,11 @@ Each `src/` folder imports only the layers listed (`import type` is always fine;
 | `server/` (env, cookies, auth) | server, lib, game, db |
 | `db/` | db, server, lib, game |
 | `client/` (signals) | client, game |
+| `sw.ts` (service worker, built to `/sw.js`) | lib, game |
 | `components/` | components, lib, game |
 | `islands/` | islands, components, client, lib, game |
-| `pages/`, `layouts/`, `worker.ts`, `middleware.ts` | anything except `pages/` |
+| `authoring/` (dev-only tool pages, injected by `integrations/authoring.ts`) | authoring, components, islands, layouts, lib, game, server |
+| `pages/`, `layouts/`, `worker.ts`, `middleware.ts` | anything except `pages/` and `authoring/` |
 
 Only `pages/`, `middleware.ts` and `db/` import `db/store.ts` (`skub/no-store-import`). `import/no-cycle` is on; complexity limits are Oxlint's defaults. A new rule grandfathers existing violations by file (see `docs/cloudflare-move/harness.md#grandfathering`). Every `oxlint-disable` in `src/` needs `-- <why>`.
 
@@ -53,6 +57,8 @@ Only `pages/`, `middleware.ts` and `db/` import `db/store.ts` (`skub/no-store-im
 - Page tests: `src/pages/**/_e2e/*_test.ts` with their page objects beside them (Astro skips `_` dirs, `bun test` ignores `_e2e/`). One page, one `goto`, expects only at the end.
 - Journeys: `e2e/*-journey_test.ts`, spanning pages, expects anywhere; keep them from repeating page tests.
 - Locators are `getByRole` / `getByLabel` only (lint-enforced, page objects too).
+- A failed or flaky attempt leaves its trace and screenshot in the CI artifact `e2e-test-results` (7 days): `gh run download <id>`, then `bunx playwright show-trace <trace.zip>`.
+- Seed calls send `x-e2e-secret` only via Node `fetch` in `e2e/helpers.ts`, never `page.request`, `context.request` or `extraHTTPHeaders`: traces are public artifacts.
 - `bun run select-e2e` prints the tests a branch can break (config: `e2e/blast-radius.config.ts`; unclassified files fail).
 
 New lint rules grandfather existing violations in a per-file `overrides` entry that only shrinks (see `docs/cloudflare-move/harness.md#grandfathering`).

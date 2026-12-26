@@ -2,14 +2,18 @@ import type { Signal } from "@preact/signals";
 import { clsx } from "clsx/lite";
 
 import { useGameShortcuts } from "@/client/keyboard.ts";
+import { HintFields } from "@/components/hint-fields.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowArcLeft } from "@/components/icons/arrow-arc-left.ts";
 import { ArrowArcRight } from "@/components/icons/arrow-arc-right.ts";
 import { ArrowCounterClockwise } from "@/components/icons/arrow-counter-clockwise.ts";
+import { Lightbulb } from "@/components/icons/lightbulb.ts";
+import { PencilSimple } from "@/components/icons/pencil-simple.ts";
 import { KeyHint } from "@/components/key-hint.tsx";
 import { Toolbar } from "@/components/toolbar.tsx";
 import {
   decodeStateOrEmpty,
+  getHintOpenHref,
   getRedoHref,
   getResetHref,
   getUndoHref,
@@ -19,6 +23,17 @@ type PlayControlsProps = {
   href: Signal<string>;
   /** With JS the links play in place: it gets each link's href instead of a navigation. */
   onNavigate: (href: string) => void;
+  /** The hint tool: a form post, which works without JS (the server solves it); with JS it opens the hint in place. */
+  hint?: {
+    /** The hint route the form posts to. */
+    action: string;
+    /** The puzzle's hint is spent. */
+    used: boolean;
+    /** Nothing to hint from here: solved, or a piece circling between portals. */
+    disabled: boolean;
+  };
+  /** The player's own draft: a way back to the editor, after the other tools. */
+  edit?: boolean;
   className?: string;
 };
 
@@ -58,6 +73,87 @@ function Tool({ href, label, icon, keys, disabled, onNavigate }: ToolProps) {
   );
 }
 
+/** A 2px line from bottom-left to top-right: the tool is spent. */
+function StrikeThrough() {
+  return (
+    <span
+      aria-hidden="true"
+      className={clsx(
+        "absolute inset-0 pointer-events-none",
+        "[background:linear-gradient(to_bottom_right,transparent_calc(50%-1px),currentColor_calc(50%-1px)_calc(50%+1px),transparent_calc(50%+1px))]",
+      )}
+    />
+  );
+}
+
+function HintTool({
+  href,
+  action,
+  used,
+  disabled,
+  onNavigate,
+}: { href: string; onNavigate: (href: string) => void } & NonNullable<
+  PlayControlsProps["hint"]
+>) {
+  const label = used ? "Hint used" : "Get a hint";
+  const off = used || disabled;
+
+  return (
+    <>
+      <form
+        method="post"
+        action={action}
+        className="contents"
+        // With JS the dialog's Worker solves, and posts the spend once it finds a hint
+        onSubmit={(event) => {
+          event.preventDefault();
+          onNavigate(getHintOpenHref(href));
+        }}
+      >
+        <HintFields href={href} />
+        <button
+          type="submit"
+          className={TOOL}
+          disabled={off}
+          aria-disabled={off ? true : undefined}
+          aria-label={label}
+          title={label}
+        >
+          <span className="relative grid place-items-center">
+            <Icon
+              icon={Lightbulb}
+              className="text-[1.25rem] max-lg:text-[2rem]"
+            />
+            {used && <StrikeThrough />}
+          </span>
+        </button>
+      </form>
+      {/* No key yet: the hint column stays empty */}
+      <span aria-hidden="true" className="max-lg:hidden" />
+    </>
+  );
+}
+
+function EditTool() {
+  return (
+    <>
+      <a
+        href="/puzzles/build"
+        className={TOOL}
+        aria-label="Edit"
+        title="Back to editing"
+      >
+        <Icon
+          icon={PencilSimple}
+          className="text-[1.25rem] max-lg:text-[2rem]"
+        />
+      </a>
+      {/* No key: the hint column stays empty */}
+      <span aria-hidden="true" className="max-lg:hidden" />
+    </>
+  );
+}
+
 // Not a control. Desktop only; touch swipes.
 function ArrowKeysHint() {
   return (
@@ -76,6 +172,8 @@ function ArrowKeysHint() {
 export function PlayControls({
   href,
   onNavigate,
+  hint,
+  edit,
   className,
 }: PlayControlsProps) {
   const state = decodeStateOrEmpty(href.value);
@@ -107,6 +205,7 @@ export function PlayControls({
         disabled={state.cursor == null || state.cursor === state.moves.length}
         onNavigate={onNavigate}
       />
+      {hint && <HintTool href={href.value} onNavigate={onNavigate} {...hint} />}
       <Tool
         href={reset}
         label="Start over"
@@ -114,6 +213,7 @@ export function PlayControls({
         keys="⇧U"
         onNavigate={onNavigate}
       />
+      {edit && <EditTool />}
       <ArrowKeysHint />
     </Toolbar>
   );

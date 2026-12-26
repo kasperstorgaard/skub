@@ -6,6 +6,7 @@ difficulty: medium
 minMoves: 7
 number: 197
 flashStart: B2B1
+easyStart: B2B1
 ---
 
 ```

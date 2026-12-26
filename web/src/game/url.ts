@@ -1,3 +1,4 @@
+import type { Level } from "@/game/levels.ts";
 import {
   decodeMove,
   decodeMoves,
@@ -6,8 +7,7 @@ import {
   encodeMoves,
   encodePosition,
 } from "@/game/strings.ts";
-import type { Difficulty, Move, Position, Puzzle } from "@/game/types.ts";
-import { DIFFICULTIES } from "@/game/types.ts";
+import type { Move, Position, Puzzle } from "@/game/types.ts";
 
 /**
  * All state needed to represent the current game
@@ -20,9 +20,41 @@ export type GameState = {
   // Current position in the move list (for undo/redo)
   // note: this allows for perfect undo/redo, as no state is lost.
   cursor?: number;
-  // Optional hint move to show on the board
-  hint?: Move;
+  // The hinted move to show on the board, and the moves left from it
+  hint?: { move: Move; left: number };
 };
+
+/** The level a URL asks for (`?level=`), or null when absent or unknown. */
+export function getLevelParam(params: URLSearchParams): Level | null {
+  const level = params.get("level");
+  return level === "easy" || level === "medium" || level === "hard"
+    ? level
+    : null;
+}
+
+/** The query string that keeps a level, or empty. */
+export function levelQuery(level?: Level | null): string {
+  return level ? `?level=${level}` : "";
+}
+
+/** A high score board's link: its period, and its level when one is asked. */
+export function getHighscoreHref(
+  period: "week" | "all",
+  level: Level | null,
+): string {
+  const params = new URLSearchParams();
+  if (period === "all") params.set("period", period);
+  if (level) params.set("level", level);
+  return params.size ? `/highscore?${params}` : "/highscore";
+}
+
+/** Rebuilds the state params of `url`, keeping its level. */
+function setState(url: URL, state: GameState) {
+  const level = getLevelParam(url.searchParams);
+  const params = new URLSearchParams(encodeState(state));
+  if (level) params.set("level", level);
+  url.search = params.toString();
+}
 
 /**
  * Encodes all the game state into URL parameters
@@ -45,7 +77,8 @@ export function encodeState({ moves, active, cursor, hint }: GameState) {
   }
 
   if (hint != null) {
-    params.set("hint", encodeMove(hint));
+    params.set("hint_move", encodeMove(hint.move));
+    params.set("hint_left", hint.left.toString());
   }
 
   return params.toString();
@@ -70,8 +103,12 @@ export function decodeState(urlOrHref: URL | string): GameState {
   const cursorParam = params.get("cursor");
   const cursor = cursorParam ? parseInt(cursorParam) : undefined;
 
-  const hintParam = params.get("hint");
-  const hint = hintParam ? decodeMove(hintParam) : undefined;
+  const hintMove = params.get("hint_move");
+  const hintLeft = parseInt(params.get("hint_left") ?? "", 10);
+  const hint =
+    hintMove && hintLeft > 0
+      ? { move: decodeMove(hintMove), left: hintLeft }
+      : undefined;
 
   return {
     active,
@@ -106,7 +143,7 @@ export function getMovesHref(
   const updatedMoves = [...moves.slice(0, cursor ?? moves.length), ...newMoves];
   const url = new URL(href);
 
-  url.search = encodeState({
+  setState(url, {
     moves: updatedMoves,
     cursor: updatedMoves.length,
     active: newMoves[newMoves.length - 1][1],
@@ -127,7 +164,7 @@ export function getActiveHref(
 ) {
   const url = new URL(href);
 
-  url.search = encodeState({
+  setState(url, {
     ...state,
     active,
   });
@@ -135,30 +172,34 @@ export function getActiveHref(
   return url.href;
 }
 
-// Builds an href with the cursor moved back one step. Clears the hint.
-export function getUndoHref(href: string, state: GameState) {
+/** The same URL with the cursor moved and the hint, which is of one position, cleared. */
+function setCursor(href: string, cursor: number) {
   const url = new URL(href);
+  url.searchParams.set("cursor", cursor.toString());
+  for (const key of ["hint", "hint_move", "hint_left", "hint_none"]) {
+    url.searchParams.delete(key);
+  }
+  return url.href;
+}
+
+// Builds an href with the cursor moved back one step; nothing else changes. Clears the hint.
+export function getUndoHref(href: string, state: GameState) {
   const cursor =
     state.cursor != null
       ? Math.max(state.cursor - 1, 0)
       : state.moves.length - 2;
 
-  url.search = encodeState({ ...state, cursor, hint: undefined });
-
-  return url.href;
+  return setCursor(href, cursor);
 }
 
-// Builds an href with the cursor moved forward one step. Clears the hint.
+// Builds an href with the cursor moved forward one step; nothing else changes. Clears the hint.
 export function getRedoHref(href: string, state: GameState) {
-  const url = new URL(href);
   const cursor =
     state.cursor != null
       ? Math.min(state.cursor + 1, state.moves.length)
       : state.moves.length;
 
-  url.search = encodeState({ ...state, cursor, hint: undefined });
-
-  return url.href;
+  return setCursor(href, cursor);
 }
 
 // Strips all game-state params (moves, active, cursor, hint) from the URL.
@@ -169,43 +210,98 @@ export function getResetHref(href: string) {
   url.searchParams.delete("cursor");
   url.searchParams.delete("moves");
   url.searchParams.delete("hint");
+  url.searchParams.delete("hint_move");
+  url.searchParams.delete("hint_left");
+  url.searchParams.delete("hint_none");
   url.searchParams.delete("dialog");
+  url.searchParams.delete("saved");
 
   return url.href;
 }
 
-/**
- * Builds an href pointing to the server-side hint route for the current puzzle.
- * Extracts the puzzle slug from the pathname and redirects to `/puzzles/:slug/hint`.
- */
-export function getHintHref(href: string) {
+/** The same board with the hinted move and the moves left in the URL. */
+export function getHintResultHref(
+  href: string,
+  hint: { move: Move; left: number },
+) {
   const url = new URL(href);
-  const slugMatcher = /\/puzzles\/([^/]+)/;
-
-  const matches = url.pathname.match(slugMatcher) ?? [];
-  const slug = matches[1];
-
-  if (!slug) throw new Error("Unable to get slug from URL");
-
-  url.pathname = `/puzzles/${slug}/hint`;
-
+  url.searchParams.set("hint_move", encodeMove(hint.move));
+  url.searchParams.set("hint_left", hint.left.toString());
   return url.href;
 }
 
-/** The puzzle's Flash route, which turns Flash on and plays the Flash start. */
-export function getFlashHref(href: string) {
+/** The same board with the hint dialog open. */
+export function getHintOpenHref(href: string) {
   const url = new URL(href);
-  const slugMatcher = /\/puzzles\/([^/]+)/;
-
-  const matches = url.pathname.match(slugMatcher) ?? [];
-  const slug = matches[1];
-
-  if (!slug) throw new Error("Unable to get slug from URL");
-
-  url.pathname = `/puzzles/${slug}/flash`;
-  url.search = "";
-
+  url.searchParams.set("hint", "1");
   return url.href;
+}
+
+/** The same board marked as searched with no hint found. */
+export function getHintNoneHref(href: string) {
+  const url = new URL(href);
+  url.searchParams.set("hint_none", "1");
+  return url.href;
+}
+
+/** Whether the URL says a search found no hint. */
+export function isHintNone(href: string) {
+  return new URL(href).searchParams.get("hint_none") === "1";
+}
+
+/** Whether two URLs describe the same board: same moves, cursor, variant and level. */
+export function isSameBoard(a: string, b: string) {
+  const [first, second] = [new URL(a).searchParams, new URL(b).searchParams];
+  return ["moves", "cursor", "variant", "level"].every(
+    (key) => first.get(key) === second.get(key),
+  );
+}
+
+/** The same board with the hint dialog closed; a hinted move stays. */
+export function getHintCloseHref(href: string) {
+  const url = new URL(href);
+  url.searchParams.delete("hint");
+  url.searchParams.delete("hint_none");
+  return url.href;
+}
+
+/** The same solved board with the celebration closed (`?closed=1`). */
+export function getCelebrationCloseHref(href: string) {
+  const url = new URL(href);
+  url.searchParams.set("closed", "1");
+  return url.href;
+}
+
+/** Whether the URL asks for the Flash variant (`?variant=flash`). */
+export function isFlashVariant(params: URLSearchParams): boolean {
+  return params.get("variant") === "flash";
+}
+
+/** The query string for a board: Flash's variant, else the level, or empty. */
+export function variantQuery(board: {
+  flash?: boolean;
+  level?: Level | null;
+}): string {
+  return board.flash ? flashQuery(true) : levelQuery(board.level);
+}
+
+/** Marks the params with a board's Flash variant, or else its level. */
+export function setVariant(
+  params: URLSearchParams,
+  board: { flash?: boolean; level?: Level | null },
+): void {
+  if (board.flash) setFlashVariant(params);
+  else if (board.level) params.set("level", board.level);
+}
+
+/** Marks the params as the Flash variant. */
+export function setFlashVariant(params: URLSearchParams): void {
+  params.set("variant", "flash");
+}
+
+/** The query string that keeps the Flash variant, or empty. */
+export function flashQuery(flash?: boolean): string {
+  return flash ? "?variant=flash" : "";
 }
 
 // Reads the `replay_speed` search param from a URL
@@ -215,22 +311,6 @@ export function getReplaySpeed(urlOrHref: URL | string): number | null {
   const rawValue = url.searchParams.get("replay_speed");
   const value = parseFloat(rawValue ?? "");
   return isNaN(value) ? null : value;
-}
-
-// Reads the `difficulty` search param from a URL, returning a range
-export function getDifficulty(urlOrHref: URL | string): Difficulty[] | null {
-  const url = typeof urlOrHref === "string" ? new URL(urlOrHref) : urlOrHref;
-  const rawValue = url.searchParams.get("difficulty");
-
-  if (!rawValue) return null;
-
-  const values = rawValue
-    ?.split(",")
-    .filter((value) => DIFFICULTIES.includes(value as Difficulty));
-
-  if (!values.length) return null;
-
-  return values as Difficulty[];
 }
 
 // Reads the `page` search param from a URL

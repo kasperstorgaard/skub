@@ -1,0 +1,41 @@
+---
+import { Header } from "@/components/header.tsx";
+import { Main } from "@/components/main.tsx";
+import { PuzzleName } from "@/components/puzzle-name.tsx";
+import { player as playerStore } from "@/db/store.ts";
+import { parsePuzzle } from "@/game/parser.ts";
+import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
+import Layout from "@/layouts/layout.astro";
+
+// Plays the stored draft; nothing is submitted.
+const record = await playerStore(Astro.locals.player.id).getProfile();
+if (!record?.draft) throw new Error("No stored puzzle");
+
+const draft = parsePuzzle(record.draft, { validate: false });
+const puzzle = { ...draft, slug: "preview", number: 0 };
+const { url } = Astro;
+---
+
+<Layout title="Preview · Skub">
+  <Main>
+    <Header back={{ href: "/puzzles/build" }} />
+
+    <PuzzleRoot
+      client:load
+      preview
+      slug={puzzle.slug}
+      name={null}
+      stars={[]}
+      levelVsTop="same"
+      href={url.href}
+      puzzle={{ board: puzzle.board, minMoves: puzzle.minMoves }}
+      hasSolved={puzzle.minMoves > 0}
+      hintUsed={false}
+      hasHintLimit={false}
+    >
+      <h1 slot="title" class="text-text-1">
+        <PuzzleName puzzle={puzzle} lead="Preview" />
+      </h1>
+    </PuzzleRoot>
+  </Main>
+</Layout>

@@ -6,6 +6,8 @@ difficulty: hard
 minMoves: 12
 number: 117
 flashStart: G4G8-D8-D1
+mediumStart: G4G8-D8-D1-A1C1
+easyStart: G4G8-D8-D1-A1C1-H8D8-D1D7
 ---
 
 ```

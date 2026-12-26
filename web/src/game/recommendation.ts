@@ -1,3 +1,4 @@
+import { getLevel } from "@/game/levels.ts";
 import {
   type AvailableEntry,
   getAvailableEntries,
@@ -5,20 +6,16 @@ import {
   getPuzzleManifest,
   getTodaysPuzzle,
 } from "@/game/loader.ts";
-import type { Progress } from "@/game/progress.ts";
-import type {
-  Difficulty,
-  PuzzleManifestEntry,
-  SkillLevel,
-} from "@/game/types.ts";
+import type { PlayerProgress } from "@/game/progress.ts";
+import type { PuzzleManifestEntry } from "@/game/types.ts";
 
 type RecommendationPool = {
   manifest: Pick<PuzzleManifestEntry, "slug" | "onboardingLevel">[];
-  entries: Pick<
-    AvailableEntry,
-    "slug" | "minMoves" | "difficulty" | "isFuture"
-  >[];
+  entries: Pick<AvailableEntry, "slug" | "minMoves" | "isFuture">[];
   dailySlug?: string;
+  daySet?: string[];
+  // The puzzle being left, which may not be recorded as played.
+  current?: string;
   // Returns [0, 1), like Math.random
   random?: () => number;
 };
@@ -29,8 +26,9 @@ type RecommendationPool = {
  * more. See {@link pickRecommendedSlug} for the rules.
  */
 export async function pickRecommendedPuzzle(
-  user: { skillLevel: SkillLevel | null },
-  bestMoves: Progress,
+  player: { tutorialDone: boolean },
+  solved: Pick<PlayerProgress, "progress" | "levels">,
+  picks: Pick<RecommendationPool, "daySet" | "current">,
 ) {
   const [manifest, entries, daily] = await Promise.all([
     getPuzzleManifest(),
@@ -38,10 +36,11 @@ export async function pickRecommendedPuzzle(
     getTodaysPuzzle(),
   ]);
 
-  const slug = pickRecommendedSlug(user, bestMoves, {
+  const slug = pickRecommendedSlug(player, solved, {
     manifest,
     entries,
     dailySlug: daily?.slug,
+    ...picks,
   });
 
   const puzzle = await getPuzzle(slug);
@@ -52,35 +51,28 @@ export async function pickRecommendedPuzzle(
 /**
  * The slug to recommend:
  *
- *  - new user (`skillLevel === null`) → the tutorial
- *  - beginner → the first unsolved onboarding puzzle, else the last one
- *  - everything perfected (or only today's daily left) → "loke"
- *  - otherwise → a random unplayed puzzle of appropriate difficulty, else a
- *    random non-optimal one, never today's daily
+ *  - tutorial not done → the tutorial
+ *  - then the first unsolved onboarding puzzle
+ *  - everything perfected (today's daily and the current puzzle aside) → "loke"
+ *  - otherwise → a random unplayed puzzle from the day's set, else any
+ *    unplayed, else a random non-optimal one, never today's daily
+ *
+ * The current puzzle is never picked, "loke" aside.
  */
 export function pickRecommendedSlug(
-  user: { skillLevel: SkillLevel | null },
-  bestMoves: Progress,
+  player: { tutorialDone: boolean },
+  solved: Pick<PlayerProgress, "progress" | "levels">,
   pool: RecommendationPool,
 ): string {
   const { manifest, entries, dailySlug, random = Math.random } = pool;
+  const { daySet = [], current } = pool;
+  const { progress } = solved;
 
-  if (user.skillLevel === null) {
-    const tutorial = manifest.find((entry) => entry.onboardingLevel === 1);
-    if (!tutorial) throw new Error("Unable to get tutorial puzzle");
-    return tutorial.slug;
-  }
-
-  if (user.skillLevel === "beginner") {
-    const onboarding = manifest
-      .filter((entry) => (entry.onboardingLevel ?? 0) > 1)
-      .sort((a, b) => (a.onboardingLevel ?? 0) - (b.onboardingLevel ?? 0));
-    const next =
-      onboarding.find((entry) => !(entry.slug in bestMoves)) ??
-      onboarding.at(-1);
-    if (!next) throw new Error("Unable to get onboarding puzzle");
-    return next.slug;
-  }
+  const onboarding = pickOnboardingSlug(player, progress, {
+    manifest,
+    current,
+  });
+  if (onboarding) return onboarding;
 
   // Only released boards count. Locally the available list carries the whole
   // schedule, and a puzzle nobody could have played is neither perfected nor
@@ -88,12 +80,10 @@ export function pickRecommendedSlug(
   const released = entries.filter((entry) => !entry.isFuture);
 
   const playedSlugs = released
-    .filter((entry) => bestMoves[entry.slug])
+    .filter((entry) => entry.slug in progress)
     .map((entry) => entry.slug);
 
-  const optimalSlugs = released
-    .filter((entry) => bestMoves[entry.slug] === entry.minMoves)
-    .map((entry) => entry.slug);
+  const optimalSlugs = listPerfected(released, solved);
 
   // Endgame: everything available (besides today's daily, which is shown on its
   // own card) is perfected. Recommend loke even if today's daily is still
@@ -104,22 +94,100 @@ export function pickRecommendedSlug(
 
   if (nothingLeftToPerfect) return "loke";
 
-  const difficulty: Difficulty[] =
-    user.skillLevel === "expert"
-      ? ["easy", "medium", "hard"]
-      : ["easy", "medium"];
-
-  const pick = (excludeSlugs: string[]) => {
-    const candidates = released
-      .filter((entry) => difficulty.includes(entry.difficulty))
-      .filter((entry) => entry.slug !== dailySlug)
+  const pick = (excludeSlugs: string[], from = released) => {
+    const candidates = from
+      .filter((entry) => entry.slug !== dailySlug && entry.slug !== current)
       .filter((entry) => !excludeSlugs.includes(entry.slug));
     return candidates[Math.floor(random() * candidates.length)]?.slug;
   };
 
-  const slug = pick(playedSlugs) ?? pick(optimalSlugs);
-  if (!slug) throw new Error("Unable to get random puzzle");
-  return slug;
+  const inSet = released.filter((entry) => daySet.includes(entry.slug));
+  return (
+    pick(playedSlugs, inSet) ??
+    pick(playedSlugs) ??
+    pick(optimalSlugs) ??
+    "loke"
+  );
+}
+
+// Perfected means at the authored level: a lower one plays only the end.
+function listPerfected(
+  entries: RecommendationPool["entries"],
+  { progress, levels }: Pick<PlayerProgress, "progress" | "levels">,
+): string[] {
+  return entries
+    .filter(
+      (entry) =>
+        levels[entry.slug] === getLevel(entry.minMoves) &&
+        progress[entry.slug] === entry.minMoves,
+    )
+    .map((entry) => entry.slug);
+}
+
+/** The tutorial until it is done, then the first unsolved onboarding puzzle. */
+function pickOnboardingSlug(
+  player: { tutorialDone: boolean },
+  progress: PlayerProgress["progress"],
+  { manifest, current }: Pick<RecommendationPool, "manifest" | "current">,
+): string | undefined {
+  if (!player.tutorialDone) {
+    const tutorial = manifest.find((entry) => entry.onboardingLevel === 1);
+    if (!tutorial) throw new Error("Unable to get tutorial puzzle");
+    return tutorial.slug;
+  }
+
+  return listUnsolvedOnboarding(progress, manifest).find(
+    (slug) => slug !== current,
+  );
+}
+
+/** The unsolved onboarding puzzles past the tutorial, in order. */
+function listUnsolvedOnboarding(
+  progress: PlayerProgress["progress"],
+  manifest: RecommendationPool["manifest"],
+): string[] {
+  return manifest
+    .filter((entry) => (entry.onboardingLevel ?? 0) > 1)
+    .toSorted((a, b) => (a.onboardingLevel ?? 0) - (b.onboardingLevel ?? 0))
+    .map((entry) => entry.slug)
+    .filter((slug) => !(slug in progress));
+}
+
+const DAY_SET_SIZE = 10;
+
+type DaySetPool = {
+  manifest: Pick<
+    PuzzleManifestEntry,
+    "slug" | "number" | "onboardingLevel" | "hidden"
+  >[];
+  // Today's puzzle number
+  today: number;
+  // Returns [0, 1), like Math.random
+  random?: () => number;
+};
+
+/**
+ * The day's set: up to ten unsolved puzzles, onboarding first and the rest
+ * random among the released, then the daily.
+ */
+export function pickDaySet(
+  solved: Pick<PlayerProgress, "progress">,
+  pool: DaySetPool,
+): string[] {
+  const { manifest, today, random = Math.random } = pool;
+  const [daily, ...earlier] = manifest
+    .filter((entry) => !entry.hidden && (entry.number ?? 0) <= today)
+    .toSorted((a, b) => (b.number ?? 0) - (a.number ?? 0));
+
+  const picks = listUnsolvedOnboarding(solved.progress, manifest);
+  const rest = earlier
+    .map((entry) => entry.slug)
+    .filter((slug) => !(slug in solved.progress));
+  while (picks.length < DAY_SET_SIZE && rest.length) {
+    picks.push(...rest.splice(Math.floor(random() * rest.length), 1));
+  }
+
+  return [...picks, daily.slug];
 }
 
 /**

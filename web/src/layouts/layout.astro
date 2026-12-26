@@ -1,14 +1,34 @@
 ---
 import "@/styles.css";
-import skubCss from "@/styles/themes/skub.css?url";
+import { CookieBanner } from "@/components/cookie-banner.tsx";
+import { Panel } from "@/components/panel.tsx";
+import { getThemeSection, resolveTheme } from "@/lib/themes.ts";
+import { getConsentCookie } from "@/server/cookies.ts";
 
-type Props = { title?: string; bodyClass?: string | string[]; ogImage?: string };
+type Props = {
+  title?: string;
+  ogImage?: string;
+  /** Adds the panel's "Send feedback" link, opening over this page. */
+  feedback?: boolean;
+};
 
-const { title = "Skub", bodyClass, ogImage } = Astro.props;
+// One stylesheet per theme; only the player's is linked.
+const themeCss = import.meta.glob<string>("../styles/themes/*.css", { query: "?url", import: "default", eager: true });
+
+const { title = "Skub", ogImage, feedback } = Astro.props;
+const bodyClass = [
+  "grow grid grid-cols-[minmax(var(--size-fluid-3),auto)_1fr_minmax(var(--size-fluid-3),auto)]",
+  "sm:grid-cols-[minmax(var(--size-fluid-3),auto)_max-content_minmax(var(--size-fluid-3),auto)]",
+  "grid-rows-[auto_auto_1fr_auto] place-items-[flex-end_center] gap-y-fl-3 max-lg:gap-y-fl-5",
+  // 16 rem is the sidebar, 6rem is a min height on the first row
+  "lg:grid-cols-[1fr_16rem] lg:grid-rows-[minmax(6rem,auto)_auto_1fr_auto] lg:content-center-safe",
+  "print:grid-cols-[1fr_max-content_1fr] print:grid-rows-[auto_1fr] print:gap-0",
+];
+const theme = resolveTheme(Astro.locals.player?.profile.theme);
 const description = "Slide the puck to the target. Fewest moves wins.";
 ---
 
-<html lang="en" class="min-h-dvh" data-theme="skub" data-theme-section="dark">
+<html lang="en" class="min-h-dvh" data-theme={theme} data-theme-section={getThemeSection(theme)}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -17,11 +37,24 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     <meta property="og:title" content="Skub" />
     <meta property="og:description" content={description} />
     {ogImage && <meta property="og:image" content={ogImage} />}
-    <link rel="stylesheet" href={skubCss} />
+    <link rel="stylesheet" href={themeCss[`../styles/themes/${theme}.css`]} />
     <link rel="icon" type="image/svg+xml" href="/favicon-light.svg" />
     <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
+    <script is:inline>
+      document.documentElement.setAttribute("data-js", "");
+    </script>
+    <script>
+      // Built only: dev has no /sw.js. After load, so precaching never slows a page
+      if (import.meta.env.PROD) {
+        addEventListener("load", () => navigator.serviceWorker?.register("/sw.js"));
+      }
+    </script>
   </head>
   <body class:list={bodyClass}>
     <slot />
+    <Panel feedbackFrom={feedback ? Astro.url.href : undefined}>
+      {Astro.slots.has("panel") && <slot name="panel" />}
+    </Panel>
+    {!getConsentCookie(Astro.request.headers) && <CookieBanner />}
   </body>
 </html>

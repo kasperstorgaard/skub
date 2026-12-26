@@ -1,6 +1,6 @@
 import { type Signal, useSignal } from "@preact/signals";
 import { clsx } from "clsx/lite";
-import type { ComponentChildren, RefObject } from "preact";
+import type { ComponentChildren, ComponentProps, RefObject } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { useArrowKeys } from "@/client/keyboard.ts";
@@ -11,6 +11,7 @@ import {
   useSwipe,
 } from "@/client/swipe.ts";
 import { Board as BoardView } from "@/components/board.tsx";
+import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
 import {
@@ -18,8 +19,10 @@ import {
   getFallingPiece,
   getPortalLoop,
   getPortalWarp,
+  getReplay,
   trackPieces,
 } from "@/game/move-animation.ts";
+import type { LevelVsTop } from "@/game/progress.ts";
 import {
   derivePlayRules,
   derivePlayState,
@@ -29,6 +32,7 @@ import type { ScoreKind } from "@/game/score.ts";
 import { encodeMoves } from "@/game/strings.ts";
 import type { Board, Direction, Move, Position, Puzzle } from "@/game/types.ts";
 import { decodeStateOrEmpty, getActiveHref, getMovesHref } from "@/game/url.ts";
+import { HintDialog } from "@/islands/hint-dialog.tsx";
 import { PlayControls } from "@/islands/play-controls.tsx";
 import { ScoreBadge } from "@/islands/score-badge.tsx";
 import { getBoardRippleDuration } from "@/lib/board-ripple.ts";
@@ -38,17 +42,34 @@ type PuzzleRootProps = {
   slug: string;
   /** The player's name, once they have one. */
   name: string | null;
-  /** The stars earned on this puzzle. */
+  /** The stars earned on this puzzle, at the highest level solved. */
   stars: ScoreKind[];
+  /** This board's level against that top level: only the same level's result says what is saved. */
+  levelVsTop: LevelVsTop;
   /** The page's URL: moves are applied to it in place. */
   href: string;
-  puzzle: Pick<Puzzle, "board" | "flashStart" | "minMoves">;
+  puzzle: Pick<
+    Puzzle,
+    "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
+  >;
   /** The player has solved before: the target shows, not a dash. */
   hasSolved: boolean;
+  /** The puzzle's hint is spent (never in dev). */
+  hintUsed: boolean;
+  /** Dev has no hint limit: nothing marks the hint spent. */
+  hasHintLimit: boolean;
   /** The player's best, in place of the shortest. */
   bestMoves?: number;
+  /** The board shows but takes no moves, as the tutorial's does until it is tried. */
+  readonly?: boolean;
+  /** Once hydrated the board plays its moves out from the start, as the tutorial's replay does. */
+  replay?: boolean;
+  /** The player's own draft: no hint, and a way back to editing. */
+  preview?: boolean;
   /** Server-rendered, slotted in: the puzzle's name. */
   title: ComponentChildren;
+  /** Server-rendered, slotted in: the tutorial nudge. */
+  nudge?: ComponentChildren;
   /** Server-rendered, slotted in: shown when the URL's moves don't play. */
   error?: ComponentChildren;
 };
@@ -69,6 +90,66 @@ function getSlideMove(src: Position, slide: Slide): Move {
   return slide.segments.length > 1
     ? [src, slide.target, firstLeg[firstLeg.length - 1]]
     : [src, slide.target];
+}
+
+/** The hint tool: a form post, so it works without JS too. */
+function getHintTool(
+  slug: string,
+  { play, locked, used }: { play: PlayState; locked: boolean; used: boolean },
+) {
+  return {
+    action: getHintPostHref({ slug, flash: play.flash, level: play.level }),
+    used,
+    // Nothing to hint from a solved board or a piece circling between portals
+    disabled: locked || play.solved,
+  };
+}
+
+/** Beside the board: the hint dialog while the page and URL ask for it. */
+function Asides({
+  props,
+  href,
+  play,
+  start,
+  minMoves,
+  onNavigate,
+  hintUsed,
+}: {
+  props: PuzzleRootProps;
+  href: Signal<string>;
+  play: PlayState;
+  start: Board;
+  minMoves: number;
+  onNavigate: (href: string) => void;
+  /** Set once a hint is found and spent. */
+  hintUsed: Signal<boolean>;
+}) {
+  // The URL asks for it, in place or from the server; a solved or errored board has its own state
+  const isHintOpen =
+    new URL(href.value).searchParams.get("hint") === "1" &&
+    !props.preview &&
+    !play.solved &&
+    !play.error;
+
+  return (
+    <>
+      {isHintOpen && (
+        <HintDialog
+          href={href}
+          hintUsed={props.hasHintLimit ? hintUsed : undefined}
+          action={getHintPostHref({
+            slug: props.slug,
+            flash: play.flash,
+            level: play.level,
+          })}
+          {...{ start, minMoves, onNavigate }}
+          board={play.board}
+          moves={play.moves}
+          hideMinMoves={!props.hasSolved}
+        />
+      )}
+    </>
+  );
 }
 
 /** The board can act now: lift the inert the page set for JS. */
@@ -139,6 +220,14 @@ const CONTROLS = clsx(
   "lg:absolute lg:ml-fl-1 lg:left-full lg:top-1/2 lg:-translate-y-1/2",
 );
 
+/** The moves played out from the start, once the board is hydrated: server-rendered animation would restart. */
+function useReplay(start: Board, moves: Move[], isOn: boolean) {
+  return useMemo(
+    () => (isOn ? getReplay(start, moves) : undefined),
+    [encodeMoves(moves), isOn],
+  );
+}
+
 /** The URL as a signal, and a way to play moves into it. */
 function useHref(initial: string) {
   const href = useSignal(initial);
@@ -160,10 +249,11 @@ function useHref(initial: string) {
  */
 function useMoveAnimations(
   start: Board,
-  { moves, solved, flash }: Pick<PlayState, "moves" | "solved" | "flash">,
+  play: Pick<PlayState, "moves" | "solved" | "flash" | "level">,
 ) {
-  // `start` is rebuilt each render; Flash is what changes it
-  const movesKey = `${flash}:${encodeMoves(moves)}`;
+  const { moves, solved } = play;
+  // `start` is rebuilt each render; Flash and the level change it
+  const movesKey = `${play.flash}:${play.level}:${encodeMoves(moves)}`;
   const solvedOnArrival = useRef(solved);
   const hasMounted = useRef(false);
   const playedCount = useRef(moves.length);
@@ -206,19 +296,23 @@ function useMoveAnimations(
   };
 }
 
+type AutosaveProps = Pick<PuzzleRootProps, "slug" | "name"> & {
+  isSaved: boolean;
+};
+
 /**
  * A solve made here saves itself, then the page shows the server's answer for
  * the landing URL: its dialogs come from the URL and the player, as without JS.
  * Leaving a solved board reloads it, so the server drops the dialog.
  */
 function useAutosave(
-  { solved, moves, flash, board }: PlayState,
-  { slug, name, stars }: Pick<PuzzleRootProps, "slug" | "name" | "stars">,
+  { solved, moves, flash, level, board }: PlayState,
+  { slug, name, isSaved }: AutosaveProps,
+  isPreview = false, // a draft is never saved, nor reloaded
 ) {
   const wasSolved = useRef(solved);
-
   useEffect(() => {
-    if (solved === wasSolved.current) return;
+    if (isPreview || solved === wasSolved.current) return;
     wasSolved.current = solved;
 
     if (!solved) {
@@ -226,11 +320,14 @@ function useAutosave(
       return;
     }
 
-    // The landing waits for the slide and the ripple to play out.
+    // The landing waits for the slide and the ripple to play out, unless motion is reduced.
+    const isReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const rippled = new Promise((resolve) =>
       setTimeout(
         resolve,
-        board.destination ? getBoardRippleDuration(board.destination) : 0,
+        board.destination && !isReduced
+          ? getBoardRippleDuration(board.destination)
+          : 0,
       ),
     );
     const land = async (href: string) => {
@@ -238,7 +335,6 @@ function useAutosave(
       location.replace(href);
     };
 
-    const isSaved = stars.includes(flash ? "flash" : "solve");
     const save = async () => {
       // No name, or already saved: nothing to post, the server derives the dialog.
       if (!name || isSaved) return land(location.href);
@@ -246,7 +342,7 @@ function useAutosave(
       try {
         const form = getSolveForm({ id: crypto.randomUUID(), name, moves });
         const result = await submitForm(
-          getSolvePostHref({ slug, flash }),
+          getSolvePostHref({ slug, flash, level }),
           form,
         );
         await land(result.href);
@@ -257,6 +353,79 @@ function useAutosave(
     };
     save();
   }, [solved]);
+}
+
+/** The puzzle's name, and its score beside it. */
+function TitleRow({
+  title,
+  badge,
+}: {
+  title: ComponentChildren;
+  badge: ComponentChildren;
+}) {
+  return (
+    <div className="flex items-end justify-between gap-fl-1 flex-wrap">
+      {title}
+      {badge}
+    </div>
+  );
+}
+
+type BoardPlayProps = Pick<
+  ComponentProps<typeof BoardView>,
+  "boardRef" | "swipeRegionRef"
+> &
+  Omit<ReturnType<typeof useMoveAnimations>, "isHydrated"> & {
+    locked: boolean;
+    replay: ReturnType<typeof useReplay>;
+    onNavigate: (href: string) => void;
+    play: PlayState;
+    href: Signal<string>;
+    hint: ReturnType<typeof getHintTool> | undefined;
+    preview?: boolean;
+    nudge: ComponentChildren;
+  };
+
+/** The board, and the controls beside it. */
+function BoardPlay({
+  play,
+  href,
+  hint,
+  boardRef,
+  swipeRegionRef,
+  locked,
+  onNavigate,
+  nudge,
+  preview,
+  ...animations
+}: BoardPlayProps) {
+  return (
+    <div className="relative">
+      <BoardView
+        board={play.board}
+        moves={play.moves}
+        {...animations}
+        boardRef={boardRef}
+        swipeRegionRef={swipeRegionRef}
+        active={decodeStateOrEmpty(href.value).active}
+        href={href.value}
+        solved={play.solved}
+        flash={play.flash}
+        locked={locked}
+        onNavigate={onNavigate}
+      />
+
+      <PlayControls
+        href={href}
+        onNavigate={onNavigate}
+        hint={hint}
+        edit={preview}
+        className={CONTROLS}
+      />
+
+      {nudge}
+    </div>
+  );
 }
 
 /**
@@ -270,47 +439,46 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const { href, onNavigate } = useHref(props.href);
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
-  const { start, locked, minMoves } = derivePlayRules(puzzle, play);
-  const { active } = decodeStateOrEmpty(url);
+  const rules = derivePlayRules(puzzle, play);
+  const { start, minMoves } = rules;
+  const locked = rules.locked || !!props.readonly;
   const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
-
+  const replay = useReplay(start, play.moves, isHydrated && !!props.replay);
+  // Spent in place: the page's flag is stale until it reloads
+  const hintUsed = useSignal(props.hintUsed);
   const { boardRef, swipeRegionRef } = useMoves(href, play.board, {
     isEnabled: isHydrated && !play.solved && !locked,
     onNavigate,
   });
-  useAutosave(play, { slug, name, stars });
+  // Only the top level's own result says it is saved; other boards post.
+  const isSaved =
+    props.levelVsTop === "same" &&
+    stars.includes(play.flash ? "flash" : "solve");
+  useAutosave(play, { slug, name, isSaved }, props.preview);
 
   return (
     <>
-      <div className="flex items-end justify-between gap-fl-1 flex-wrap">
-        {title}
-        <ScoreBadge {...badge} href={href} />
-      </div>
+      <TitleRow title={title} badge={<ScoreBadge {...badge} href={href} />} />
 
       {play.error && error}
 
-      <div className="relative">
-        <BoardView
-          board={play.board}
-          moves={play.moves}
-          {...animations}
-          boardRef={boardRef}
-          swipeRegionRef={swipeRegionRef}
-          active={active}
-          href={href.value}
-          solved={play.solved}
-          flash={play.flash}
-          locked={locked}
-          onNavigate={onNavigate}
-        />
+      <BoardPlay
+        {...{ play, href, locked, onNavigate, boardRef, swipeRegionRef }}
+        {...animations}
+        replay={replay}
+        nudge={props.nudge}
+        preview={props.preview}
+        hint={
+          props.preview
+            ? undefined
+            : getHintTool(slug, { play, locked, used: hintUsed.value })
+        }
+      />
 
-        <PlayControls
-          href={href}
-          onNavigate={onNavigate}
-          className={CONTROLS}
-        />
-      </div>
+      <Asides
+        {...{ props, href, play, start, minMoves, onNavigate, hintUsed }}
+      />
     </>
   );
 }

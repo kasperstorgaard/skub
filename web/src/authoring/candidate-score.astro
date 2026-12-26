@@ -1,0 +1,61 @@
+---
+import Stat from "@/authoring/stat.astro";
+import type { StoredScoring } from "@/game/candidates.ts";
+import { meanMetrics, METRIC_CATALOG } from "@/game/metric-catalog.ts";
+
+type Props = { scoring: StoredScoring; selected: number | null };
+
+const { scoring, selected } = Astro.props;
+const route = selected === null ? null : scoring.solutions[selected];
+const routeMetrics = route?.metrics ?? meanMetrics(scoring.solutions.map((solution) => solution.metrics));
+const routeHeading = route ? `Solution ${selected! + 1} · ${route.score.toFixed(2)}` : "Solutions · mean";
+
+// Shown above the fold, not in the details
+const HEADLINE = "uniqueSolutions";
+const boardSpecs = METRIC_CATALOG.filter((spec) => spec.scope === "board" && spec.key !== HEADLINE);
+const routeSpecs = METRIC_CATALOG.filter((spec) => spec.scope === "route");
+---
+
+<div class="flex flex-col gap-fl-1 text-1">
+  <dl class="flex flex-col">
+    <Stat label="Score" value={scoring.score} hint="Advisory composite quality score — the mean across routes." />
+    <Stat label="Weakest route" value={scoring.min} hint="Score of the worst single solution route." />
+    <Stat label="Solutions" value={scoring.metrics[HEADLINE]} whole hint="Number of distinct optimal solutions." />
+  </dl>
+
+  <details>
+    <summary class="cursor-pointer">Details</summary>
+
+    <p class="text-fl-0 text-text-3 uppercase tracking-wider mt-1">Board</p>
+    <dl class="flex flex-col">
+      <Stat label="Mean" value={scoring.mean} hint="Mean route score across the distinct solutions." />
+      <Stat label="Std dev" value={scoring.stddev} hint="Spread of route scores across solutions." />
+      {
+        boardSpecs.map((spec) => (
+          <Stat
+            label={spec.label}
+            value={scoring.metrics[spec.key]}
+            hint={spec.hint}
+            percent={spec.percent}
+            whole={spec.whole}
+          />
+        ))
+      }
+    </dl>
+
+    <p class="text-fl-0 text-text-3 uppercase tracking-wider mt-fl-1">{routeHeading}</p>
+    <dl class="flex flex-col">
+      {
+        routeSpecs.map((spec) => (
+          <Stat
+            label={spec.label}
+            value={routeMetrics[spec.key]}
+            hint={spec.hint}
+            percent={spec.percent}
+            whole={spec.whole}
+          />
+        ))
+      }
+    </dl>
+  </details>
+</div>

@@ -2,10 +2,12 @@ name: Web verify
 # Verify the new app in web/ on ready PRs, stacked ones too; drafts skip.
 # `changes` decides; `web` verifies (unit checks, lint, build) whenever web/ or
 # the puzzle corpus changed. Only a stack's tip (a PR no open PR uses as its
-# base; a lone PR is its own tip) also runs `deploy`, which publishes the push's
-# own preview and the branch's preview, and `e2e`, which tests the push's;
-# `cleanup` deletes the push's preview afterwards and the old tip's branch
-# preview. The tip's e2e covers the whole stack: it diffs against main.
+# base; a lone PR is its own tip) also runs `e2e` when the PR changes web/,
+# against that push's own preview. Workers Builds builds every push (no build
+# watch paths) and deploys the previews, not this workflow: when the PR changes
+# web/, `preview` waits for its check run, then `cleanup` deletes the push's
+# preview, e2e run or not. The tip's e2e covers the whole stack: it diffs
+# against main.
 # `verify-web` is the one check to require: it passes when each of them passed
 # or was skipped.
 # Never add a workflow-level paths filter. Production deploys from main through
@@ -32,6 +34,7 @@ jobs:
       pull-requests: read
     outputs:
       web: ${{ steps.diff.outputs.web }}
+      build: ${{ steps.diff.outputs.build }}
       tip: ${{ steps.tip.outputs.tip }}
     steps:
       - name: Setup repo
@@ -45,7 +48,13 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           # The puzzle corpus too: web/ bundles it from deno/ at build time
-          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles .github/workflows/web-verify.yml .github/scripts/preview-slug.sh; then
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+          # Verify also runs for a workflow edit; it triggers no build
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles .github/workflows/web-verify.yml; then
             echo "web=false" >> "$GITHUB_OUTPUT"
           else
             echo "web=true" >> "$GITHUB_OUTPUT"
@@ -107,6 +116,9 @@ jobs:
       - name: One island root per page
         run: bun run check:islands
 
+      - name: Every puzzle has its starts
+        run: bun run check:starts
+
       # Runs on Node 22: @cloudflare/config refuses Bun
       - name: Build
         run: bun run build
@@ -114,85 +126,80 @@ jobs:
       - name: Size budgets
         run: bun run check:size
 
-  deploy:
+  # Workers Builds deploys the previews (web/scripts/preview-deploy.sh); this
+  # job waits for its check run on the head SHA. Every PR that changes web/
+  # passes through, lower stack PRs too: `cleanup` must not delete a preview
+  # before its build ends. No check run is a failure. PRs without web/ changes
+  # never wait on Cloudflare; their previews are not cleaned here.
+  # Only the tip waits for the push's preview to answer, for e2e.
+  preview:
     needs: [changes, web]
-    if: needs.web.result == 'success' && needs.changes.outputs.tip == 'true'
+    if: needs.web.result == 'success' && needs.changes.outputs.build == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      checks: read
     outputs:
-      url: ${{ steps.deploy.outputs.url }}
-      name: ${{ steps.deploy.outputs.name }}
-    defaults:
-      run:
-        working-directory: web
+      url: ${{ steps.name.outputs.url }}
+      name: ${{ steps.name.outputs.name }}
+      previous: ${{ steps.name.outputs.previous }}
     steps:
       - name: Setup repo
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.5
-
-      # cf builds with Astro, and @cloudflare/config refuses Bun
-      - name: Setup Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 22.23.5
-
-      - name: Install
-        run: bun install --frozen-lockfile
-
-      # cf sets CLOUDFLARE_PREVIEW_BUILD itself, which makes APP_ENV "preview".
-      # Every push gets its own preview, so its Durable Objects start empty and
-      # e2e needs no reset. The branch-named preview stays for humans; its
-      # store carries over between pushes. The push's preview is deleted after
-      # e2e (`cleanup`), the branch's when the PR closes: Free caps Durable
-      # Object namespaces account-wide.
-      - name: Deploy previews
-        id: deploy
+      # The push's preview is <branch slug>-<short sha>, as preview-deploy.sh
+      # names it. Set before the wait so `cleanup` runs even if the wait fails.
+      # A preview's URL is its name plus "-skub" on the workers.dev subdomain.
+      - name: Name the push's preview
+        id: name
         env:
           BRANCH: ${{ github.head_ref }}
           SHA: ${{ github.event.pull_request.head.sha }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          COOKIE_SIGNING_KEY: ${{ secrets.COOKIE_SIGNING_KEY }}
-          E2E_SECRET: ${{ secrets.E2E_SECRET }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          # Name limits are in preview-slug.sh: 30 + "-" + 7 stays under 40
-          SLUG=$(../.github/scripts/preview-slug.sh "$BRANCH" 30)
+          SLUG=$(.github/scripts/preview-slug.sh "$BRANCH" 30)
           test -n "$SLUG"
-          RUN_NAME="$SLUG-${SHA:0:7}"
-          BRANCH_NAME=$(../.github/scripts/preview-slug.sh "$BRANCH" 40)
-          echo "name=$RUN_NAME" >> "$GITHUB_OUTPUT"
-          test -n "$COOKIE_SIGNING_KEY" || { echo "COOKIE_SIGNING_KEY secret is missing"; exit 1; }
+          NAME="$SLUG-${SHA:0:7}"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          # The previous push's preview, in case its own run was cancelled
+          # before cleanup. Empty on `opened`.
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            echo "previous=$SLUG-${BEFORE:0:7}" >> "$GITHUB_OUTPUT"
+          fi
+          echo "url=https://$NAME-skub.skub.workers.dev" >> "$GITHUB_OUTPUT"
 
-          SECRETS=$(mktemp)
-          trap 'rm -f "$SECRETS"' EXIT
-          test -n "$E2E_SECRET" || { echo "E2E_SECRET secret is missing"; exit 1; }
-          jq -n --arg key "$COOKIE_SIGNING_KEY" --arg e2e "$E2E_SECRET" \
-            '{COOKIE_SIGNING_KEY: $key, E2E_SECRET: $e2e}' > "$SECRETS"
-
-          deploy() {
-            local out
-            out=$(mktemp)
-            bunx cf previews deploy --preview-name "$1" --secrets-file "$SECRETS" > "$out" \
-              || { cat "$out"; exit 1; }
-            cat "$out"
-            # Skip any log lines before the JSON result
-            sed -n '/^{/,$p' "$out" | jq -er '.preview_urls[0]'
-          }
-
-          # The push's preview first: its URL is the one e2e runs against
-          RUN_OUT=$(deploy "$RUN_NAME")
-          printf '%s\n' "$RUN_OUT"
-          echo "url=$(printf '%s\n' "$RUN_OUT" | tail -n 1)" >> "$GITHUB_OUTPUT"
-          deploy "$BRANCH_NAME"
+      # Builds starts a few seconds after the push and takes minutes; the check
+      # run may not exist yet on the first polls
+      - name: Wait for Workers Builds
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for i in $(seq 1 40); do
+            RUN=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.name == "Workers Builds: skub")] | first // empty | "\(.status) \(.conclusion // "")"') || RUN=""
+            echo "Workers Builds: ${RUN:-no check run yet}"
+            case "$RUN" in
+              "completed success") exit 0 ;;
+              completed*) echo "Workers Builds did not succeed"; exit 1 ;;
+            esac
+            sleep 15
+          done
+          # No check run at all, or a build still queued or running: Free runs
+          # one build at a time. A late preview is deleted by the next push's
+          # cleanup as its previous push preview.
+          echo "Workers Builds did not finish after 10 minutes"
+          exit 1
 
       # A fresh preview serves TLS errors and 404s for about a minute; e2e
       # starts only once it answers
       - name: Wait for preview
+        if: needs.changes.outputs.tip == 'true' && needs.changes.outputs.build == 'true'
         env:
-          URL: ${{ steps.deploy.outputs.url }}
+          URL: ${{ steps.name.outputs.url }}
         run: |
           for i in $(seq 1 36); do
             curl -fsS -o /dev/null --max-time 10 "$URL/" && exit 0
@@ -204,7 +211,8 @@ jobs:
   # Playwright's image ships both browsers and their deps; keep its tag equal to
   # the @playwright/test pin in package.json
   e2e:
-    needs: deploy
+    needs: [changes, preview]
+    if: needs.preview.result == 'success' && needs.changes.outputs.build == 'true' && needs.changes.outputs.tip == 'true'
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.59.1-noble
     defaults:
@@ -213,7 +221,7 @@ jobs:
         shell: bash
         working-directory: web
     env:
-      E2E_BASE_URL: ${{ needs.deploy.outputs.url }}
+      E2E_BASE_URL: ${{ needs.preview.outputs.url }}
     steps:
       # git for checkout and select-e2e's diff, unzip for setup-bun
       - name: Container tools
@@ -254,12 +262,22 @@ jobs:
           read -ra FILES <<< "$TEST_FILES"
           bunx --bun playwright test "${FILES[@]}"
 
-  # Frees the push's preview whatever e2e did; it has no value afterwards. Also
-  # frees the old tip's branch preview: this PR's base, when it isn't the
-  # default branch.
+      # Traces and screenshots of failed attempts, flaky ones too. `path` is
+      # from the workspace root: working-directory doesn't apply to `with`.
+      - name: Upload failure traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-test-results
+          path: web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Frees the push's preview whatever e2e did, or when it was skipped; it has
+  # no value afterwards. The branch's preview goes when the PR closes.
   cleanup:
-    needs: [deploy, e2e]
-    if: ${{ always() && needs.deploy.outputs.name != '' }}
+    needs: [preview, e2e]
+    if: ${{ always() && needs.preview.outputs.name != '' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -281,36 +299,25 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
-      - name: Delete the push's preview
+      # Also the previous push's, which a cancelled run never cleaned up.
+      # "Not found" is fine: a failed build leaves nothing.
+      - name: Delete the push's previews
         env:
-          NAME: ${{ needs.deploy.outputs.name }}
+          NAME: ${{ needs.preview.outputs.name }}
+          PREVIOUS: ${{ needs.preview.outputs.previous }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          # The name is output before the deploy runs, so a failed deploy may
-          # leave nothing to delete
-          out=$(mktemp)
-          bunx cf previews delete "$NAME" --worker skub --force > "$out" 2>&1 \
-            || { cat "$out"; grep -qi "not found" "$out"; }
-          cat "$out"
-
-      - name: Delete the old tip's branch preview
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          [ "$BASE_REF" != "$DEFAULT_BRANCH" ] || exit 0
-          NAME=$(../.github/scripts/preview-slug.sh "$BASE_REF" 40)
-          test -n "$NAME"
-          out=$(mktemp)
-          bunx cf previews delete "$NAME" --worker skub --force > "$out" 2>&1 \
-            || { cat "$out"; grep -qi "not found" "$out"; }
-          cat "$out"
+          for name in "$NAME" "$PREVIOUS"; do
+            [ -n "$name" ] || continue
+            out=$(mktemp)
+            bunx cf previews delete "$name" --worker skub --force > "$out" 2>&1 \
+              || { cat "$out"; grep -qi "not found" "$out"; }
+            cat "$out"
+          done
 
   verify-web:
-    needs: [changes, web, deploy, e2e]
+    needs: [changes, web, preview, e2e]
     if: ${{ always() && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
@@ -318,9 +325,9 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           WEB: ${{ needs.web.result }}
-          DEPLOY: ${{ needs.deploy.result }}
+          PREVIEW: ${{ needs.preview.result }}
           E2E: ${{ needs.e2e.result }}
         run: |
-          echo "changes: $CHANGES, web: $WEB, deploy: $DEPLOY, e2e: $E2E"
+          echo "changes: $CHANGES, web: $WEB, preview: $PREVIEW, e2e: $E2E"
           ok() { [ "$1" = success ] || [ "$1" = skipped ]; }
-          [ "$CHANGES" = success ] && ok "$WEB" && ok "$DEPLOY" && ok "$E2E"
+          [ "$CHANGES" = success ] && ok "$WEB" && ok "$PREVIEW" && ok "$E2E"

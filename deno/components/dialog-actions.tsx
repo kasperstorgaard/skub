@@ -3,7 +3,7 @@ import { clsx } from "clsx/lite";
 type DialogActionsProps = {
   /** One or two calls to action, never more: full width, side by side. */
   children?: preact.ComponentChildren;
-  /** The single way out (cancel, not now, back), as a quiet link below. */
+  /** The way out (cancel, not now, back), as quiet links below. */
   dismiss?: preact.ComponentChildren;
   className?: string;
 };

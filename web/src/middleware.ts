@@ -1,6 +1,10 @@
 import { defineMiddleware } from "astro:middleware";
 
 import { auth, newPlayerId, player } from "@/db/store.ts";
+import { getTodaysPuzzleNumber } from "@/game/date.ts";
+import { buildProgress, mergeProgress } from "@/game/progress.ts";
+import { pickDaySet } from "@/game/recommendation.ts";
+import type { PuzzleManifestEntry } from "@/game/types.ts";
 import {
   clearLegacyAuthSession,
   type ProgressCookie,
@@ -8,11 +12,13 @@ import {
   clearProfileCookie,
   clearProgressCookie,
   encodeProfile,
+  getDaySetCookie,
   getLegacyAuthSessionId,
   getLegacyUserId,
   getProfileCookie,
   getProgressCookie,
   getSessionCookie,
+  setDaySetCookie,
   setLegacyAuthSessionId,
   setLegacyUserId,
   setProfileCookie,
@@ -27,6 +33,7 @@ import {
   emptyProgress,
   type Player,
   isProfileFor,
+  isResyncDue,
   legacyWrites,
 } from "@/server/player.ts";
 import { getPuzzleManifest } from "@/server/puzzles.ts";
@@ -57,30 +64,59 @@ async function identify(request: Request, secret: string) {
   return { identity, profile, authSessionId, userId };
 }
 
-/** Reads the PlayerDO only for what the cookies lack; a new player has no record. */
+/** Both halves of the player's record, in one round trip. */
+function readRecord(playerId: string) {
+  const stub = player(playerId);
+  return Promise.all([stub.getProfile(), stub.readProgress()]);
+}
+
+/**
+ * Reads the PlayerDO only for what the cookies lack, or for both when a resync
+ * is due; a new player has no record.
+ */
 async function rebuild(
   playerId: string,
-  { source, sessionId }: { source: string; sessionId?: string },
+  {
+    source,
+    sessionId,
+    manifest,
+  }: { source: string; sessionId?: string; manifest: PuzzleManifestEntry[] },
   cookies: { profile: Profile | null; progress: ProgressCookie | null },
 ) {
-  const hasProfile = isProfileFor(cookies.profile, playerId);
-  const missing = !hasProfile || !cookies.progress;
-  const record =
-    source !== "new" && missing
-      ? await Promise.all([
-          player(playerId).getProfile(),
-          player(playerId).readProgress(),
-        ])
-      : null;
+  const own = isProfileFor(cookies.profile, playerId) ? cookies.profile : null;
+  const isDue = isResyncDue(own, Date.now());
+  const hasProfile = own !== null && !isDue;
+  const hasProgress = cookies.progress !== null && !isDue;
+  const missing = !hasProfile || !hasProgress;
+  let record;
+  try {
+    record = source !== "new" && missing ? await readRecord(playerId) : null;
+  } catch (error) {
+    // Valid cookies only due a resync still render; the next request retries.
+    if (!own || !cookies.progress) throw error;
+    console.error(error);
+    return {
+      hasProfile: true,
+      hasProgress: true,
+      profile: own,
+      progress: cookies.progress,
+    };
+  }
+  const current = cookies.progress ?? emptyProgress;
   return {
     hasProfile,
+    hasProgress,
     profile: hasProfile
-      ? cookies.profile!
+      ? own
       : buildProfile(playerId, record?.[0] ?? null, {
-          sessionId,
+          sessionId: sessionId ?? own?.sessionId,
           now: Date.now(),
         }),
-    progress: cookies.progress ?? record?.[1] ?? emptyProgress,
+    // Merged, as the store may not have the latest solve yet.
+    progress:
+      !hasProgress && record
+        ? mergeProgress(current, buildProgress(record[1], manifest))
+        : current,
   };
 }
 
@@ -105,9 +141,34 @@ async function writeCookies(
   }
 }
 
-/** A copy of the response (its headers may be immutable) with `out`'s cookies the handler left alone. */
-function withCookies(upstream: Response, out: Headers): Response {
+/** Today's set from its cookie, or a new one set on `out`. */
+async function readDaySet(
+  headers: Headers,
+  out: Headers,
+  {
+    progress,
+    manifest,
+    secret,
+    secure,
+  }: Keys & { secure: boolean; progress: ProgressCookie },
+) {
+  const day = getTodaysPuzzleNumber();
+  const saved = await getDaySetCookie(headers, secret);
+  if (saved?.day === day) return saved.slugs;
+
+  const slugs = pickDaySet(progress, { manifest, today: day });
+  await setDaySetCookie(out, { day, slugs }, { secret, secure });
+  return slugs;
+}
+
+/**
+ * A copy of the response (its headers may be immutable) with the build's version,
+ * and `out`'s cookies the handler left alone.
+ */
+function withHeaders(upstream: Response, out: Headers): Response {
   const response = new Response(upstream.body, upstream);
+  // The service worker keeps a build's files while a tab runs on it
+  response.headers.set("x-build", BUILD_VERSION);
   const ours = withoutOverridden(
     out.getSetCookie(),
     response.headers.getSetCookie(),
@@ -135,6 +196,7 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
     {
       source,
       sessionId: source === "legacy-session" ? authSessionId : undefined,
+      manifest,
     },
     { profile, progress },
   );
@@ -144,18 +206,18 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
     progress: rebuilt.progress,
   };
 
+  const own = { ...keys, secure };
+  const picking = { ...own, progress: rebuilt.progress };
+  locals.daySet = await readDaySet(request.headers, out, picking);
+
   if (source !== "session") {
     const session = { sessionId: crypto.randomUUID(), playerId };
     await setSessionCookie(out, session, { secret, secure });
   }
-  await writeCookies(
-    out,
-    { ...keys, secure },
-    {
-      current: locals.player,
-      had: { profile: rebuilt.hasProfile, progress: progress !== null },
-    },
-  );
+  await writeCookies(out, own, {
+    current: locals.player,
+    had: { profile: rebuilt.hasProfile, progress: rebuilt.hasProgress },
+  });
 
   if (identity.staleAuthSession) clearLegacyAuthSession(out);
   const legacy = legacyWrites(identity, playerId, { authSessionId, userId });
@@ -164,5 +226,5 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
   }
   if (legacy.userId) setLegacyUserId(out, legacy.userId, secure);
 
-  return withCookies(await next(), out);
+  return withHeaders(await next(), out);
 });

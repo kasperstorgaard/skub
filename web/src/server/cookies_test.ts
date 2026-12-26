@@ -6,13 +6,11 @@ import {
   clearLegacyCookies,
   generateTrackingId,
   getConsentCookie,
-  getHintCount,
+  isHintUsed,
   getLegacyAuthSessionId,
   getLegacyUserId,
-  isFlashExplained,
   getSessionCookie,
   setConsentCookie,
-  setFlashExplained,
   setHintCookie,
   setLegacyAuthSessionId,
   setLegacyUserId,
@@ -157,24 +155,24 @@ test("generateTrackingId() makes a UUID", () => {
   assertEquals(result.length, 36);
 });
 
-test("getHintCount() is 0 without a cookie", () => {
-  const result = getHintCount(new Headers());
+test("isHintUsed() is false without a cookie", () => {
+  const result = isHintUsed(new Headers());
 
-  assertEquals(result, 0);
+  assertEquals(result, false);
 });
 
-test("getHintCount() reads the spent hints", () => {
-  const headers = new Headers({ cookie: "hint_count=1" });
+test("isHintUsed() is true once spent", () => {
+  const headers = new Headers({ cookie: "hint_used=1" });
 
-  const result = getHintCount(headers);
+  const result = isHintUsed(headers);
 
-  assertEquals(result, 1);
+  assertEquals(result, true);
 });
 
 test("setHintCookie() scopes the cookie to the puzzle path for a day", () => {
   const out = new Headers();
 
-  setHintCookie(out, { slug: "karla", count: 1, secure: true });
+  setHintCookie(out, { slug: "karla", secure: true });
 
   const result = out
     .getSetCookie()[0]
@@ -182,26 +180,4 @@ test("setHintCookie() scopes the cookie to the puzzle path for a day", () => {
     .filter((a) => a.startsWith("Max-Age") || a.startsWith("Path"))
     .toSorted();
   assertEquals(result, ["Max-Age=86400", "Path=/puzzles/karla"]);
-});
-
-test("isFlashExplained() is true once answered", () => {
-  const headers = new Headers({ cookie: "flash_explained=1" });
-
-  const result = isFlashExplained(headers);
-
-  assertEquals(result, true);
-});
-
-test("isFlashExplained() is false when unanswered", () => {
-  const result = isFlashExplained(new Headers());
-
-  assertEquals(result, false);
-});
-
-test("setFlashExplained() sets flash_explained for a week", () => {
-  const out = new Headers();
-
-  setFlashExplained(out, true);
-
-  assertEquals(out.getSetCookie()[0].includes("Max-Age=604800"), true);
 });

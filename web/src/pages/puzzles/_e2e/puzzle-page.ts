@@ -1,22 +1,80 @@
+// oxlint-disable skub/use-at-alias -- e2e/ is outside the @/ alias
 import type { Page } from "@playwright/test";
 
+import { getAuthoredLevel } from "../../../../e2e/helpers.ts";
 import { getSolveHref } from "@/game/actions/solve.ts";
+import type { Level } from "@/game/levels.ts";
+import { encodeMoves } from "@/game/strings.ts";
 import type { Move } from "@/game/types.ts";
 
 export class PuzzlePage {
   constructor(private readonly page: Page) {}
 
-  goto(slug: string) {
+  /** The puzzle's authored board, so the picker stays out of the way. */
+  async goto(slug: string) {
+    const level = await getAuthoredLevel(slug);
+    return this.page.goto(`/puzzles/${slug}?level=${level}`);
+  }
+
+  /** The bare puzzle URL: the level picker. */
+  gotoBare(slug: string) {
     return this.page.goto(`/puzzles/${slug}`);
+  }
+
+  /** The level picker's radio for a level. */
+  levelRadio(name: string) {
+    return this.page.getByRole("radio", { name });
+  }
+
+  /** The picker's box to stay on hard, there while Hard is checked. */
+  get hardModeCheckbox() {
+    return this.page.getByRole("checkbox", { name: /Hard mode/ });
+  }
+
+  /** The picker's Play button. */
+  get playButton() {
+    return this.page.getByRole("dialog").getByRole("button", { name: "Play" });
   }
 
   gotoWithMoves(slug: string, moves: string) {
     return this.page.goto(`/puzzles/${slug}?moves=${moves}`);
   }
 
+  /** A Flash link, as shared before levels. */
+  gotoFlash(slug: string, moves: string) {
+    return this.page.goto(`/puzzles/${slug}?variant=flash&moves=${moves}`);
+  }
+
+  gotoWithPlayed(slug: string, moves: Move[]) {
+    return this.gotoWithMoves(slug, encodeMoves(moves));
+  }
+
   /** The solved board, as a recorded solve lands on it. */
-  gotoSolved(slug: string, moves: Move[]) {
-    return this.page.goto(getSolveHref({ slug, moves, flash: false }));
+  gotoSolved(slug: string, moves: Move[], level: Level | null = null) {
+    return this.page.goto(getSolveHref({ slug, moves, flash: false, level }));
+  }
+
+  /** The lightbulb tool; its name flips to "Hint used" once the hint is spent. */
+  get hintButton() {
+    return this.page.getByRole("button", { name: /Get a hint|Hint used/ });
+  }
+
+  /** The board's highlighted target for a move. */
+  hintedMove(move: Move) {
+    return this.page.getByRole("link", {
+      name: `move to ${move[1].x},${move[1].y}`,
+      exact: true,
+    });
+  }
+
+  /** The nudge to the tutorial, shown to a new player. */
+  get tutorialNudge() {
+    return this.page.getByRole("link", { name: /learn the basics/i });
+  }
+
+  /** Any dialog's heading: the solved board's name form or celebration. */
+  get dialogHeading() {
+    return this.page.getByRole("dialog").getByRole("heading");
   }
 
   get heading() {
@@ -33,6 +91,13 @@ export class PuzzlePage {
     return this.page
       .getByRole("dialog")
       .getByRole("link", { name: /See solutions/i });
+  }
+
+  // Hidden while the celebration still offers to save the solve
+  get playAgainLink() {
+    return this.page
+      .getByRole("dialog")
+      .getByRole("link", { name: "Play again" });
   }
 
   // The celebration's second call to action
@@ -96,5 +161,24 @@ export class PuzzlePage {
       await this.page.keyboard.press(key);
     }
     /* oxlint-enable no-await-in-loop */
+  }
+
+  // The solutions page's nudge, opening the rating dialog over it
+  get rateItLink() {
+    return this.page.getByRole("link", { name: "Rate it" });
+  }
+
+  gotoSolutions(slug: string) {
+    return this.page.goto(`/puzzles/${slug}/solutions`);
+  }
+
+  get feedbackDialog() {
+    const dialog = this.page.getByRole("dialog");
+    return {
+      // The radios are visually hidden; their labels take the click
+      pickDifficulty: (label: string) =>
+        dialog.getByLabel(label, { exact: true }).check(),
+      send: () => dialog.getByRole("button", { name: "Send" }).click(),
+    };
   }
 }

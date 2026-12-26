@@ -1,0 +1,8 @@
+---
+import { ErrorView } from "@/components/error-view.tsx";
+import Layout from "@/layouts/layout.astro";
+---
+
+<Layout title="Page not found">
+  <ErrorView status={404} title="Page not found" message="The page you were looking for doesn't exist." />
+</Layout>

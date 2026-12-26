@@ -1,6 +1,3 @@
-import type { Difficulty } from "@/game/types.ts";
-import { DIFFICULTIES } from "@/game/types.ts";
-
 type SortOptions<TItem extends object> = {
   sortBy: keyof TItem;
   sortOrder: "ascending" | "descending";
@@ -11,10 +8,6 @@ function getSortValue<TItem extends object>(
   key: keyof TItem,
 ): string | number {
   const rawValue = item[key];
-
-  if (key === "difficulty") {
-    return DIFFICULTIES.indexOf(rawValue as Difficulty) ?? -1;
-  }
 
   if (rawValue instanceof Date) return rawValue.getTime();
 

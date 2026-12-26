@@ -16,13 +16,31 @@ declare namespace Cloudflare {
     COOKIE_SIGNING_KEY: string;
     /** Worker secret on previews only (the seeding endpoints); never bound in production. */
     E2E_SECRET?: string;
+    /** Worker secrets: the Auth0 application the login flow uses. */
+    AUTH0_DOMAIN: string;
+    AUTH0_CLIENT_ID: string;
+    AUTH0_CLIENT_SECRET: string;
+    /** Worker secret, production only: Resend's API key; dev and previews send no email. */
+    RESEND_API_KEY?: string;
+    /** Worker secret, production only: where feedback is emailed. */
+    SUBMISSIONS_EMAIL?: string;
   }
 }
 
 type Env = Cloudflare.Env;
 
+/** New on every build, defined by integrations/service-worker.ts. */
+declare const BUILD_VERSION: string;
+
 declare namespace App {
   interface Locals {
     player: import("@/server/player.ts").Player;
+    // Today's puzzles, what "Play one more" picks from
+    daySet: string[];
   }
+}
+
+declare module "virtual:authoring-bridge" {
+  /** The dev server's local origin, which workerd fetches the authoring bridge from. */
+  export const bridgeOrigin: string;
 }

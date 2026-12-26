@@ -5,7 +5,7 @@ import {
   type SlideBoard,
 } from "@/game/board.ts";
 import type { Move, Piece, Position } from "@/game/types.ts";
-import type { PortalLoop, PortalWarp } from "@/lib/replay.ts";
+import type { KeyframeStop, PortalLoop, PortalWarp } from "@/lib/replay.ts";
 
 export type TrackedPiece = Piece & { id: string };
 
@@ -107,4 +107,26 @@ export function getPortalWarp(
   if (!piece) return null;
 
   return { id: piece.id, legs: slide.segments, nonce: moves.length };
+}
+
+/**
+ * What a replay animates: each move's slide for its piece, and the pieces a
+ * hole swallows, which the solved board no longer has, at the cell they fall into.
+ */
+export function getReplay(board: SlideBoard, moves: Move[]) {
+  const stops: KeyframeStop[] = [];
+  const dropped: TrackedPiece[] = [];
+
+  for (const [idx, move] of moves.entries()) {
+    const pieces = trackPieces(board, moves.slice(0, idx));
+    const piece = pieces.find((item) => isPositionSame(item, move[0]));
+    const slide = getMoveSlide(move, { ...board, pieces });
+    if (!piece || !slide) continue;
+
+    const isDropped = slide.outcome === "dropped";
+    stops.push({ id: piece.id, legs: slide.segments, dropped: isDropped });
+    if (isDropped) dropped.push({ ...piece, ...slide.target });
+  }
+
+  return { stops, dropped };
 }

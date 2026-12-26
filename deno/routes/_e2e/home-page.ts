@@ -18,6 +18,15 @@ export class HomePage {
     return this.page.getByRole("heading", { name: /Skub/i });
   }
 
+  get cookieBanner() {
+    const page = this.page;
+    return {
+      heading: page.getByRole("heading", { name: "Okay if I track?" }),
+      policyLink: page.getByRole("link", { name: "Cookie policy" }),
+      decline: () => page.getByRole("button", { name: "No thanks" }).click(),
+    };
+  }
+
   get dailyPuzzleLink() {
     return this.page.getByRole("link").filter({ hasText: /daily puzzle/i });
   }

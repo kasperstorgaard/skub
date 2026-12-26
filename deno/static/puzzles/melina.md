@@ -6,6 +6,7 @@ difficulty: medium
 minMoves: 7
 number: 124
 flashStart: D2D3
+easyStart: D2D3
 ---
 
 ```

@@ -1,0 +1,17 @@
+---
+type Props = {
+  label: string;
+  value: number;
+  hint?: string;
+  percent?: boolean;
+  whole?: boolean;
+};
+
+const { label, value, hint, percent, whole } = Astro.props;
+const display = percent ? `${Math.round(value * 100)}%` : whole ? String(value) : value.toFixed(2);
+---
+
+<div class="flex justify-between gap-fl-1 py-1" title={hint ? `${label} — ${hint}` : undefined}>
+  <dt class:list={["text-text-2", hint && "cursor-help"]}>{label}</dt>
+  <dd class="text-text-1 font-semibold tabular-nums">{display}</dd>
+</div>

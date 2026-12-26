@@ -2,8 +2,10 @@ import { chromium } from "playwright";
 import type { Page } from "playwright";
 
 import {
+  addSessionCookie,
   addUserCookie,
   clearTestUser,
+  seedSession,
   seedSolution,
   seedUser,
   type SeedUserInput,
@@ -13,6 +15,8 @@ import type { Solution, User } from "#/db/types.ts";
 
 type ContextOptions = {
   javaScriptEnabled?: boolean;
+  // Skips slide-in animations, which stall a no-JS click while they move
+  reducedMotion?: "reduce";
 };
 
 // puzzleSlug + moves are required; name and userId default from the current user
@@ -24,6 +28,7 @@ type AddSolutionInput = Omit<Solution, "id" | "name" | "userId"> & {
 export type Fixtures = {
   page: Page;
   asUser: (input: SeedUserInput) => Promise<User & { name: string }>;
+  logIn: () => Promise<void>;
   addSolution: (input: AddSolutionInput) => Promise<Solution>;
   teardown: () => Promise<void>;
 };
@@ -34,6 +39,7 @@ export async function setup(opts?: ContextOptions): Promise<Fixtures> {
   });
   const context = await browser.newContext({
     javaScriptEnabled: opts?.javaScriptEnabled ?? true,
+    reducedMotion: opts?.reducedMotion,
   });
 
   const page = await context.newPage();
@@ -48,6 +54,10 @@ export async function setup(opts?: ContextOptions): Promise<Fixtures> {
       await addUserCookie(context, user.id);
       currentUser = user;
       return { ...user, name };
+    },
+    async logIn() {
+      if (!currentUser) throw new Error("Call asUser() before logIn()");
+      await addSessionCookie(context, await seedSession(currentUser.id));
     },
     async addSolution(input: AddSolutionInput) {
       if (!currentUser?.name) {

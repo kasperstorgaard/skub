@@ -10,16 +10,32 @@ export type Player = {
 
 type PlayerRecord = {
   name: string | null;
-  skillLevel: Profile["skillLevel"];
   theme: string;
   email: string | null;
+  hardMode: boolean;
+  tutorialDone: boolean;
 };
 
 export const emptyProgress: ProgressCookie = {
   progress: {},
   score: {},
+  levels: {},
   rated: [],
 };
+
+const RESYNC_AFTER_MS = 30 * 60 * 1000;
+
+/**
+ * Whether a logged-in device's cookies are old enough to rebuild, so changes
+ * made on another device reach it. A login is what gives a profile its email.
+ */
+export function isResyncDue<T extends Pick<Profile, "email" | "syncedAt">>(
+  profile: T | null,
+  now: number,
+): boolean {
+  if (!profile?.email) return false;
+  return now - (profile.syncedAt ?? 0) > RESYNC_AFTER_MS;
+}
 
 /** The profile cookie's payload: from the record, or bare when there is none yet. */
 export function buildProfile(
@@ -27,15 +43,16 @@ export function buildProfile(
   record: PlayerRecord | null,
   { sessionId, now }: { sessionId?: string; now: number },
 ): Profile {
-  if (!record) return { id: playerId, skillLevel: null, sessionId };
+  if (!record) return { id: playerId, sessionId };
   return {
     id: playerId,
     sessionId,
     syncedAt: now,
-    skillLevel: record.skillLevel,
     theme: record.theme,
     name: record.name ?? undefined,
     email: record.email ?? undefined,
+    hardMode: record.hardMode,
+    tutorialDone: record.tutorialDone,
   };
 }
 
@@ -45,6 +62,29 @@ export function isProfileFor(
   playerId: string,
 ): profile is Profile {
   return profile?.id === playerId;
+}
+
+/** The profile after an update; the same object when there is nothing to set. */
+export function withProfileUpdate(
+  profile: Profile,
+  update: {
+    name?: string;
+    theme?: string;
+    hardMode?: boolean;
+    tutorialDone?: boolean;
+  },
+): Profile {
+  const { name, theme, hardMode, tutorialDone } = update;
+  if (!name && !theme && hardMode === undefined && tutorialDone === undefined) {
+    return profile;
+  }
+  return {
+    ...profile,
+    ...(name && { name }),
+    ...(theme && { theme }),
+    ...(hardMode !== undefined && { hardMode }),
+    ...(tutorialDone !== undefined && { tutorialDone }),
+  };
 }
 
 export type LegacyWrites = { authSessionId?: string; userId?: string };

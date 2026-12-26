@@ -15,10 +15,12 @@ const COMBINING_CIRCUMFLEX = "\u0302";
  * Formats a puzzle into markdown format for easy viewing/editing
  */
 export function formatPuzzle(puzzle: Puzzle): string {
-  const { board, flashStart, ...rest } = puzzle;
+  const { board, flashStart, mediumStart, easyStart, ...rest } = puzzle;
   const metadata = {
     ...rest,
     ...(flashStart && { flashStart: encodeMoves(flashStart) }),
+    ...(mediumStart && { mediumStart: encodeMoves(mediumStart) }),
+    ...(easyStart && { easyStart: encodeMoves(easyStart) }),
   };
 
   // Fix for "cannot stringify undefined" bug

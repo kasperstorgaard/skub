@@ -8,6 +8,7 @@ export {
   getProfileCookie,
   setProfileCookie,
   signProfile,
+  writeProfileCookie,
 } from "@/server/profile-cookie.ts";
 export type { Profile } from "@/server/profile-cookie.ts";
 export {
@@ -31,10 +32,10 @@ const COOKIES = {
   legacyAuthSession: { name: "auth_session", maxAge: YEAR, httpOnly: true },
   // A tracking id or "declined"; the client reads it to hide the banner.
   consent: { name: "tracking_id", maxAge: YEAR, httpOnly: false },
-  // The Flash dialog was answered; a week away brings it back.
-  flashExplained: { name: "flash_explained", maxAge: DAY * 7, httpOnly: true },
-  // Path-scoped to the puzzle.
-  hint: { name: "hint_count", maxAge: DAY, httpOnly: true },
+  // The puzzle's hint is spent; path-scoped to the puzzle.
+  hint: { name: "hint_used", maxAge: DAY, httpOnly: true },
+  // Signed `{day, slugs}`: the day's puzzles.
+  daySet: { name: "day_set", maxAge: DAY, httpOnly: true },
 } as const;
 
 type Cookie = (typeof COOKIES)[keyof typeof COOKIES];
@@ -61,8 +62,8 @@ function read(headers: Headers, { name }: Cookie): string | undefined {
   return getCookies(headers)[name];
 }
 
-function clear(headers: Headers, { name }: Cookie, path = "/") {
-  deleteCookie(headers, name, { path });
+function clear(headers: Headers, { name }: Cookie) {
+  deleteCookie(headers, name, { path: "/" });
 }
 
 export type Session = { sessionId: string; playerId: string };
@@ -160,30 +161,43 @@ export function clearConsentCookie(headers: Headers): void {
   clear(headers, COOKIES.consent);
 }
 
-/** Hints spent on the puzzle in the last 24 hours, 0 if none. */
-export function getHintCount(headers: Headers): number {
-  const raw = read(headers, COOKIES.hint);
-  return raw ? parseInt(raw, 10) : 0;
+/** Whether the puzzle's hint was spent in the last 24 hours. */
+export function isHintUsed(headers: Headers): boolean {
+  return read(headers, COOKIES.hint) === "1";
 }
 
-/** Records the hints spent on `slug`, scoped to its path. */
+/** Marks the hint spent on `slug`, scoped to its path. */
 export function setHintCookie(
   headers: Headers,
-  { slug, count, secure }: { slug: string; count: number; secure: boolean },
+  { slug, secure }: { slug: string; secure: boolean },
 ): void {
   write(headers, COOKIES.hint, {
-    value: String(count),
+    value: "1",
     secure,
     path: `/puzzles/${slug}`,
   });
 }
 
-/** Whether the Flash dialog has been answered, either way. */
-export function isFlashExplained(headers: Headers): boolean {
-  return read(headers, COOKIES.flashExplained) === "1";
+export type DaySet = { day: number; slugs: string[] };
+
+/** The verified day's set, or `null` if absent or tampered with. */
+export async function getDaySetCookie(
+  headers: Headers,
+  secret: string,
+): Promise<DaySet | null> {
+  const value = read(headers, COOKIES.daySet);
+  if (!value) return null;
+
+  const payload = await verifyValue(value, secret);
+  return payload ? JSON.parse(payload) : null;
 }
 
-/** Marks Flash as explained on every puzzle. */
-export function setFlashExplained(headers: Headers, secure: boolean): void {
-  write(headers, COOKIES.flashExplained, { value: "1", secure });
+/** Signs and sets the day's set. */
+export async function setDaySetCookie(
+  headers: Headers,
+  daySet: DaySet,
+  { secret, secure }: { secret: string; secure: boolean },
+): Promise<void> {
+  const value = await signValue(JSON.stringify(daySet), secret);
+  write(headers, COOKIES.daySet, { value, secure });
 }

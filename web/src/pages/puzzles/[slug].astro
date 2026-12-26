@@ -1,22 +1,32 @@
 ---
 import { CelebrationDialog } from "@/components/celebration-dialog.tsx";
+import { EditPuzzle } from "@/components/edit-puzzle.tsx";
+import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
 import { Header } from "@/components/header.tsx";
+import { LevelDialog } from "@/components/level-dialog.tsx";
 import { Main } from "@/components/main.tsx";
 import { NameDialog } from "@/components/name-dialog.tsx";
 import { PuzzleError } from "@/components/puzzle-error.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
+import { TutorialNudge } from "@/components/tutorial-nudge.tsx";
 import { player as playerStore, puzzle as puzzleStore } from "@/db/store.ts";
-import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
+import { getFeedbackCloseHref, getFeedbackSource } from "@/game/actions/feedback.ts";
+import { parseLevelPick } from "@/game/actions/level.ts";
+import { getSavedHref, getSolveErrorHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
-import { isSolved, withSolve } from "@/game/progress.ts";
-import { derivePlayRules, derivePlayState, getPuzzleState } from "@/game/puzzle-state.ts";
-import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
-import { assessSkillLevel } from "@/game/skill.ts";
-import { getPuzzleArchiveHref, getResetHref } from "@/game/url.ts";
+import { getLevel, getPickerLevels, getPlayedLevel, getStartLength } from "@/game/levels.ts";
+import { getOldLinkHref } from "@/game/old-link.ts";
+import { getLevelVsTop, isSolved, withSolveResult } from "@/game/progress.ts";
+import { derivePlayRules, derivePlayState, getBoardUrl, getHardModeHref, getPuzzleState } from "@/game/puzzle-state.ts";
+import { getOnboardingLabel } from "@/game/recommendation.ts";
+import { isTutorialDone } from "@/game/tutorial.ts";
+import { getLevelParam, getPuzzleArchiveHref, getResetHref, levelQuery } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
-import { clearProgressCookie, encodeProfile, setProfileCookie, setProgressCookie, signProfile, signProgress } from "@/server/cookies.ts";
+import { clearProgressCookie, isHintUsed, setProgressCookie, signProgress, writeProfileCookie } from "@/server/cookies.ts";
+import { getNextHref } from "@/server/next-href.ts";
+import { withProfileUpdate } from "@/server/player.ts";
 import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -33,27 +43,46 @@ const { url } = Astro;
 const { id, profile, progress } = Astro.locals.player;
 
 if (Astro.request.method === "POST") {
-  const action = parseSolve(slug!, await Astro.request.formData(), url);
+  const form = await Astro.request.formData();
+
+  // The picker's Play: the level goes in the URL, and only hard mode is stored.
+  if (form.has("level")) {
+    const { level, hardMode } = parseLevelPick(form);
+    const headers = new Headers({ location: `/puzzles/${slug}${levelQuery(level)}` });
+    if (hardMode) {
+      await playerStore(id).patchProfile({ hardMode });
+      const { cookieSigningKey: secret, secure } = readEnv();
+      await writeProfileCookie(headers, withProfileUpdate(profile, { hardMode }), { secret, secure });
+    }
+    return new Response(null, { status: 303, headers });
+  }
+
+  const action = parseSolve(slug!, form, url);
   const moves = getSolveMoves(action, puzzle);
   if (!moves) return Astro.redirect(getSolveErrorHref(action), 303);
 
+  // Scored and stored at the level played; the store cuts that level's start off.
+  const level = getPlayedLevel(puzzle, action.level);
   const result = await puzzleStore(slug!).solve({
     id: action.id,
     playerId: id,
     name: action.name,
     moves,
     flash: action.flash,
+    level,
     at: Date.now(),
     puzzle,
   });
 
-  // Flash is a variant with its own shortest: your best stays Regular's.
-  const next = {
-    ...progress,
-    progress: action.flash ? progress.progress : withSolve(progress.progress, slug!, moves.length),
-    score: result.score.length > 0 ? { ...progress.score, [slug!]: result.score } : progress.score,
-  };
-  const headers = new Headers({ location: getSolveHref(action) });
+  // Flash has no level: your best and level stay the full solve's.
+  const next = withSolveResult(progress, {
+    slug: slug!,
+    level,
+    moves: moves.length - getStartLength(puzzle.minMoves, level),
+    flash: action.flash,
+    stars: result.score,
+  });
+  const headers = new Headers({ location: getSavedHref(action) });
   const { cookieSigningKey: secret, secure } = readEnv();
   const signed = await signProgress(next, id, { secret, manifest: await getPuzzleManifest() });
   if (signed) setProgressCookie(headers, signed, secure);
@@ -68,26 +97,31 @@ if (Astro.request.method === "POST") {
     if (named) nextProfile = { ...nextProfile, name: named };
   }
 
-  // Only a new solve can move the skill level.
-  const skillLevel = result.isNew
-    ? assessSkillLevel(puzzle, moves, { current: profile.skillLevel, flash: action.flash })
-    : profile.skillLevel;
-  if (skillLevel !== profile.skillLevel) {
-    await playerStore(id).patchProfile({ skillLevel });
-    nextProfile = { ...nextProfile, skillLevel };
-  }
-
-  if (nextProfile !== profile) {
-    const signedProfile = await signProfile(encodeProfile(nextProfile), secret);
-    if (signedProfile) setProfileCookie(headers, signedProfile, secure);
-  }
+  if (nextProfile !== profile) await writeProfileCookie(headers, nextProfile, { secret, secure });
   return new Response(null, { status: 303, headers });
 }
-const play = derivePlayState(url, puzzle);
+// A link from before levels moves to the level it was made on.
+const oldLink = getOldLinkHref(url, puzzle);
+if (oldLink) return Astro.redirect(oldLink, 303);
+
+const levels = getPickerLevels(puzzle);
+const hardModeHref = getHardModeHref(url, profile, levels);
+if (hardModeHref) return Astro.redirect(hardModeHref, 303);
+
+// Links and forms are built from this, so they all name the level.
+const boardUrl = getBoardUrl(url, puzzle);
+const play = derivePlayState(boardUrl, puzzle);
 const { minMoves } = derivePlayRules(puzzle, play);
 const name = profile.name ?? null;
+// A player sees the top level's result on every board (decision 70).
 const stars = progress.score[slug!] ?? [];
-const state = getPuzzleState(url, { name, stars }, play);
+const levelVsTop = play.flash
+  ? "same"
+  : getLevelVsTop(progress.levels[slug!], play.level ?? getLevel(puzzle.minMoves));
+const hintAsked = isHintUsed(Astro.request.headers);
+// No hint limit in dev.
+const hintUsed = !isDev && hintAsked;
+const state = getPuzzleState(url, { name, stars, levelVsTop }, { ...play, levels });
 
 // No archive date (no number): home, and say so
 const archiveHref = isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle);
@@ -101,31 +135,17 @@ const celebrationAction = pickCelebrationAction(slug!, {
   isRated: progress.rated.includes(slug!),
 });
 
-// Only the celebration's Play one more needs it: a concrete link, or home.
-let nextHref = "/";
-if (state.kind === "celebrate" && celebrationAction === "play") {
-  try {
-    nextHref = `/puzzles/${(await pickRecommendedPuzzle(profile, progress.progress)).slug}`;
-  } catch (error) {
-    // Play one more goes home rather than failing the celebration
-    console.error("Play next pick failed", error);
-  }
-}
+// Only the dialogs' Play one more needs it: a concrete link, or home.
+const needsNext =
+  (state.kind === "celebrate" && celebrationAction === "play") || (state.kind === "feedback" && state.step === "sent");
+const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astro.locals.daySet, current: slug }) : "/";
 
-const startOver = new URL(getResetHref(url.href));
+const startOver = new URL(getResetHref(boardUrl.href));
 startOver.searchParams.delete("error");
 
-const bodyClass = [
-  "grow grid grid-cols-[minmax(var(--size-fluid-3),auto)_1fr_minmax(var(--size-fluid-3),auto)]",
-  "sm:grid-cols-[minmax(var(--size-fluid-3),auto)_max-content_minmax(var(--size-fluid-3),auto)]",
-  "grid-rows-[auto_auto_1fr_auto] place-items-[flex-end_center] gap-y-fl-3 max-lg:gap-y-fl-5",
-  // 16 rem is the sidebar, 6rem is a min height on the first row
-  "lg:grid-cols-[1fr_16rem] lg:grid-rows-[minmax(6rem,auto)_auto_1fr_auto] lg:content-center-safe",
-  "print:grid-cols-[1fr_max-content_1fr] print:grid-rows-[auto_1fr] print:gap-0",
-];
 ---
 
-<Layout title={`${puzzle.name} · Skub`} bodyClass={bodyClass} ogImage={`${url.origin}/puzzles/${slug}/og-image`}>
+<Layout title={`${puzzle.name} · Skub`} ogImage={`${url.origin}/puzzles/${slug}/og-image${levelQuery(getLevelParam(url.searchParams))}`}>
   <Main>
     <Header back={back} />
 
@@ -134,9 +154,12 @@ const bodyClass = [
       slug={slug!}
       name={name}
       stars={stars}
-      href={url.href}
-      puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, minMoves: puzzle.minMoves }}
+      levelVsTop={levelVsTop}
+      href={boardUrl.href}
+      puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves }}
       hasSolved={isSolved(slug!, progress)}
+      hintUsed={hintUsed}
+      hasHintLimit={!isDev}
       bestMoves={play.flash ? undefined : progress.progress[slug!]}
     >
       <h1 slot="title" class="text-text-1">
@@ -148,21 +171,36 @@ const bodyClass = [
         />
       </h1>
 
+      {!isTutorialDone(profile, progress) && <TutorialNudge slot="nudge" />}
+      {isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber() && <EditPuzzle slot="nudge" slug={slug!} />}
       {state.kind === "error" && <PuzzleError slot="error" href={startOver.href} />}
     </PuzzleRoot>
   </Main>
 
-  {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} moves={play.moves} backHref={back.href} />}
+  {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} level={play.level} moves={play.moves} backHref={back.href} />}
 
+  {state.kind === "pick" && <LevelDialog slug={slug!} levels={state.levels} />}
+
+  {state.kind === "feedback" && (
+    <FeedbackDialog
+      step={state.step}
+      puzzle={puzzle}
+      closeHref={getFeedbackCloseHref(url.href)}
+      source={getFeedbackSource(url)}
+      id={crypto.randomUUID()}
+      email={profile.email}
+      nextHref={nextHref}
+    />
+  )}
 
   {state.kind === "celebrate" && (
     <CelebrationDialog
       slug={slug!}
-      href={url.href}
-      back={back}
+      href={boardUrl.href}
       stars={state.stars}
       isPerfect={play.moves.length === minMoves}
       flash={play.flash}
+      level={play.level}
       action={celebrationAction}
       nextHref={nextHref}
       isRated={progress.rated.includes(slug!)}
@@ -170,3 +208,11 @@ const bodyClass = [
     />
   )}
 </Layout>
+
+<script>
+  import { openAsModal } from "@/lib/modal-dialog";
+
+  // The Name, Level, Feedback and Celebration dialogs render outside the island.
+  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
+
+</script>

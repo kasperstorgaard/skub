@@ -325,8 +325,8 @@ M solves per month, no caching of reads.
 - Placement for a player on another continent; all calls came from Denmark.
 - A real ceiling for one object (1,000/s); the client was the limit.
 - Rows written per solve weren't measured (`rowsWritten` is on the cursor).
-- The edge cache in front of reads (design.md/architecture.md Caching), so the
-  read numbers are uncached DO reads.
+- The edge cache in front of reads (design.md/architecture.md Caching; since
+  dropped, decision 68), so the read numbers are uncached DO reads.
 - B4's result page: the solutions page and the new-path star would need either
   an eventual view or a path-claim answer in the response.
 

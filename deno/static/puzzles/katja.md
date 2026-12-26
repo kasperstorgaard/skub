@@ -6,6 +6,7 @@ difficulty: medium
 minMoves: 8
 number: 225
 flashStart: G4H4-H1H3
+easyStart: G4H4-H1H3
 ---
 
 ```

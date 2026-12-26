@@ -80,7 +80,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   `bun test`. Each imports `test` from `bun:test`; `@std/assert` comes from npm
   (`@jsr/std__assert`). The port is scripted (`Deno.test(` → `test(` plus one
   import). Vitest is the fallback runner. New `game/` tests join them: the
-  offline-set function (10 unsolved at random, daily always in, released only).
+  offline-set function (10 unsolved at random, onboarding first, daily always
+  in, released only).
 
 - **Why:** the copied code must keep its behaviour on the new runtime. The tests
   prove it.
@@ -117,8 +118,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 - **What:** the new app's jobs in the root workflows, path-filtered to `web/**`
   (see [rollout.md](rollout.md#repo-shape)): Oxfmt, Oxlint, `tsc`, `bun test`,
-  build, CSS budget, a per-branch preview, and `web/`'s own e2e suite against
-  that preview.
+  build, CSS budget, and `web/`'s own e2e suite against the per-branch preview
+  Workers Builds deploys (CI waits for its check run).
 - **Tooling notes:**
   - Always `bunx --bun` for Playwright and Oxlint, or they silently run on Node
     through their shebang.
@@ -143,27 +144,35 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 ## Per-push previews
 
-- **What:** every push to a stack's tip (or a lone PR) deploys its own Worker
-  Preview, `<branch-slug>-<short
-  sha>`, and e2e runs against that one. Its DO
-  namespaces are new, so the store is empty by construction: no reset endpoint.
-  The only test-only code is the seeding endpoints (`POST /api/e2e/users`,
-  `POST /api/e2e/solutions`), behind `E2E_SECRET`, which is bound on previews
-  only. A second preview named after the branch is deployed too, as the stable
-  URL for humans. Lower PRs of a stack get unit checks, lint and build but no
-  preview and no e2e; the tip's e2e covers the whole stack, since it diffs
-  against main. A PR is a tip when no open PR uses its branch as base.
+- **What:** Workers Builds deploys a Worker Preview per push
+  (`<branch-slug>-<short sha>`, via `web/scripts/preview-deploy.sh`; no build
+  watch paths, so every push builds,
+  [decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)),
+  and e2e runs against that one. CI waits for the "Workers Builds: skub" check
+  run on the head SHA, derives the URL from the name and waits for it to answer.
+  Its DO namespaces are new, so the store is empty by construction: no reset
+  endpoint. The only test-only code is the seeding endpoints
+  (`POST /api/e2e/users`, `POST /api/e2e/solutions`, `POST /api/e2e/sessions`),
+  behind `E2E_SECRET`, which is bound on previews only. A second preview named
+  after the branch is deployed too, as the stable URL for humans. Lower PRs of a
+  stack get previews and unit checks, lint and build but no e2e; the tip's e2e
+  covers the whole stack, since it diffs against main. A PR is a tip when no
+  open PR uses its branch as base.
 - **Why:** e2e starts from clean data on every run. Today all previews share one
   database.
 - **When:** spiked, wired in step 2.
 - **Done when:** two runs can't see each other's data, and the app's only
   test-only code is those seeding endpoints, absent in production.
-- **Cleanup:** the push's preview lives only for its e2e run: a job deletes it
-  afterwards, pass or fail (`cf previews delete <name> --worker skub --force`).
-  The branch preview is deleted when the PR closes, and when a PR is stacked on
-  top of its branch (the old tip's). The binding limit is the account-wide 100
-  Durable Object namespaces on Free, about 6 per preview (one per DO class);
-  eviction at 100 previews per Worker is only a backstop.
+- **Cleanup:** Builds doesn't delete previews. The push's preview lives only for
+  its e2e run: a CI job deletes it afterwards, pass or fail
+  (`cf previews delete <name> --worker skub --force`). A lower stack PR's push
+  preview is deleted once its e2e is skipped. Every PR's branch preview is
+  deleted when the PR closes. A sweep every 6 hours (`web-preview-sweep.yml`)
+  deletes the rest: previews of drafts, branches without a PR, PRs without
+  `web/` changes and failed runs, found from GitHub's recent commits and
+  branches since preview names are deterministic. The binding limit is the
+  account-wide 100 Durable Object namespaces on Free, about 6 per preview (one
+  per DO class); eviction at 100 previews per Worker is only a backstop.
 - Through `cf`; there is no Wrangler.
 - **Status:** done in the spike: `cf previews deploy --preview-name`, a fresh
   preview per push. The DO must be reached through `exports`; a named binding
@@ -192,11 +201,12 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **What:** `web/`'s suite only. Two Playwright projects: `mobile` (phone
   viewport, touch, JS on, WebKit with an iPhone profile; WebKit is the lead's
   suggestion) and `desktop-nojs` (desktop Chromium, JS off). Every test runs in
-  both unless tagged `@js-only` (offline, hints, solver), `@desktop-only` /
+  both unless tagged `@js-only` (hints, solver), `@desktop-only` /
   `@mobile-only` (layout) or `@nojs-only` (rare no-JS fallbacks); each project
-  uses `grepInvert` on the tags it doesn't cover. Tests use `getByRole` and
-  `getByLabel` only, never CSS selectors. A few lean tests cover keyboard play,
-  focus into and out of dialogs, and skip links. No axe.
+  uses `grepInvert` on the tags it doesn't cover. `@offline` tests run only in a
+  third project, `mobile-offline` (Chromium, phone profile). Tests use
+  `getByRole` and `getByLabel` only, never CSS selectors. A few lean tests cover
+  keyboard play, focus into and out of dialogs, and skip links. No axe.
 - **Why:** it enforces "JS changes presentation, not outcome", and tests the
   accessible names. See
   [decision 57](decisions.md#57-e2e-matrix-and-accessibility-through-e2e).
@@ -287,7 +297,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   covers.
 - **When:** step 2, the first step that wires the cookie code in `server/`.
 - **Done when:** both fixtures decode to the values the Deno app wrote, and
-  re-encoding them round-trips.
+  re-encoding the progress one round-trips. The profile one is only read: `web/`
+  no longer writes `skillLevel`.
 
 ## Cookie continuity check
 
@@ -312,32 +323,45 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 ## Service worker manifest plugin
 
-- **What:** a small Vite plugin that emits every hashed asset of the build and a
-  build version, inlined into `sw.ts`. Pages carry the version as `x-build`.
-  Assets only: the puzzle pages to cache come from the per-visit offline set.
-- **Why:** the service worker precaches every asset from it and keeps per-build
-  asset lists in IndexedDB, pruned on activate, so an old tab keeps working.
-- **Not spiked:** the hourly `registration.update()` and the full reload when
-  `x-build` changes during a `ClientRouter` swap.
+- **What:** an Astro integration that inlines every hashed asset of the build
+  and a build version into `sw.ts`. Pages carry the version as `x-build`. Assets
+  only: the puzzle pages to cache come from the per-visit offline set.
+- **Why:** the service worker precaches every asset from it into a cache per
+  build, pruned on activate, so an old tab keeps working.
 - **When:** step 5.
 - **Done when:** the manifest matches the build and holds no puzzle URLs.
+- **Status:** landed (`web/integrations/service-worker.ts`). The list is read
+  from the built `_astro/` folder, and the version is also defined as
+  `BUILD_VERSION`, which the middleware sends as `x-build`.
 
 ## Offline e2e
 
-- **What:** Playwright offline emulation, in the new app only. Scenarios:
+- **What:** Playwright offline emulation, in the new app only, on mobile
+  Chromium: Playwright's WebKit runs the service worker but fails every page
+  load under `setOffline`. Offline on Safari is checked by hand. Scenarios:
   - Solve in a tunnel (requests hang) → the player stays in place with the
     offline solution dialog → reconnect → "saved".
   - The same for a named and an unnamed player (the queued name).
-  - A `ClientRouter` navigation to an uncached page → the offline overlay → wait
-    → the navigation continues.
   - A full page load offline → offline Home → the return dialog once online.
+  - An uncached page that hangs gets offline Home after ~3 s.
   - A lost response replays without a duplicate solve.
-  - The first visit caches the tutorial and the first set.
+  - The first visit caches the first set, onboarding puzzles first.
   - Offline "Play next" lands on a cached page.
   - The cap of 50 holds: over it, solved puzzles go first, then the oldest.
   - From the spike: offline navigation between cached pages, islands hydrating
-    on a cached page (the `ignoreVary` regression), an old tab surviving a
-    deploy, a form sent before hydration going to the network.
+    on a cached page (the `ignoreVary` regression), a form sent before hydration
+    going to the network.
+- **By hand:** an old tab surviving a deploy needs two builds on one address,
+  and CI tests the per-push previews, which have one each. The branch preview
+  keeps its address, so two pushes to it are a real deploy: check there that an
+  old tab keeps its build's cache. When the worker's caching changes, also build
+  twice (the second with a changed solver, so a chunk's name differs), serve
+  each build's `sw.js` and `_astro/` from a throwaway static server that sends
+  `x-build` on pages and can switch builds, and drive it with headless Chromium:
+  - an old tab loads a chunk it hadn't loaded, after the new worker activates;
+  - its cache goes once it is closed and a later build activates;
+  - a tab without a note keeps every cache. Poll with `page.evaluate`:
+    `waitForFunction` doesn't wait on an async predicate.
 - **Why:** the outbox and cache are invisible until they fail.
 - **When:** step 5.
 - **Done when:** every scenario passes on the preview.

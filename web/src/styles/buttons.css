@@ -65,7 +65,10 @@
     font-size: var(--text-3);
   }
 
-  .btn:is(:hover, :focus):not([disabled], [aria-disabled]),
+  .btn:is(:hover, :focus, [aria-current="true"]):not(
+      [disabled],
+      [aria-disabled]
+    ),
   .icon-btn:is(:hover, :focus):not([disabled], [aria-disabled]) {
     cursor: pointer;
     color: var(--btn-active-text);
@@ -86,6 +89,16 @@
     ) {
     color: var(--color-text-1);
     background-color: var(--color-surface-2);
+  }
+
+  /* Sets a secondary CTA off from the content: short, faded at both ends */
+  .cta-divider {
+    inline-size: 50%;
+    margin: 0;
+    border: 0;
+    block-size: var(--border-size-1);
+    background-color: var(--color-surface-3);
+    mask-image: linear-gradient(to right, transparent, #000, transparent);
   }
 
   .btn:is([disabled], [aria-disabled]),

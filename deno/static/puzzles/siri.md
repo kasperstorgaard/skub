@@ -6,6 +6,8 @@ createdAt: 2026-03-03T14:34:35.907Z
 difficulty: hard
 minMoves: 10
 flashStart: C5C1-H1-H8
+mediumStart: C5C1-H1
+easyStart: C5C1-H1-H8-G2G7
 ---
 
 ```

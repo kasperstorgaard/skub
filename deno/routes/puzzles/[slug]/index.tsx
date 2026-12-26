@@ -375,7 +375,6 @@ export default define.page<typeof handler>(function PuzzleDetails(props) {
           <CelebrationDialog
             href={href}
             puzzle={puzzle}
-            back={back}
             celebrationData={celebrationData}
             celebrationError={celebrationError}
             isFlash={isFlashOn}

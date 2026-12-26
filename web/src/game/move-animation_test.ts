@@ -5,6 +5,7 @@ import {
   getFallingPiece,
   getPortalLoop,
   getPortalWarp,
+  getReplay,
   trackPieces,
 } from "./move-animation.ts";
 
@@ -278,4 +279,67 @@ test("getPortalLoop() should be null with no moves", () => {
   );
 
   assertEquals(result, null);
+});
+
+test("getReplay() should give each move's slide for the piece it moves", () => {
+  const result = getReplay(
+    {
+      pieces: [
+        { x: 0, y: 0, type: "puck" },
+        { x: 4, y: 4, type: "blocker" },
+      ],
+      walls: [],
+      holes: [],
+      portals: [],
+    },
+    [
+      [
+        { x: 4, y: 4 },
+        { x: 7, y: 4 },
+      ],
+    ],
+  );
+
+  assertEquals(
+    result.stops.map((stop) => [stop.id, stop.dropped]),
+    [["b_1", false]],
+  );
+});
+
+test("getReplay() should give a piece a hole swallows at the cell it fell into", () => {
+  const result = getReplay(
+    {
+      pieces: [{ x: 0, y: 0, type: "puck" }],
+      walls: [],
+      holes: [{ x: 3, y: 0 }],
+      portals: [],
+    },
+    [
+      [
+        { x: 0, y: 0 },
+        { x: 3, y: 0 },
+      ],
+    ],
+  );
+
+  assertEquals(result.dropped, [{ x: 3, y: 0, type: "puck", id: "p_0" }]);
+});
+
+test("getReplay() should skip a move that does not play", () => {
+  const result = getReplay(
+    {
+      pieces: [{ x: 0, y: 0, type: "puck" }],
+      walls: [],
+      holes: [],
+      portals: [],
+    },
+    [
+      [
+        { x: 5, y: 5 },
+        { x: 6, y: 5 },
+      ],
+    ],
+  );
+
+  assertEquals(result.stops, []);
 });

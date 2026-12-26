@@ -1,108 +1,334 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { pickRecommendedSlug } from "@/game/recommendation.ts";
-import type { Difficulty } from "@/game/types.ts";
+import { pickDaySet, pickRecommendedSlug } from "@/game/recommendation.ts";
 
-// Onboarding puzzles live only in the manifest, the dailies in both lists.
-const manifest = [
-  { slug: "tutorial", onboardingLevel: 1 },
-  { slug: "lars", onboardingLevel: 2 },
-  { slug: "lone", onboardingLevel: 3 },
-  { slug: "loke" },
-];
+test("pickRecommendedSlug() gives the tutorial until it is done", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: false },
+    { progress: {}, levels: {} },
+    { manifest: [{ slug: "tutorial", onboardingLevel: 1 }], entries: [] },
+  );
 
-function daily(slug: string, difficulty: Difficulty, isFuture = false) {
-  return { slug, minMoves: 8, difficulty, isFuture };
-}
-
-const entries = [
-  daily("today", "easy"),
-  daily("yesterday", "medium"),
-  daily("last-week", "hard"),
-  daily("last-month", "ultra"),
-  daily("tomorrow", "easy", true),
-];
-
-// Always picks the first candidate
-const pool = { manifest, entries, dailySlug: "today", random: () => 0 };
-
-test("pickRecommendedSlug() gives a new player the tutorial", () => {
-  assertEquals(pickRecommendedSlug({ skillLevel: null }, {}, pool), "tutorial");
+  assertEquals(result, "tutorial");
 });
 
-test("pickRecommendedSlug() gives a beginner the first onboarding puzzle", () => {
-  assertEquals(
-    pickRecommendedSlug({ skillLevel: "beginner" }, {}, pool),
-    "lars",
+test("pickRecommendedSlug() gives the first onboarding puzzle after the tutorial", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: {}, levels: {} },
+    {
+      manifest: [
+        { slug: "tutorial", onboardingLevel: 1 },
+        { slug: "lone", onboardingLevel: 3 },
+        { slug: "lars", onboardingLevel: 2 },
+      ],
+      entries: [],
+    },
   );
+
+  assertEquals(result, "lars");
 });
 
-test("pickRecommendedSlug() gives a beginner the next unsolved onboarding puzzle", () => {
-  const bestMoves = { lars: 6 };
-
-  assertEquals(
-    pickRecommendedSlug({ skillLevel: "beginner" }, bestMoves, pool),
-    "lone",
+test("pickRecommendedSlug() gives the next unsolved onboarding puzzle", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: { lars: 6 }, levels: {} },
+    {
+      manifest: [
+        { slug: "lars", onboardingLevel: 2 },
+        { slug: "lone", onboardingLevel: 3 },
+      ],
+      entries: [],
+    },
   );
+
+  assertEquals(result, "lone");
 });
 
-test("pickRecommendedSlug() keeps a beginner on the last onboarding puzzle once all are solved", () => {
-  const bestMoves = { lars: 6, lone: 9 };
-
-  assertEquals(
-    pickRecommendedSlug({ skillLevel: "beginner" }, bestMoves, pool),
-    "lone",
+test("pickRecommendedSlug() gives an unplayed puzzle once onboarding is solved", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: { lars: 6, yesterday: 9 }, levels: { yesterday: "medium" } },
+    {
+      manifest: [{ slug: "lars", onboardingLevel: 2 }],
+      entries: [
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+        { slug: "last-week", minMoves: 12, isFuture: false },
+      ],
+      random: () => 0,
+    },
   );
+
+  assertEquals(result, "last-week");
 });
 
-test("pickRecommendedSlug() gives an intermediate player an unplayed easy or medium puzzle", () => {
-  const bestMoves = { "last-week": 8 };
-
-  assertEquals(
-    pickRecommendedSlug({ skillLevel: "intermediate" }, bestMoves, pool),
-    "yesterday",
+test("pickRecommendedSlug() skips a puzzle that isn't released yet", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: {}, levels: {} },
+    {
+      manifest: [],
+      entries: [
+        { slug: "tomorrow", minMoves: 8, isFuture: true },
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+      ],
+      random: () => 0,
+    },
   );
+
+  assertEquals(result, "yesterday");
 });
 
-test("pickRecommendedSlug() gives an expert an unplayed hard puzzle", () => {
-  const bestMoves = { yesterday: 9 };
-
-  assertEquals(
-    pickRecommendedSlug({ skillLevel: "expert" }, bestMoves, pool),
-    "last-week",
+test("pickRecommendedSlug() skips today's daily", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: {}, levels: {} },
+    {
+      manifest: [],
+      entries: [
+        { slug: "today", minMoves: 8, isFuture: false },
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+      ],
+      dailySlug: "today",
+      random: () => 0,
+    },
   );
-});
 
-test("pickRecommendedSlug() never gives the daily, even when it's the only one unplayed", () => {
-  const bestMoves = { yesterday: 9, "last-week": 10, "last-month": 8 };
-
-  // Everything is played, so it falls back to the non-optimal ones
-  assertEquals(
-    pickRecommendedSlug({ skillLevel: "expert" }, bestMoves, pool),
-    "yesterday",
-  );
+  assertEquals(result, "yesterday");
 });
 
 test("pickRecommendedSlug() gives a non-optimal puzzle once all are played", () => {
-  const bestMoves = {
-    today: 8,
-    yesterday: 8,
-    "last-week": 11,
-    "last-month": 8,
-  };
-
-  assertEquals(
-    pickRecommendedSlug({ skillLevel: "expert" }, bestMoves, pool),
-    "last-week",
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    {
+      progress: { yesterday: 8, "last-week": 11 },
+      levels: { yesterday: "medium", "last-week": "hard" },
+    },
+    {
+      manifest: [],
+      entries: [
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+        { slug: "last-week", minMoves: 10, isFuture: false },
+      ],
+      random: () => 0,
+    },
   );
+
+  assertEquals(result, "last-week");
 });
 
-test("pickRecommendedSlug() gives loke once everything released is perfected", () => {
-  const bestMoves = { yesterday: 8, "last-week": 8, "last-month": 8 };
-
-  assertEquals(
-    pickRecommendedSlug({ skillLevel: "expert" }, bestMoves, pool),
-    "loke",
+test("pickRecommendedSlug() doesn't count a lower level's perfect as perfected", () => {
+  // Medium leaves 8 of the 10 moves, so 8 is perfect there and short of hard
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: { "last-week": 8 }, levels: { "last-week": "medium" } },
+    {
+      manifest: [],
+      entries: [{ slug: "last-week", minMoves: 10, isFuture: false }],
+      random: () => 0,
+    },
   );
+
+  assertEquals(result, "last-week");
+});
+
+test("pickRecommendedSlug() gives loke once all but the daily are perfected", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    {
+      progress: { yesterday: 8, "last-week": 10 },
+      levels: { yesterday: "medium", "last-week": "hard" },
+    },
+    {
+      manifest: [],
+      entries: [
+        { slug: "today", minMoves: 8, isFuture: false },
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+        { slug: "last-week", minMoves: 10, isFuture: false },
+      ],
+      dailySlug: "today",
+    },
+  );
+
+  assertEquals(result, "loke");
+});
+
+test("pickRecommendedSlug() picks an unsolved puzzle from the day's set", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: { yesterday: 8 }, levels: { yesterday: "medium" } },
+    {
+      manifest: [],
+      entries: [
+        { slug: "last-month", minMoves: 8, isFuture: false },
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+        { slug: "last-week", minMoves: 8, isFuture: false },
+      ],
+      daySet: ["yesterday", "last-week"],
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, "last-week");
+});
+
+test("pickRecommendedSlug() picks outside the day's set once it is solved", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: { yesterday: 8 }, levels: { yesterday: "medium" } },
+    {
+      manifest: [],
+      entries: [
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+        { slug: "last-month", minMoves: 8, isFuture: false },
+      ],
+      daySet: ["yesterday"],
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, "last-month");
+});
+
+test("pickRecommendedSlug() skips the current puzzle", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: {}, levels: {} },
+    {
+      manifest: [],
+      entries: [
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+        { slug: "last-week", minMoves: 8, isFuture: false },
+      ],
+      current: "yesterday",
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, "last-week");
+});
+
+test("pickRecommendedSlug() skips the current onboarding puzzle", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: {}, levels: {} },
+    {
+      manifest: [
+        { slug: "lars", onboardingLevel: 2 },
+        { slug: "lone", onboardingLevel: 3 },
+      ],
+      entries: [],
+      current: "lars",
+    },
+  );
+
+  assertEquals(result, "lone");
+});
+
+test("pickRecommendedSlug() gives loke when only the current puzzle is left", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: {}, levels: {} },
+    {
+      manifest: [],
+      entries: [{ slug: "yesterday", minMoves: 8, isFuture: false }],
+      current: "yesterday",
+    },
+  );
+
+  assertEquals(result, "loke");
+});
+
+test("pickDaySet() takes ten puzzles besides the daily", () => {
+  const result = pickDaySet(
+    { progress: {} },
+    {
+      manifest: [
+        { slug: "p1", number: 1 },
+        { slug: "p2", number: 2 },
+        { slug: "p3", number: 3 },
+        { slug: "p4", number: 4 },
+        { slug: "p5", number: 5 },
+        { slug: "p6", number: 6 },
+        { slug: "p7", number: 7 },
+        { slug: "p8", number: 8 },
+        { slug: "p9", number: 9 },
+        { slug: "p10", number: 10 },
+        { slug: "p11", number: 11 },
+        { slug: "p12", number: 12 },
+      ],
+      today: 12,
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, [
+    "p11",
+    "p10",
+    "p9",
+    "p8",
+    "p7",
+    "p6",
+    "p5",
+    "p4",
+    "p3",
+    "p2",
+    "p12",
+  ]);
+});
+
+test("pickDaySet() puts the unsolved onboarding puzzles first, in order", () => {
+  const result = pickDaySet(
+    { progress: {} },
+    {
+      manifest: [
+        { slug: "today", number: 2 },
+        { slug: "yesterday", number: 1 },
+        { slug: "lone", onboardingLevel: 3, hidden: true },
+        { slug: "lars", onboardingLevel: 2, hidden: true },
+        { slug: "tutorial", onboardingLevel: 1, hidden: true },
+      ],
+      today: 2,
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, ["lars", "lone", "yesterday", "today"]);
+});
+
+test("pickDaySet() leaves out solved puzzles, the daily aside", () => {
+  const result = pickDaySet(
+    { progress: { lars: 4, yesterday: 8, today: 8 } },
+    {
+      manifest: [
+        { slug: "today", number: 3 },
+        { slug: "yesterday", number: 2 },
+        { slug: "last-week", number: 1 },
+        { slug: "lars", onboardingLevel: 2, hidden: true },
+      ],
+      today: 3,
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, ["last-week", "today"]);
+});
+
+test("pickDaySet() leaves out unreleased and hidden puzzles", () => {
+  const result = pickDaySet(
+    { progress: {} },
+    {
+      manifest: [
+        { slug: "tomorrow", number: 3 },
+        { slug: "today", number: 2 },
+        { slug: "loke", hidden: true },
+        { slug: "yesterday", number: 1 },
+      ],
+      today: 2,
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, ["yesterday", "today"]);
 });

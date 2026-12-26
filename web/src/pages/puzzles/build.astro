@@ -1,0 +1,30 @@
+---
+import { Header } from "@/components/header.tsx";
+import { Main } from "@/components/main.tsx";
+import { player as playerStore } from "@/db/store.ts";
+import { newPuzzleDraft } from "@/game/draft.ts";
+import { parsePuzzle } from "@/game/parser.ts";
+import { EditorRoot } from "@/islands/editor-root.tsx";
+import Layout from "@/layouts/layout.astro";
+
+const { id, profile } = Astro.locals.player;
+
+// Autosave: the draft is stored as it is, however unfinished.
+if (Astro.request.method === "POST") {
+  const markdown = String((await Astro.request.formData()).get("markdown"));
+  parsePuzzle(markdown, { validate: false });
+  await playerStore(id).patchProfile({ draft: markdown });
+  return Astro.redirect("/puzzles/build", 303);
+}
+
+const record = await playerStore(id).getProfile();
+const puzzle = record?.draft ? parsePuzzle(record.draft, { validate: false }) : newPuzzleDraft(Date.now());
+---
+
+<Layout title="Build a puzzle · Skub">
+  <Main className="lg:relative">
+    <Header back={{ href: "/" }} />
+
+    <EditorRoot client:load href={Astro.url.href} puzzle={puzzle} email={profile.email} />
+  </Main>
+</Layout>

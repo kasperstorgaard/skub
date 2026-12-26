@@ -76,9 +76,42 @@ export class PuzzlePage {
     return this;
   }
 
+  // The lightbulb tool; its name flips to "Hint used" once the allowance is spent
+  get hintButton() {
+    return this.page.getByRole("button", { name: /Get a hint|Hint used/ });
+  }
+
+  // The board's highlighted target for a move
+  hintedMove(move: Move) {
+    return this.page.getByRole("link", {
+      name: `move to ${move[1].x},${move[1].y}`,
+      exact: true,
+    });
+  }
+
   // Whichever dialog a solve opens: the celebration, or the name prompt
   get dialogHeading() {
     return this.page.getByRole("dialog").getByRole("heading");
+  }
+
+  // The solutions page's nudge, opening the rating dialog over it
+  get rateItLink() {
+    return this.page.getByRole("link", { name: "Rate it" });
+  }
+
+  async gotoSolutions(slug: string) {
+    await this.page.goto(`${BASE_URL}/puzzles/${slug}/solutions`);
+    return this;
+  }
+
+  get feedbackDialog() {
+    const dialog = this.page.getByRole("dialog");
+    return {
+      // The radios are visually hidden; their labels take the click
+      pickDifficulty: (label: string) =>
+        dialog.locator("label", { hasText: label }).click(),
+      send: () => dialog.getByRole("button", { name: "Send" }).click(),
+    };
   }
 
   get tutorialNudge() {
@@ -101,6 +134,7 @@ export class PuzzlePage {
       // Two guides can land on the same cell; either leaves the same board.
       await this.page.getByRole("link", {
         name: `move to ${move[1].x},${move[1].y}`,
+        exact: true,
       }).first().click();
     }
     return this;

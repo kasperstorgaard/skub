@@ -1,0 +1,100 @@
+---
+import { Header } from "@/components/header.tsx";
+import { Main } from "@/components/main.tsx";
+import { PuzzleError } from "@/components/puzzle-error.tsx";
+import { PuzzleName } from "@/components/puzzle-name.tsx";
+import { TutorialDialog } from "@/components/tutorial-dialog.tsx";
+import { TutorialWatchButton } from "@/components/tutorial-watch-button.tsx";
+import { player as playerStore } from "@/db/store.ts";
+import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
+import { derivePlayState } from "@/game/puzzle-state.ts";
+import { getOnboardingLabel } from "@/game/recommendation.ts";
+import { getTutorialHref, getTutorialReplayHref, getTutorialStep, isTutorialPlaying, TUTORIAL_SOLUTION } from "@/game/tutorial.ts";
+import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
+import Layout from "@/layouts/layout.astro";
+import { isHintUsed, writeProfileCookie } from "@/server/cookies.ts";
+import { withProfileUpdate } from "@/server/player.ts";
+import { getTutorialPuzzle } from "@/server/puzzles.ts";
+import { readEnv } from "@/server/read-env.ts";
+
+const puzzle = await getTutorialPuzzle();
+if (!puzzle) return new Response(null, { status: 404 });
+
+const { url } = Astro;
+const { id, profile } = Astro.locals.player;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const headers = new Headers({ location: "/" });
+
+  // A solve made on the board lands on its solved board; "I'm ready" goes home.
+  if (form.has("moves")) {
+    const action = parseSolve(puzzle.slug, form, url);
+    const moves = getSolveMoves(action, puzzle);
+    if (!moves) return Astro.redirect(getSolveErrorHref(action), 303);
+    headers.set("location", getSolveHref(action));
+  }
+
+  if (!profile.tutorialDone) {
+    await playerStore(id).patchProfile({ tutorialDone: true });
+    const { cookieSigningKey: secret, secure } = readEnv();
+    await writeProfileCookie(headers, withProfileUpdate(profile, { tutorialDone: true }), { secret, secure });
+  }
+  return new Response(null, { status: 303, headers });
+}
+
+const isDev = readEnv().appEnvironment === "development";
+const play = derivePlayState(url, puzzle);
+const step = play.error ? null : getTutorialStep(url.searchParams, play);
+const mode = url.searchParams.get("mode");
+// Picking a piece or moving drops `mode=solve` from the links; the board stays playable
+const solving = mode !== "replay" && isTutorialPlaying(url.searchParams, play);
+// No hint limit in dev.
+const hintUsed = !isDev && isHintUsed(Astro.request.headers);
+---
+
+<Layout title="Tutorial · Skub">
+  <Main>
+    <Header back={{ href: "/", label: "Go to home" }} />
+
+    {/* The island posts a solve once it has a name: this one only turns that on */}
+    <PuzzleRoot
+      client:load
+      slug={puzzle.slug}
+      name="tutorial"
+      stars={[]}
+      levelVsTop="same"
+      href={url.href}
+      puzzle={{ board: puzzle.board, minMoves: puzzle.minMoves }}
+      hasSolved={false}
+      hintUsed={hintUsed}
+      hasHintLimit={!isDev}
+      readonly={!solving}
+      replay={mode === "replay"}
+    >
+      <h1 slot="title" class="text-text-1">
+        <PuzzleName puzzle={puzzle} lead={getOnboardingLabel(1)} />
+      </h1>
+
+      {play.error && <PuzzleError slot="error" href={getTutorialHref("solve")} />}
+    </PuzzleRoot>
+
+    {solving && !play.solved && <TutorialWatchButton href={getTutorialReplayHref(TUTORIAL_SOLUTION)} />}
+  </Main>
+
+  {step && <TutorialDialog step={step} replaySeconds={play.moves.length} />}
+</Layout>
+
+<script>
+  import { openAsModal } from "@/lib/modal-dialog";
+
+  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
+
+  // The replay's dialog is invisible until it fades in: it takes no focus before
+  document.querySelectorAll<HTMLDialogElement>("dialog[data-replay]").forEach((dialog) => {
+    dialog.inert = true;
+    dialog.addEventListener("animationend", (event) => {
+      if (event.target === dialog) dialog.inert = false;
+    });
+  });
+</script>

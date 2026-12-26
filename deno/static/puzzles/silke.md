@@ -6,6 +6,7 @@ difficulty: medium
 minMoves: 7
 number: 200
 flashStart: E8B8
+easyStart: E8B8
 ---
 
 ```

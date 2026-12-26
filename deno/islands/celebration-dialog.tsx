@@ -1,5 +1,4 @@
 import { type Signal } from "@preact/signals";
-import { clsx } from "clsx/lite";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
 import { DialogActions, DISMISS } from "#/components/dialog-actions.tsx";
@@ -38,7 +37,6 @@ export type CelebrationData = {
 type Props = {
   href: Signal<string>;
   puzzle: Signal<Puzzle>;
-  back: { href: string; label: string };
   celebrationData: Signal<CelebrationData | null>;
   celebrationError: Signal<boolean>;
   /** A Flash solve: off the leaderboard, so no link to it. */
@@ -53,7 +51,6 @@ export function CelebrationDialog(
   {
     href,
     puzzle,
-    back,
     celebrationData,
     celebrationError,
     isFlash,
@@ -67,6 +64,7 @@ export function CelebrationDialog(
     [destination?.x, destination?.y],
   );
   const [minElapsed, setMinElapsed] = useState(false);
+  const [closed, setClosed] = useState(false);
 
   const state = useMemo(() => decodeState(href.value), [href.value]);
 
@@ -88,13 +86,14 @@ export function CelebrationDialog(
   );
 
   // Gives way to any dialog named in the URL: one dialog at a time.
-  const isOpen = hasSolution && minElapsed && !dialog;
+  const isOpen = hasSolution && minElapsed && !dialog && !closed;
 
   // Wait for the board ripple transition before opening. Resets when the
-  // user undoes back across the solve.
+  // user undoes back across the solve, so the next solve celebrates again.
   useEffect(() => {
     if (!hasSolution) {
       setMinElapsed(false);
+      setClosed(false);
       return;
     }
     const timer = setTimeout(() => setMinElapsed(true), rippleDuration);
@@ -111,12 +110,12 @@ export function CelebrationDialog(
       isNewPath: false,
       flash: !!isFlash,
     });
-  const getRateHref = (from: "prompted" | "celebration") => {
+  const rateHref = (() => {
     const url = new URL(href.value);
     url.searchParams.set("dialog", "feedback");
-    url.searchParams.set("from", from);
+    url.searchParams.set("from", "prompted");
     return url.href;
-  };
+  })();
   // Rate holds the main slot until it's rated; then the link is enough
   const isRatePrimary = action === "rate" && !isRated.value;
   const headline = !isPerfect
@@ -126,7 +125,11 @@ export function CelebrationDialog(
     : "Perfect!";
 
   return (
-    <Dialog open={isOpen} className="w-full overflow-visible">
+    <Dialog
+      open={isOpen}
+      onDismiss={() => setClosed(true)}
+      className="w-full overflow-visible"
+    >
       {/* Overflow visible: the stars fly in from outside the dialog */}
       <div className="flex flex-col gap-fl-2">
         {/* The payoff, beside the headline so nothing shifts when it lands */}
@@ -163,37 +166,19 @@ export function CelebrationDialog(
       </div>
 
       <DialogActions
-        // One way out: another go if it wasn't perfect, otherwise back. Beside
-        // it, always, rating, for those who came wanting to say something.
+        // Close it and look at the board, or another go.
         dismiss={
           <div className="flex flex-wrap justify-center gap-x-fl-2 gap-y-1">
-            {isPerfect
-              ? (
-                <a href={back.href} className={DISMISS}>
-                  {back.label}
-                </a>
-              )
-              : (
-                <a href={getResetHref(href.value)} className={DISMISS}>
-                  Play it again
-                </a>
-              )}
-
-            {!isRatePrimary && (
-              <a
-                href={getRateHref("celebration")}
-                data-router
-                // Drawn underline: text-decoration skips the icon, this spans it
-                className={clsx(
-                  DISMISS,
-                  "inline-flex items-center gap-1 pb-[3px] no-underline",
-                  "bg-[linear-gradient(currentColor,currentColor)] bg-no-repeat",
-                  "bg-bottom bg-[length:100%_1px] hover:bg-[length:100%_2px]",
-                )}
-              >
-                <Icon icon={ChatCircleDots} /> Rate it
-              </a>
-            )}
+            <button
+              type="button"
+              onClick={() => setClosed(true)}
+              className={DISMISS}
+            >
+              Close
+            </button>
+            <a href={getResetHref(href.value)} className={DISMISS}>
+              Play again
+            </a>
           </div>
         }
       >
@@ -210,7 +195,7 @@ export function CelebrationDialog(
         {isRatePrimary
           ? (
             <a
-              href={getRateHref("prompted")}
+              href={rateHref}
               data-router
               className="btn"
               autoFocus

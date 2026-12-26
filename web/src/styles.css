@@ -365,6 +365,25 @@
 }
 
 @layer base {
+  /* Reduced motion: everything snaps. Important, so it beats inline styles and
+     utilities (the earliest layer wins among important declarations). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01s !important;
+      scroll-behavior: auto !important;
+    }
+
+    /* A replay keeps its per-move timing; its easing snaps each move */
+    [data-replay],
+    [data-replay] > * {
+      animation-duration: var(--replay-duration) !important;
+    }
+  }
+
   /* The canvas past body's edge (overscroll, a page taller than the window)
      takes the theme's surface, not normalize's own */
   html {
@@ -633,18 +652,6 @@
   animation: var(--animation-pulse);
 }
 
-/* Flash, lit: a faint, slow glow */
-@utility flash-pulse {
-  animation: flash-pulse 3.2s ease-in-out infinite;
-}
-
-@keyframes flash-pulse {
-  50% {
-    box-shadow: 0 0 0.4rem
-      color-mix(in srgb, var(--color-link) 30%, transparent);
-  }
-}
-
 @utility jiggle {
   animation: var(--animation-shake-z);
   animation-iteration-count: infinite;
@@ -652,6 +659,13 @@
 }
 
 @layer components {
+  /* A replay's moves snap to their cell as each one starts, not slide */
+  @media (prefers-reduced-motion: reduce) {
+    .board {
+      --replay-easing: step-start;
+    }
+  }
+
   /* A star flying in from the top left in a straight line, fading in. Its
      start and delay come as --fly-x / --fly-y / --fly-delay. */
   @media (prefers-reduced-motion: no-preference) {

@@ -12,6 +12,26 @@ export type ServerEnv = {
 const DEV_COOKIE_SIGNING_KEY = "skub-dev-cookie-signing-key";
 
 /**
+ * Resolves the app environment alone, for code that runs at module load, where
+ * Worker secrets aren't bound yet (upload validation).
+ * @param raw.isDev - Vite's build-time `import.meta.env.DEV`
+ * @param raw.appEnv - the `APP_ENV` Worker var
+ * @throws outside development when `APP_ENV` is neither "preview" nor "production"
+ */
+export function resolveAppEnvironment(raw: {
+  isDev: boolean;
+  appEnv?: string;
+}): AppEnvironment {
+  if (raw.isDev) return "development";
+  if (raw.appEnv !== "preview" && raw.appEnv !== "production") {
+    throw new Error(
+      `APP_ENV must be "preview" or "production", got ${raw.appEnv}`,
+    );
+  }
+  return raw.appEnv;
+}
+
+/**
  * Resolves the typed env from raw inputs.
  * @param raw.isDev - Vite's build-time `import.meta.env.DEV`
  * @param raw.appEnv - the `APP_ENV` Worker var
@@ -25,27 +45,24 @@ export function resolveEnv(raw: {
   cookieSigningKey?: string;
   e2eSecret?: string;
 }): ServerEnv {
-  if (raw.isDev) {
+  const appEnvironment = resolveAppEnvironment(raw);
+
+  if (appEnvironment === "development") {
     return {
-      appEnvironment: "development",
+      appEnvironment,
       cookieSigningKey: raw.cookieSigningKey || DEV_COOKIE_SIGNING_KEY,
       e2eSecret: raw.e2eSecret || undefined,
       secure: false,
     };
   }
 
-  if (raw.appEnv !== "preview" && raw.appEnv !== "production") {
-    throw new Error(
-      `APP_ENV must be "preview" or "production", got ${raw.appEnv}`,
-    );
-  }
   if (!raw.cookieSigningKey) throw new Error("COOKIE_SIGNING_KEY is not set");
 
   return {
-    appEnvironment: raw.appEnv,
+    appEnvironment,
     cookieSigningKey: raw.cookieSigningKey,
     e2eSecret:
-      raw.appEnv === "preview" ? raw.e2eSecret || undefined : undefined,
+      appEnvironment === "preview" ? raw.e2eSecret || undefined : undefined,
     secure: true,
   };
 }

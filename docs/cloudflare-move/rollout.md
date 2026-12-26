@@ -96,9 +96,9 @@ web/               the new app, Bun only
   differences, recorded in [parity.md](parity.md#deliberate-test-differences).
 - **CI:** one set of workflows at the root, with path filters: Deno jobs (with
   the Deno suite) for `deno/**`, Bun jobs (Oxlint, Oxfmt, `tsc`, `bun test`,
-  build, the web suite against the preview; the job lands in step 0.5, the
-  build, preview and suite in step 2) for `web/**` and the puzzle corpus it
-  bundles (see [harness.md](harness.md#new-app-ci-pipeline)).
+  build, the web suite against the Workers Builds preview; the job lands in step
+  0.5, the build, preview and suite in step 2) for `web/**` and the puzzle
+  corpus it bundles (see [harness.md](harness.md#new-app-ci-pipeline)).
 
 ## Spikes (throwaway, done)
 
@@ -209,9 +209,13 @@ The new app boots on workerd (the toolchain and CI are already there from step
 - The repo connected to Workers Builds for production deploys from `main`: root
   directory `web/`, `cf` build and deploy commands (not the dashboard's default
   `wrangler`). Not before `web/` exists, or every PR gets a failing check.
-- Previews deployed by CI with `cf previews deploy --preview-name <branch>`, for
-  changes under `web/`; the e2e job depends on the deploy job. The DO is reached
-  through `exports`, never a named binding, so previews don't share storage
+- Deploy config in Cloudflare: build variables for plain vars, Worker and
+  Previews Base secrets for the rest
+  ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)).
+- Previews built by Workers Builds (every push, no watch paths), not CI. CI
+  waits for the "Workers Builds: skub" check run, then runs e2e against the
+  preview, and deletes previews. The DO is reached through `exports`, never a
+  named binding, so previews don't share storage
   ([decision 52](decisions.md#52-reach-the-do-through-exports-previews-through-cf-previews)).
 
 ### 3. Store
@@ -253,8 +257,9 @@ conventions. Login seeds a session rather than driving Auth0.
 
 1. Play and solve. May amend a rule from step 0.5; later flows follow the
    settled rules and can run in parallel.
-2. Hints and Flash. Hints move to the browser: the solver in a Web Worker, the
-   hint POST records the spend only, and there are no hints without JS.
+2. Hints and Flash. Hints move to the browser: the solver in a Web Worker. With
+   JS the hint POST records the spend only; without JS it solves on the server
+   with a small budget.
 3. Solutions and high score.
 4. Archive and home.
 5. Login and profile.
@@ -269,6 +274,10 @@ conventions. Login seeds a session rather than driving Auth0.
    `static/puzzles/*.md` in `deno/`. Excluded from production builds, so it has
    no preview e2e; it's done when saving and promoting work under `astro dev`.
    The scoring and calibration scripts move with it.
+9. Levels, after flows 1–8: easy, medium and hard replace Flash and the skill
+   level, a deliberate product change before the switch
+   ([decision 67](decisions.md#67-levels-replace-flash-and-skill-before-the-switch),
+   [levels.md](levels.md)).
 
 ### 5. Offline
 
@@ -277,22 +286,23 @@ conventions. Login seeds a session rather than driving Auth0.
   caches ~10 random unsolved puzzle pages plus the daily, capped at 50.
 - Action descriptors in `game/actions/`, and `submitForm()` for every
   offline-capable write.
-- The outbox: ~5 s write timeout, queue in IndexedDB, 202 Queued, stay in place,
-  replay on `online` and on any successful request.
-- Navigation: network first with a ~400 ms cache fallback; the offline overlay
-  for `ClientRouter` navigations; offline Home for full page loads.
+- The outbox: in `submitForm()`, with a ~5 s write timeout and a queue in
+  IndexedDB. The page stays in place, and sends the queue on load, on `online`
+  and on `visibilitychange`.
+- Navigation: network first with a ~400 ms cache fallback for a fresh board;
+  offline Home with no cached copy.
 - Offline Home (`/?offline&return=<url>`) and the offline solution dialog.
 - "Play next" as a concrete link, picked from the offline set.
 - Prefetch for the likely next page.
 - The solver precached for offline hints, with the offline/phone budget.
-- Login said plainly as online-only.
+- Login needs a connection: offline it lands on offline Home, with no extra
+  text.
 - The offline e2e scenarios in [harness.md](harness.md#offline-e2e).
 - Budget: ≤ 5 KB gz added to the puzzle page, nothing on home before the service
   worker installs.
 
 ### 6. Platform
 
-- Edge cache for shared DO query results.
 - Static pages prerendered at build.
 - Early Hints for CSS and fonts.
 - The backup cron.
@@ -304,6 +314,9 @@ conventions. Login seeds a session rather than driving Auth0.
   and score totals. The one-way import cron runs it hourly from the backup,
   keeping `next.skub.app` in sync with the Deno app as the testing period before
   the switch. It comes only once the app works standalone: basics before data.
+  The import also lands history on levels ([levels.md](levels.md), item 8): a
+  full solve keeps a null level, which reads as the authored one; a Flash solve
+  takes the level its moves left map to.
 - The cron that creates the next daily's PuzzleDO before release.
 - OTLP tracing.
 - PostHog via `waitUntil`, with the `/ph` proxy kept.
@@ -322,6 +335,9 @@ After the switch, delete the Deno app entirely:
   `candidates/`.
 - Delete `deno/`, with its e2e suite, the Deno CI jobs and the KV Connect
   scripts.
+- Drop the HighscoreDO's `best` table and `player`'s total columns, unread since
+  the ranking went per level, and the PlayerDO profile's `skill` column, unread
+  since skill was retired.
 - Moving `web/` to the repo root is optional.
 - `mission.md`, `rules.md`, `design.md` and `harness.md` outlive the move: they
   move up to `docs/`. The rest of `docs/cloudflare-move/` stays as the move's
@@ -392,7 +408,10 @@ The switch happens when the bugs are gone, not on a date:
 
 ## Switch runbook
 
-Preconditions: the [switch criterion](#the-switch-criterion) holds.
+Preconditions: the [switch criterion](#the-switch-criterion) holds, the
+issue-report address for the launch banner receives mail (TODO.md, UI), and the
+Deno app can serve a `/sw.js` that unregisters the new app's service worker and
+clears its caches ([rollback](#rollback)).
 
 1. **Read-only window.** Turn on read-only mode on the Deno app. Players can
    still read and play; writes are refused.
@@ -425,6 +444,13 @@ Point `skub.app` back at the Deno app and turn its read-only mode off. It loses
 only the writes made on the new app since the switch. Rollback is possible only
 while Deno Deploy runs (until ~April 2027).
 
+The new app's service worker stays on players' devices after a switch back, and
+would go on serving its cached pages on `skub.app`. So turn on the Deno app's
+removing `/sw.js` with the DNS change: the browser picks it up on the next
+navigation, and it unregisters itself and clears the caches. Solves still
+waiting on a device at a rollback are open, to be settled with the PR that
+queues them (step 5).
+
 Until the rollback window closes, the new app writes the legacy `user_id` cookie
 (and `auth_session` for logged-in players) beside its own session cookie, only
 for players who arrived with them, so the Deno app recognises everyone it knew
@@ -438,20 +464,18 @@ writing them; reading them stays until cleanup.
 
 ## Risks
 
-| Risk                          | Why it matters                                                                                                                                                                            | Mitigation                                                                                                                                                            |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Solver on phones              | The solver runs only in the browser. Hard puzzles and big editor boards may be slow or run out of memory on mid-range phones.                                                             | The solver spike sets a lower offline/phone budget; positions over it say "No hint available from here". Compact TS if TS is too slow.                                |
-| `cf` and Vite plugin v2 beta  | Both are beta. Wrangler gets 18 months after the `cf` beta ends.                                                                                                                          | Spiked: `cf` replaces Wrangler fully. Deploy and previews checked; previews isolate DO storage only via `exports`, not a named binding.                               |
-| Astro adapter vs Vite 8       | `@astrojs/cloudflare` has to work with Vite 8, `cf` and the plugin v2, and export the DOs.                                                                                                | The DO entrypoint spike. Fallback: own thin layer (Hono + Vite + Preact, ~800 lines).                                                                                 |
-| Hot-DO ceiling                | ~1,000 req/s soft limit and 10 GB per object. `locationHint` is best effort and permanent once set.                                                                                       | Skub's write rate is far below the limit. Shard when a limit is measured: drafts first, then by puzzle. Revisit placement if non-EU traffic grows.                    |
-| Data drift                    | The Deno app keeps shipping. A new KV key or field the import doesn't map silently stops flowing to `next`.                                                                               | The same-PR rule. Counts verified at every import.                                                                                                                    |
-| `game/` copy drift            | No code is shared. A rule change on the Deno app that misses the new app's copy plays differently on `next`.                                                                              | The same-PR rule, or a line in parity.md. A game rule's e2e test fails on `next` if the copy misses it.                                                               |
-| Test drift between the copies | The two e2e suites are separate copies. A test changed on one app and not the other stops them comparing.                                                                                 | The parity rule: ported tests are copied as they are; deliberate differences get a line in parity.md.                                                                 |
-| Rules too tight early         | Step 0.5 writes the rules before any flow is ported.                                                                                                                                      | Play and solve may amend a rule; later flows follow the settled rules.                                                                                                |
-| PR 0's Deploy setting         | Deno Deploy's app directory is app-wide. Open branches' previews break until rebased, and PR 0 is a production deploy before the switch.                                                  | Confirm the setting exists first; fallback: Deno at the root, the new app in `next/`. Verify on PR 0's branch URL, flip the setting as it merges.                     |
-| Safari eviction               | Safari can evict a site's caches and IndexedDB. Cached pages and queued outbox writes would go with them. Safari also lacks the service worker `cookieStore`.                             | `navigator.storage.persist()` once the cache fills. The cache is insurance: online, pages always come from the network. Less is lost, as the set is ~60 KB per visit. |
-| Safari, untested              | Is `Set-Cookie` stored on a manual-redirect replay from the service worker? No Background Sync. ITP can wipe storage after 7 days, the outbox included. View transitions need Safari 18+. | Replay with `redirect: "follow"` if cookies are lost. `visibilitychange` as a sync trigger.                                                                           |
-| Overlay hook                  | It temporarily replaces `window.fetch` to reuse Astro's loader, so an Astro upgrade can break it.                                                                                         | Offline e2e covers the overlay.                                                                                                                                       |
-| Second Preact in an old tab   | An old tab can load a second Preact if a deploy changes Preact's chunk hash.                                                                                                              | None recorded.                                                                                                                                                        |
-| Unreleased puzzles leaking    | Static files serve them today.                                                                                                                                                            | Puzzles bundled at build. The offline set only picks released puzzles, and a test checks it.                                                                          |
-| Deadline                      | Deno Deploy shuts down around April 2027. Rollback ends with it.                                                                                                                          | The port is planned at about a month, leaving months of rollback window. The switch waits for bugs, not a date, but within that limit.                                |
+| Risk                          | Why it matters                                                                                                                                                                  | Mitigation                                                                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Solver on phones              | The solver runs only in the browser. Hard puzzles and big editor boards may be slow or run out of memory on mid-range phones.                                                   | The solver spike sets a lower offline/phone budget; positions over it say "No hint available from here". Compact TS if TS is too slow.                                |
+| `cf` and Vite plugin v2 beta  | Both are beta. Wrangler gets 18 months after the `cf` beta ends.                                                                                                                | Spiked: `cf` replaces Wrangler fully. Deploy and previews checked; previews isolate DO storage only via `exports`, not a named binding.                               |
+| Astro adapter vs Vite 8       | `@astrojs/cloudflare` has to work with Vite 8, `cf` and the plugin v2, and export the DOs.                                                                                      | The DO entrypoint spike. Fallback: own thin layer (Hono + Vite + Preact, ~800 lines).                                                                                 |
+| Hot-DO ceiling                | ~1,000 req/s soft limit and 10 GB per object. `locationHint` is best effort and permanent once set.                                                                             | Skub's write rate is far below the limit. Shard when a limit is measured: drafts first, then by puzzle. Revisit placement if non-EU traffic grows.                    |
+| Data drift                    | The Deno app keeps shipping. A new KV key or field the import doesn't map silently stops flowing to `next`.                                                                     | The same-PR rule. Counts verified at every import.                                                                                                                    |
+| `game/` copy drift            | No code is shared. A rule change on the Deno app that misses the new app's copy plays differently on `next`.                                                                    | The same-PR rule, or a line in parity.md. A game rule's e2e test fails on `next` if the copy misses it.                                                               |
+| Test drift between the copies | The two e2e suites are separate copies. A test changed on one app and not the other stops them comparing.                                                                       | The parity rule: ported tests are copied as they are; deliberate differences get a line in parity.md.                                                                 |
+| Rules too tight early         | Step 0.5 writes the rules before any flow is ported.                                                                                                                            | Play and solve may amend a rule; later flows follow the settled rules.                                                                                                |
+| PR 0's Deploy setting         | Deno Deploy's app directory is app-wide. Open branches' previews break until rebased, and PR 0 is a production deploy before the switch.                                        | Confirm the setting exists first; fallback: Deno at the root, the new app in `next/`. Verify on PR 0's branch URL, flip the setting as it merges.                     |
+| Safari eviction               | Safari can evict a site's caches and IndexedDB. Cached pages and queued outbox writes would go with them. Safari also lacks the service worker `cookieStore`.                   | `navigator.storage.persist()` once the cache fills. The cache is insurance: online, pages always come from the network. Less is lost, as the set is ~60 KB per visit. |
+| Safari, untested              | ITP can wipe storage after 7 days, the outbox included. Cross-document view transitions need Safari 18.2+, and Firefox doesn't support them yet (those browsers just navigate). | The page sends the queue, so cookies are stored as for any write (decision 77). `visibilitychange` as a sync trigger.                                                 |
+| Unreleased puzzles leaking    | Static files serve them today.                                                                                                                                                  | Puzzles bundled at build. The offline set only picks released puzzles, and a test checks it.                                                                          |
+| Deadline                      | Deno Deploy shuts down around April 2027. Rollback ends with it.                                                                                                                | The port is planned at about a month, leaving months of rollback window. The switch waits for bugs, not a date, but within that limit.                                |

@@ -1,8 +1,8 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
-import type { Progress } from "@/game/progress.ts";
-import type { ScoreKind, ScoreProgress } from "@/game/score.ts";
-import type { SkillLevel } from "@/game/types.ts";
+import type { Level } from "@/game/levels.ts";
+import type { StoredProgress } from "@/game/progress.ts";
+import type { ScoreKind } from "@/game/score.ts";
 
 /** The PlayerDO's schema; `deleteAll()` drops it, and it runs again. */
 export const playerMigrations: readonly Migration[] = [
@@ -46,6 +46,12 @@ export const playerMigrations: readonly Migration[] = [
     )`,
     "INSERT INTO registration (id) VALUES (1)",
   ],
+  // A solve's level. Flash solves and rows from before levels have none;
+  // redelivery never overwrites, so old rows stay null.
+  ["ALTER TABLE solve ADD COLUMN level TEXT"],
+  ["ALTER TABLE profile ADD COLUMN hard_mode INTEGER NOT NULL DEFAULT 0"],
+  // `skill` is left unread until cleanup.
+  ["ALTER TABLE profile ADD COLUMN tutorial_done INTEGER NOT NULL DEFAULT 0"],
 ];
 
 /** Bring a PlayerDO's tables up to date. */
@@ -55,9 +61,12 @@ export function migratePlayer(exec: Exec): void {
 
 export type Profile = {
   name: string | null;
-  skillLevel: SkillLevel | null;
   theme: string;
   email: string | null;
+  /** A bare puzzle URL goes straight to the top level. */
+  hardMode: boolean;
+  /** Set by the tutorial, on a solve or on "I'm ready". */
+  tutorialDone: boolean;
   /** The editor draft, as the caller serialised it. */
   draft: string | null;
 };
@@ -65,35 +74,43 @@ export type Profile = {
 export function getProfile(exec: Exec): Profile {
   const [row] = exec<{
     name: string | null;
-    skill: SkillLevel | null;
     theme: string;
     email: string | null;
     draft: string | null;
-  }>("SELECT name, skill, theme, email, draft FROM profile").toArray();
-  const { skill, ...rest } = row;
-  return { ...rest, skillLevel: skill };
+    hard_mode: number;
+    tutorial_done: number;
+  }>(
+    "SELECT name, theme, email, draft, hard_mode, tutorial_done FROM profile",
+  ).toArray();
+  const { hard_mode, tutorial_done, ...rest } = row;
+  return {
+    ...rest,
+    hardMode: hard_mode === 1,
+    tutorialDone: tutorial_done === 1,
+  };
 }
 
 export type ProfilePatch = Partial<
-  Pick<Profile, "skillLevel" | "theme" | "email" | "draft">
+  Pick<Profile, "theme" | "email" | "draft" | "hardMode" | "tutorialDone">
 >;
 
 /** Sets the given fields; the rest stay. Names have their own operation. */
 export function patchProfile(exec: Exec, patch: ProfilePatch): void {
-  const { skillLevel, theme, email, draft } = patch;
+  const { theme, email, draft, hardMode, tutorialDone } = patch;
   exec(
     `UPDATE profile SET
-       skill = CASE WHEN ? THEN ? ELSE skill END,
        theme = COALESCE(?, theme),
        email = CASE WHEN ? THEN ? ELSE email END,
-       draft = CASE WHEN ? THEN ? ELSE draft END`,
-    skillLevel !== undefined ? 1 : 0,
-    skillLevel ?? null,
+       draft = CASE WHEN ? THEN ? ELSE draft END,
+       hard_mode = COALESCE(?, hard_mode),
+       tutorial_done = COALESCE(?, tutorial_done)`,
     theme ?? null,
     email !== undefined ? 1 : 0,
     email ?? null,
     draft !== undefined ? 1 : 0,
     draft ?? null,
+    hardMode === undefined ? null : Number(hardMode),
+    tutorialDone === undefined ? null : Number(tutorialDone),
   ).toArray();
 }
 
@@ -154,6 +171,8 @@ export type SolveProjection = {
   /** The move count, Flash start included. */
   moveCount: number;
   flash: boolean;
+  /** The level played; unset for Flash solves and solves from before levels. */
+  level: Level | null;
   /** The solution's stars. */
   stars: ScoreKind[];
   /** Epoch ms. */
@@ -168,11 +187,12 @@ export function projectSolve(exec: Exec, row: SolveProjection): void {
   const flags = toStarFlags(row.stars);
   exec(
     `INSERT INTO solve
-       (id, slug, move_count, solve, perfect, first, flash, rank, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+       (id, slug, move_count, level, solve, perfect, first, flash, rank, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
     row.id,
     row.slug,
     row.moveCount,
+    row.level,
     flags.solve,
     flags.perfect,
     flags.first,
@@ -202,43 +222,51 @@ export function projectRated(exec: Exec, row: FeedbackProjection): void {
   ).toArray();
 }
 
-export type ProgressRead = {
-  progress: Progress;
-  score: ScoreProgress;
-  rated: string[];
-};
-
 /**
- * What the progress cookie is rebuilt from: best moves per puzzle (Flash
- * apart), best stars, rated puzzles. A read; it writes nothing.
+ * What the progress cookie is rebuilt from: the fewest moves and best stars
+ * per puzzle and level (Flash apart), the Flash stars, rated puzzles. A level
+ * of null is a solve from before levels. A read; it writes nothing.
  */
-export function readProgress(exec: Exec): ProgressRead {
-  const progress: Progress = {};
-  const best = exec<{ slug: string; moves: number }>(
-    `SELECT slug, MIN(move_count) AS moves FROM solve
-     WHERE flash = 0 GROUP BY slug`,
+export function readProgress(exec: Exec): StoredProgress {
+  const best = exec<{ slug: string; level: Level | null; moves: number }>(
+    `SELECT slug, level, MIN(move_count) AS moves FROM solve
+     WHERE flash = 0 GROUP BY slug, level`,
   ).toArray();
-  for (const { slug, moves } of best) progress[slug] = moves;
 
   // Equal ranks are the same star set, so a tie repeats the same flags.
-  const score: ScoreProgress = {};
   const stars = exec<{
     slug: string;
+    level: Level | null;
     solve: number;
     perfect: number;
     first: number;
     flash: number;
   }>(
-    `SELECT slug, solve, perfect, first, flash FROM solve AS s
-     WHERE rank = (SELECT MAX(rank) FROM solve WHERE slug = s.slug)`,
+    `SELECT slug, level, solve, perfect, first, flash FROM solve AS s
+     WHERE flash = 0 AND rank = (
+       SELECT MAX(rank) FROM solve
+       WHERE flash = 0 AND slug = s.slug AND level IS s.level
+     )`,
   ).toArray();
-  for (const row of stars) score[row.slug] = fromStarFlags(row);
+
+  const flash = exec<{ slug: string }>(
+    "SELECT DISTINCT slug FROM solve WHERE flash = 1 ORDER BY slug",
+  ).toArray();
 
   const rated = exec<{ slug: string }>(
     "SELECT slug FROM rated_puzzle ORDER BY slug",
   ).toArray();
 
-  return { progress, score, rated: rated.map((row) => row.slug) };
+  return {
+    best,
+    stars: stars.map((row) => ({
+      slug: row.slug,
+      level: row.level,
+      kinds: fromStarFlags(row),
+    })),
+    flash: flash.map((row) => row.slug),
+    rated: rated.map((row) => row.slug),
+  };
 }
 
 /** True until the registration is delivered to the RegistryDO. */

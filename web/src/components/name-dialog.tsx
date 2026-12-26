@@ -1,20 +1,24 @@
 import { DialogActions } from "@/components/dialog-actions.tsx";
 import { Dialog } from "@/components/dialog.tsx";
 import { DISMISS } from "@/components/dismiss.ts";
+import type { Level } from "@/game/levels.ts";
 import type { Move } from "@/game/types.ts";
+import { variantQuery } from "@/game/url.ts";
 
 type Props = {
   slug: string;
   /** The solve's client-made id, minted when the form is rendered. */
   id: string;
   moves: Move[];
-  /** Flash is on: the solve is posted with `?flash=1`. */
+  /** Flash is on: the solve is posted with `?variant=flash`. */
   flash?: boolean;
+  /** A lower level is on: the solve is posted with `?level=`. */
+  level?: Level | null;
   /** Where "Not now" goes: the page's back link */
   backHref: string;
 };
 
-export function NameDialog({ slug, id, moves, flash, backHref }: Props) {
+export function NameDialog({ slug, id, moves, flash, level, backHref }: Props) {
   return (
     <Dialog>
       <div className="flex flex-col gap-fl-2 text-text-2">
@@ -26,7 +30,7 @@ export function NameDialog({ slug, id, moves, flash, backHref }: Props) {
       <form
         id="solution"
         className="flex flex-col gap-fl-2"
-        action={`/puzzles/${slug}${flash ? "?flash=1" : ""}`}
+        action={`/puzzles/${slug}${variantQuery({ flash, level })}`}
         method="post"
       >
         <label className="flex flex-col">

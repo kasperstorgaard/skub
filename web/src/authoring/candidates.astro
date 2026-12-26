@@ -1,0 +1,54 @@
+---
+import { readCandidates } from "@/authoring/read-candidates.ts";
+import { CandidateCard } from "@/components/candidate-card.tsx";
+import { Header } from "@/components/header.tsx";
+import { Main } from "@/components/main.tsx";
+import { PillSwitch } from "@/components/pill-switch.tsx";
+import { candidateFamilies, candidateLabel, candidateSource, stripVariant } from "@/game/candidates.ts";
+import Layout from "@/layouts/layout.astro";
+import { readEnv } from "@/server/read-env.ts";
+
+// Dev-only, on top of the integration injecting it in dev alone.
+if (readEnv().appEnvironment !== "development") {
+  return new Response(null, { status: 404 });
+}
+
+const showPromoted = Astro.url.searchParams.get("show") === "promoted";
+
+// Read as stored, no analysis: the detail page brings one current.
+const families = candidateFamilies(await readCandidates())
+  .filter((family) => showPromoted || !family.promotedAs)
+  .map(({ shown, members, base, bestRating, promotedAs }) => ({
+    slug: shown.slug,
+    label: candidateLabel({ slug: base, name: stripVariant(shown.name) }),
+    board: shown.board,
+    versions: members.length,
+    bestRating,
+    promotedAs,
+    corpus: members.some((member) => candidateSource(member) === "corpus"),
+  }));
+---
+
+<Layout title="Candidates · Skub">
+  <Main className="max-lg:row-span-full items-stretch place-content-stretch lg:max-w-5xl! lg:px-fl-3">
+    <Header back={{ href: "/" }} />
+
+    <div class="flex items-center justify-between gap-fl-2">
+      <div class="flex flex-col">
+        <span class="text-text-2">{families.length} boards</span>
+        <h1 class="text-brand">Candidates</h1>
+      </div>
+      <PillSwitch
+        label="Which candidates"
+        items={[
+          { label: "Unpromoted", href: "/candidates", isActive: !showPromoted },
+          { label: "All", href: "/candidates?show=promoted", isActive: showPromoted },
+        ]}
+      />
+    </div>
+
+    <ul class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-fl-3 gap-y-fl-2 auto-rows-min list-none pl-0">
+      {families.map((family) => <li class="list-none pl-0 min-w-0"><CandidateCard {...family} /></li>)}
+    </ul>
+  </Main>
+</Layout>

@@ -6,6 +6,7 @@ difficulty: medium
 number: 173
 minMoves: 8
 flashStart: F3F1-C1
+easyStart: F3F1-C1
 ---
 
 ```

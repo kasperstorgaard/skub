@@ -1,0 +1,132 @@
+---
+import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
+import { Header } from "@/components/header.tsx";
+import { Main } from "@/components/main.tsx";
+import { PillSwitch } from "@/components/pill-switch.tsx";
+import { PuzzleName } from "@/components/puzzle-name.tsx";
+import { RateNudge } from "@/components/rate-nudge.tsx";
+import { SolutionPaths } from "@/components/solution-paths.tsx";
+import { puzzle as puzzleStore } from "@/db/store.ts";
+import { getFeedbackCloseHref, getFeedbackSource, getFeedbackStep } from "@/game/actions/feedback.ts";
+import { getTodaysPuzzleNumber } from "@/game/date.ts";
+import { getLevel, getOfferedFlashLevel, getPickerLevels, getSolutionsLevel, isAboveLevel } from "@/game/levels.ts";
+import { getOldSolutionsHref } from "@/game/old-link.ts";
+import { listOwnPaths, selectPaths } from "@/game/path-list.ts";
+import { isSolved } from "@/game/progress.ts";
+import { getLevelParam, levelQuery } from "@/game/url.ts";
+import Layout from "@/layouts/layout.astro";
+import { getNextHref } from "@/server/next-href.ts";
+import { getPuzzle } from "@/server/puzzles.ts";
+import { readEnv } from "@/server/read-env.ts";
+
+const { slug } = Astro.params;
+const puzzle = await getPuzzle(slug!);
+
+const LEVEL_LABELS = { easy: "Easy", medium: "Medium", hard: "Hard" };
+
+// Unreleased puzzles 404, except in dev.
+const isDev = readEnv().appEnvironment === "development";
+if (!puzzle || (!isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber())) {
+  return new Response(null, { status: 404 });
+}
+
+const { id, profile, progress } = Astro.locals.player;
+// Onboarding puzzles play as authored: one tab, so no switch.
+const offered = getPickerLevels(puzzle);
+const levels = offered.length ? offered : [getLevel(puzzle.minMoves)];
+const flashStart = puzzle.flashStart;
+const flashLevel = flashStart && getOfferedFlashLevel(levels, { minMoves: puzzle.minMoves, flashStart });
+const oldLink = flashLevel && getOldSolutionsHref(Astro.url, flashLevel);
+if (oldLink) return Astro.redirect(oldLink, 303);
+
+const store = puzzleStore(slug!);
+const readOwnFlash = () => store.readOwnFlashPaths(id, flashStart!.length);
+const asked = getLevelParam(Astro.url.searchParams);
+const solved = progress.levels[slug!];
+// The cookie marks Flash solves only until a level is solved; past that, only the store knows.
+const mayOutrank = !asked && flashLevel && solved && isAboveLevel(flashLevel, solved);
+const earlyFlash = mayOutrank ? await readOwnFlash() : undefined;
+const hasFlash = earlyFlash ? earlyFlash.length > 0 : !solved && progress.score[slug!]?.includes("flash");
+const level = getSolutionsLevel(levels, { asked, solved, flash: hasFlash ? flashLevel : undefined });
+const feedbackStep = getFeedbackStep(Astro.url);
+const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, { daySet: Astro.locals.daySet, current: slug }) : "/";
+// A solver who hasn't rated it is asked how it was.
+const askRating = isSolved(slug!, progress) && !progress.rated.includes(slug!);
+
+const board = { level, minMoves: puzzle.minMoves };
+const [groups, own, ownFlash] = await Promise.all([
+  store.listPathGroups(board),
+  store.readOwnPaths(id, board),
+  // Past Flash solves are their player's alone.
+  level === flashLevel ? (earlyFlash ?? readOwnFlash()) : [],
+]);
+const { paths, extra } = selectPaths(groups, { id, ...own });
+const flashPaths = listOwnPaths(ownFlash);
+---
+
+<Layout title={`Solutions · ${puzzle.name} · Skub`}>
+  <Main className="justify-stretch content-start min-h-96">
+    <Header back={{ href: `/puzzles/${slug}` }} />
+
+    <div class="flex items-end justify-between flex-wrap gap-fl-2 mb-fl-4">
+      <h1 class="text-text-1">
+        <PuzzleName puzzle={puzzle} lead="Solutions" />
+      </h1>
+
+      {
+        levels.length > 1 && (
+          <PillSwitch
+            label="Level"
+            items={levels.map((item) => ({
+              label: LEVEL_LABELS[item],
+              href: `/puzzles/${slug}/solutions${levelQuery(item)}`,
+              isActive: item === level,
+            }))}
+          />
+        )
+      }
+    </div>
+
+    <div class="grid content-start gap-fl-4">
+      {
+        paths.length > 0 && (
+          <SolutionPaths paths={paths} extra={extra} viewerId={id} slug={slug!} />
+        )
+      }
+
+      {paths.length === 0 && flashPaths.length === 0 && <p class="text-3 text-text-2">– No solutions yet –</p>}
+
+      {
+        flashPaths.length > 0 && (
+          <section class="grid gap-fl-2">
+            <h2 class="text-3 text-text-2">Your Flash solves</h2>
+            <SolutionPaths paths={flashPaths} extra={null} viewerId={id} slug={slug!} />
+          </section>
+        )
+      }
+
+      {askRating && <RateNudge href={Astro.url.href} />}
+    </div>
+  </Main>
+
+  {
+    feedbackStep && (
+      <FeedbackDialog
+        step={feedbackStep}
+        puzzle={puzzle}
+        closeHref={getFeedbackCloseHref(Astro.url.href)}
+        source={getFeedbackSource(Astro.url)}
+        id={crypto.randomUUID()}
+        email={profile.email}
+        nextHref={nextHref}
+      />
+    )
+  }
+</Layout>
+
+<script>
+  import { openAsModal } from "@/lib/modal-dialog";
+
+  // The Feedback dialog renders without an island.
+  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
+</script>

@@ -1,0 +1,98 @@
+---
+import { signal } from "@preact/signals";
+
+import { Header } from "@/components/header.tsx";
+import { Main } from "@/components/main.tsx";
+import { PuzzleName } from "@/components/puzzle-name.tsx";
+import { Stars } from "@/components/stars.tsx";
+import { puzzle as puzzleStore } from "@/db/store.ts";
+import { getTodaysPuzzleNumber } from "@/game/date.ts";
+import { getLevelStart } from "@/game/level-start.ts";
+import { getLevel, getOfferedFlashLevel, getOfferedLevels } from "@/game/levels.ts";
+import { derivePlayRules, derivePlayState } from "@/game/puzzle-state.ts";
+import {
+  getReplayLandingHref,
+  getReplayMoves,
+  getSolutionsBackHref,
+} from "@/game/solution-replay.ts";
+import { getLevelParam } from "@/game/url.ts";
+import { ReplayRoot } from "@/islands/replay-root.tsx";
+import { ScoreBadge } from "@/islands/score-badge.tsx";
+import Layout from "@/layouts/layout.astro";
+import { getPuzzle } from "@/server/puzzles.ts";
+import { readEnv } from "@/server/read-env.ts";
+
+const { slug, solutionId } = Astro.params;
+const puzzle = await getPuzzle(slug!);
+
+// Unreleased puzzles 404, except in dev.
+const isDev = readEnv().appEnvironment === "development";
+if (!puzzle || (!isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber())) {
+  return new Response(null, { status: 404 });
+}
+
+const solution = await puzzleStore(slug!).readSolution(solutionId!);
+if (!solution) return new Response(null, { status: 404 });
+
+const { url } = Astro;
+// A solve replays from the start it was played from: Flash's, or its level's.
+const flash = solution.flash && !!puzzle.flashStart;
+const level = solution.level ?? getLevel(puzzle.minMoves);
+const opening = flash ? puzzle.flashStart : getLevelStart(puzzle, level);
+const replayMoves = getReplayMoves(solution.moves, opening);
+
+// A read redirect: the variant or level and the moves go into the URL.
+const asked = getLevelParam(url.searchParams);
+if (!url.searchParams.has("moves") || (!flash && asked !== level)) {
+  return Astro.redirect(
+    getReplayLandingHref(url.href, { moves: replayMoves, flash, level }),
+    303,
+  );
+}
+
+// A Flash solve's list is the tab its board maps to.
+const listLevel = flash
+  ? getOfferedFlashLevel(getOfferedLevels(puzzle), { minMoves: puzzle.minMoves, flashStart: puzzle.flashStart! })
+  : level;
+
+const play = derivePlayState(url, puzzle);
+const { start, minMoves } = derivePlayRules(puzzle, play);
+---
+
+<Layout title={`Solution by ${solution.name} · ${puzzle.name} · Skub`}>
+  <Main>
+    <Header back={{ href: getSolutionsBackHref(slug!, listLevel) }} />
+
+    <div class="flex items-end justify-between gap-fl-1 w-full flex-wrap">
+      <h1 class="text-text-1">
+        <PuzzleName puzzle={puzzle} lead={`Solution by ${solution.name}`} />
+      </h1>
+
+      <div class="flex items-center gap-2">
+        <Stars kinds={solution.stars} className="text-3" />
+        <div
+          role="group"
+          aria-label={`${replayMoves.length} moves, shortest ${minMoves}`}
+        >
+          <ScoreBadge
+            href={signal(url.href)}
+            moves={replayMoves.length}
+            minMoves={minMoves}
+          />
+        </div>
+      </div>
+    </div>
+
+    <ReplayRoot
+      client:load
+      href={url.href}
+      puzzle={{
+        board: puzzle.board,
+        flashStart: puzzle.flashStart,
+        mediumStart: puzzle.mediumStart,
+        easyStart: puzzle.easyStart,
+        minMoves: puzzle.minMoves,
+      }}
+    />
+  </Main>
+</Layout>

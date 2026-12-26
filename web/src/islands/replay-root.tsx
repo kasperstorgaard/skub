@@ -1,0 +1,62 @@
+import { useEffect, useState } from "preact/hooks";
+
+import { Board } from "@/components/board.tsx";
+import { Icon } from "@/components/icon.tsx";
+import { Play } from "@/components/icons/play.ts";
+import { getReplay, trackPieces } from "@/game/move-animation.ts";
+import { derivePlayRules, derivePlayState } from "@/game/puzzle-state.ts";
+import type { Puzzle } from "@/game/types.ts";
+
+type ReplayRootProps = {
+  /** The replay's URL: its moves are the ones played. */
+  href: string;
+  puzzle: Pick<
+    Puzzle,
+    "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
+  >;
+};
+
+/**
+ * The one island on a replay page: the solved board, which plays its moves
+ * once hydrated. Server-rendered animation would restart as Preact takes over.
+ */
+export function ReplayRoot({ href, puzzle }: ReplayRootProps) {
+  const play = derivePlayState(new URL(href), puzzle);
+  const { start } = derivePlayRules(puzzle, play);
+  const [isHydrated, setIsHydrated] = useState(false);
+  // A new key remounts the board, which restarts the animation
+  const [run, setRun] = useState(0);
+
+  useEffect(() => setIsHydrated(true), []);
+
+  return (
+    <div className="grid gap-fl-2">
+      <Board
+        key={run}
+        board={play.board}
+        moves={play.moves}
+        pieces={trackPieces(start, play.moves)}
+        replay={isHydrated ? getReplay(start, play.moves) : undefined}
+        href={href}
+        solved={play.solved}
+        flash={play.flash}
+        locked
+      />
+
+      <div className="flex flex-col items-center gap-2 place-self-center">
+        <p className="m-0 text-2 text-text-2">Didn't catch it?</p>
+        <a
+          href={href}
+          className="btn"
+          onClick={(event) => {
+            event.preventDefault();
+            setRun(run + 1);
+          }}
+        >
+          <Icon icon={Play} />
+          Watch again
+        </a>
+      </div>
+    </div>
+  );
+}
