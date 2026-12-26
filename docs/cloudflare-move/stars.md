@@ -72,7 +72,10 @@ lands last, item 7 as listed, deletes the TODO item.
 
 1. **A puzzle shows your best stars.** A solve with more stars replaces the
    puzzle's stars and moves whatever its level, one with fewer never does:
-   progress cookie, its rebuild from the store, and the save offer. About 8.
+   progress cookie, its rebuild from the store, and the save offer. JS posts
+   every solve not known to be recorded at its level: the `isSaved` skip in
+   `puzzle-root.tsx` goes, or keys on the played level, so a better or pioneer
+   solve is never dropped. About 8.
 2. **Pioneer takes a hard-earned path.** A new path earns it only at the
    puzzle's top level, within 1 move of perfect. It still shows as a star until
    item 3. About 4.
