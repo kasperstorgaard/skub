@@ -15,7 +15,6 @@ import {
   uniqueName,
 } from "./helpers.ts";
 import { encodeMoves } from "@/game/strings.ts";
-import { TUTORIAL_PATH, TUTORIAL_SOLUTION } from "@/game/tutorial.ts";
 import { getPuzzleFileHref } from "@/lib/offline.ts";
 
 // The service worker needs JS, so these have no no-JS twins.

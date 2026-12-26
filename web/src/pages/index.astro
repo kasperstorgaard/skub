@@ -84,10 +84,10 @@ const row = offline ? await Promise.all([...rowSlugs].slice(0, ROW_SIZE).map(get
         class:list={[
           // Full bleed on phones, two cards and a piece of the next showing; it starts at the text's edge
           "grid grid-flow-col auto-cols-(--col) gap-(--gap) m-0 p-0 pb-2 self-start",
-          "overflow-x-auto overscroll-x-contain snap-x snap-proximity",
+          "overflow-x-auto overscroll-x-contain max-sm:snap-x max-sm:snap-proximity",
           "[--gap:var(--size-fluid-2)] [--col:min(38dvw,12rem)]",
           "max-lg:no-scrollbar max-lg:w-dvw max-lg:ml-[calc(50%_-_50dvw)]",
-          "max-lg:px-[calc(50dvw_-_50%)] max-lg:scroll-px-[calc(50dvw_-_50%)]",
+          "max-lg:px-[calc(50dvw_-_50%)] max-sm:scroll-px-(--size-fluid-3)",
         ]}
       >
         {row.map((puzzle) => (
