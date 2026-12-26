@@ -3,15 +3,13 @@
  * Puzzle-quality feature study: a per-board table under `scoring/study/`, the
  * distribution, and the extremes.
  *
- *   bun run scripts/study/features.ts [--feature=filler|filler-v1] [--concurrency=8]
+ *   bun run scripts/study/features.ts [--feature=filler|filler-v1|openings] [--concurrency=8]
  */
-import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { formatPuzzle } from "../../src/game/formatter.ts";
 import { deduplicateSolutions } from "../../src/game/scoring.ts";
-import { decodeMoves, encodePosition } from "../../src/game/strings.ts";
+import { decodeMoves } from "../../src/game/strings.ts";
 import { flag } from "../lib/solve-boards.ts";
 import {
   boardFiller,
@@ -21,13 +19,13 @@ import {
   type ScoredMove,
   stopFillerMoves,
 } from "./filler.ts";
+import { reportOpenings } from "./openings-report.ts";
 import { loadPool, type PoolBoard, solvePool, STUDY_DIR } from "./pool.ts";
+import { grid, line, notation, shuffle } from "./print.ts";
 import type { Solved } from "./solve-worker.ts";
 
-const ARROWS = { up: "↑", right: "→", down: "↓", left: "←" };
-
 const feature = flag("--feature=") ?? "filler";
-if (feature !== "filler" && feature !== "filler-v1") {
+if (!["filler", "filler-v1", "openings"].includes(feature)) {
   throw new Error(`Unknown feature: ${feature}`);
 }
 const v1 = feature === "filler-v1";
@@ -41,8 +39,7 @@ function writeMoves(moves: ScoredMove[]) {
 
   return moves
     .map((move, i) => {
-      const symbol = move.pieceType === "puck" ? "@" : "#";
-      const path = `${symbol}${encodePosition(move.from)}${ARROWS[move.direction]}${encodePosition(move.to)}`;
+      const path = notation(move.pieceType, move.from, move.direction, move.to);
       if (move.filler.length === 0) return path;
 
       const why = move.filler
@@ -59,9 +56,6 @@ function writeMoves(moves: ScoredMove[]) {
     })
     .join("  ");
 }
-
-const grid = (board: PoolBoard) =>
-  formatPuzzle(board.puzzle).split("```")[1].trim();
 
 const count = (moves: ScoredMove[]) =>
   moves.filter((move) => move.filler.length > 0).length;
@@ -104,12 +98,6 @@ function measureFiller(board: PoolBoard, solved: Solved) {
 }
 
 type Row = ReturnType<typeof measureFiller>;
-
-// Arbitrary but stable order within a tie, so names don't decide the extremes.
-const shuffle = (ref: string) => createHash("sha1").update(ref).digest("hex");
-
-const line = (cells: (string | number)[]) =>
-  console.log(cells.map((cell) => String(cell).padStart(9)).join(""));
 
 function printDistribution(rows: Row[]) {
   const families = ["plain", "holes", "portals"] as const;
@@ -273,6 +261,11 @@ const pool = loadPool();
 const solved = await solvePool(pool, {
   concurrency: Number(flag("--concurrency=") ?? 8),
 });
+
+if (feature === "openings") {
+  reportOpenings(pool, solved);
+  process.exit(0);
+}
 
 const rows: Row[] = [];
 const mismatched: string[] = [];
