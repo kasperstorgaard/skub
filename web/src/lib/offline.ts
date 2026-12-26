@@ -61,38 +61,45 @@ export type Device = {
   waiting: readonly (string | undefined)[];
 };
 
+/** The released puzzles whose files are saved; onboarding ones aren't in the rotation. */
 function listSaved({ list, saved }: Device) {
-  return [
-    ...list.onboarding,
-    ...list.unsolved,
-    ...Object.keys(list.solved),
-  ].filter((slug) => saved.includes(getPuzzleFileHref(slug)));
+  return [...list.unsolved, ...Object.keys(list.solved)].filter((slug) =>
+    saved.includes(getPuzzleFileHref(slug)),
+  );
 }
 
 /**
- * The puzzle to play next without a connection: an onboarding one, else a
- * random unsolved one, else a random solved one. Undefined with none saved.
+ * The puzzle to play next without a connection: an unsolved onboarding one,
+ * else a random unsolved one, else a random solved one. Undefined with none saved.
  */
 export function pickNextSlug(
   device: Device,
   // Returns [0, 1), like Math.random
   { excluded, random = Math.random }: PickOptions,
 ): string | undefined {
-  const { list, waiting } = device;
+  const { list, saved, waiting } = device;
+  // A waiting solve of another puzzle puts the player past onboarding too
+  const isPast = waiting.some((slug) => slug && list.unsolved.includes(slug));
+  const onboarding = list.onboarding.find(
+    (slug) =>
+      !isPast &&
+      saved.includes(getPuzzleFileHref(slug)) &&
+      !waiting.includes(slug) &&
+      !excluded.includes(slug),
+  );
+  if (onboarding) return onboarding;
+
   const open = listSaved(device).filter((slug) => !excluded.includes(slug));
   const unsolved = open.filter(
     (slug) => !(slug in list.solved) && !waiting.includes(slug),
   );
-  const [first] = unsolved;
-  if (list.onboarding.includes(first)) return first;
-
   const pool = unsolved.length ? unsolved : open;
   return pool[Math.floor(random() * pool.length)];
 }
 
 type PickOptions = { excluded: readonly string[]; random?: () => number };
 
-/** How many puzzles are on the device, and how many of them are solved. */
+/** How many released puzzles are on the device, and how many of them are solved. */
 export function getDeviceText(device: Device): string {
   const slugs = listSaved(device);
   const solved = slugs.filter(

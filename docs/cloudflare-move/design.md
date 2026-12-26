@@ -394,11 +394,13 @@ or replays writes, renders or sets cookies. Spike:
   saves, from the released puzzles and the progress cookie; it only ever holds
   released puzzles, in dev too. Chosen by the middleware on the first page load
   of the day (the daily's day, UTC): up to 10 released puzzles the player hasn't
-  solved, plus the daily puzzle. A new player's unsolved onboarding puzzles take
-  the first places. The tutorial isn't saved
-  ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)). The set lives
-  in a small signed cookie and the page lists the unsolved ones (`skub-day`).
-  Login and logout leave it: solved puzzles are skipped when picking.
+  solved, plus the daily puzzle. The unsolved onboarding puzzles (Lars and Lone)
+  take the first places right after the tutorial; once any other puzzle is
+  solved they are never offered again, online or offline. The tutorial isn't
+  saved ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)). The set
+  lives in a small signed cookie and the page lists the unsolved ones
+  (`skub-day`). Login and logout leave it: solved puzzles are skipped when
+  picking.
 - **Caching:** every page hands the list to the worker once idle, only on a good
   connection, never on Save-Data, and the worker fetches the files it lacks, one
   at a time. After that, and under the same conditions, the page itself saves
@@ -450,11 +452,13 @@ tappable, rather than hiding it (Kasper, 2026-12-26):
 
 - A link works when it is a puzzle page whose file is on the device; every other
   link on this site dims. Stats stay as last seen.
-- The second card is the next puzzle on the device, drawn in the browser: the
-  first unsolved onboarding puzzle, else a random unsolved one, else a random
-  solved one with its stars. Today's has its own card, and a solve waiting to be
-  sent counts as solved. An icon button beside a random one picks another.
+- The second card is the next puzzle on the device, drawn in the browser: an
+  onboarding puzzle right after the tutorial, else a random unsolved one, else a
+  random solved one with its stars. Today's has its own card, and a solve
+  waiting to be sent counts as solved. An icon button beside a random one picks
+  another.
 - "All puzzles" gives way to a line: "124 puzzles on this device, 37 solved."
+  Onboarding puzzles aren't counted.
 - The cookie banner is hidden, here and on the offline puzzle page: its answer
   can't be sent.
 - The status line is in the header, top left where other pages have their back

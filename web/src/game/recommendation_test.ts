@@ -50,6 +50,23 @@ test("pickRecommendedSlug() gives the next unsolved onboarding puzzle", () => {
   assertEquals(result, "lone");
 });
 
+test("pickRecommendedSlug() skips onboarding once another puzzle is solved", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: { yesterday: 9 }, levels: { yesterday: "medium" } },
+    {
+      manifest: [{ slug: "lars", onboardingLevel: 2 }],
+      entries: [
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+        { slug: "last-week", minMoves: 12, isFuture: false },
+      ],
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, "last-week");
+});
+
 test("pickRecommendedSlug() gives an unplayed puzzle once onboarding is solved", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
@@ -399,7 +416,7 @@ test("listForDevice() has the onboarding puzzles past the tutorial, in order", (
   assertEquals(onboarding, ["lars", "lone"]);
 });
 
-test("listForDevice() has an onboarding puzzle with only a Flash star as solved", () => {
+test("listForDevice() leaves out an onboarding puzzle once solved", () => {
   const result = listForDevice(
     { progress: {}, score: { lone: ["flash"] } },
     {
@@ -408,9 +425,5 @@ test("listForDevice() has an onboarding puzzle with only a Flash star as solved"
     },
   );
 
-  assertEquals(result, {
-    onboarding: [],
-    unsolved: [],
-    solved: { lone: ["flash"] },
-  });
+  assertEquals(result, { onboarding: [], unsolved: [], solved: {} });
 });

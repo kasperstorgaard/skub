@@ -15,8 +15,11 @@ before the device does.
 - **Playing next is the one way on.** The list goes. Home keeps its two cards:
   today's puzzle, and the next one on the device. "Next puzzle" after a solve
   picks the same way.
-- **It never runs out.** Onboarding puzzles come first, then a random unsolved
-  one, and once all are solved a random solved one, with its stars.
+- **It never runs out.** A random unsolved puzzle, and once all are solved a
+  random solved one, with its stars.
+- **Lars and Lone are for right after the tutorial.** They come first while
+  nothing else is solved, and never again after that. Online too: Home's card,
+  "Play one more" and the day's set share the rule.
 - **A line says what is there:** "124 puzzles on this device, 37 solved."
 - **A shuffle button** by the card swaps a random puzzle for another.
 - **The offline line reads better:** its icon matches the ones on the right, a

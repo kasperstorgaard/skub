@@ -53,7 +53,7 @@ export async function pickRecommendedPuzzle(
  * The slug to recommend:
  *
  *  - tutorial not done → the tutorial
- *  - then the first unsolved onboarding puzzle
+ *  - then the first unsolved onboarding puzzle, until any other is solved
  *  - everything perfected (today's daily and the current puzzle aside) → "loke"
  *  - otherwise → a random unplayed puzzle from the day's set, else any
  *    unplayed, else a random non-optimal one, never today's daily
@@ -142,14 +142,24 @@ function pickOnboardingSlug(
   );
 }
 
-/** The unsolved onboarding puzzles past the tutorial, in order. */
+/**
+ * The unsolved onboarding puzzles past the tutorial, in order. They are for
+ * right after it: none once any other puzzle is solved.
+ */
 function listUnsolvedOnboarding(
   progress: PlayerProgress["progress"],
   manifest: RecommendationPool["manifest"],
 ): string[] {
-  return manifest
-    .filter((entry) => (entry.onboardingLevel ?? 0) > 1)
-    .toSorted((a, b) => (a.onboardingLevel ?? 0) - (b.onboardingLevel ?? 0))
+  const onboarding = manifest
+    .filter((entry) => entry.onboardingLevel)
+    .toSorted((a, b) => (a.onboardingLevel ?? 0) - (b.onboardingLevel ?? 0));
+  const isPast = Object.keys(progress).some(
+    (solved) => !onboarding.some(({ slug }) => slug === solved),
+  );
+  if (isPast) return [];
+
+  return onboarding
+    .filter((entry) => entry.onboardingLevel !== 1)
     .map((entry) => entry.slug)
     .filter((slug) => !(slug in progress));
 }
@@ -193,37 +203,31 @@ export function pickDaySet(
 
 /** The puzzles a device keeps, in the order it saves them. */
 export type DeviceList = {
-  /** Unsolved ones past the tutorial, in order. */
+  /** The unsolved ones right after the tutorial, in order; they never come back. */
   onboarding: string[];
-  /** The other unsolved ones, newest first. */
+  /** The unsolved released ones, newest first. */
   unsolved: string[];
-  /** The solved ones, with their stars. */
+  /** The solved released ones, with their stars. */
   solved: ScoreProgress;
 };
 
-/** All released and onboarding puzzles, the tutorial and "loke" aside. */
+/** All released puzzles, and the onboarding ones still to be solved. */
 export function listForDevice(
   { progress, score }: Pick<PlayerProgress, "progress" | "score">,
   { manifest, today }: Pick<DaySetPool, "manifest" | "today">,
 ): DeviceList {
-  const slugs = manifest
-    .filter((entry) =>
-      entry.number
-        ? !entry.hidden && entry.number <= today
-        : (entry.onboardingLevel ?? 0) > 1,
-    )
+  const isDone = (slug: string) => isSolved(slug, { progress, score });
+  const released = manifest
+    .filter(({ number, hidden }) => number && !hidden && number <= today)
     .toSorted((a, b) => (b.number ?? 0) - (a.number ?? 0))
     .map((entry) => entry.slug);
-  const solved = slugs.filter((slug) => isSolved(slug, { progress, score }));
-  const onboarding = listUnsolvedOnboarding(progress, manifest).filter(
-    (slug) => !solved.includes(slug),
-  );
+  const solved = released.filter(isDone);
 
   return {
-    onboarding,
-    unsolved: slugs.filter(
-      (slug) => !onboarding.includes(slug) && !solved.includes(slug),
+    onboarding: listUnsolvedOnboarding(progress, manifest).filter(
+      (slug) => !isDone(slug),
     ),
+    unsolved: released.filter((slug) => !isDone(slug)),
     solved: Object.fromEntries(solved.map((slug) => [slug, score[slug] ?? []])),
   };
 }

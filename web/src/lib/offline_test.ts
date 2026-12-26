@@ -93,6 +93,32 @@ test("pickNextSlug() gives a solved puzzle once none are unsolved", () => {
   assertEquals(result, "b");
 });
 
+test("pickNextSlug() doesn't give an onboarding puzzle again once its solve is waiting", () => {
+  const result = pickNextSlug(
+    {
+      list: { onboarding: ["lars"], unsolved: [], solved: { a: [] } },
+      saved: ["/api/puzzles/lars", "/api/puzzles/a"],
+      waiting: ["lars"],
+    },
+    { excluded: [], random: () => 0 },
+  );
+
+  assertEquals(result, "a");
+});
+
+test("pickNextSlug() skips onboarding once another puzzle's solve is waiting", () => {
+  const result = pickNextSlug(
+    {
+      list: { onboarding: ["lars"], unsolved: ["a", "b"], solved: {} },
+      saved: ["/api/puzzles/lars", "/api/puzzles/a", "/api/puzzles/b"],
+      waiting: ["a"],
+    },
+    { excluded: [], random: () => 0 },
+  );
+
+  assertEquals(result, "b");
+});
+
 test("pickNextSlug() finds none when every saved puzzle is excluded", () => {
   const result = pickNextSlug(
     {
