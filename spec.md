@@ -1,8 +1,7 @@
 # The day's puzzles open offline
 
 PR 4 of the offline stack
-([plan](specs/526-feat-offline-plan.md), design.md "Offline", decisions 55 and
-77).
+([plan](specs/526-feat-offline-plan.md), design.md "Offline", decision 78).
 
 ## Problem
 
@@ -11,34 +10,38 @@ on the device.
 
 ## Approach
 
-Every page lists the day's puzzles. Once the page is idle, and never on
-Save-Data or a slow connection, it hands the list to the service worker, which
-fetches the ones it doesn't have. When a puzzle page can't be reached, the
-saved copy answers, whatever moves its URL holds.
+The plan was to save whole puzzle pages. Those carry the player's name, theme
+and results, and link one build's files, so every deploy, theme or first solve
+would make all of them out of date. The puzzle in them never changes. So the
+device keeps the two apart:
 
-- **Each listed puzzle carries a key** made from what its page is rendered
-  from: the build, the player and their result on that puzzle. A page is on the
-  device under its key, so a new name, theme, login, solve or deploy makes it
-  one that's missing, and it is fetched again. There is nothing to invalidate.
-- **Pages are saved as a fresh board at an explicit level**, never from what
-  the player happened to visit.
-- **The board starts from the address bar.** A saved copy is one document for
-  every URL of its puzzle, so the board takes its moves and level from the
-  address. A solved address counts as solved on arrival, or the page would
-  save, reload and save again without end.
-- **A saved page keeps its build's files**, as an open tab does. Pages from
-  another build than the worker's aren't saved: the new worker is about to take
-  over, with all its files.
+- **A small file per puzzle**, fetched once and kept: deploys, themes and
+  logins leave it alone. Released puzzles never change, so it is never fetched
+  again. Unreleased ones aren't served.
+- **One offline puzzle page**, the player's and the build's, kept and refreshed
+  exactly as offline Home is. In the browser it takes the puzzle from the
+  address, reads its file and shows the board the address describes.
 
-A new day's set replaces the last. A board solved offline shows no dialog yet;
-its URL keeps the solve, so reloading it online offers to save it.
+Every page lists the day's puzzles. Once idle, and never on Save-Data or a slow
+connection, it asks the service worker to fetch the files it lacks. When a
+puzzle page can't be reached and its file is on the device, the offline puzzle
+page answers. Any other page is still offline Home.
+
+Online and without JS nothing changes: pages are the server's HTML. A board
+solved offline shows no dialog yet; its URL keeps the solve, so reloading it
+online offers to save it.
+
+## What it changes in the plan
+
+- PR 6 becomes: the other released puzzles arrive slowly while a page is open,
+  about 15 a minute, unsolved first, with no cap.
+- PR 7 can't list every puzzle on the device, so it shows a short list of
+  unsolved ones.
+- Asking the browser to keep the storage moves to PR 8, where solves are at
+  stake. Firefox asks the player with a prompt, which is too much for files
+  that can be fetched again.
 
 ## Non-goals
 
-- Hung connections (PR 5), keeping earlier days (PR 6), offline Home's list and
-  dimming (PR 7), queueing solves (PR 8).
-- Dimming the level choice and the rating on a saved puzzle: a fresh board
-  shows neither.
-- Asking the browser to keep the storage. Firefox asks the player with a
-  prompt, which is too much for pages that can be fetched again. It moves to
-  PR 8, where solves are at stake.
+- Hung connections (PR 5), queueing solves (PR 8), hints offline (PR 11).
+- Level choice and rating: the offline puzzle page shows neither.
