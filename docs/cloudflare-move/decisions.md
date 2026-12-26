@@ -1181,6 +1181,9 @@ design in [design.md](design.md).
 - **Why:** Kasper chose "save until recorded", and then to fold it into the
   celebration. A recorded solve earns its variant's star (`flash` for Flash,
   `solve` otherwise), so a missing star means that variant isn't recorded.
+- **Amended by [74](#74-stars-reward-the-harder-levels):** the save is offered
+  on any solve not known to be recorded (`?saved=1` says it is), not by a
+  missing star, so a reload without it offers the save again.
 
 ## 67. Levels replace Flash and skill, before the switch
 
@@ -1204,6 +1207,8 @@ design in [design.md](design.md).
   replaced.
 - **Amended by [71](#71-the-picker-is-the-only-level-choice):** no lock cookie
   and no in-play level switch; the picker is the only level choice.
+- **Superseded in part by [74](#74-stars-reward-the-harder-levels):** what each
+  level earns.
 
 ## 68. Shared store reads aren't edge-cached
 
@@ -1308,6 +1313,8 @@ design in [design.md](design.md).
   cookie at two bytes per puzzle and the pages as they are.
 - **Amended 2026-12-25:** the level is stored but not shown, on the board or on
   cards, until a design works (levels.md, Non-goals).
+- **Amended by [74](#74-stars-reward-the-harder-levels):** a puzzle's best stars
+  count, not the highest level's, with the moves of the solve that earned them.
 
 ## 71. The picker is the only level choice
 
@@ -1361,6 +1368,35 @@ design in [design.md](design.md).
 - **Why:** Kasper's call: keep the Deno behaviour.
 - **Accepted cost:** one round trip to the PlayerDO (profile and progress) per
   logged-in device per 30 minutes, and changes from elsewhere can be that late.
+
+## 74. Stars reward the harder levels
+
+- **Date:** 2026-12-25
+- **Decision:** stars depend on the level against the puzzle's top one and on
+  how close the solve is to perfect: 1 to 3 at the top level, at most 2 on a
+  medium below it, 1 on an easy below it. A puzzle's best stars count, whatever
+  level earned them, and its result shows the moves of the solve that earned
+  them (the fewer moves on equal stars: lead's call). Without JS a save is
+  offered on any solve not known to be recorded (`?saved=1` says it is), as JS
+  posts every solve and the server decides (lead's call). Pioneer is no longer a
+  star but its own icon, earned at the top level within 1 move of perfect by the
+  first X players on a path by time (X is set by hand in a plain Cloudflare
+  variable, starting at 1), judged once and worth 50 points on that level's
+  boards, once per puzzle and level. Raising X can reopen a full path and never
+  takes a pioneer away. High scores count Stars and Pioneer, and so do the
+  profile and home stats (lead's call). Ties break on most pioneers, then most
+  stars. Past stars stay as earned, except that an old pioneer star becomes the
+  icon. It is built before the switch, after the rolling-level stack
+  ([#524](https://github.com/kasperstorgaard/skub/pull/524)). Supersedes the
+  star parts of [67](#67-levels-replace-flash-and-skill-before-the-switch)
+  (every level earns the same 1–3 stars) and amends
+  [70](#70-a-player-sees-the-highest-level-solved) (the highest level's stars
+  and moves), and [66](#66-without-js-a-named-player-saves-from-the-celebration)
+  (when the save is offered). Details in [stars.md](stars.md).
+- **Alternatives:** the same stars at every level; X counted from weekly active
+  players (max(1, players / 100)).
+- **Why:** an easy solve scored like a hard one. Kasper chose to adjust X by
+  hand rather than count players.
 
 ## 75. Pages load whole, with no client router
 
