@@ -31,7 +31,8 @@ served for any URL of its puzzle:
 - **Only a fresh board may come from the cache early.** A URL with moves or a
   dialog in it waits for the server up to ~3 s, because the name form and the
   celebration are the server's. Otherwise a slow connection would hide them from
-  a player who is online.
+  a player who is online. After that, or if the request fails, it gets the cached
+  page too.
 - **Cached pages carry the player's name, theme and stats.** Taking a name,
   changing theme, and logging in or out refresh everything cached, offline Home
   included. Offline Home also refreshes with each day's set.
@@ -81,7 +82,8 @@ the risk-score skill when it opens.
    offline shows no dialog; its URL keeps the solve, so reloading it online
    offers to save it.
 5. **A hung connection doesn't leave you waiting.** The cached page after
-   ~400 ms where that is safe (above), or offline Home after ~3 s.
+   ~400 ms for a fresh board, or after ~3 s for any other URL of the puzzle. With
+   nothing cached, offline Home after ~3 s.
 6. **Earlier days' puzzles stay, up to 50.** Over that, solved ones go first,
    then the oldest.
 7. **Offline Home shows what you can play.** It lists the cached puzzles
@@ -146,8 +148,8 @@ Measured on this branch, gzipped:
 
 - **Rollback at the switch.** A service worker outlives a switch back to the Deno
   app, and would serve the new app's cached pages on `skub.app` whenever a load is
-  slow or fails. The
-  rollback plan doesn't cover this. Before the switch the Deno app needs a
+  slow or fails. The rollback plan doesn't cover this. Before the switch the Deno
+  app needs a
   `/sw.js` that removes it, and we need to decide what happens to solves still
   waiting. PR 1 adds it to the runbook as a precondition.
 - **Testing in WebKit.** The mobile e2e project runs WebKit, and the spike only
