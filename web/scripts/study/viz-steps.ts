@@ -1,23 +1,26 @@
 // oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 /**
- * Legal and good moves at each step of a board's first optimal solution, drawn
- * as one waveform track per board into `scoring/study/steps.{svg,png}`.
+ * A measure at each step of a board's first optimal solution, drawn as one
+ * waveform track per board into `scoring/study/{steps,solutions}.{svg,png}`.
  *
- *   bun run scripts/study/viz-steps.ts [--rows="label=ref,ref;label=ref"] [--refs=ref,ref]
+ *   bun run scripts/study/viz-steps.ts [--metric=moves|solutions]
+ *     [--rows="label=ref,ref;label=ref"] [--refs=ref,ref]
  */
 import { chromium } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { decodeMoves } from "../../src/game/strings.ts";
+import type { Move } from "../../src/game/types.ts";
 import { flag } from "../lib/solve-boards.ts";
 import { measureSteps } from "./openings.ts";
 import { loadPool, type PoolBoard, solvePool, STUDY_DIR } from "./pool.ts";
+import { cachedCounts } from "./solution-counts.ts";
 
 const DEFAULT_ROWS = [
   "one route=p:heino,p:magne,p:manfred,c:candidate-12",
   "late decisions=p:pelle,p:dylan,p:brian,c:onni",
-  "others=p:olav,p:mathilde,c:candidate-20-m,c:else-m",
+  "others=p:olav,p:mathilde,c:candidate-20-m,c:else-m,p:asbjorn",
 ].join(";");
 
 const refs = flag("--refs=");
@@ -30,6 +33,54 @@ const groups = [
   }),
   ...(refs ? [{ label: "", refs: refs.split(",") }] : []),
 ];
+
+const INK = "#191919";
+const MUTED = "#666666";
+const LIGHT = "#84b9f3";
+const DARK = "#1757ac";
+
+/** One bar: `outer` and the `core` within it, in the metric's scale units. */
+type Step = { outer: number; core: number; bound: boolean; note: string };
+
+const METRICS = {
+  moves: {
+    file: "steps",
+    title: "Moves at each step",
+    subtitle: "First optimal solution, step 1 on the left",
+    legend: ["legal moves", "good (stays optimal)"],
+    /** Pixels per scale unit, and the scale key. */
+    unit: 2,
+    key: { units: 10, label: "10 moves", width: 66 },
+    measure: (board: PoolBoard, solutions: Move[][]): Step[] =>
+      measureSteps(board.puzzle.board, solutions)[0].map((s) => ({
+        outer: s.choices,
+        core: s.good,
+        bound: false,
+        note: `${s.good}/${s.choices}`,
+      })),
+  },
+  solutions: {
+    file: "solutions",
+    title: "Solutions from each step",
+    subtitle: "Within twice the moves left, log scale, step 1 on the left",
+    legend: ["irreducible", "direct (no detours)"],
+    unit: 16,
+    key: { units: 1, label: "×10 solutions", width: 96 },
+    measure: (board: PoolBoard, solutions: Move[][]): Step[] =>
+      cachedCounts(board.puzzle.board, solutions[0]).map((c) => ({
+        outer: Math.log10(c.irreducible),
+        core: Math.log10(c.direct),
+        bound: c.lowerBound,
+        note: `${c.direct}/${c.irreducible}${c.lowerBound ? "*" : ""}`,
+      })),
+  },
+};
+
+const name = flag("--metric=") ?? "moves";
+if (name !== "moves" && name !== "solutions") {
+  throw new Error(`Unknown metric: ${name}`);
+}
+const metric = METRICS[name];
 
 const pool = loadPool();
 const boards = groups
@@ -49,19 +100,13 @@ function measure(board: PoolBoard) {
     ref: board.ref,
     minMoves: entry.minMoves,
     capped: entry.optimalCapped,
-    steps: measureSteps(board.puzzle.board, solutions)[0],
+    steps: metric.measure(board, solutions),
   };
 }
 
 const tracks = new Map(boards.map((board) => [board.ref, measure(board)]));
 const all = [...tracks.values()];
 
-const INK = "#191919";
-const MUTED = "#666666";
-const LEGAL = "#84b9f3";
-const GOOD = "#1757ac";
-
-const UNIT = 2;
 const BAR = 10;
 const PITCH = 14;
 const LEFT = 204;
@@ -70,7 +115,8 @@ const SECTION = 40;
 
 const trackHeight = Math.max(
   28,
-  Math.max(...all.flatMap((t) => t.steps.map((s) => s.choices))) * UNIT + 8,
+  Math.max(...all.flatMap((t) => t.steps.map((s) => s.outer))) * metric.unit +
+    14,
 );
 const longest = Math.max(...all.map((t) => t.steps.length));
 const width = Math.max(520, LEFT + longest * PITCH + PAD);
@@ -79,37 +125,40 @@ const text = (x: number, y: number, body: string, attrs = "") =>
   `<text x="${x}" y="${y}" fill="${INK}" ${attrs}>${body.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</text>`;
 const small = `font-size="12" style="fill:${MUTED}"`;
 
+/** At least a thin line, so that zero on a log scale still shows. */
+const barHeight = (value: number) => Math.max(2, value * metric.unit);
+
 /** A bar mirrored around `middle`. */
-const bar = (x: number, middle: number, moves: number, color: string) =>
-  moves === 0
-    ? ""
-    : `<rect x="${x}" y="${middle - (moves * UNIT) / 2}" width="${BAR}" height="${moves * UNIT}" rx="${Math.min(3, (moves * UNIT) / 2)}" fill="${color}"/>`;
+const bar = (x: number, middle: number, value: number, color: string) => {
+  const h = barHeight(value);
+  return `<rect x="${x}" y="${middle - h / 2}" width="${BAR}" height="${h}" rx="${Math.min(3, h / 2)}" fill="${color}"/>`;
+};
+
+/** An open dot: this bar is a lower bound. */
+const boundMark = (x: number, y: number) =>
+  `<circle cx="${x}" cy="${y}" r="2.25" fill="none" stroke="${MUTED}"/>`;
 
 const parts: string[] = [];
 
-parts.push(
-  text(PAD, 32, "Moves at each step", `font-size="16" font-weight="600"`),
-);
-parts.push(text(PAD, 52, "First optimal solution, step 1 on the left", small));
+parts.push(text(PAD, 32, metric.title, `font-size="16" font-weight="600"`));
+parts.push(text(PAD, 52, metric.subtitle, small));
 
 // Legend and scale key.
 const keyY = 72;
-for (const [i, [color, label]] of [
-  [LEGAL, "legal moves"],
-  [GOOD, "good (stays optimal)"],
-].entries()) {
+for (const [i, label] of metric.legend.entries()) {
   const x = PAD + i * 108;
+  const color = [LIGHT, DARK][i];
   parts.push(
     `<rect x="${x}" y="${keyY}" width="10" height="10" rx="2" fill="${color}"/>`,
   );
   parts.push(text(x + 16, keyY + 9, label, small));
 }
-const scaleX = width - PAD - 66;
-const scaleTop = keyY + 5 - 5 * UNIT;
+const scaleX = width - PAD - metric.key.width;
+const scaleHeight = metric.key.units * metric.unit;
 parts.push(
-  `<path d="M${scaleX + 6} ${scaleTop}h-6v${10 * UNIT}h6" fill="none" stroke="${MUTED}"/>`,
+  `<path d="M${scaleX + 6} ${keyY + 5 - scaleHeight / 2}h-6v${scaleHeight}h6" fill="none" stroke="${MUTED}"/>`,
 );
-parts.push(text(scaleX + 12, keyY + 9, "10 moves", small));
+parts.push(text(scaleX + 12, keyY + 9, metric.key.label, small));
 
 let y = keyY + 24;
 for (const group of groups) {
@@ -143,35 +192,38 @@ for (const group of groups) {
     for (const [i, step] of track.steps.entries()) {
       const x = LEFT + i * PITCH;
       parts.push(
-        bar(x, middle, step.choices, LEGAL),
-        bar(x, middle, step.good, GOOD),
+        bar(x, middle, step.outer, LIGHT),
+        bar(x, middle, step.core, DARK),
       );
+      if (step.bound) {
+        const top = middle - barHeight(step.outer) / 2;
+        parts.push(boundMark(x + BAR / 2, top - 5));
+      }
     }
     y += trackHeight;
   }
 }
 
+if (all.some((t) => t.steps.some((step) => step.bound))) {
+  y += 20;
+  parts.push(boundMark(PAD + 3, y - 4));
+  const note = "lower bound: the search stopped short of the budget";
+  parts.push(text(PAD + 12, y, note, small));
+}
 if (all.some((t) => t.capped)) {
   y += 20;
-  parts.push(
-    text(
-      PAD,
-      y,
-      "* solution list capped, good moves may be undercounted",
-      small,
-    ),
-  );
+  parts.push(text(PAD, y, "* optimal solution list capped", small));
 }
-const height = y + PAD;
+const height = Math.ceil(y + PAD);
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="system-ui, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
-${parts.filter(Boolean).join("\n")}
+${parts.join("\n")}
 </svg>
 `;
 
-const svgPath = join(STUDY_DIR, "steps.svg");
-const pngPath = join(STUDY_DIR, "steps.png");
+const svgPath = join(STUDY_DIR, `${metric.file}.svg`);
+const pngPath = join(STUDY_DIR, `${metric.file}.png`);
 writeFileSync(svgPath, svg);
 
 const browser = await chromium.launch();
@@ -184,7 +236,7 @@ await page.screenshot({ path: pngPath });
 await browser.close();
 
 for (const t of all) {
-  const counts = t.steps.map((s) => `${s.good}/${s.choices}`).join(" ");
+  const counts = t.steps.map((s) => s.note).join(" ");
   console.log(`${t.ref.padEnd(20)} ${counts}`);
 }
 console.log(`\n${svgPath}\n${pngPath}`);
