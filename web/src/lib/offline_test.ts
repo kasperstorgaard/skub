@@ -103,6 +103,12 @@ test("getOfflineTarget() keeps to this site", () => {
   assertEquals(result, undefined);
 });
 
+test("getOfflineTarget() keeps to this site when the address itself starts with a host", () => {
+  const result = getOfflineTarget("https://skub.app//example.com/a");
+
+  assertEquals(result, undefined);
+});
+
 test("getOfflineTarget() is nothing for Home itself", () => {
   const result = getOfflineTarget("https://skub.app/?offline");
 

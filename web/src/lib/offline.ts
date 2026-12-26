@@ -46,8 +46,7 @@ export function canOpenOffline(pathname: string, saved: readonly string[]) {
 export function getOfflineTarget(href: string): string | undefined {
   const url = new URL(href);
   const back = url.searchParams.get("return");
-  const own = url.pathname + url.search + url.hash;
-  const target = back === null ? own : getReturnTo(back, url.origin);
+  const target = getReturnTo(back ?? href, url.origin);
   return new URL(target, url.origin).pathname === "/" ? undefined : target;
 }
 

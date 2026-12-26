@@ -342,7 +342,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   - Solve in a tunnel (requests hang) → the player stays in place with the
     offline solution dialog → reconnect → "saved".
   - The same for a named and an unnamed player (the queued name).
-  - A full page load offline → offline Home → the return dialog once online.
+  - A full page load offline → offline Home → the way back once online.
   - An uncached page that hangs gets offline Home after ~3 s.
   - A lost response replays without a duplicate solve.
   - The first visit saves the first set, and its puzzles play offline.

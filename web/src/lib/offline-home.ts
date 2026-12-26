@@ -30,21 +30,29 @@ export async function showOfflineHome(status: HTMLElement) {
     link.setAttribute("aria-disabled", "true");
   }
 
-  addEventListener("online", () => showOnline(status));
+  const listeners = new AbortController();
+  const check = async () => {
+    if (document.hidden || !(await isOnline())) return;
+    listeners.abort();
+    showOnline(status);
+  };
+  addEventListener("online", check, listeners);
   // iOS may not fire `online`
-  addEventListener("visibilitychange", () => showOnline(status));
-  await showOnline(status);
+  document.addEventListener("visibilitychange", check, listeners);
+  await check();
 }
 
-/** Turns the links back on once a request gets through; `onLine` alone lies in tunnels. */
-async function showOnline(status: HTMLElement) {
+/** Whether a request gets through; `onLine` alone lies in tunnels. */
+async function isOnline() {
   try {
     const { ok } = await fetch(PING, { cache: "no-store" });
-    if (!ok) return;
+    return ok;
   } catch {
-    return;
+    return false;
   }
+}
 
+function showOnline(status: HTMLElement) {
   for (const link of document.querySelectorAll<HTMLAnchorElement>(
     "a[data-href]",
   )) {

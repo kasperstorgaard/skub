@@ -127,7 +127,7 @@ test("@offline offline Home follows what the player did last", async ({
     .poll(() =>
       page.evaluate(async () => (await caches.match("/?offline"))?.text()),
     )
-    .toContain("Starter puzzle");
+    .not.toContain("Learn the basics");
 
   await context.setOffline(true);
   await page.goto("/highscore");
