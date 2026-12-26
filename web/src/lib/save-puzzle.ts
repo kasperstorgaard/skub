@@ -6,6 +6,7 @@ export async function savePuzzle(slug: string) {
   const href = getPuzzleFileHref(slug);
   if (await cache.match(href)) return;
 
-  const response = await fetch(href);
+  // Without cookies: an answer that sets them could undo a solve made meanwhile
+  const response = await fetch(href, { credentials: "omit" });
   if (response.ok && !response.redirected) await cache.put(href, response);
 }

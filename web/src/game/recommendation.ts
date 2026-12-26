@@ -191,8 +191,8 @@ export function pickDaySet(
 }
 
 /**
- * Every puzzle a device keeps, in the order it saves them: all released ones
- * but the tutorial, unsolved first, then the newest.
+ * Every puzzle a device keeps, in the order it saves them: the released and the
+ * onboarding ones (not the tutorial, nor "loke"), unsolved first, then newest.
  */
 export function listForDevice(
   solved: Pick<PlayerProgress, "progress">,

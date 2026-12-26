@@ -53,10 +53,11 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
 - **Unreleased puzzles never ship publicly:** not as static files, not in the
   offline set, not as puzzle files, not in the service worker's precache. The
   service worker never caches other players' data. The surfaces to check are the
-  offline set, the puzzle file route (`/api/puzzles/<slug>`), the service worker
-  precache and the build manifest; the manifest is assets only. The Worker
-  script holds every puzzle, unreleased ones too, so every route that serves a
-  puzzle checks its release.
+  offline set, the puzzle file route (`/api/puzzles/<slug>`), the list of files
+  to save (`/api/puzzles`), offline Home, the service worker precache and the
+  build manifest; the manifest is assets only. The Worker script holds every
+  puzzle, unreleased ones too, so every route that serves a puzzle checks its
+  release.
 - **No code is imported from the Deno app.** The puzzle corpus is the one thing
   read from `deno/`, at build time, until cleanup (see
   [repo layout](#repo-layout)).
@@ -404,8 +405,10 @@ or replays writes, renders or sets cookies. Spike:
   the other released puzzles, one every 4 s while it is open, unsolved first,
   then newest, with no cap
   ([decision 78](decisions.md#78-the-device-keeps-puzzles-not-their-pages)). It
-  asks `/api/puzzles` for the order, and only when the device holds fewer files
-  than the page says there are (`skub-total`), so a full device asks nothing.
+  fetches them without cookies, as an answer that sets the progress cookie could
+  undo a solve made meanwhile. It asks `/api/puzzles` for the order, and only
+  when the device holds fewer files than the page says there are (`skub-total`),
+  so a full device asks nothing.
 - **Assets** and puzzle files are cache first, matched with
   `cache.match(request, { ignoreVary: true })`. Workerd sends `Vary: Origin` on
   `/_astro/*` and module scripts are CORS requests, so without it islands on
