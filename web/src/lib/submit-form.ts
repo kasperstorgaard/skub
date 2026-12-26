@@ -1,7 +1,8 @@
 /** Where a submitted write ended up: its result page, or the device's queue. */
 export type SubmitResult =
   | { kind: "landed"; href: string }
-  | { kind: "queued" };
+  /** `answered` settles when it is sent: whether the server took it. */
+  | { kind: "queued"; answered: Promise<boolean> };
 
 // Tunnels hang rather than fail: past this, a write counts as offline
 const TIMEOUT = 5000;
@@ -21,15 +22,15 @@ export async function submitForm(
   // keep it out of pages' initial JS
   const canQueue = queue && !!navigator.serviceWorker?.controller;
   const outbox = canQueue ? await import("@/lib/outbox.ts") : undefined;
-  const id = await outbox?.addToOutbox(action, form);
+  const entry = await outbox?.addToOutbox(action, form);
 
   let response: Response | undefined;
-  if (outbox && id) {
+  if (outbox && entry) {
     const answers = await outbox.sendOutbox(AbortSignal.timeout(TIMEOUT));
-    response = answers.get(id);
+    response = answers.get(entry.id);
     if (!response) {
       navigator.storage.persist?.();
-      return { kind: "queued" };
+      return { kind: "queued", answered: entry.answered };
     }
   } else {
     response = await fetch(action, { method: "POST", body: form });

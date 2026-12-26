@@ -5,6 +5,36 @@ type Entry = { id: string; action: string; fields: Record<string, string> };
 
 const KEY = "outbox";
 const LOCK = "skub-outbox";
+// Tells open pages what the server answered, whichever tab sent it
+const CHANNEL = "skub-outbox-answers";
+
+type Answer = { id: string; ok: boolean };
+
+/** The solves offline Home says are waiting. */
+export function getSendingText(count: number): string {
+  const solves = count === 1 ? "1 solve" : `${count} solves`;
+  return `${solves} will be sent when you're back online.`;
+}
+
+/** Whether the server took the entry, once it has answered it. */
+function waitForAnswer(id: string) {
+  const channel = new BroadcastChannel(CHANNEL);
+  return new Promise<boolean>((resolve) => {
+    channel.addEventListener("message", ({ data }: MessageEvent<Answer>) => {
+      if (data.id !== id) return;
+      channel.close();
+      resolve(data.ok);
+    });
+  });
+}
+
+// From its own channel object: one doesn't hear itself, but the page's others do
+function announce(answer: Answer) {
+  const channel = new BroadcastChannel(CHANNEL);
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel has none
+  channel.postMessage(answer);
+  channel.close();
+}
 
 /** What the logout dialog says of the waiting solves; they are all that is queued. */
 export function getWaitingText(count: number): string {
@@ -17,19 +47,18 @@ export async function readOutbox(): Promise<Entry[]> {
   return (await get<Entry[]>(KEY)) ?? [];
 }
 
-/** Queues a form post and returns its id; null when the device can't store. */
-export async function addToOutbox(
-  action: string,
-  form: FormData,
-): Promise<string | null> {
+/** Queues a form post; null when the device can't store. */
+export async function addToOutbox(action: string, form: FormData) {
   const id = crypto.randomUUID();
   const fields = Object.fromEntries(form) as Record<string, string>;
+  // Listening before the write, so no answer can be missed
+  const answered = waitForAnswer(id);
   try {
     await update<Entry[]>(KEY, (entries = []) => [
       ...entries,
       { id, action, fields },
     ]);
-    return id;
+    return { id, answered };
   } catch {
     return null;
   }
@@ -58,6 +87,7 @@ export async function sendOutbox(signal: AbortSignal) {
         );
         /* oxlint-enable no-await-in-loop */
         answers.set(id, response);
+        announce({ id, ok: response.ok });
       }
     });
   } catch {

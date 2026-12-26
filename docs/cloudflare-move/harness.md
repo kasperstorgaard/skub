@@ -340,7 +340,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   Chromium: Playwright's WebKit runs the service worker but fails every page
   load under `setOffline`. Offline on Safari is checked by hand. Scenarios:
   - Solve in a tunnel (requests hang) → the player stays in place with the
-    offline solution dialog → reconnect → "saved".
+    offline solution dialog → reconnect → "Saved.".
   - The same for a named and an unnamed player (the queued name).
   - A full page load offline → offline Home → the way back once online.
   - An uncached page that hangs gets offline Home after ~3 s.
