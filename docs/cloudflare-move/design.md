@@ -420,25 +420,27 @@ Each write is declared once as an action descriptor in `game/actions/`, with its
 always go through the one shared submit helper, `submitForm()`, not plain router
 form submits (a lint).
 
-- `submitForm()` puts the write (URL, form fields, id) in IndexedDB via
-  `idb-keyval`, sends it, and takes it out once it is answered, so it survives a
-  closed tab. After ~5 s without an answer it counts as offline, because tunnels
-  hang rather than fail: the write stays queued and the page shows the outcome
-  in place. The service worker handles no writes, so an online write is sent as
-  it would be without one.
+- For an action flagged `offline`, `submitForm()` puts the write (URL, form
+  fields, id) in IndexedDB via `idb-keyval`, sends it, and takes it out once it
+  is answered, so it survives a closed tab. After ~5 s without an answer it
+  counts as offline, because tunnels hang rather than fail: the write stays
+  queued and the page shows the outcome in place. The service worker handles no
+  writes, so an online write is sent as it would be without one.
 - Replays are idempotent (client-made id plus unique index), in order, each
   taking effect exactly once even if a response was lost. The page sends them as
   it sends an online write, so cookies are stored the usual way in every
   browser. It sends on load, on the `online` event and on `visibilitychange`
   (for iOS). One tab sends at a time, one write at a time (a Web Lock), new
-  writes included: each response rewrites the whole progress cookie. A 2xx after
-  the redirect clears the entry, 4xx drops it, a network error or 5xx keeps it.
+  writes included: each response rewrites the whole progress cookie. A timed-out
+  request is cancelled and stops the replay, and a new write's ~5 s includes its
+  wait for the lock. A 2xx after the redirect clears the entry, 4xx drops it, a
+  network error or 5xx keeps it.
 - Every page can send, but loads the code only once a service worker controls
   it, outside its initial JS.
 - Queued solves stay with their player. They are sent before a login or logout.
   If they can't be, a login goes ahead and they count for the account; a logout
-  stops, says why, and lets the player log out anyway without them. Otherwise
-  they would name a new player for good.
+  stops, says why, and lets the player log out anyway, which deletes them.
+  Otherwise they would name a new player for good.
 - Cookies change only from the server's response. The service worker has no
   signing key: `server/` never reaches its bundle.
 - After a sync open pages hear about it, so "saved on this device" quietly
