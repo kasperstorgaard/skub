@@ -472,7 +472,7 @@ lint).
   writes included: each response rewrites the whole progress cookie. A timed-out
   request is cancelled and stops the replay, and a new write's ~5 s includes its
   wait for the lock. A 2xx after the redirect clears the entry, 4xx drops it, a
-  network error or 5xx keeps it.
+  network error or 5xx keeps it. A 5xx doesn't hold up the writes behind it.
 - Every page can send, but loads the code only once a service worker controls
   it, outside its initial JS.
 - The page calls `navigator.storage.persist()` when a solve is queued, not for

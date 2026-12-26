@@ -30,7 +30,7 @@ export async function addToOutbox(
 
 /**
  * Sends the waiting writes, oldest first, one tab at a time, until one gets no
- * answer (network error, abort or 5xx). Returns the answers by entry id.
+ * answer (network error or abort). Returns the answers by entry id, 5xx aside.
  */
 export async function sendOutbox(signal: AbortSignal) {
   const answers = new Map<string, Response>();
@@ -43,7 +43,8 @@ export async function sendOutbox(signal: AbortSignal) {
         }
         /* oxlint-disable no-await-in-loop -- in order: each answer rewrites the progress cookie */
         const response = await fetch(action, { method: "POST", body, signal });
-        if (response.status >= 500) break;
+        // Stays queued, without holding up the ones behind it
+        if (response.status >= 500) continue;
         // A 2xx is done, and a 4xx would only be refused again
         await update<Entry[]>(KEY, (entries = []) =>
           entries.filter((entry) => entry.id !== id),

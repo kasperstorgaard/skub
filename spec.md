@@ -22,7 +22,8 @@ tunnels hang rather than fail.
   a time, as each answer rewrites the whole progress cookie.
 - **Exactly once:** a solve carries an id made on the device, so sending it
   again after a lost answer is the same solve. An answer clears it, a refusal
-  (4xx) drops it, and no answer or a server error (5xx) keeps it.
+  (4xx) drops it, and no answer or a server error (5xx) keeps it. One the server
+  keeps failing on doesn't hold up the rest.
 - **The service worker isn't involved.** A waiting solve is sent just as an
   online one is.
 
