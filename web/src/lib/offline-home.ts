@@ -10,25 +10,20 @@ import { getSendingText } from "@/lib/outbox.ts";
 // Not the service worker's, so only the network answers it
 const PING = "/favicon-light.svg";
 const PING_INTERVAL = 5000;
-// More are listed once these are solved
-const LIST_SIZE = 10;
 
 export async function showOfflineHome(status: HTMLElement) {
   const { saved, waiting } = await readDevicePuzzles();
   const text = status.querySelector("span")!;
   if (waiting.length) text.append(` ${getSendingText(waiting.length)}`);
 
-  const list = document.getElementById("on-device")!;
-  for (const link of list.querySelectorAll("a")) {
+  const row = document.getElementById("on-device")!;
+  for (const link of row.querySelectorAll("a")) {
     const isWaiting = waiting.includes(getPuzzleSlug(link.pathname));
     if (isWaiting || !canOpenOffline(link.pathname, saved)) {
       link.closest("li")!.remove();
     }
   }
-  for (const item of [...list.querySelectorAll("li")].slice(LIST_SIZE)) {
-    item.remove();
-  }
-  list.hidden = !list.querySelector("li");
+  row.hidden = !row.querySelector("li");
 
   for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     if (link.origin !== location.origin) continue;

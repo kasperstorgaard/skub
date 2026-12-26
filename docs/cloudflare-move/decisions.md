@@ -1531,3 +1531,5 @@ design in [design.md](design.md).
   them must survive deploys.
 - **Accepted cost:** offline, the browser renders the board, title and back
   link, not the server.
+- **Amended** (2026-12-26, Kasper): offline Home shows the archive's row of
+  boards instead of a list, in place of its cards.

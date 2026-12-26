@@ -1,27 +1,26 @@
-# Earlier puzzles play offline too
+# Offline Home is a row of boards
 
-PR 6 of the offline stack ([plan](specs/526-feat-offline-plan.md), design.md
-"Offline", decision 78). The plan's "up to 50" is superseded: there is no cap.
+A follow-up to offline Home ([plan](specs/526-feat-offline-plan.md), design.md
+"Offline Home"), from Kasper's notes on the preview. On top of #540, which puts
+the puzzles on the device.
 
 ## Problem
 
-The device keeps the day's set: about ten puzzles. On a long trip a player runs
-out, and an older puzzle's link leads to offline Home.
+Offline Home shows two cards, one of them often dimmed, over a bulleted list of
+names. The list says nothing about the puzzles, and it is all an offline player
+has to choose from.
 
 ## Approach
 
-- **The other released puzzles are saved slowly,** one every 4 seconds while a
-  page is open, unsolved first, then newest. A device has them all after about
-  25 minutes of open pages. The day's set still comes first, and nothing is
-  saved on Save-Data or a slow connection.
-- **A device that has them all asks for nothing.** Each page says how many there
-  are, and only a device with fewer asks which.
-- **Offline Home lists ten of them,** the day's first. When those are solved
-  offline, the next ones take their place. Without this, nothing offline would
-  lead to the saved puzzles.
+- **A mix of Home and the archive.** Home's title, header and stats stay. The
+  archive's row of boards takes the place of the cards and the list: smaller,
+  without the dates, today's puzzle first, then the day's unsolved ones, then
+  the others on the device.
+- **Everything in the row opens.** A puzzle that isn't on the device isn't
+  shown, and one solved offline leaves the row.
+- **The offline line reads better:** its icon matches the ones on the right, a
+  step further from the text, which wraps without a lone last word.
 
 ## Non-goals
 
-- "Next puzzle" after an offline solve still picks from the day's set. Past
-  that, "More puzzles" leads to the list.
-- Browsing or searching the whole archive offline.
+- Scrolling through every puzzle on the device: the row holds 30.

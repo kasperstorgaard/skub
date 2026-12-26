@@ -449,12 +449,12 @@ Home with the offline flag keeps its shape and dims what can't be used, not
 tappable, rather than hiding it (Kasper, 2026-12-26):
 
 - A link works when it is a puzzle page whose file is on the device; every other
-  link on this site dims, the daily and random cards among them. Stats stay as
-  last seen.
-- "On this device" takes the place of "All puzzles": a plain list of up to 10
-  unsolved puzzles whose files are saved, the day's first, without the two on
-  the cards and those whose solve is waiting to be sent. The page carries 50, in
-  the order they are saved, so solving offline brings up the next ones.
+  link on this site dims. Stats stay as last seen.
+- The archive's row takes the place of the cards and "All puzzles", smaller and
+  without the dates: the puzzles whose files are saved, without those whose
+  solve is waiting to be sent. Today's comes first, then the day's unsolved ones
+  and the rest in the order they are saved. The page carries 30, so solving
+  offline brings up the next ones.
 - The cookie banner is hidden, here and on the offline puzzle page: its answer
   can't be sent.
 - The status line is in the header, top left where other pages have their back
