@@ -6,12 +6,13 @@ import { Main } from "@/components/main.tsx";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
 import { TutorialCard } from "@/components/tutorial-card.tsx";
+import { isSolved } from "@/game/progress.ts";
 import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
 import { getProgressScore } from "@/game/score.ts";
 import { computeUserStats } from "@/game/streak.ts";
 import { isTutorialDone } from "@/game/tutorial.ts";
 import Layout from "@/layouts/layout.astro";
-import { getAvailableEntries, getTodaysPuzzle } from "@/server/puzzles.ts";
+import { getAvailableEntries, getPuzzleManifest, getTodaysPuzzle } from "@/server/puzzles.ts";
 
 const { profile, progress } = Astro.locals.player;
 // The copy the service worker serves when a page can't be reached
@@ -32,14 +33,25 @@ const letters = [..."Skub"];
 
 // Until the tutorial is done it is the recommendation, and has its own card.
 const { onboardingLevel } = recommendedPuzzle;
+
+// Offline Home lists the rest of the day's puzzles; the page script keeps those on the device
+const carded = new Set([dailyPuzzle.slug, recommendedPuzzle.slug]);
+const manifest = offline ? await getPuzzleManifest() : [];
+const listed = offline
+  ? Astro.locals.daySet
+      .filter((slug) => !carded.has(slug) && !isSolved(slug, progress))
+      .map((slug) => manifest.find((entry) => entry.slug === slug)!)
+  : [];
 ---
 
-<Layout>
+<Layout hideCookieBanner={offline}>
   <Main className="max-lg:row-span-full items-stretch place-content-stretch">
     <Header />
 
     {offline && (
-      <p role="status" class="text-text-2 text-balance">You're offline. Most pages need a connection.</p>
+      <p id="offline-status" role="status" class="text-text-2 text-balance">
+        You're offline. Most pages need a connection.
+      </p>
     )}
 
     <div class="flex flex-col">
@@ -77,9 +89,26 @@ const { onboardingLevel } = recommendedPuzzle;
         </li>
       </ul>
 
-      <a href="/puzzles" class="btn place-self-start" data-size="lg">
-        All puzzles <Icon icon={ArrowRight} />
-      </a>
+      {!offline && (
+        <a href="/puzzles" class="btn place-self-start" data-size="lg">
+          All puzzles <Icon icon={ArrowRight} />
+        </a>
+      )}
+
+      {offline && (
+        <section id="on-device" aria-labelledby="on-device-title" hidden>
+          <h2 id="on-device-title" class="type-title">On this device</h2>
+          <ul>
+            {listed.map((puzzle) => (
+              <li>
+                <a href={`/puzzles/${puzzle.slug}`}>
+                  {puzzle.number ? `#${puzzle.number}` : getOnboardingLabel(puzzle.onboardingLevel!)} {puzzle.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
 
   </Main>
