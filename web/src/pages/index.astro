@@ -14,6 +14,8 @@ import Layout from "@/layouts/layout.astro";
 import { getAvailableEntries, getTodaysPuzzle } from "@/server/puzzles.ts";
 
 const { profile, progress } = Astro.locals.player;
+// The copy the service worker serves when a page can't be reached
+const offline = Astro.url.searchParams.has("offline");
 
 const tutorialDone = isTutorialDone(profile, progress);
 
@@ -35,6 +37,10 @@ const { onboardingLevel } = recommendedPuzzle;
 <Layout>
   <Main className="max-lg:row-span-full items-stretch place-content-stretch">
     <Header />
+
+    {offline && (
+      <p role="status" class="text-text-2 text-balance">You're offline. Other pages need a connection.</p>
+    )}
 
     <div class="flex flex-col">
       <h1 class="text-8 leading-tight text-brand flex items-baseline gap-fl-1">

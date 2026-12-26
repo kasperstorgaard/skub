@@ -43,6 +43,12 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     <script is:inline>
       document.documentElement.setAttribute("data-js", "");
     </script>
+    <script>
+      // Built only: dev has no /sw.js. After load, so precaching never slows a page
+      if (import.meta.env.PROD) {
+        addEventListener("load", () => navigator.serviceWorker?.register("/sw.js"));
+      }
+    </script>
   </head>
   <body class:list={bodyClass}>
     <slot />
