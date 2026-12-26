@@ -99,10 +99,20 @@ const description = "Slide the puck to the target. Fewest moves wins.";
         await guard();
       }
 
+      // Hovered or touched, a link's page starts loading before it is followed
+      function announceLink({ target }: Event) {
+        const link = (target as Element).closest?.<HTMLAnchorElement>("a[href]");
+        // Moves on a board and days in the archive stay on their page
+        if (link?.origin !== location.origin || link.pathname === location.pathname) return;
+        navigator.serviceWorker?.controller?.postMessage(link.href);
+      }
+
       showOffline();
 
       // Built only: dev has no /sw.js. After load, so precaching never slows a page
       if (import.meta.env.PROD) {
+        addEventListener("pointerover", announceLink);
+        addEventListener("pointerdown", announceLink);
         addEventListener("online", sendWaiting);
         // iOS may not fire `online`
         addEventListener("visibilitychange", () => {

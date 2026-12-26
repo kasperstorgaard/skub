@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { getCacheName, getUnusedCaches } from "@/lib/builds.ts";
 import {
+  canLoadAhead,
   DEVICE_LIST,
   getOfflineTarget,
   getPuzzleFileHref,
@@ -27,6 +28,13 @@ const DOCUMENTS = [HOME_COPY, OFFLINE_PAGE, OFFLINE_PUZZLE];
 const PAGE_TIMEOUT = 3000;
 // Holds the id of the last write those may not show yet
 const STALE = "/__stale";
+// How long, in ms, a page loaded ahead may answer its link
+const AHEAD_TIMEOUT = 5000;
+
+/** The page of the last link hovered or pressed, on its way before it is followed. */
+let ahead:
+  | { url: string; since: number; loading: Promise<Response | undefined> }
+  | undefined;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(install());
@@ -36,9 +44,10 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(activate());
 });
 
-// A page hands over today's puzzles
+// A page hands over today's puzzles, or the link about to be followed
 self.addEventListener("message", (event) => {
-  event.waitUntil(save(event.data));
+  const { data } = event;
+  event.waitUntil(typeof data === "string" ? loadAhead(data) : save(data));
 });
 
 self.addEventListener("fetch", (event) => {
@@ -47,6 +56,7 @@ self.addEventListener("fetch", (event) => {
   if (origin !== location.origin) return;
   // Writes end in a navigation, so the copy is refreshed on the next page
   if (request.method !== "GET" || pathname.startsWith("/auth/")) {
+    ahead = undefined;
     event.waitUntil(markStale());
   }
   if (request.mode === "navigate") {
@@ -121,8 +131,32 @@ async function standIn(url: string) {
   return cache.match(isSaved ? OFFLINE_PUZZLE : OFFLINE_PAGE);
 }
 
-/** The network's answer, already on its way with navigation preload. */
+async function loadAhead(url: string) {
+  if (!canLoadAhead(new URL(url).pathname) || isAhead(url)) return;
+  // Redirects are the browser's to follow, as in a navigation
+  const loading = fetch(url, { redirect: "manual" }).catch(() => undefined);
+  ahead = { url, since: Date.now(), loading };
+  await loading;
+}
+
+function isAhead(url: string) {
+  return ahead?.url === url && Date.now() - ahead.since < AHEAD_TIMEOUT;
+}
+
+/** The page loaded ahead, once; nothing when it failed or is for another link. */
+async function takeAhead({ method, url }: Request) {
+  if (method !== "GET" || !isAhead(url)) return;
+  const { loading } = ahead!;
+  ahead = undefined;
+  const response = await loading;
+  if (response?.ok || response?.type === "opaqueredirect") return response;
+}
+
+/** The page loaded ahead, else the network's answer, already on its way with navigation preload. */
 async function load({ request, preloadResponse }: FetchEvent) {
+  const early = await takeAhead(request);
+  if (early) return early;
+
   const preloaded: Response | undefined = await preloadResponse;
   return preloaded ?? fetch(request);
 }
