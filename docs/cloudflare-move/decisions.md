@@ -61,6 +61,8 @@ design in [design.md](design.md).
 - **Date:** 2026-11-24
 - **Superseded in part by [59](#59-pages-have-sub-states-not-dialogs)** in
   `web/`: Skub's own `?dialog=` router is gone.
+- **Superseded in part by [75](#75-pages-load-whole-with-no-client-router):** no
+  `ClientRouter`.
 - **Decision:** Astro 7 (see 44) with `@astrojs/preact` and
   `@astrojs/cloudflare`. Pages are thin `.astro` shells; components and islands
   stay TSX. Shared signals move to one island root per page. Skub's own
@@ -178,6 +180,9 @@ design in [design.md](design.md).
 - **Why:** the numbers came in small: the whole released set is about 2 MB.
 - **Superseded by [entry 55](#55-offline-caches-a-set-per-visit-capped-at-50):**
   a set per visit, not every released puzzle.
+- **Superseded in part by [75](#75-pages-load-whole-with-no-client-router):**
+  there is no `ClientRouter`; pages still come from the server through the
+  service worker.
 
 ## 13. "Play next" is a concrete link
 
@@ -520,6 +525,9 @@ design in [design.md](design.md).
 - **Why:** Kasper: "Might be on offline after a timeout or a failed navigation."
   Keyed to what actually happens, not a route list, so cached pages just work
   and the player may choose to wait.
+- **Superseded in part by [75](#75-pages-load-whole-with-no-client-router):**
+  the overlay is dropped. Network first with the cached fallback, and offline
+  Home, stand.
 
 ## 36. The name is queued with the solve
 
@@ -1361,6 +1369,27 @@ design in [design.md](design.md).
 - **Accepted cost:** one round trip to the PlayerDO (profile and progress) per
   logged-in device per 30 minutes, and changes from elsewhere can be that late.
 
+## 75. Pages load whole, with no client router
+
+- **Date:** 2026-12-25
+- **Decision:** `web/` doesn't adopt Astro's `ClientRouter`. Every navigation is
+  a full page load. View transitions, if any, come later as CSS cross-document
+  view transitions (`@view-transition { navigation: auto }`); their design is
+  open. The offline overlay, which needed the router, is dropped: with no cached
+  copy, the service worker serves offline Home when the request fails or is
+  still pending after ~3 s, and its return dialog offers to take the player back
+  once they're online. Amends [5](#5-framework-astro-7--preact-islands),
+  [12](#12-offline-scope-cache-everything-released) and
+  [35](#35-the-offline-overlay-opens-on-timeout-or-failure).
+- **Alternatives:** `ClientRouter`. A paused port found its cost: `data-js` lost
+  on swap, page scripts running only once, the board's inert-until-hydrated
+  script, stale islands on popstate, the delayed solve landing pulling a player
+  back, cross-origin login and logout GETs, hover prefetch hitting logout or
+  reset, and 5.7 KB gz on the puzzle page.
+- **Why:** full page loads are already fast: SSR takes 2–4 ms, the store is in
+  Amsterdam, assets are cached, and moves already run in the browser through
+  `replaceState` and a signal.
+
 ## 76. The level is a rolling preference
 
 - **Date:** 2026-12-25
@@ -1368,18 +1397,19 @@ design in [design.md](design.md).
   and the next puzzle opens at it. A puzzle that lacks it never changes it. The
   puzzle page has a button naming the player's level that opens the picker; the
   picker pops up by itself only while no level is remembered, with medium
-  preselected. The picker offers all three levels on every puzzle, hints quietly
-  which are the same board, and names the chosen one; such a pick plays that
-  board and stores the solve at its level. Hard mode, its checkbox, profile
-  switch and stored field go, with no migration: `web/` isn't live and the
-  import doesn't carry it. The level is kept in the profile cookie and the
-  PlayerDO. The button shows on every puzzle, the tutorial and onboarding ones
-  naming their own board, and on a link opened at another level names the
-  board's (the lead's default, not asked). Switching mid-puzzle happens in the
+  preselected, and never on the tutorial or onboarding puzzles. The picker
+  offers all three levels on every puzzle, hints quietly which are the same
+  board, and names the chosen one; such a pick plays that board and stores the
+  solve at its level. Hard mode, its checkbox, profile switch and stored field
+  go, with no migration: `web/` isn't live and the import doesn't carry it. The
+  level is kept in the profile cookie and the PlayerDO. The button shows on
+  every puzzle, solved boards included; the tutorial and onboarding ones name
+  their own board (easy), and a link opened at another level names that board's
+  level (the lead's default, not asked). Switching mid-puzzle happens in the
   picker, whose Continue is the confirmation, and starts the new board fresh.
-  This is built before the stars stack and the switch. Amends
-  [70](#70-a-player-sees-the-highest-level-solved) (the board names a level),
-  [71](#71-the-picker-is-the-only-level-choice) (no in-play control) and
+  Build order: rolling level first, before the stars stack and the switch.
+  Amends [70](#70-a-player-sees-the-highest-level-solved) (the board names a
+  level), [71](#71-the-picker-is-the-only-level-choice) (no in-play control) and
   [72](#72-hard-mode-is-set-from-the-picker-and-the-profile) (hard mode). Plan
   in [levels.md](levels.md#a-rolling-level); open: a sketch for the button and
   the equal-levels hint.

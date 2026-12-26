@@ -316,12 +316,14 @@ changed from there.
 2. **The next puzzle opens at it.** A bare puzzle URL 303s to `?level=`. A
    puzzle that lacks the level opens at the board it equals.
 3. **The picker pops up by itself only the first time,** while no level is
-   remembered, with medium preselected.
-4. **A button on every puzzle names the level** and opens the picker. This is
-   the only other way the picker shows, and it works without JS. The tutorial
-   and the onboarding puzzles have it too and name their own board, so the
-   tutorial shows itself as easy. On a link opened at another level it names the
-   board's level, and the remembered one stays (the lead's default, not asked).
+   remembered, with medium preselected. It never pops up by itself on the
+   tutorial or onboarding puzzles: there it opens only from the button.
+4. **A button on every puzzle, solved boards included, names the level** and
+   opens the picker. This is the only other way the picker shows, and it works
+   without JS. The tutorial and the onboarding puzzles have it too and name
+   their own board, so the tutorial shows itself as easy. On a link opened at
+   another level it names that board's level, and the remembered one stays (the
+   lead's default, not asked).
 5. **The picker always offers all three levels.** None is disabled. Where two
    are the same board on a puzzle (under 9 moves, hard is the full board, as
    medium is on a 7–8 move one), a quiet hint in the picker says they're equal;
@@ -346,9 +348,8 @@ changed from there.
 The URL still names the board's level, and the tutorial and the onboarding
 puzzles still play as authored. Stars and scoring are untouched.
 
-This stack is built first, before the
-[stars stack](https://github.com/kasperstorgaard/skub/pull/522) and before the
-switch.
+Build order: rolling level first, before the
+[stars stack](https://github.com/kasperstorgaard/skub/pull/522) and the switch.
 
 ### Stack (bottom first)
 
@@ -360,8 +361,7 @@ a way to change it.
 1. **A player changes level from the board.** The button, the picker opened from
    it as a page sub-state (decision 59) with all three levels offered, and the
    new level's board. Nothing is remembered yet: the pick's POST only 303s to
-   `?level=`, and the button names the board's level. About 4–8. Needs the
-   sketch.
+   `?level=`, and the button names the board's level. About 8. Needs the sketch.
 2. **The next puzzle opens at your level.** A pick is remembered, a bare URL
    goes to it, the button and picker name it, and the picker pops up only when
    nothing is remembered, medium preselected. Until item 3, hard mode still
