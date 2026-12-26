@@ -1,5 +1,10 @@
 /// <reference lib="webworker" />
 import { getCacheName, getUnusedCaches } from "@/lib/builds.ts";
+import {
+  getPuzzleFileHref,
+  getPuzzleSlug,
+  OFFLINE_PUZZLE,
+} from "@/lib/offline.ts";
 
 // Inlined by integrations/service-worker.ts
 declare const SW_MANIFEST: { version: string; assets: string[] };
@@ -10,8 +15,12 @@ const { version, assets } = SW_MANIFEST;
 const CACHE = getCacheName(version);
 // The cache of the build each tab runs on, by client id
 const TABS = "skub-tabs";
+// The puzzle files, kept by every build. Bump with the file's shape: prune() drops the old name.
+const PUZZLES = "skub-puzzles-1";
 const OFFLINE_HOME = "/?offline";
-// Holds the id of the last write offline Home may not show yet
+// The player's and the build's pages, standing in for those out of reach
+const DOCUMENTS = [OFFLINE_HOME, OFFLINE_PUZZLE];
+// Holds the id of the last write those may not show yet
 const STALE = "/__stale";
 
 self.addEventListener("install", (event) => {
@@ -20,6 +29,11 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(activate());
+});
+
+// A page hands over today's puzzles
+self.addEventListener("message", (event) => {
+  event.waitUntil(save(event.data));
 });
 
 self.addEventListener("fetch", (event) => {
@@ -32,15 +46,18 @@ self.addEventListener("fetch", (event) => {
   }
   if (request.mode === "navigate") {
     event.respondWith(page(event));
-  } else if (pathname.startsWith("/_astro/")) {
-    event.respondWith(asset(request));
+  } else if (
+    pathname.startsWith("/_astro/") ||
+    pathname.startsWith(getPuzzleFileHref(""))
+  ) {
+    event.respondWith(cacheFirst(request));
   }
 });
 
 async function install() {
   const cache = await caches.open(CACHE);
   await cache.addAll(assets);
-  await storeOfflineHome(cache);
+  await storeDocuments(cache);
   await self.skipWaiting();
 }
 
@@ -63,7 +80,8 @@ async function prune() {
   const used = await Promise.all(
     tabs.map(async ({ id }) => (await notes.match(`/__tab/${id}`))?.text()),
   );
-  const unused = getUnusedCaches(await caches.keys(), [CACHE, TABS], used);
+  const kept = [CACHE, TABS, PUZZLES];
+  const unused = getUnusedCaches(await caches.keys(), kept, used);
   await Promise.all(unused.map((name) => caches.delete(name)));
 }
 
@@ -75,7 +93,33 @@ async function note(tab: string, response: Response) {
   await notes.put(`/__tab/${tab}`, new Response(getCacheName(build)));
 }
 
-/** The network, redirects untouched; offline Home when it can't be reached. */
+/** Fetches the listed puzzle files it lacks, one at a time; a saved one never changes. */
+async function save(slugs: string[]) {
+  const cache = await caches.open(PUZZLES);
+  try {
+    for (const slug of slugs) {
+      const href = getPuzzleFileHref(slug);
+      /* oxlint-disable no-await-in-loop -- one at a time, to leave the connection to the page */
+      if (await cache.match(href)) continue;
+      const response = await fetch(href);
+      if (response.ok && !response.redirected) await cache.put(href, response);
+      /* oxlint-enable no-await-in-loop */
+    }
+  } catch {
+    // The next page hands the list over again
+  }
+}
+
+/** The offline puzzle page for a saved puzzle's URL, else offline Home. */
+async function standIn(url: string) {
+  const slug = getPuzzleSlug(new URL(url).pathname);
+  const puzzles = await caches.open(PUZZLES);
+  const isSaved = slug && (await puzzles.match(getPuzzleFileHref(slug)));
+  const cache = await caches.open(CACHE);
+  return cache.match(isSaved ? OFFLINE_PUZZLE : OFFLINE_HOME);
+}
+
+/** The network, redirects untouched; a stored page when it can't be reached. */
 async function page(event: FetchEvent) {
   const { request } = event;
   try {
@@ -92,8 +136,7 @@ async function page(event: FetchEvent) {
       const back = encodeURIComponent(request.referrer);
       return Response.redirect(`${OFFLINE_HOME}&return=${back}`, 303);
     }
-    const cache = await caches.open(CACHE);
-    const cached = await cache.match(OFFLINE_HOME);
+    const cached = await standIn(request.url);
     if (!cached) return Response.error();
     event.waitUntil(note(event.resultingClientId, cached));
     return cached;
@@ -101,7 +144,7 @@ async function page(event: FetchEvent) {
 }
 
 // Workerd sends Vary: Origin, and module scripts carry an Origin precaching didn't
-async function asset(request: Request) {
+async function cacheFirst(request: Request) {
   const cached = await caches.match(request, { ignoreVary: true });
   return cached ?? fetch(request);
 }
@@ -121,27 +164,31 @@ function getDay(response: Response) {
   return response.headers.get("date")?.slice(0, 16);
 }
 
-/** Fetches offline Home again after a write, or when the copy is from another day. */
+/** Fetches the stored pages again after a write, or when a copy is from another day. */
 async function refresh(today: string | undefined) {
   const cache = await caches.open(CACHE);
-  const cached = await cache.match(OFFLINE_HOME);
+  const copies = await Promise.all(DOCUMENTS.map((path) => cache.match(path)));
   const stale = await readStale(cache);
-  if (!stale && cached && getDay(cached) === today) return;
+  if (!stale && copies.every((copy) => copy && getDay(copy) === today)) return;
 
-  await storeOfflineHome(cache);
+  await storeDocuments(cache);
   // A write made meanwhile left its own id: that one stays
   if (stale && (await readStale(cache)) === stale) await cache.delete(STALE);
 }
 
-async function storeOfflineHome(cache: Cache) {
-  const response = await fetch(OFFLINE_HOME);
+async function storeDocuments(cache: Cache) {
+  await Promise.all(DOCUMENTS.map((path) => storeDocument(cache, path)));
+}
+
+async function storeDocument(cache: Cache, path: string) {
+  const response = await fetch(path);
   // A redirected response can't answer a navigation
   if (!response.ok || response.redirected) {
-    throw new Error(`Offline Home: ${response.status}`);
+    throw new Error(`${path}: ${response.status}`);
   }
-  // After a deploy the page can link assets this worker didn't precache
-  const html = await response.clone().text();
-  const linked = new Set(html.match(/\/_astro\/[\w.-]+/g));
-  await cache.addAll([...linked].filter((path) => !assets.includes(path)));
-  await cache.put(OFFLINE_HOME, response);
+  // Another build's page needs files this worker lacks; its own worker stores it
+  if (response.headers.get("x-build") !== version) {
+    throw new Error(`${path}: from another build`);
+  }
+  await cache.put(path, response);
 }

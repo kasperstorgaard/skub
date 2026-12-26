@@ -16,7 +16,7 @@ PR may improve this design, as long as it keeps the rules.
 | Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). Full page loads, no client router.                                                      |
 | Puzzles        | Bundled at build time as a generated module                                                                                                                                                                                |
 | Static assets  | Workers Static Assets                                                                                                                                                                                                      |
-| Offline        | Hand-written service worker: caches Home and a small set of puzzle pages per visit. The page queues offline writes in IndexedDB.                                                                                           |
+| Offline        | Hand-written service worker: keeps offline Home, one offline puzzle page and small puzzle files. The page queues offline writes in IndexedDB.                                                                              |
 | Caching        | Shared store reads are not edge-cached. Static pages prerendered. Early Hints. Prefetch.                                                                                                                                   |
 | Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                                                                                                       |
 | Cron           | Cron Triggers: hourly backup; the import cron until the switch                                                                                                                                                             |
@@ -46,13 +46,17 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   banned through `no-restricted-globals`/`no-restricted-properties`. Cookies go
   through a typed registry.
 - **The HTML is always the server's.** The service worker caches pages; it never
-  renders them.
+  renders them. The one exception is offline: the offline puzzle page is the
+  server's, and the browser fills its board, title and back link from the
+  puzzle's saved file
+  ([decision 78](decisions.md#78-the-device-keeps-puzzles-not-their-pages)).
 - **Unreleased puzzles never ship publicly:** not as static files, not in the
-  offline set, not in the service worker's precache. The service worker never
-  caches other players' data. The surfaces to check are the offline set, the
-  service worker precache and the build manifest; the manifest is assets only.
-  The Worker script holds every puzzle, unreleased ones too, so every route that
-  serves a puzzle checks its release.
+  offline set, not as puzzle files, not in the service worker's precache. The
+  service worker never caches other players' data. The surfaces to check are the
+  offline set, the puzzle file route (`/api/puzzles/<slug>`), the service worker
+  precache and the build manifest; the manifest is assets only. The Worker
+  script holds every puzzle, unreleased ones too, so every route that serves a
+  puzzle checks its release.
 - **No code is imported from the Deno app.** The puzzle corpus is the one thing
   read from `deno/`, at build time, until cleanup (see
   [repo layout](#repo-layout)).
@@ -255,8 +259,8 @@ and the [spike](spikes/entity-dos.md).
 - **Play next:** the server renders the pseudo-random recommendation as
   `/puzzles/<slug>`, not a link to the `/puzzles/recommended` redirect. Its
   random step picks from the player's offline set, so offline it lands on a
-  cached page, and from any puzzle once the set is solved. It doesn't link the
-  puzzle being left, unless only `loke` remains.
+  puzzle the device has, and from any puzzle once the set is solved. It doesn't
+  link the puzzle being left, unless only `loke` remains.
 - **Themes:** colour-only variants of one look: skub, dracula, acid, catppuccin,
   solarized-light and ember, plus high-contrast for accessibility. Theme ids are
   a closed type; an unknown saved theme falls back to skub. There are no retro
@@ -338,9 +342,9 @@ The client and server never diverge on what a request means or where it lands
    state (the name form, first stars, the celebration) are derived from the
    board and the player, never params. The function returns one sub-state at a
    time and the server evaluates it on every render, so a reloaded solved board
-   shows the right state. Offline, the page evaluates it from its cached props
-   plus the solve it just made. Whether a sub-state renders as a dialog is the
-   component's choice
+   shows the right state. Offline, the page evaluates it from the progress it
+   carries plus the solve it just made. Whether a sub-state renders as a dialog
+   is the component's choice
    ([decision 59](decisions.md#59-pages-have-sub-states-not-dialogs)).
 7. **Redirect targets depend only on the request and static data:** an action's
    `redirect(input)` in `game/actions/` → the solved-board URL, taking only the
@@ -354,9 +358,10 @@ The client and server never diverge on what a request means or where it lands
 
 ## Offline
 
-Offline, the player stays where they are. Pages are always the server's HTML;
-the service worker caches them, and never queues or replays writes, renders or
-sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
+Offline, the player stays where they are. Pages are the server's HTML, the
+offline puzzle page's board aside; the service worker caches, and never queues
+or replays writes, renders or sets cookies. Spike:
+[offline-sw](spikes/offline-sw.md).
 
 ### Service worker
 
@@ -368,40 +373,47 @@ sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
   may bundle `lib/` and `game/`; the layers (see [code](#code)) keep server-only
   code out of it. Registered by the layout, in builds only, after load.
   Navigation preload sends a page's request while the worker starts.
-- **Offline Home refresh:** it is fetched on install, and again after the next
-  page that loads when the worker has seen a write (any non-GET, or `/auth/`) or
-  the copy is from another UTC day than that page (their `Date` headers). The
-  write is noted in Cache Storage, so it survives the worker being stopped. It
-  runs after the page is answered. Assets the fetched page links and the cache
-  lacks are stored with it, so a copy from a newer build still renders.
-- **Offline set:** a pure function in `game/` picks the puzzle slugs to cache
-  for a visit from the released puzzles and the progress cookie; it only ever
-  holds released puzzles, in dev too. Chosen by the middleware on the first page
-  load of the day (the daily's day, UTC): up to 10 released puzzles the player
-  hasn't solved, plus the daily puzzle. A new player's unsolved onboarding
-  puzzles take the first places. The tutorial isn't cached
+- **Stored pages:** offline Home (`/?offline`) and the offline puzzle page
+  (`/puzzles/offline`), both the player's and the build's. Fetched on install,
+  and again after the next page that loads when the worker has seen a write (any
+  non-GET, or `/auth/`) or a copy is from another UTC day than that page (their
+  `Date` headers). The write is noted in Cache Storage, so it survives the
+  worker being stopped. It runs after the page is answered. A copy from another
+  build than the worker's isn't stored, as its files aren't on the device; that
+  build's own worker stores it.
+- **Puzzle files:** `/api/puzzles/<slug>` is what a board is made from: the same
+  for every player and build, released puzzles only. The device keeps them in
+  one cache that every build shares, fetched once and never again, as a released
+  puzzle doesn't change. The cache's name carries the file's shape.
+- **Offline puzzle page:** one document for any puzzle URL. In the browser it
+  takes the puzzle from the address, reads its file and shows the board the
+  address describes, with the player's name and results as the page carries
+  them. It shows no level choice and no rating.
+- **Offline set:** a pure function in `game/` picks the puzzle slugs a visit
+  saves, from the released puzzles and the progress cookie; it only ever holds
+  released puzzles, in dev too. Chosen by the middleware on the first page load
+  of the day (the daily's day, UTC): up to 10 released puzzles the player hasn't
+  solved, plus the daily puzzle. A new player's unsolved onboarding puzzles take
+  the first places. The tutorial isn't saved
   ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)). The set lives
   in a small signed cookie and the page lists the slugs. Login and logout leave
   it: solved puzzles are skipped when picking.
-- **Caching:** Home and the pages in the offline set load and are interactive
-  offline. On install, precache `/?offline` and every hashed asset of the build.
-  Then the pages in the offline set (~10 × ~6 KB gz ≈ 60 KB per visit) in the
-  background, the ones it doesn't have yet. Only when idle and on good
-  connections, never on Save-Data. The page calls `navigator.storage.persist()`
-  once filled; it's Window-only. Pages accumulate across visits, capped at 50
-  puzzle pages: over the cap, solved puzzles are dropped first, then the oldest.
-- **Assets** are cache first, matched with
+- **Caching:** every page hands the list to the worker once idle, only on a good
+  connection, never on Save-Data, and the worker fetches the files it lacks, one
+  at a time. The other released puzzles trickle in later, about 15 a minute
+  while a page is open, unsolved first, with no cap
+  ([decision 78](decisions.md#78-the-device-keeps-puzzles-not-their-pages)).
+- **Assets** and puzzle files are cache first, matched with
   `cache.match(request, { ignoreVary: true })`. Workerd sends `Vary: Origin` on
   `/_astro/*` and module scripts are CORS requests, so without it islands on
   cached pages never hydrate offline.
-- **Builds:** a deploy doesn't break an open tab or a cached page. Every page
+- **Builds:** a deploy doesn't break an open tab or a stored page. Every page
   carries an `x-build` header, the same version the worker is built with, and
-  each build has its own asset cache. Assets are matched across all of them. The
-  worker notes the build of each tab it answers, in Cache Storage. On activate
-  it keeps its own cache and those of open tabs' builds, and everything while a
-  tab has no note (a first visit that never navigated). Cached puzzle pages will
-  keep their builds the same way. Pages refresh lazily after a deploy: on visit,
-  when the offline set lists them.
+  each build has its own cache of assets and stored pages. Assets are matched
+  across all of them. The worker notes the build of each tab it answers, in
+  Cache Storage. On activate it keeps its own cache, those of open tabs' builds
+  and the puzzle files, and everything while a tab has no note (a first visit
+  that never navigated).
 - **Updates:** the browser checks for a new service worker on every navigation.
   A plain form POST goes straight to the network; if that fails the player gets
   offline Home, whose return is the page the form was on: the worker redirects
@@ -409,11 +421,12 @@ sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
 
 ### Navigation
 
-Network first: the cached copy is served on failure, after ~400 ms for a fresh
-board, or after ~3 s for a puzzle URL with moves or a dialog, whose name form
-and celebration are the server's. With no cached copy, the service worker serves
-offline Home when the request fails or is still pending after ~3 s; its return
-dialog offers to take the player back once they're online.
+Network first. A puzzle URL whose file is on the device gets the offline puzzle
+page when the request fails, after ~400 ms for a fresh board, or after ~3 s for
+a URL with moves or a dialog, whose name form and celebration are the server's.
+Any other page gets offline Home when the request fails or is still pending
+after ~3 s; its return dialog offers to take the player back once they're
+online.
 
 ### Offline Home
 
@@ -423,19 +436,19 @@ place of a page, the service worker serves it at the requested URL, with no
 redirect, and the return is read from `location`. The explicit case is
 `/?offline&return=<url>`: the same document, matched ignoring the query, with
 the return from the param. Opened online, it renders the same way and still
-offers the dialog. Cached links are checked via `caches.keys()`.
+offers the dialog. Which links work is checked against the saved puzzle files.
 
 Home with the offline flag keeps its shape and dims what can't be used, not
 tappable, rather than hiding it (Kasper, 2026-12-26):
 
 - The daily and random cards work when their puzzle is on the device, else dim.
-- A plain list, "On this device", takes the place of "All puzzles".
+- A short list of unsolved puzzles on the device, "On this device", takes the
+  place of "All puzzles".
 - High score, profile and the tutorial card always dim. Stats stay as last seen.
 - The cookie banner is hidden: its answer can't be sent.
 - A quiet "N solves will sync when you're back".
 
-When online again it offers to return; "back home" drops the flag. On a cached
-puzzle, changing level and rating dim too, as they need a connection.
+When online again it offers to return; "back home" drops the flag.
 
 ### Writes
 
@@ -462,6 +475,9 @@ form submits (a lint).
   network error or 5xx keeps it.
 - Every page can send, but loads the code only once a service worker controls
   it, outside its initial JS.
+- The page calls `navigator.storage.persist()` when a solve is queued, not for
+  puzzle files, which can be fetched again; it's Window-only, and Firefox asks
+  the player.
 - Queued solves stay with their player. They are sent before a login or logout.
   If they can't be, a login goes ahead and they count for the account; a logout
   stops, says why, and lets the player log out anyway, which deletes them.
@@ -470,8 +486,8 @@ form submits (a lint).
   signing key: `server/` never reaches its bundle.
 - After a sync open pages hear about it, so "saved on this device" quietly
   becomes "saved".
-- No cross-page pending overlay for now. Other cached pages show stale progress
-  until the next online render.
+- No cross-page pending overlay for now. Stored pages show stale progress until
+  they're next fetched.
 - Path claims go by server receipt. A late solve quietly misses the claim.
 
 ### Offline solution dialog

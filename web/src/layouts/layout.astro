@@ -25,6 +25,8 @@ const bodyClass = [
   "print:grid-cols-[1fr_max-content_1fr] print:grid-rows-[auto_1fr] print:gap-0",
 ];
 const theme = resolveTheme(Astro.locals.player?.profile.theme);
+// Today's puzzles, for the service worker to keep; error pages have none.
+const { daySet } = Astro.locals;
 const description = "Slide the puck to the target. Fewest moves wins.";
 ---
 
@@ -34,6 +36,7 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {daySet && <meta name="skub-day" content={daySet.join(",")} />}
     <meta property="og:title" content="Skub" />
     <meta property="og:description" content={description} />
     {ogImage && <meta property="og:image" content={ogImage} />}
@@ -44,9 +47,25 @@ const description = "Slide the puck to the target. Fewest moves wins.";
       document.documentElement.setAttribute("data-js", "");
     </script>
     <script>
+      type Connection = { saveData?: boolean; effectiveType?: string };
+
+      // Hands the worker today's puzzles to keep, once idle, never on Save-Data or a slow connection
+      async function handOver() {
+        const { connection } = navigator as Navigator & { connection?: Connection };
+        if (connection?.saveData || (connection?.effectiveType ?? "4g") !== "4g") return;
+        const list = document.querySelector<HTMLMetaElement>('meta[name="skub-day"]');
+        if (list) (await navigator.serviceWorker.ready).active?.postMessage(list.content.split(","));
+      }
+
       // Built only: dev has no /sw.js. After load, so precaching never slows a page
       if (import.meta.env.PROD) {
-        addEventListener("load", () => navigator.serviceWorker?.register("/sw.js"));
+        addEventListener("load", () => {
+          if (!navigator.serviceWorker) return;
+          navigator.serviceWorker.register("/sw.js");
+          // Safari has no requestIdleCallback
+          if (window.requestIdleCallback) requestIdleCallback(handOver);
+          else setTimeout(handOver, 2000);
+        });
       }
     </script>
   </head>

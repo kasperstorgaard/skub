@@ -1,8 +1,11 @@
 // oxlint-disable skub/use-at-alias -- e2e/ is outside the @/ alias
 import { expect, type Page, test } from "@playwright/test";
 
+import { PuzzlePage } from "../src/pages/puzzles/_e2e/puzzle-page.ts";
+import { getLatestPuzzleSlug, getPuzzleSolution } from "./helpers.ts";
 import { encodeMoves } from "@/game/strings.ts";
 import { TUTORIAL_PATH, TUTORIAL_SOLUTION } from "@/game/tutorial.ts";
+import { getPuzzleFileHref } from "@/lib/offline.ts";
 
 // The service worker needs JS, so these have no no-JS twins.
 
@@ -12,7 +15,64 @@ async function visitHome(page: Page) {
   await page.waitForFunction(() => navigator.serviceWorker.controller);
 }
 
-test("@offline a visitor who goes offline gets Home, marked offline, wherever they go", async ({
+/** A first visit that has kept a puzzle's file, which nothing on the page shows. */
+async function visitHomeAndKeep(page: Page, slug: string) {
+  await visitHome(page);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          async (href) => !!(await caches.match(href)),
+          getPuzzleFileHref(slug),
+        ),
+      { timeout: 20_000 },
+    )
+    .toBe(true);
+}
+
+test("@offline a visitor who goes offline plays the daily puzzle", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  // The banner would cover the board's corner
+  await context.addCookies([
+    { name: "tracking_id", value: "declined", url: baseURL! },
+  ]);
+  const slug = await getLatestPuzzleSlug();
+  const [move] = await getPuzzleSolution(slug);
+  await visitHomeAndKeep(page, slug);
+
+  await context.setOffline(true);
+  await page.getByRole("link", { name: /Daily puzzle/ }).click();
+  await new PuzzlePage(page).solveByClicking([move]);
+
+  const [, { x, y }] = move;
+  await expect(
+    page.getByRole("link", {
+      name: new RegExp(`^(puck|blocker) at ${x},${y}$`),
+    }),
+  ).toBeVisible();
+});
+
+test("@offline a puzzle URL opened offline shows the board its moves leave", async ({
+  page,
+  context,
+}) => {
+  const slug = await getLatestPuzzleSlug();
+  const solution = await getPuzzleSolution(slug);
+  await visitHomeAndKeep(page, slug);
+
+  await context.setOffline(true);
+  await page.goto(`/puzzles/${slug}?moves=${encodeMoves(solution)}`);
+
+  const [, { x, y }] = solution.at(-1)!;
+  await expect(
+    page.getByRole("link", { name: `puck at ${x},${y}` }),
+  ).toBeVisible();
+});
+
+test("@offline a visitor who goes offline gets Home, marked offline, where nothing is kept", async ({
   page,
   context,
 }) => {
@@ -22,7 +82,7 @@ test("@offline a visitor who goes offline gets Home, marked offline, wherever th
   await page.goto("/highscore");
 
   await expect(page.getByRole("status")).toHaveText(
-    "You're offline. Other pages need a connection.",
+    "You're offline. Most pages need a connection.",
   );
   await expect(page.getByRole("link", { name: "All puzzles" })).toBeVisible();
   await expect(page).toHaveURL(/\/highscore$/);

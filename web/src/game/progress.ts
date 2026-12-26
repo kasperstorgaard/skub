@@ -344,3 +344,26 @@ export function isSolved(
 ) {
   return slug in progress || (score[slug]?.length ?? 0) > 0;
 }
+
+/**
+ * What a puzzle's board shows of the player's result on it. Flash shows the
+ * full solve's stars, and no best.
+ */
+export function getBoardResult(
+  slug: string,
+  solved: Pick<PlayerProgress, "progress" | "score" | "levels">,
+  {
+    flash,
+    level,
+    puzzle,
+  }: { flash: boolean; level: Level | null; puzzle: { minMoves: number } },
+) {
+  return {
+    stars: solved.score[slug] ?? [],
+    levelVsTop: flash
+      ? ("same" as const)
+      : getLevelVsTop(solved.levels[slug], level ?? getLevel(puzzle.minMoves)),
+    hasSolved: isSolved(slug, solved),
+    bestMoves: flash ? undefined : solved.progress[slug],
+  };
+}

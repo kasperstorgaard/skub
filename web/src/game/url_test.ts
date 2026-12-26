@@ -6,6 +6,8 @@ import {
   decodeStateOrEmpty,
   encodeState,
   getActiveHref,
+  getBackLink,
+  getStartOverHref,
   getCelebrationCloseHref,
   getHintCloseHref,
   getHintNoneHref,
@@ -563,4 +565,27 @@ test("an all-time board link keeps the period and the level", () => {
   const result = getHighscoreHref("all", "easy");
 
   assertEquals(result, "/highscore?period=all&level=easy");
+});
+
+test("getBackLink() goes to the puzzle's day in the archive", () => {
+  const result = getBackLink("/puzzles?date=2026-01-02");
+
+  assertEquals(result, {
+    href: "/puzzles?date=2026-01-02",
+    label: "Go to puzzles",
+  });
+});
+
+test("getBackLink() goes home without an archive day", () => {
+  const result = getBackLink(null);
+
+  assertEquals(result, { href: "/", label: "Go to home" });
+});
+
+test("getStartOverHref() drops the moves and the reported error", () => {
+  const result = getStartOverHref(
+    "https://skub.app/puzzles/x?level=hard&moves=a&error=b",
+  );
+
+  assertEquals(result, "https://skub.app/puzzles/x?level=hard");
 });

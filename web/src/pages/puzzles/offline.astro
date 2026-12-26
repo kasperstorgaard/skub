@@ -1,0 +1,25 @@
+---
+import { Main } from "@/components/main.tsx";
+import { getTodaysPuzzleNumber } from "@/game/date.ts";
+import { isTutorialDone } from "@/game/tutorial.ts";
+import { OfflinePuzzle } from "@/islands/offline-puzzle.tsx";
+import Layout from "@/layouts/layout.astro";
+import { readEnv } from "@/server/read-env.ts";
+
+// The service worker stores this and serves it for a puzzle page it can't reach.
+const { profile, progress } = Astro.locals.player;
+const { score, levels } = progress;
+---
+
+<Layout>
+  <Main>
+    <OfflinePuzzle
+      client:load
+      name={profile.name ?? null}
+      progress={{ progress: progress.progress, score, levels }}
+      tutorialDone={isTutorialDone(profile, progress)}
+      today={getTodaysPuzzleNumber()}
+      hasHintLimit={readEnv().appEnvironment !== "development"}
+    />
+  </Main>
+</Layout>

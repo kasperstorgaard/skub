@@ -4,6 +4,7 @@ import { test } from "bun:test";
 import {
   buildProgress,
   decodeProgress,
+  getBoardResult,
   encodeProgress,
   getProgress,
   getLevelVsTop,
@@ -574,4 +575,41 @@ test("mergeProgress() unites the rated puzzles", () => {
   );
 
   assertEquals(result.rated, ["a", "b", "c"]);
+});
+
+// getBoardResult
+
+test("getBoardResult() gives the player's result on the puzzle", () => {
+  const result = getBoardResult(
+    "a",
+    { progress: { a: 9 }, score: { a: ["solve"] }, levels: { a: "hard" } },
+    { flash: false, level: "hard", puzzle: { minMoves: 9 } },
+  );
+
+  assertEquals(result, {
+    stars: ["solve"],
+    levelVsTop: "same",
+    hasSolved: true,
+    bestMoves: 9,
+  });
+});
+
+test("getBoardResult() places a lower level below the player's top one", () => {
+  const result = getBoardResult(
+    "a",
+    { progress: { a: 9 }, score: {}, levels: { a: "hard" } },
+    { flash: false, level: "easy", puzzle: { minMoves: 9 } },
+  );
+
+  assertEquals(result.levelVsTop, "below");
+});
+
+test("getBoardResult() shows no best in Flash", () => {
+  const result = getBoardResult(
+    "a",
+    { progress: { a: 9 }, score: {}, levels: {} },
+    { flash: true, level: null, puzzle: { minMoves: 9 } },
+  );
+
+  assertEquals(result.bestMoves, undefined);
 });
