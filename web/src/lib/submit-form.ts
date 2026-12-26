@@ -8,8 +8,8 @@ const TIMEOUT = 5000;
 
 /**
  * The one client helper for offline-capable writes: posts the action's form
- * data and follows the 303 to the page that shows the result. With `queue`, the
- * write is kept on the device until the server answers it. Throws when the
+ * data and follows the 303 to the page that shows the result. With `queue`, and
+ * a service worker, the write is kept on the device until the server answers it. Throws when the
  * write is refused, or fails unqueued.
  */
 export async function submitForm(
@@ -17,8 +17,10 @@ export async function submitForm(
   form: FormData,
   { queue = false } = {},
 ): Promise<SubmitResult> {
-  // Loaded only for queued writes, to keep it out of pages' initial JS
-  const outbox = queue ? await import("@/lib/outbox.ts") : undefined;
+  // Only under a worker: without one no page sends what waits. Loaded here to
+  // keep it out of pages' initial JS
+  const canQueue = queue && !!navigator.serviceWorker?.controller;
+  const outbox = canQueue ? await import("@/lib/outbox.ts") : undefined;
   const id = await outbox?.addToOutbox(action, form);
 
   let response: Response | undefined;

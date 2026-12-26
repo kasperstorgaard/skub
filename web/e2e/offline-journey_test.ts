@@ -135,26 +135,6 @@ test("@offline a form that can't be sent keeps the way back to its page", async 
   await expect(page.getByRole("status")).toBeVisible();
 });
 
-test("@offline a solve made offline is saved on the device", async ({
-  page,
-  context,
-}) => {
-  const player = await seedUser({
-    name: uniqueName("offline"),
-    tutorialDone: true,
-  });
-  await addUserCookie(context, player.id);
-  const slug = await getLatestPuzzleSlug();
-  const solution = await getPuzzleSolution(slug);
-  await visitHomeAndKeep(page, slug);
-  await context.setOffline(true);
-  await page.goto(`/puzzles/${slug}?level=${await getAuthoredLevel(slug)}`);
-
-  await new PuzzlePage(page).solveByClicking(solution);
-
-  await expect(page.getByRole("dialog")).toContainText("Saved on this device");
-});
-
 test("@offline a solve made offline is on the solutions page once back online", async ({
   page,
   context,

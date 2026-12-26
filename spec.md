@@ -22,10 +22,11 @@ tunnels hang rather than fail.
   a time, as each answer rewrites the whole progress cookie.
 - **Exactly once:** a solve carries an id made on the device, so sending it
   again after a lost answer is the same solve. An answer clears it, a refusal
-  (4xx) drops it, and no answer or a server error (5xx) keeps it. One the server
+  (4xx) drops it, and no answer or a server error (5xx, 429) keeps it. One the server
   keeps failing on doesn't hold up the rest.
-- **The service worker isn't involved.** A waiting solve is sent just as an
-  online one is.
+- **The service worker isn't involved** in sending: a waiting solve goes out just
+  as an online one does. A browser without one queues nothing, as its pages
+  wouldn't send the queue; a solve there works as it did.
 
 **The player gets a dialog in place:** "Solved!", "Saved on this device",
 placeholder stars, "Next puzzle" and "More puzzles". Next puzzle is one of the

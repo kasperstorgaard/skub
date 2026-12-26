@@ -24,7 +24,7 @@ export function OfflineSolveDialog({ href, nextSlug }: Props) {
         </div>
 
         <p className="text-3 text-text-2 text-balance">
-          Saved on this device. It's sent once you're back online.
+          Saved on this device until it can be sent.
         </p>
       </div>
 
