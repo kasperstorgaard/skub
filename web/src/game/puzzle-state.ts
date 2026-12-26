@@ -2,7 +2,6 @@ import { getFeedbackStep, type FeedbackStep } from "@/game/actions/feedback.ts";
 import { isLooped, isValidSolution, resolveMoves } from "@/game/board.ts";
 import { getLevelStart } from "@/game/level-start.ts";
 import { getPlayedLevel, type Level } from "@/game/levels.ts";
-import type { LevelVsTop } from "@/game/progress.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import { decodeMoves } from "@/game/strings.ts";
 import type { Board, Move, Puzzle } from "@/game/types.ts";
@@ -136,14 +135,12 @@ export type PuzzleState =
   | { kind: "name" }
   /** The level picker, on a bare URL. */
   | { kind: "pick"; levels: Level[] }
-  /** `save`: a named player whose solve of the viewed variant isn't recorded. */
+  /** `save`: the URL doesn't say the solve is recorded. */
   | { kind: "celebrate"; stars: ScoreKind[]; save: boolean };
 
 type StatePlayer = {
-  /** The board's level against the player's top level. */
-  levelVsTop?: LevelVsTop;
   name: string | null;
-  /** The stars earned on this puzzle: a variant's star is there once its solve is recorded. */
+  /** The stars earned on this puzzle. */
   stars: ScoreKind[];
 };
 
@@ -151,15 +148,15 @@ type StatePlayer = {
  * The page's sub-state, one at a time, first match wins: an error; the rating
  * dialog asked for by `?dialog=feedback` (or its answer), over a solved board
  * too; a solved board, as the name form for a player without a name, and the
- * celebration for one with, which offers to save while the solve isn't
- * recorded yet (no star for the variant viewed) and `?saved=1` isn't set, or play when `?closed=1` closed it; the hint asked for by
+ * celebration for one with, which offers to save until `?saved=1` says the
+ * solve is recorded, or play when `?closed=1` closed it; the hint asked for by
  * `?hint=1`; the level picker on a bare URL; otherwise play. Solved is derived from the board, never from a param, so a reload
  * lands on the same state.
  */
 export function getPuzzleState(
   url: URL,
   player: StatePlayer,
-  play: Pick<PlayState, "solved" | "flash" | "error"> & {
+  play: Pick<PlayState, "solved" | "error"> & {
     /** The levels on offer; with two or more, a bare URL asks which to play. */
     levels?: Level[];
   },
@@ -170,11 +167,7 @@ export function getPuzzleState(
   if (play.solved) {
     if (!player.name) return { kind: "name" };
     if (url.searchParams.get("closed") === "1") return { kind: "play" };
-    // Another level's solve is always offered; the same level's only while the result lacks the star.
-    const lacks = !player.stars.includes(play.flash ? "flash" : "solve");
-    const other =
-      player.levelVsTop === "above" || player.levelVsTop === "below";
-    const save = url.searchParams.get("saved") !== "1" && (other || lacks);
+    const save = url.searchParams.get("saved") !== "1";
     return { kind: "celebrate", stars: player.stars, save };
   }
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };

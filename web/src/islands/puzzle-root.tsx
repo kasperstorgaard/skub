@@ -27,13 +27,11 @@ import {
   getReplay,
   trackPieces,
 } from "@/game/move-animation.ts";
-import type { LevelVsTop } from "@/game/progress.ts";
 import {
   derivePlayRules,
   derivePlayState,
   type PlayState,
 } from "@/game/puzzle-state.ts";
-import type { ScoreKind } from "@/game/score.ts";
 import { encodeMoves } from "@/game/strings.ts";
 import type { Board, Direction, Move, Position, Puzzle } from "@/game/types.ts";
 import { decodeStateOrEmpty, getActiveHref, getMovesHref } from "@/game/url.ts";
@@ -48,10 +46,6 @@ type PuzzleRootProps = {
   slug: string;
   /** The player's name, once they have one. */
   name: string | null;
-  /** The stars earned on this puzzle, at the highest level solved. */
-  stars: ScoreKind[];
-  /** This board's level against that top level: only the same level's result says what is saved. */
-  levelVsTop: LevelVsTop;
   /** The page's URL: moves are applied to it in place. */
   href: string;
   puzzle: Pick<
@@ -72,8 +66,6 @@ type PuzzleRootProps = {
   replay?: boolean;
   /** A solve the server can't be reached for is kept on the device. */
   keepsSolves?: boolean;
-  /** Posts a solve already saved too, so it gets its dialog: a repeat is harmless. */
-  postsRepeats?: boolean;
   /** The player's own draft: no hint, and a way back to editing. */
   preview?: boolean;
   /** Server-rendered, slotted in: the puzzle's name. */
@@ -306,21 +298,7 @@ function useMoveAnimations(
   };
 }
 
-type AutosaveProps = Pick<PuzzleRootProps, "slug" | "name" | "keepsSolves"> & {
-  isSaved: boolean;
-};
-
-/** Only the top level's own result says it is saved; other boards post. */
-function isSolveSaved(
-  { levelVsTop, stars, postsRepeats }: PuzzleRootProps,
-  { flash }: PlayState,
-) {
-  return (
-    !postsRepeats &&
-    levelVsTop === "same" &&
-    stars.includes(flash ? "flash" : "solve")
-  );
-}
+type AutosaveProps = Pick<PuzzleRootProps, "slug" | "name" | "keepsSolves">;
 
 /** Waits for the slide and the ripple to play out, unless motion is reduced. */
 function waitForRipple({ destination }: Board) {
@@ -334,14 +312,14 @@ function waitForRipple({ destination }: Board) {
 }
 
 /**
- * A solve made here saves itself, then the page shows the server's answer for
- * the landing URL: its dialogs come from the URL and the player, as without JS.
+ * Every solve made here saves itself, a repeat too, then the page shows the
+ * server's answer for the landing URL: its dialogs come from the URL and the player, as without JS.
  * Leaving a solved board reloads it, so the server drops the dialog. A queued
  * solve stays in place, and its dialog is returned.
  */
 function useAutosave(
   { solved, moves, flash, level, board }: PlayState,
-  { slug, name, isSaved, keepsSolves }: AutosaveProps,
+  { slug, name, keepsSolves }: AutosaveProps,
   isPreview = false, // a draft is never saved, nor reloaded
 ) {
   const [offlineDialog, setOfflineDialog] = useState<VNode>();
@@ -362,8 +340,8 @@ function useAutosave(
     };
 
     const save = async () => {
-      // No name, or already saved: nothing to post, the server derives the dialog.
-      if (!name || isSaved) return land(location.href);
+      // No name yet: the server answers with the name form.
+      if (!name) return land(location.href);
 
       try {
         const form = getSolveForm({ id: crypto.randomUUID(), name, moves });
@@ -483,11 +461,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
     isEnabled: isHydrated && !play.solved && !locked,
     onNavigate,
   });
-  const offlineDialog = useAutosave(
-    play,
-    { ...props, isSaved: isSolveSaved(props, play) },
-    props.preview,
-  );
+  const offlineDialog = useAutosave(play, props, props.preview);
 
   return (
     <>
