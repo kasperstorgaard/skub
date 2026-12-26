@@ -1500,6 +1500,8 @@ design in [design.md](design.md).
   service worker's replay is unknown and can't be tested on a device now, while
   a page's own request is how every online solve already works (lead's call).
 - **Accepted cost:** with no page open, a queued solve waits for the next visit.
+- **Amended by [78](#78-the-device-keeps-puzzles-not-their-pages):** offline
+  Home's list is a short one of unsolved puzzles.
 
 ## 78. The device keeps puzzles, not their pages
 

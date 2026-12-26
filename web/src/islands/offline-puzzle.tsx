@@ -4,6 +4,7 @@ import { Header } from "@/components/header.tsx";
 import { PuzzleError } from "@/components/puzzle-error.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { TutorialNudge } from "@/components/tutorial-nudge.tsx";
+import { getOldLinkHref } from "@/game/old-link.ts";
 import { getBoardResult, type PlayerProgress } from "@/game/progress.ts";
 import { derivePlayState, getBoardUrl } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
@@ -38,6 +39,8 @@ function usePuzzleFile() {
       if (!response.ok) return location.replace("/");
 
       const puzzle: PuzzleFile = await response.json();
+      const oldLink = getOldLinkHref(new URL(location.href), puzzle);
+      if (oldLink) history.replaceState(null, "", oldLink);
       document.title = `${puzzle.name} · Skub`;
       setFound({ slug, puzzle });
     };

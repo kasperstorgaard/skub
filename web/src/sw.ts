@@ -186,9 +186,9 @@ async function storeDocument(cache: Cache, path: string) {
   if (!response.ok || response.redirected) {
     throw new Error(`${path}: ${response.status}`);
   }
-  // After a deploy the page can link assets this worker didn't precache
-  const html = await response.clone().text();
-  const linked = new Set(html.match(/\/_astro\/[\w.-]+/g));
-  await cache.addAll([...linked].filter((asset) => !assets.includes(asset)));
+  // Another build's page needs files this worker lacks; its own worker stores it
+  if (response.headers.get("x-build") !== version) {
+    throw new Error(`${path}: from another build`);
+  }
   await cache.put(path, response);
 }
