@@ -2,6 +2,7 @@
 import { Header } from "@/components/header.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowRight } from "@/components/icons/arrow-right.ts";
+import { WifiSlash } from "@/components/icons/wifi-slash.ts";
 import { Main } from "@/components/main.tsx";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
@@ -46,13 +47,14 @@ const listed = offline
 
 <Layout hideCookieBanner={offline}>
   <Main className="max-lg:row-span-full items-stretch place-content-stretch">
-    <Header />
-
-    {offline && (
-      <p id="offline-status" role="status" class="text-text-2 text-balance">
-        You're offline. Most pages need a connection.
-      </p>
-    )}
+    <Header>
+      {offline && (
+        <p id="offline-status" role="status" class="flex items-center gap-2 text-1 text-balance">
+          <Icon icon={WifiSlash} className="shrink-0 text-3" />
+          <span>You're offline.</span>
+        </p>
+      )}
+    </Header>
 
     <div class="flex flex-col">
       <h1 class="text-8 leading-tight text-brand flex items-baseline gap-fl-1">

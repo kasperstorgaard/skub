@@ -447,8 +447,10 @@ tappable, rather than hiding it (Kasper, 2026-12-26):
   whose solve is waiting to be sent.
 - The cookie banner is hidden, here and on the offline puzzle page: its answer
   can't be sent.
-- With solves waiting, the status line counts them: "1 solve will be sent when
-  you're back online." ("N solves" for more).
+- The status line is in the header, top left where other pages have their back
+  link, small and with a crossed-out wifi icon: "You're offline."
+- With solves waiting, it counts them: "1 solve will be sent when you're back
+  online." ("N solves" for more).
 
 Once a request reaches the network (on load and on `online`), the links work
 again and the status line says "You're back online.", with "Continue where you

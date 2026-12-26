@@ -12,8 +12,8 @@ const PING = "/favicon-light.svg";
 
 export async function showOfflineHome(status: HTMLElement) {
   const { saved, waiting } = await readDevicePuzzles();
-  if (waiting.length)
-    status.textContent += ` ${getSendingText(waiting.length)}`;
+  const text = status.querySelector("span")!;
+  if (waiting.length) text.append(` ${getSendingText(waiting.length)}`);
 
   const list = document.getElementById("on-device")!;
   for (const link of list.querySelectorAll("a")) {
@@ -64,10 +64,12 @@ function showOnline(status: HTMLElement) {
     link.removeAttribute("aria-disabled");
   }
 
-  status.textContent = "You're back online. ";
+  const text = status.querySelector("span")!;
+  text.textContent = "You're back online. ";
   const target = getOfflineTarget(location.href);
   const back = document.createElement("a");
   back.href = target ?? "/puzzles";
   back.textContent = target ? "Continue where you were going" : "All puzzles";
-  status.appendChild(back);
+  text.appendChild(back);
+  status.querySelector("svg")!.remove();
 }
