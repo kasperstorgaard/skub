@@ -417,10 +417,17 @@ redirect, and the return is read from `location`. The explicit case is
 the return from the param. Opened online, it renders the same way and still
 offers the dialog. Cached links are checked via `caches.keys()`.
 
-Home with the offline flag dims links whose target isn't cached (most of the
-archive), lists the puzzles on the device and shows a quiet "N solves will sync
-when you're back". When online again it offers to return; "back home" drops the
-flag.
+Home with the offline flag keeps its shape and dims what can't be used, not
+tappable, rather than hiding it (Kasper, 2026-12-26):
+
+- The daily and random cards work when their puzzle is on the device, else dim.
+- A plain list, "On this device", takes the place of "All puzzles".
+- High score, profile and the tutorial card always dim. Stats stay as last seen.
+- The cookie banner is hidden: its answer can't be sent.
+- A quiet "N solves will sync when you're back".
+
+When online again it offers to return; "back home" drops the flag. On a cached
+puzzle, changing level and rating dim too, as they need a connection.
 
 ### Writes
 
