@@ -31,6 +31,8 @@ export async function showOfflineHome(status: HTMLElement) {
   }
 
   addEventListener("online", () => showOnline(status));
+  // iOS may not fire `online`
+  addEventListener("visibilitychange", () => showOnline(status));
   await showOnline(status);
 }
 
@@ -53,9 +55,8 @@ async function showOnline(status: HTMLElement) {
 
   status.textContent = "You're back online. ";
   const target = getOfflineTarget(location.href);
-  if (!target) return;
   const back = document.createElement("a");
-  back.href = target;
-  back.textContent = "Continue where you were going";
+  back.href = target ?? "/puzzles";
+  back.textContent = target ? "Continue where you were going" : "All puzzles";
   status.appendChild(back);
 }

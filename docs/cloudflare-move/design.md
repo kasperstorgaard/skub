@@ -451,7 +451,8 @@ tappable, rather than hiding it (Kasper, 2026-12-26):
 
 Once a request reaches the network (on load and on `online`), the links work
 again and the status line says "You're back online.", with "Continue where you
-were going" when that isn't Home. This line replaces the agreed return dialog.
+were going", or "All puzzles" when that was Home. This line replaces the agreed
+return dialog.
 
 ### Writes
 

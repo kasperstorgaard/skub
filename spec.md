@@ -20,7 +20,7 @@ panel's own links.
   unsolved puzzles whose files are saved, without the two on the cards and
   without those solved offline and waiting to be sent.
 - **Back online,** the links work again, and the line on top says so and links
-  to the page the player was going to.
+  to the page the player was going to, or to all puzzles if that was Home.
 - **The cookie banner is hidden** on both offline pages: its answer can't be
   sent.
 
