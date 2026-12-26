@@ -1,7 +1,9 @@
 import { defineMiddleware } from "astro:middleware";
 
 import { auth, newPlayerId, player } from "@/db/store.ts";
+import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { buildProgress, mergeProgress } from "@/game/progress.ts";
+import { pickDaySet } from "@/game/recommendation.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 import {
   clearLegacyAuthSession,
@@ -10,11 +12,13 @@ import {
   clearProfileCookie,
   clearProgressCookie,
   encodeProfile,
+  getDaySetCookie,
   getLegacyAuthSessionId,
   getLegacyUserId,
   getProfileCookie,
   getProgressCookie,
   getSessionCookie,
+  setDaySetCookie,
   setLegacyAuthSessionId,
   setLegacyUserId,
   setProfileCookie,
@@ -137,6 +141,26 @@ async function writeCookies(
   }
 }
 
+/** Today's set from its cookie, or a new one set on `out`. */
+async function readDaySet(
+  headers: Headers,
+  out: Headers,
+  {
+    progress,
+    manifest,
+    secret,
+    secure,
+  }: Keys & { secure: boolean; progress: ProgressCookie },
+) {
+  const day = getTodaysPuzzleNumber();
+  const saved = await getDaySetCookie(headers, secret);
+  if (saved?.day === day) return saved.slugs;
+
+  const slugs = pickDaySet(progress, { manifest, today: day });
+  await setDaySetCookie(out, { day, slugs }, { secret, secure });
+  return slugs;
+}
+
 /**
  * A copy of the response (its headers may be immutable) with the build's version,
  * and `out`'s cookies the handler left alone.
@@ -182,18 +206,18 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
     progress: rebuilt.progress,
   };
 
+  const own = { ...keys, secure };
+  const picking = { ...own, progress: rebuilt.progress };
+  locals.daySet = await readDaySet(request.headers, out, picking);
+
   if (source !== "session") {
     const session = { sessionId: crypto.randomUUID(), playerId };
     await setSessionCookie(out, session, { secret, secure });
   }
-  await writeCookies(
-    out,
-    { ...keys, secure },
-    {
-      current: locals.player,
-      had: { profile: rebuilt.hasProfile, progress: rebuilt.hasProgress },
-    },
-  );
+  await writeCookies(out, own, {
+    current: locals.player,
+    had: { profile: rebuilt.hasProfile, progress: rebuilt.hasProgress },
+  });
 
   if (identity.staleAuthSession) clearLegacyAuthSession(out);
   const legacy = legacyWrites(identity, playerId, { authSessionId, userId });

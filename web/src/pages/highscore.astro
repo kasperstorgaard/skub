@@ -52,7 +52,7 @@ if (period === "week") {
     });
 }
 const feedbackStep = getFeedbackStep(Astro.url);
-const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress) : "/";
+const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, { daySet: Astro.locals.daySet }) : "/";
 ---
 
 <Layout feedback title="High score · Skub">

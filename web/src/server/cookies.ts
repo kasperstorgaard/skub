@@ -34,6 +34,8 @@ const COOKIES = {
   consent: { name: "tracking_id", maxAge: YEAR, httpOnly: false },
   // The puzzle's hint is spent; path-scoped to the puzzle.
   hint: { name: "hint_used", maxAge: DAY, httpOnly: true },
+  // Signed `{day, slugs}`: the day's puzzles.
+  daySet: { name: "day_set", maxAge: DAY, httpOnly: true },
 } as const;
 
 type Cookie = (typeof COOKIES)[keyof typeof COOKIES];
@@ -174,4 +176,28 @@ export function setHintCookie(
     secure,
     path: `/puzzles/${slug}`,
   });
+}
+
+export type DaySet = { day: number; slugs: string[] };
+
+/** The verified day's set, or `null` if absent or tampered with. */
+export async function getDaySetCookie(
+  headers: Headers,
+  secret: string,
+): Promise<DaySet | null> {
+  const value = read(headers, COOKIES.daySet);
+  if (!value) return null;
+
+  const payload = await verifyValue(value, secret);
+  return payload ? JSON.parse(payload) : null;
+}
+
+/** Signs and sets the day's set. */
+export async function setDaySetCookie(
+  headers: Headers,
+  daySet: DaySet,
+  { secret, secure }: { secret: string; secure: boolean },
+): Promise<void> {
+  const value = await signValue(JSON.stringify(daySet), secret);
+  write(headers, COOKIES.daySet, { value, secure });
 }
