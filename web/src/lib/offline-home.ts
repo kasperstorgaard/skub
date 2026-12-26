@@ -71,6 +71,5 @@ function showOnline(status: HTMLElement) {
   back.href = target ?? "/puzzles";
   back.textContent = target ? "Continue where you were going" : "All puzzles";
   text.appendChild(back);
-  // Without the icon
-  status.replaceChildren(text);
+  status.querySelector("svg")!.remove();
 }
