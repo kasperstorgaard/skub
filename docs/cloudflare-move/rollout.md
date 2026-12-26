@@ -290,13 +290,14 @@ conventions. Login seeds a session rather than driving Auth0.
 - The outbox: in `submitForm()`, with a ~5 s write timeout and a queue in
   IndexedDB. The page stays in place, and sends the queue on load, on `online`
   and on `visibilitychange`.
-- Navigation: network first with a ~400 ms cache fallback for a fresh board;
-  offline Home for a puzzle that isn't saved.
-- Offline Home (`/?offline&return=<url>`) and the offline solution dialog.
+- Navigation: network first with a ~400 ms cache fallback for a fresh board; the
+  offline dialog for a puzzle that isn't saved.
+- The offline dialog, its page (`/offline?return=<url>`) and the offline
+  solution dialog.
 - "Play next" as a concrete link, picked from the offline set.
 - Prefetch for the likely next page.
 - The solver precached for offline hints.
-- Login needs a connection: offline it lands on offline Home, with no extra
+- Login needs a connection: offline it lands on the offline page, with no extra
   text.
 - The offline e2e scenarios in [harness.md](harness.md#offline-e2e).
 - Budget: ≤ 5 KB gz added to the puzzle page, nothing on home before the service
