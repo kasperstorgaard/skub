@@ -89,9 +89,7 @@ test("@offline a visitor who goes offline gets Home, marked offline, where nothi
   await context.setOffline(true);
   await page.goto("/highscore");
 
-  await expect(page.getByRole("status")).toHaveText(
-    "You're offline. Most pages need a connection.",
-  );
+  await expect(page.getByRole("status")).toHaveText("You're offline.");
   await expect(page.getByRole("link", { name: "High score" })).toBeDisabled();
   await expect(page).toHaveURL(/\/highscore$/);
 });
@@ -228,7 +226,7 @@ test("@offline offline Home says a solve is waiting to be sent", async ({
   await page.goto("/highscore");
 
   await expect(page.getByRole("status")).toHaveText(
-    "You're offline. Most pages need a connection. 1 solve will be sent when you're back online.",
+    "You're offline. 1 solve will be sent when you're back online.",
   );
 });
 

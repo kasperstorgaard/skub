@@ -1,4 +1,5 @@
 import { clsx } from "clsx/lite";
+import type { ComponentChildren } from "preact";
 
 import { Icon } from "@/components/icon.tsx";
 import { ArrowLeft } from "@/components/icons/arrow-left.ts";
@@ -10,9 +11,11 @@ type Props = {
   back?: { href: string; label?: string };
   hideProfile?: boolean;
   hideHighscore?: boolean;
+  /** Shown at the start, on a page with no way back. */
+  children?: ComponentChildren;
 };
 
-export function Header({ back, hideProfile, hideHighscore }: Props) {
+export function Header({ back, hideProfile, hideHighscore, children }: Props) {
   return (
     <header className="print:hidden flex items-center justify-between text-5 text-text-2">
       {back && (
@@ -30,6 +33,7 @@ export function Header({ back, hideProfile, hideHighscore }: Props) {
           <Icon icon={ArrowLeft} />
         </a>
       )}
+      {children}
       <div className="flex items-center ml-auto translate-x-[calc((44px_-_1em)/2)]">
         {!hideHighscore && (
           <a
