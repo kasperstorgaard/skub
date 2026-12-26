@@ -352,3 +352,17 @@ export function getPuzzleArchiveHref(puzzle: Puzzle): string | null {
   ).add({ days: puzzle.number - 1 });
   return `/puzzles?date=${releaseDate.toString()}`;
 }
+
+/** A puzzle page's way back: to its day in the archive, else home. */
+export function getBackLink(archiveHref: string | null) {
+  return archiveHref
+    ? { href: archiveHref, label: "Go to puzzles" }
+    : { href: "/", label: "Go to home" };
+}
+
+/** Where a moves error's "Start over" goes: the board without moves or `?error=`. */
+export function getStartOverHref(href: string) {
+  const url = new URL(getResetHref(href));
+  url.searchParams.delete("error");
+  return url.href;
+}

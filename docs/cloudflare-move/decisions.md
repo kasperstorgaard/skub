@@ -884,6 +884,8 @@ design in [design.md](design.md).
   kinder on mobile data, and less is lost when Safari evicts storage.
 - **Amended by [77](#77-offline-keeps-solves-and-hints):** the tutorial isn't
   cached, and a new player's onboarding puzzles come first in the set.
+- **Amended by [78](#78-the-device-keeps-puzzles-not-their-pages):** the set's
+  puzzles are saved, not their pages, and there is no cap.
 
 ## 56. PR 0.5: rules and guardrails before the port
 
@@ -1498,3 +1500,24 @@ design in [design.md](design.md).
   service worker's replay is unknown and can't be tested on a device now, while
   a page's own request is how every online solve already works (lead's call).
 - **Accepted cost:** with no page open, a queued solve waits for the next visit.
+
+## 78. The device keeps puzzles, not their pages
+
+- **Date:** 2026-12-26
+- **Decision:** offline, the device keeps a small file per puzzle, fetched once
+  and kept across deploys, and one offline puzzle page that answers any saved
+  puzzle's URL, stored and refreshed as offline Home is. The browser draws the
+  board from the file and the address. The day's set is saved first; the other
+  released puzzles trickle in later, about 15 a minute while a page is open,
+  unsolved first. Supersedes
+  [55](#55-offline-caches-a-set-per-visit-capped-at-50)'s pages per visit and
+  cap of 50. Offline Home's list ([77](#77-offline-keeps-solves-and-hints))
+  becomes a short one of unsolved puzzles.
+- **Alternatives:** whole puzzle pages: they carry the player's name, theme and
+  results and link one build's files, so a deploy, theme, name or first solve
+  makes them stale. One file with all puzzles: a puzzle is added daily, so it
+  would be downloaded again every day.
+- **Why:** Kasper: puzzle files are tiny (all of them 25 KB gz), and a cache of
+  them must survive deploys.
+- **Accepted cost:** offline, the browser renders the board, title and back
+  link, not the server.

@@ -15,29 +15,26 @@ import { parseLevelPick } from "@/game/actions/level.ts";
 import { getSavedHref, getSolveErrorHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
-import { getLevel, getPickerLevels, getPlayedLevel, getStartLength } from "@/game/levels.ts";
+import { getPickerLevels, getPlayedLevel, getStartLength } from "@/game/levels.ts";
 import { getOldLinkHref } from "@/game/old-link.ts";
-import { getLevelVsTop, isSolved, withSolveResult } from "@/game/progress.ts";
+import { getBoardResult, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getBoardUrl, getHardModeHref, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { isTutorialDone } from "@/game/tutorial.ts";
-import { getLevelParam, getPuzzleArchiveHref, getResetHref, levelQuery } from "@/game/url.ts";
+import { getBackLink, getLevelParam, getPuzzleArchiveHref, getStartOverHref, levelQuery } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { clearProgressCookie, isHintUsed, setProgressCookie, signProgress, writeProfileCookie } from "@/server/cookies.ts";
 import { getNextHref } from "@/server/next-href.ts";
 import { withProfileUpdate } from "@/server/player.ts";
-import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
+import { getPlayablePuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
 const { slug } = Astro.params;
-const puzzle = await getPuzzle(slug!);
-
 // Unreleased puzzles 404, except in dev.
+const puzzle = await getPlayablePuzzle(slug!);
+if (!puzzle) return new Response(null, { status: 404 });
 const isDev = readEnv().appEnvironment === "development";
-if (!puzzle || (!isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber())) {
-  return new Response(null, { status: 404 });
-}
 
 const { url } = Astro;
 const { id, profile, progress } = Astro.locals.player;
@@ -114,20 +111,13 @@ const play = derivePlayState(boardUrl, puzzle);
 const { minMoves } = derivePlayRules(puzzle, play);
 const name = profile.name ?? null;
 // A player sees the top level's result on every board (decision 70).
-const stars = progress.score[slug!] ?? [];
-const levelVsTop = play.flash
-  ? "same"
-  : getLevelVsTop(progress.levels[slug!], play.level ?? getLevel(puzzle.minMoves));
+const result = getBoardResult(slug!, progress, { ...play, puzzle });
 const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.
 const hintUsed = !isDev && hintAsked;
-const state = getPuzzleState(url, { name, stars, levelVsTop }, { ...play, levels });
+const state = getPuzzleState(url, { name, ...result }, { ...play, levels });
 
-// No archive date (no number): home, and say so
-const archiveHref = isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle);
-const back = archiveHref
-  ? { href: archiveHref, label: "Go to puzzles" }
-  : { href: "/", label: "Go to home" };
+const back = getBackLink(isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle));
 
 const celebrationAction = pickCelebrationAction(slug!, {
   userId: id,
@@ -140,9 +130,6 @@ const needsNext =
   (state.kind === "celebrate" && celebrationAction === "play") || (state.kind === "feedback" && state.step === "sent");
 const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astro.locals.daySet, current: slug }) : "/";
 
-const startOver = new URL(getResetHref(boardUrl.href));
-startOver.searchParams.delete("error");
-
 ---
 
 <Layout title={`${puzzle.name} · Skub`} ogImage={`${url.origin}/puzzles/${slug}/og-image${levelQuery(getLevelParam(url.searchParams))}`}>
@@ -153,14 +140,11 @@ startOver.searchParams.delete("error");
       client:load
       slug={slug!}
       name={name}
-      stars={stars}
-      levelVsTop={levelVsTop}
+      {...result}
       href={boardUrl.href}
       puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves }}
-      hasSolved={isSolved(slug!, progress)}
       hintUsed={hintUsed}
       hasHintLimit={!isDev}
-      bestMoves={play.flash ? undefined : progress.progress[slug!]}
     >
       <h1 slot="title" class="text-text-1">
         <PuzzleName
@@ -173,7 +157,7 @@ startOver.searchParams.delete("error");
 
       {!isTutorialDone(profile, progress) && <TutorialNudge slot="nudge" />}
       {isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber() && <EditPuzzle slot="nudge" slug={slug!} />}
-      {state.kind === "error" && <PuzzleError slot="error" href={startOver.href} />}
+      {state.kind === "error" && <PuzzleError slot="error" href={getStartOverHref(boardUrl.href)} />}
     </PuzzleRoot>
   </Main>
 

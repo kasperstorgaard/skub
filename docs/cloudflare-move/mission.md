@@ -42,9 +42,8 @@ it's built; [rules](rules.md) are what every change is held to.
 
 ### Offline
 
-- A small set of puzzle pages is cached in the background on each day's first
-  visit (~10 pages, ~60 KB), up to 50. Once cached, they open and play offline;
-  the rest of the archive needs a connection.
+- The day's puzzles are saved on the device in the background, and the rest of
+  the archive slowly after them. A saved puzzle opens and plays offline.
 - A solve made offline is kept on the device and synced when back online. The
   player stays in place; offline Home is the way around.
 - Hints run in the browser, so they work offline. Login and the editor need a

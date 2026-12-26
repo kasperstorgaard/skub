@@ -325,7 +325,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 - **What:** an Astro integration that inlines every hashed asset of the build
   and a build version into `sw.ts`. Pages carry the version as `x-build`. Assets
-  only: the puzzle pages to cache come from the per-visit offline set.
+  only: puzzle files are saved later, from the page's list.
 - **Why:** the service worker precaches every asset from it into a cache per
   build, pruned on activate, so an old tab keeps working.
 - **When:** step 5.
@@ -345,9 +345,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   - A full page load offline → offline Home → the return dialog once online.
   - An uncached page that hangs gets offline Home after ~3 s.
   - A lost response replays without a duplicate solve.
-  - The first visit caches the first set, onboarding puzzles first.
-  - Offline "Play next" lands on a cached page.
-  - The cap of 50 holds: over it, solved puzzles go first, then the oldest.
+  - The first visit saves the first set, and its puzzles play offline.
+  - Offline "Play next" lands on a saved puzzle.
   - From the spike: offline navigation between cached pages, islands hydrating
     on a cached page (the `ignoreVary` regression), a form sent before hydration
     going to the network.
