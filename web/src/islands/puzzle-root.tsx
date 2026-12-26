@@ -1,6 +1,11 @@
 import { type Signal, useSignal } from "@preact/signals";
 import { clsx } from "clsx/lite";
-import type { ComponentChildren, ComponentProps, RefObject } from "preact";
+import type {
+  ComponentChildren,
+  ComponentProps,
+  RefObject,
+  VNode,
+} from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { useArrowKeys } from "@/client/keyboard.ts";
@@ -12,7 +17,11 @@ import {
 } from "@/client/swipe.ts";
 import { Board as BoardView } from "@/components/board.tsx";
 import { getHintPostHref } from "@/game/actions/hint.ts";
-import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
+import {
+  getSavedHref,
+  getSolveForm,
+  getSolvePostHref,
+} from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
 import {
   type FallingPiece,
@@ -64,6 +73,10 @@ type PuzzleRootProps = {
   readonly?: boolean;
   /** Once hydrated the board plays its moves out from the start, as the tutorial's replay does. */
   replay?: boolean;
+  /** A solve the server can't be reached for is kept on the device. */
+  keepsSolves?: boolean;
+  /** Posts a solve already saved too, so it gets its dialog: a repeat is harmless. */
+  postsRepeats?: boolean;
   /** The player's own draft: no hint, and a way back to editing. */
   preview?: boolean;
   /** Server-rendered, slotted in: the puzzle's name. */
@@ -296,20 +309,60 @@ function useMoveAnimations(
   };
 }
 
-type AutosaveProps = Pick<PuzzleRootProps, "slug" | "name"> & {
+type AutosaveProps = Pick<PuzzleRootProps, "slug" | "name" | "keepsSolves"> & {
   isSaved: boolean;
 };
+
+/** Only the top level's own result says it is saved; other boards post. */
+function isSolveSaved(
+  { levelVsTop, stars, postsRepeats }: PuzzleRootProps,
+  { flash }: PlayState,
+) {
+  return (
+    !postsRepeats &&
+    levelVsTop === "same" &&
+    stars.includes(flash ? "flash" : "solve")
+  );
+}
+
+/**
+ * A queued solve stays in place: its address is marked saved, so a reload online
+ * doesn't offer to save it again, and its dialog is loaded only now.
+ */
+async function showQueued(solve: Parameters<typeof getSavedHref>[0]) {
+  history.replaceState(history.state, "", getSavedHref(solve));
+  const [{ OfflineSolveDialog }, { findNextPuzzle }] = await Promise.all([
+    import("@/components/offline-solve-dialog.tsx"),
+    import("@/lib/next-puzzle.ts"),
+  ]);
+  const nextSlug = await findNextPuzzle(solve.slug);
+
+  return <OfflineSolveDialog href={location.href} nextSlug={nextSlug} />;
+}
+
+/** Waits for the slide and the ripple to play out, unless motion is reduced. */
+function waitForRipple({ destination }: Board) {
+  const isReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return new Promise((resolve) =>
+    setTimeout(
+      resolve,
+      destination && !isReduced ? getBoardRippleDuration(destination) : 0,
+    ),
+  );
+}
 
 /**
  * A solve made here saves itself, then the page shows the server's answer for
  * the landing URL: its dialogs come from the URL and the player, as without JS.
- * Leaving a solved board reloads it, so the server drops the dialog.
+ * Leaving a solved board reloads it, so the server drops the dialog. A queued
+ * solve stays in place, and its dialog is returned.
  */
 function useAutosave(
   { solved, moves, flash, level, board }: PlayState,
-  { slug, name, isSaved }: AutosaveProps,
+  { slug, name, isSaved, keepsSolves }: AutosaveProps,
   isPreview = false, // a draft is never saved, nor reloaded
 ) {
+  const [offlineDialog, setOfflineDialog] = useState<VNode>();
   const wasSolved = useRef(solved);
   useEffect(() => {
     if (isPreview || solved === wasSolved.current) return;
@@ -320,16 +373,7 @@ function useAutosave(
       return;
     }
 
-    // The landing waits for the slide and the ripple to play out, unless motion is reduced.
-    const isReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const rippled = new Promise((resolve) =>
-      setTimeout(
-        resolve,
-        board.destination && !isReduced
-          ? getBoardRippleDuration(board.destination)
-          : 0,
-      ),
-    );
+    const rippled = waitForRipple(board);
     const land = async (href: string) => {
       await rippled;
       location.replace(href);
@@ -344,8 +388,12 @@ function useAutosave(
         const result = await submitForm(
           getSolvePostHref({ slug, flash, level }),
           form,
+          { queue: keepsSolves },
         );
-        await land(result.href);
+        if (result.kind === "landed") return await land(result.href);
+
+        await rippled;
+        setOfflineDialog(await showQueued({ slug, moves, flash, level }));
       } catch {
         // Unrecorded, the celebration offers to save it.
         await land(location.href);
@@ -353,6 +401,8 @@ function useAutosave(
     };
     save();
   }, [solved]);
+
+  return solved && offlineDialog;
 }
 
 /** The puzzle's name, and its score beside it. */
@@ -434,8 +484,7 @@ function BoardPlay({
  * the links do without JS.
  */
 export function PuzzleRoot(props: PuzzleRootProps) {
-  const { slug, name, stars, puzzle, hasSolved, bestMoves, title, error } =
-    props;
+  const { slug, puzzle, hasSolved, bestMoves, title, error } = props;
   const { href, onNavigate } = useHref(props.href);
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
@@ -451,11 +500,11 @@ export function PuzzleRoot(props: PuzzleRootProps) {
     isEnabled: isHydrated && !play.solved && !locked,
     onNavigate,
   });
-  // Only the top level's own result says it is saved; other boards post.
-  const isSaved =
-    props.levelVsTop === "same" &&
-    stars.includes(play.flash ? "flash" : "solve");
-  useAutosave(play, { slug, name, isSaved }, props.preview);
+  const offlineDialog = useAutosave(
+    play,
+    { ...props, isSaved: isSolveSaved(props, play) },
+    props.preview,
+  );
 
   return (
     <>
@@ -479,6 +528,8 @@ export function PuzzleRoot(props: PuzzleRootProps) {
       <Asides
         {...{ props, href, play, start, minMoves, onNavigate, hintUsed }}
       />
+
+      {offlineDialog}
     </>
   );
 }

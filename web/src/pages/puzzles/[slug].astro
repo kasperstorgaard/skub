@@ -145,6 +145,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
       puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves }}
       hintUsed={hintUsed}
       hasHintLimit={!isDev}
+      keepsSolves
     >
       <h1 slot="title" class="text-text-1">
         <PuzzleName

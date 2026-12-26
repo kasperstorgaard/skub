@@ -396,8 +396,8 @@ or replays writes, renders or sets cookies. Spike:
   solved, plus the daily puzzle. A new player's unsolved onboarding puzzles take
   the first places. The tutorial isn't saved
   ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)). The set lives
-  in a small signed cookie and the page lists the slugs. Login and logout leave
-  it: solved puzzles are skipped when picking.
+  in a small signed cookie and the page lists the unsolved ones (`skub-day`).
+  Login and logout leave it: solved puzzles are skipped when picking.
 - **Caching:** every page hands the list to the worker once idle, only on a good
   connection, never on Save-Data, and the worker fetches the files it lacks, one
   at a time. The other released puzzles trickle in later, about 15 a minute
@@ -453,12 +453,12 @@ When online again it offers to return; "back home" drops the flag.
 ### Writes
 
 Each write is declared once as an action descriptor in `game/actions/`, with its
-`path`, `parse(form)`, `redirect(input)` (used by the server only) and an
-`offline` flag. Server routes use `parse` and `redirect`. Offline-capable writes
-always go through the one shared submit helper, `submitForm()`, not plain router
-form submits (a lint).
+`path`, `parse(form)` and `redirect(input)` (used by the server only). Server
+routes use `parse` and `redirect`. Offline-capable writes always go through the
+one shared submit helper, `submitForm()`, not plain router form submits (a
+lint).
 
-- For an action flagged `offline`, `submitForm()` puts the write (URL, form
+- For a write that opts in (`queue`), `submitForm()` puts the write (URL, form
   fields, id) in IndexedDB via `idb-keyval`, sends it, and takes it out once it
   is answered, so it survives a closed tab. After ~5 s without an answer it
   counts as offline, because tunnels hang rather than fail: the write stays
@@ -495,9 +495,12 @@ form submits (a lint).
 The offline solution dialog shows no computed stars, only placeholders, and
 "Saved on this device". The placeholder stars are dashed outlines or question
 marks; the final look is decided in the build. Calls to action: "Next puzzle"
-(cached) and "More puzzles" (→ offline Home), no "See solutions". A player
-without a name gets the name form; the name is queued with the solve, replayed
-in order, and the dialog shows their local (pending) name.
+and "More puzzles" (→ offline Home), no "See solutions". "Next puzzle" is the
+first of the day's unsolved puzzles (the page's `skub-day` list) whose file is
+on the device and that isn't waiting to be sent; without one it isn't shown. On
+the offline puzzle page every solve is posted, a repeated one too, so it gets
+the dialog. A player without a name gets the name form; the name is queued with
+the solve, replayed in order, and the dialog shows their local (pending) name.
 
 ## Caching and prefetch
 

@@ -4,6 +4,7 @@ import {
   getPuzzleFileHref,
   getPuzzleSlug,
   OFFLINE_PUZZLE,
+  PUZZLE_CACHE,
 } from "@/lib/offline.ts";
 
 // Inlined by integrations/service-worker.ts
@@ -15,8 +16,6 @@ const { version, assets } = SW_MANIFEST;
 const CACHE = getCacheName(version);
 // The cache of the build each tab runs on, by client id
 const TABS = "skub-tabs";
-// The puzzle files, kept by every build. Bump with the file's shape: prune() drops the old name.
-const PUZZLES = "skub-puzzles-1";
 const OFFLINE_HOME = "/?offline";
 // The player's and the build's pages, standing in for those out of reach
 const DOCUMENTS = [OFFLINE_HOME, OFFLINE_PUZZLE];
@@ -80,7 +79,7 @@ async function prune() {
   const used = await Promise.all(
     tabs.map(async ({ id }) => (await notes.match(`/__tab/${id}`))?.text()),
   );
-  const kept = [CACHE, TABS, PUZZLES];
+  const kept = [CACHE, TABS, PUZZLE_CACHE];
   const unused = getUnusedCaches(await caches.keys(), kept, used);
   await Promise.all(unused.map((name) => caches.delete(name)));
 }
@@ -95,7 +94,7 @@ async function note(tab: string, response: Response) {
 
 /** Fetches the listed puzzle files it lacks, one at a time; a saved one never changes. */
 async function save(slugs: string[]) {
-  const cache = await caches.open(PUZZLES);
+  const cache = await caches.open(PUZZLE_CACHE);
   try {
     for (const slug of slugs) {
       const href = getPuzzleFileHref(slug);
@@ -113,7 +112,7 @@ async function save(slugs: string[]) {
 /** The offline puzzle page for a saved puzzle's URL, else offline Home. */
 async function standIn(url: string) {
   const slug = getPuzzleSlug(new URL(url).pathname);
-  const puzzles = await caches.open(PUZZLES);
+  const puzzles = await caches.open(PUZZLE_CACHE);
   const isSaved = slug && (await puzzles.match(getPuzzleFileHref(slug)));
   const cache = await caches.open(CACHE);
   return cache.match(isSaved ? OFFLINE_PUZZLE : OFFLINE_HOME);

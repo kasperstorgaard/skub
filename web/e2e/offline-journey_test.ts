@@ -2,7 +2,15 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { PuzzlePage } from "../src/pages/puzzles/_e2e/puzzle-page.ts";
-import { getLatestPuzzleSlug, getPuzzleSolution } from "./helpers.ts";
+import { SolutionsPage } from "../src/pages/puzzles/_e2e/solutions-page.ts";
+import {
+  addUserCookie,
+  getAuthoredLevel,
+  getLatestPuzzleSlug,
+  getPuzzleSolution,
+  seedUser,
+  uniqueName,
+} from "./helpers.ts";
 import { encodeMoves } from "@/game/strings.ts";
 import { TUTORIAL_PATH, TUTORIAL_SOLUTION } from "@/game/tutorial.ts";
 import { getPuzzleFileHref } from "@/lib/offline.ts";
@@ -125,4 +133,53 @@ test("@offline a form that can't be sent keeps the way back to its page", async 
 
   await expect(page).toHaveURL(/\/\?offline&return=.*highscore$/);
   await expect(page.getByRole("status")).toBeVisible();
+});
+
+test("@offline a solve made offline is saved on the device", async ({
+  page,
+  context,
+}) => {
+  const player = await seedUser({
+    name: uniqueName("offline"),
+    tutorialDone: true,
+  });
+  await addUserCookie(context, player.id);
+  const slug = await getLatestPuzzleSlug();
+  const solution = await getPuzzleSolution(slug);
+  await visitHomeAndKeep(page, slug);
+  await context.setOffline(true);
+  await page.goto(`/puzzles/${slug}?level=${await getAuthoredLevel(slug)}`);
+
+  await new PuzzlePage(page).solveByClicking(solution);
+
+  await expect(page.getByRole("dialog")).toContainText("Saved on this device");
+});
+
+test("@offline a solve made offline is on the solutions page once back online", async ({
+  page,
+  context,
+}) => {
+  const player = await seedUser({
+    name: uniqueName("offline"),
+    tutorialDone: true,
+  });
+  await addUserCookie(context, player.id);
+  const slug = await getLatestPuzzleSlug();
+  const solution = await getPuzzleSolution(slug);
+  await visitHomeAndKeep(page, slug);
+  await context.setOffline(true);
+  await page.goto(`/puzzles/${slug}?level=${await getAuthoredLevel(slug)}`);
+  await new PuzzlePage(page).solveByClicking(solution);
+  await expect(page.getByRole("dialog")).toContainText("Saved on this device");
+
+  await context.setOffline(false);
+
+  // The queue is sent behind the page's back: reload until it is there
+  const solutions = new SolutionsPage(page);
+  await expect(async () => {
+    await solutions.goto(slug);
+    await expect(solutions.ownSolve(player.name)).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 20_000 });
 });

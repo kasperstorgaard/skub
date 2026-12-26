@@ -449,8 +449,8 @@ The new app's service worker stays on players' devices after a switch back, and
 would go on serving its cached pages on `skub.app`. So turn on the Deno app's
 removing `/sw.js` with the DNS change: the browser picks it up on the next
 navigation, and it unregisters itself and clears the caches. Solves still
-waiting on a device at a rollback are open, to be settled with the PR that
-queues them (step 5).
+waiting on a device stay there, and are sent when the player next opens the new
+app.
 
 Until the rollback window closes, the new app writes the legacy `user_id` cookie
 (and `auth_session` for logged-in players) beside its own session cookie, only

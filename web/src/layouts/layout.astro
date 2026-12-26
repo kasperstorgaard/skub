@@ -2,6 +2,7 @@
 import "@/styles.css";
 import { CookieBanner } from "@/components/cookie-banner.tsx";
 import { Panel } from "@/components/panel.tsx";
+import { isSolved } from "@/game/progress.ts";
 import { getThemeSection, resolveTheme } from "@/lib/themes.ts";
 import { getConsentCookie } from "@/server/cookies.ts";
 
@@ -25,8 +26,8 @@ const bodyClass = [
   "print:grid-cols-[1fr_max-content_1fr] print:grid-rows-[auto_1fr] print:gap-0",
 ];
 const theme = resolveTheme(Astro.locals.player?.profile.theme);
-// Today's puzzles, for the service worker to keep; error pages have none.
-const { daySet } = Astro.locals;
+// Today's unsolved puzzles, for the service worker to keep and "Next puzzle"; error pages have none.
+const unsolved = Astro.locals.daySet?.filter((slug) => !isSolved(slug, Astro.locals.player.progress));
 const description = "Slide the puck to the target. Fewest moves wins.";
 ---
 
@@ -36,7 +37,7 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {daySet && <meta name="skub-day" content={daySet.join(",")} />}
+    {unsolved?.length ? <meta name="skub-day" content={unsolved.join(",")} /> : null}
     <meta property="og:title" content="Skub" />
     <meta property="og:description" content={description} />
     {ogImage && <meta property="og:image" content={ogImage} />}
@@ -57,9 +58,23 @@ const description = "Slide the puck to the target. Fewest moves wins.";
         if (list) (await navigator.serviceWorker.ready).active?.postMessage(list.content.split(","));
       }
 
+      // Sends the writes waiting on the device. Loaded only under a worker, which has the code offline
+      async function sendWaiting() {
+        if (!navigator.serviceWorker?.controller) return;
+        const { sendOutbox } = await import("@/lib/outbox.ts");
+        // A hung send must not hold the other tabs back for ever
+        await sendOutbox(AbortSignal.timeout(30_000));
+      }
+
       // Built only: dev has no /sw.js. After load, so precaching never slows a page
       if (import.meta.env.PROD) {
+        addEventListener("online", sendWaiting);
+        // iOS may not fire `online`
+        addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") sendWaiting();
+        });
         addEventListener("load", () => {
+          sendWaiting();
           if (!navigator.serviceWorker) return;
           navigator.serviceWorker.register("/sw.js");
           // Safari has no requestIdleCallback

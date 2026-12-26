@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { getPuzzleFileHref, getPuzzleSlug } from "./offline.ts";
+import { getPuzzleFileHref, getPuzzleSlug, pickNextSlug } from "./offline.ts";
 
 test("getPuzzleFileHref() names a puzzle's file", () => {
   const result = getPuzzleFileHref("a");
@@ -17,6 +17,42 @@ test("getPuzzleSlug() reads the slug off a puzzle page's path", () => {
 
 test("getPuzzleSlug() finds no slug in the path of a puzzle's solutions", () => {
   const result = getPuzzleSlug("/puzzles/a/solutions");
+
+  assertEquals(result, undefined);
+});
+
+test("pickNextSlug() takes the first listed puzzle", () => {
+  const result = pickNextSlug(["a", "b"], {
+    saved: ["/api/puzzles/b", "/api/puzzles/a"],
+    excluded: [],
+  });
+
+  assertEquals(result, "a");
+});
+
+test("pickNextSlug() passes over a puzzle whose file isn't saved", () => {
+  const result = pickNextSlug(["a", "b"], {
+    saved: ["/api/puzzles/b"],
+    excluded: [],
+  });
+
+  assertEquals(result, "b");
+});
+
+test("pickNextSlug() passes over an excluded puzzle", () => {
+  const result = pickNextSlug(["a", "b"], {
+    saved: ["/api/puzzles/a", "/api/puzzles/b"],
+    excluded: ["a"],
+  });
+
+  assertEquals(result, "b");
+});
+
+test("pickNextSlug() finds none when every saved puzzle is excluded", () => {
+  const result = pickNextSlug(["a"], {
+    saved: ["/api/puzzles/a"],
+    excluded: ["a"],
+  });
 
   assertEquals(result, undefined);
 });

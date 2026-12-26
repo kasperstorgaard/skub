@@ -1,10 +1,10 @@
 import { DialogActions } from "@/components/dialog-actions.tsx";
 import { Dialog } from "@/components/dialog.tsx";
-import { DISMISS } from "@/components/dismiss.ts";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowRight } from "@/components/icons/arrow-right.ts";
 import { ChatCircleDots } from "@/components/icons/chat-circle-dots.ts";
 import { Ranking } from "@/components/icons/ranking.ts";
+import { SolvedDismiss } from "@/components/solved-dismiss.tsx";
 import { Stars } from "@/components/stars.tsx";
 import type { CelebrationAction } from "@/game/celebration.ts";
 import type { Level } from "@/game/levels.ts";
@@ -12,7 +12,6 @@ import type { ScoreKind } from "@/game/score.ts";
 import type { Move } from "@/game/types.ts";
 import {
   getCelebrationCloseHref,
-  getResetHref,
   levelQuery,
   variantQuery,
 } from "@/game/url.ts";
@@ -73,7 +72,8 @@ export function CelebrationDialog(props: Props) {
         <p className="text-3 text-text-2">Thanks for playing. What's next?</p>
       </div>
 
-      <DialogActions dismiss={<Dismiss href={href} canSave={!!save} />}>
+      {/* No way out while the solve is unrecorded */}
+      <DialogActions dismiss={!save && <SolvedDismiss href={href} />}>
         <a
           href={`/puzzles/${slug}/solutions${levelQuery(level)}`}
           className="btn"
@@ -89,28 +89,6 @@ export function CelebrationDialog(props: Props) {
         />
       </DialogActions>
     </Dialog>
-  );
-}
-
-type DismissProps = {
-  href: string;
-  canSave: boolean;
-};
-
-// Two ways out: close, or the board again. Not while the solve is unrecorded.
-function Dismiss({ href, canSave }: DismissProps) {
-  if (canSave) return null;
-
-  return (
-    <div className="flex flex-wrap justify-center gap-x-fl-2 gap-y-1">
-      <a href={getCelebrationCloseHref(href)} className={DISMISS}>
-        Close
-      </a>
-
-      <a href={getResetHref(href)} className={DISMISS}>
-        Play again
-      </a>
-    </div>
   );
 }
 
