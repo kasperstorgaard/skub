@@ -163,12 +163,12 @@ earns, which stars a puzzle shows and where pioneer goes
 ### Skill and the difficulty label are retired
 
 "Play next" and the home card: tutorial if unsolved, then the next unsolved
-onboarding puzzle, then a random unplayed released puzzle of any length (the
-picker handles difficulty). The `loke` endgame reads "everything perfected" as a
-perfect at each puzzle's authored level. `assessSkillLevel`, the skill field on
-the player, PlayerDO and import, and every use of the front-matter `difficulty`
-label in `web/` go. The files keep `difficulty` until cleanup, since Deno reads
-it. Amends decision 26.
+onboarding puzzle (until any other puzzle is solved), then a random unplayed
+released puzzle of any length (the picker handles difficulty). The `loke`
+endgame reads "everything perfected" as a perfect at each puzzle's authored
+level. `assessSkillLevel`, the skill field on the player, PlayerDO and import,
+and every use of the front-matter `difficulty` label in `web/` go. The files
+keep `difficulty` until cleanup, since Deno reads it. Amends decision 26.
 
 ## Stack (bottom first)
 

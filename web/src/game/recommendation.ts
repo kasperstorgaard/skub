@@ -28,7 +28,7 @@ type RecommendationPool = {
  */
 export async function pickRecommendedPuzzle(
   player: { tutorialDone: boolean },
-  solved: Pick<PlayerProgress, "progress" | "levels">,
+  solved: Pick<PlayerProgress, "progress" | "levels" | "score">,
   picks: Pick<RecommendationPool, "daySet" | "current">,
 ) {
   const [manifest, entries, daily] = await Promise.all([
@@ -62,14 +62,14 @@ export async function pickRecommendedPuzzle(
  */
 export function pickRecommendedSlug(
   player: { tutorialDone: boolean },
-  solved: Pick<PlayerProgress, "progress" | "levels">,
+  solved: Pick<PlayerProgress, "progress" | "levels" | "score">,
   pool: RecommendationPool,
 ): string {
   const { manifest, entries, dailySlug, random = Math.random } = pool;
   const { daySet = [], current } = pool;
   const { progress } = solved;
 
-  const onboarding = pickOnboardingSlug(player, progress, {
+  const onboarding = pickOnboardingSlug(player, solved, {
     manifest,
     current,
   });
@@ -128,7 +128,7 @@ function listPerfected(
 /** The tutorial until it is done, then the first unsolved onboarding puzzle. */
 function pickOnboardingSlug(
   player: { tutorialDone: boolean },
-  progress: PlayerProgress["progress"],
+  solved: Pick<PlayerProgress, "progress" | "score">,
   { manifest, current }: Pick<RecommendationPool, "manifest" | "current">,
 ): string | undefined {
   if (!player.tutorialDone) {
@@ -137,7 +137,7 @@ function pickOnboardingSlug(
     return tutorial.slug;
   }
 
-  return listUnsolvedOnboarding(progress, manifest).find(
+  return listUnsolvedOnboarding(solved, manifest).find(
     (slug) => slug !== current,
   );
 }
@@ -147,21 +147,19 @@ function pickOnboardingSlug(
  * right after it: none once any other puzzle is solved.
  */
 function listUnsolvedOnboarding(
-  progress: PlayerProgress["progress"],
+  solved: Pick<PlayerProgress, "progress" | "score">,
   manifest: RecommendationPool["manifest"],
 ): string[] {
-  const onboarding = manifest
-    .filter((entry) => entry.onboardingLevel)
-    .toSorted((a, b) => (a.onboardingLevel ?? 0) - (b.onboardingLevel ?? 0));
-  const isPast = Object.keys(progress).some(
-    (solved) => !onboarding.some(({ slug }) => slug === solved),
+  const isPast = manifest.some(
+    ({ slug, onboardingLevel }) => !onboardingLevel && isSolved(slug, solved),
   );
   if (isPast) return [];
 
-  return onboarding
-    .filter((entry) => entry.onboardingLevel !== 1)
+  return manifest
+    .filter((entry) => (entry.onboardingLevel ?? 0) > 1)
+    .toSorted((a, b) => (a.onboardingLevel ?? 0) - (b.onboardingLevel ?? 0))
     .map((entry) => entry.slug)
-    .filter((slug) => !(slug in progress));
+    .filter((slug) => !isSolved(slug, solved));
 }
 
 const DAY_SET_SIZE = 10;
@@ -182,7 +180,7 @@ type DaySetPool = {
  * random among the released, then the daily.
  */
 export function pickDaySet(
-  solved: Pick<PlayerProgress, "progress">,
+  solved: Pick<PlayerProgress, "progress" | "score">,
   pool: DaySetPool,
 ): string[] {
   const { manifest, today, random = Math.random } = pool;
@@ -190,7 +188,7 @@ export function pickDaySet(
     .filter((entry) => !entry.hidden && (entry.number ?? 0) <= today)
     .toSorted((a, b) => (b.number ?? 0) - (a.number ?? 0));
 
-  const picks = listUnsolvedOnboarding(solved.progress, manifest);
+  const picks = listUnsolvedOnboarding(solved, manifest);
   const rest = earlier
     .map((entry) => entry.slug)
     .filter((slug) => !(slug in solved.progress));
@@ -213,10 +211,10 @@ export type DeviceList = {
 
 /** All released puzzles, and the onboarding ones still to be solved. */
 export function listForDevice(
-  { progress, score }: Pick<PlayerProgress, "progress" | "score">,
+  player: Pick<PlayerProgress, "progress" | "score">,
   { manifest, today }: Pick<DaySetPool, "manifest" | "today">,
 ): DeviceList {
-  const isDone = (slug: string) => isSolved(slug, { progress, score });
+  const isDone = (slug: string) => isSolved(slug, player);
   const released = manifest
     .filter(({ number, hidden }) => number && !hidden && number <= today)
     .toSorted((a, b) => (b.number ?? 0) - (a.number ?? 0))
@@ -224,11 +222,11 @@ export function listForDevice(
   const solved = released.filter(isDone);
 
   return {
-    onboarding: listUnsolvedOnboarding(progress, manifest).filter(
-      (slug) => !isDone(slug),
-    ),
+    onboarding: listUnsolvedOnboarding(player, manifest),
     unsolved: released.filter((slug) => !isDone(slug)),
-    solved: Object.fromEntries(solved.map((slug) => [slug, score[slug] ?? []])),
+    solved: Object.fromEntries(
+      solved.map((slug) => [slug, player.score[slug] ?? []]),
+    ),
   };
 }
 
