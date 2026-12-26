@@ -352,10 +352,13 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
     on a cached page (the `ignoreVary` regression), a form sent before hydration
     going to the network.
 - **By hand:** an old tab surviving a deploy needs two builds on one address,
-  which per-push previews can't give. When the worker's caching changes, build
-  twice (the second with a changed solver, so a chunk's name differs), serve
-  each build's `sw.js` and `_astro/` from a throwaway static server that sends
-  `x-build` on pages and can switch builds, and drive it with headless Chromium:
+  and CI tests the per-push previews, which have one each. The branch preview
+  keeps its address, so two pushes to it are a real deploy: check there that an
+  old tab keeps its build's cache. For the rest: When the worker's caching
+  changes, build twice (the second with a changed solver, so a chunk's name
+  differs), serve each build's `sw.js` and `_astro/` from a throwaway static
+  server that sends `x-build` on pages and can switch builds, and drive it with
+  headless Chromium:
   - an old tab loads a chunk it hadn't loaded, after the new worker activates;
   - its cache goes once it is closed and a later build activates;
   - a tab without a note keeps every cache. Poll with `page.evaluate`:

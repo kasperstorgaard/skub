@@ -8,7 +8,7 @@ declare const self: ServiceWorkerGlobalScope;
 const { version, assets } = SW_MANIFEST;
 // One cache per build, kept while a tab runs on it
 const CACHE = getCacheName(version);
-// The build each tab runs on, by client id
+// The cache of the build each tab runs on, by client id
 const TABS = "skub-tabs";
 const OFFLINE_HOME = "/?offline";
 // Holds the id of the last write offline Home may not show yet
@@ -60,10 +60,10 @@ async function prune() {
   );
   await Promise.all(closed.map((request) => notes.delete(request)));
 
-  const builds = await Promise.all(
+  const used = await Promise.all(
     tabs.map(async ({ id }) => (await notes.match(`/__tab/${id}`))?.text()),
   );
-  const unused = getUnusedCaches(await caches.keys(), [CACHE, TABS], builds);
+  const unused = getUnusedCaches(await caches.keys(), [CACHE, TABS], used);
   await Promise.all(unused.map((name) => caches.delete(name)));
 }
 
@@ -72,7 +72,7 @@ async function note(tab: string, response: Response) {
   const build = response.headers.get("x-build");
   if (!tab || !build) return;
   const notes = await caches.open(TABS);
-  await notes.put(`/__tab/${tab}`, new Response(build));
+  await notes.put(`/__tab/${tab}`, new Response(getCacheName(build)));
 }
 
 /** The network, redirects untouched; offline Home when it can't be reached. */

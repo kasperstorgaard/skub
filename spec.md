@@ -25,8 +25,8 @@ that never navigated, keeps everything until it is gone.
 
 Files are only dropped when a later build takes over, not when the tab closes.
 
-An open tab surviving a deploy needs two builds on one address, which the
-previews can't give, so it is checked by hand
+An open tab surviving a deploy needs two builds on one address. CI tests each
+push at its own address, so this is checked by hand, on the branch preview too
 ([how](docs/cloudflare-move/harness.md#offline-e2e)).
 
 ## Non-goals
