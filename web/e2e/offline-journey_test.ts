@@ -179,7 +179,7 @@ test("@offline a solve made offline turns to saved and leads to its stars once b
 
   await context.setOffline(false);
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText(
-    "Saved.",
+    "Saved. See your stars",
   );
   await page.getByRole("link", { name: "See your stars" }).click();
   await puzzle.seeSolutionsLink.click();

@@ -513,10 +513,10 @@ the solve and replayed in order. Until it is sent, the offline puzzle page uses
 the first waiting name as the player's.
 
 The open dialog follows its own solve: whichever tab sends the queue tells the
-open pages what was answered. Once the server has taken it, the text is "Saved."
-and a "See your stars" link to the page's address, where the celebration is,
-takes the placeholders' place. Nothing reloads by itself. A refused solve never
-turns to "Saved.".
+open pages what was answered. Once the server has taken it, the placeholders go
+and the text is "Saved." with a "See your stars" link to the page's address,
+where the celebration is. Nothing reloads by itself. A refused solve never turns
+to "Saved.".
 
 ## Caching and prefetch
 

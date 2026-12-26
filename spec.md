@@ -13,9 +13,9 @@ Offline Home doesn't say that anything is waiting.
 
 - **The open dialog follows its own solve.** Whichever tab sends the queue tells
   the other open pages what was answered. When the dialog's solve is saved, the
-  text turns to "Saved.", and a "See your stars" link takes the place of the
-  dashed stars. It opens the usual celebration. Nothing reloads by itself: the
-  player may be about to go on to the next puzzle.
+  text turns to "Saved." with a "See your stars" link, and the dashed stars go.
+  The link opens the usual celebration. Nothing reloads by itself: the player
+  may be about to go on to the next puzzle.
 - **A solve the server refuses** never turns to "Saved".
 - **Offline Home counts what waits,** in its status line: "1 solve will be sent
   when you're back online." With nothing waiting, the line is as before.

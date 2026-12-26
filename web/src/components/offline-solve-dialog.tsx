@@ -30,11 +30,18 @@ export function OfflineSolveDialog({ href, nextSlug, answered }: Props) {
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-fl-2 font-semibold text-text-1">Solved!</h2>
 
-          <Outcome href={href} isSaved={isSaved} />
+          {!isSaved && <Placeholders />}
         </div>
 
         <p className="text-3 text-text-2 text-balance" role="status">
-          {isSaved ? "Saved." : "Saved on this device until it can be sent."}
+          {isSaved ? (
+            // The server has the stars now: the same address shows them
+            <>
+              Saved. <a href={href}>See your stars</a>
+            </>
+          ) : (
+            "Saved on this device until it can be sent."
+          )}
         </p>
       </div>
 
@@ -50,17 +57,6 @@ export function OfflineSolveDialog({ href, nextSlug, answered }: Props) {
         )}
       </DialogActions>
     </Dialog>
-  );
-}
-
-// The server has the stars once it has the solve: the same address shows them
-function Outcome({ href, isSaved }: { href: string; isSaved: boolean }) {
-  if (!isSaved) return <Placeholders />;
-
-  return (
-    <a href={href} className="btn">
-      See your stars
-    </a>
   );
 }
 
