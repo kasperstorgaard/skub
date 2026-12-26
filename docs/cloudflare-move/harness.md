@@ -80,7 +80,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   `bun test`. Each imports `test` from `bun:test`; `@std/assert` comes from npm
   (`@jsr/std__assert`). The port is scripted (`Deno.test(` → `test(` plus one
   import). Vitest is the fallback runner. New `game/` tests join them: the
-  offline-set function (10 unsolved at random, daily always in, released only).
+  offline-set function (10 unsolved at random, onboarding first, daily always
+  in, released only).
 
 - **Why:** the copied code must keep its behaviour on the new runtime. The tests
   prove it.
@@ -338,7 +339,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   - A full page load offline → offline Home → the return dialog once online.
   - An uncached page that hangs gets offline Home after ~3 s.
   - A lost response replays without a duplicate solve.
-  - The first visit caches the tutorial and the first set.
+  - The first visit caches the first set, onboarding puzzles first.
   - Offline "Play next" lands on a cached page.
   - The cap of 50 holds: over it, solved puzzles go first, then the oldest.
   - From the spike: offline navigation between cached pages, islands hydrating

@@ -47,8 +47,8 @@ it's built; [rules](rules.md) are what every change is held to.
   the rest of the archive needs a connection.
 - A solve made offline is kept on the device and synced when back online. The
   player stays in place; offline Home is the way around.
-- Hints and the editor solve run in the browser, so they work offline. Login
-  needs a connection.
+- Hints run in the browser, so they work offline. Login and the editor need a
+  connection.
 
 ### Works fully without JS
 
