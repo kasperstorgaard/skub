@@ -435,8 +435,9 @@ gets offline Home, whose status line offers to take the player back once they're
 online. The limit is the same for a fresh board: the offline puzzle page has no
 level choice, so a slow connection that works shouldn't lead to it. Forms and
 `/auth/` have no limit, as the server may be halfway through them. Nor has
-offline Home's way back, so a connection that is always slow still gets there.
-With no stored page to show, the wait goes on.
+offline Home's way back, or a sent solve's way to its stars, so a connection
+that is always slow still gets there. With no stored page to show, the wait goes
+on.
 
 ### Offline Home
 
