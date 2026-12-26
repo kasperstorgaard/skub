@@ -66,7 +66,7 @@ function NextPuzzle({ first, device, daily }: NextPuzzleProps) {
             "absolute -bottom-2.5 right-0 inline-flex items-center justify-center min-w-[44px] min-h-[44px]",
             "border-0 bg-transparent cursor-pointer",
             // The icon, not its tap box, lines up with the card's edge and the name
-            "translate-x-[calc((44px_-_1em)/2)] text-4 text-text-2 hover:text-link",
+            "translate-x-[calc((44px_-_1em)/2)] text-4 text-link",
           )}
           aria-label="Another random puzzle"
           title="Another random puzzle"
