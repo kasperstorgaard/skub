@@ -1,14 +1,15 @@
 /// <reference lib="webworker" />
-// oxlint-disable-next-line unicorn/require-module-specifiers -- a module, so `self` can be redeclared
-export {};
+import { getCacheName, getUnusedCaches } from "@/lib/builds.ts";
 
 // Inlined by integrations/service-worker.ts
 declare const SW_MANIFEST: { version: string; assets: string[] };
 declare const self: ServiceWorkerGlobalScope;
 
 const { version, assets } = SW_MANIFEST;
-// One cache per build: a new worker drops the previous build's
-const CACHE = `skub-${version}`;
+// One cache per build, kept while a tab runs on it
+const CACHE = getCacheName(version);
+// The cache of the build each tab runs on, by client id
+const TABS = "skub-tabs";
 const OFFLINE_HOME = "/?offline";
 // Holds the id of the last write offline Home may not show yet
 const STALE = "/__stale";
@@ -44,13 +45,34 @@ async function install() {
 }
 
 async function activate() {
-  const names = await caches.keys();
-  await Promise.all(
-    names.filter((name) => name !== CACHE).map((name) => caches.delete(name)),
-  );
+  await prune();
   // The request goes out while the worker starts
   await self.registration.navigationPreload.enable();
   await self.clients.claim();
+}
+
+/** Drops the notes of closed tabs, and the builds no open tab runs on. */
+async function prune() {
+  const tabs = await self.clients.matchAll({ includeUncontrolled: true });
+  const notes = await caches.open(TABS);
+  const closed = (await notes.keys()).filter(
+    ({ url }) => !tabs.some(({ id }) => url.endsWith(`/${id}`)),
+  );
+  await Promise.all(closed.map((request) => notes.delete(request)));
+
+  const used = await Promise.all(
+    tabs.map(async ({ id }) => (await notes.match(`/__tab/${id}`))?.text()),
+  );
+  const unused = getUnusedCaches(await caches.keys(), [CACHE, TABS], used);
+  await Promise.all(unused.map((name) => caches.delete(name)));
+}
+
+/** Notes the build of the tab a page is for. */
+async function note(tab: string, response: Response) {
+  const build = response.headers.get("x-build");
+  if (!tab || !build) return;
+  const notes = await caches.open(TABS);
+  await notes.put(`/__tab/${tab}`, new Response(getCacheName(build)));
 }
 
 /** The network, redirects untouched; offline Home when it can't be reached. */
@@ -59,6 +81,7 @@ async function page(event: FetchEvent) {
   try {
     const preloaded: Response | undefined = await event.preloadResponse;
     const response = preloaded ?? (await fetch(request));
+    event.waitUntil(note(event.resultingClientId, response));
     if (request.method === "GET" && response.ok) {
       event.waitUntil(refresh(getDay(response)));
     }
@@ -70,7 +93,10 @@ async function page(event: FetchEvent) {
       return Response.redirect(`${OFFLINE_HOME}&return=${back}`, 303);
     }
     const cache = await caches.open(CACHE);
-    return (await cache.match(OFFLINE_HOME)) ?? Response.error();
+    const cached = await cache.match(OFFLINE_HOME);
+    if (!cached) return Response.error();
+    event.waitUntil(note(event.resultingClientId, cached));
+    return cached;
   }
 }
 

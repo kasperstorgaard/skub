@@ -326,13 +326,13 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **What:** an Astro integration that inlines every hashed asset of the build
   and a build version into `sw.ts`. Pages carry the version as `x-build`. Assets
   only: the puzzle pages to cache come from the per-visit offline set.
-- **Why:** the service worker precaches every asset from it and keeps per-build
-  asset lists in IndexedDB, pruned on activate, so an old tab keeps working.
+- **Why:** the service worker precaches every asset from it into a cache per
+  build, pruned on activate, so an old tab keeps working.
 - **When:** step 5.
 - **Done when:** the manifest matches the build and holds no puzzle URLs.
 - **Status:** landed (`web/integrations/service-worker.ts`). The list is read
-  from the built `_astro/` folder. `x-build` comes with the PR that keeps old
-  builds' assets.
+  from the built `_astro/` folder, and the version is also defined as
+  `BUILD_VERSION`, which the middleware sends as `x-build`.
 
 ## Offline e2e
 
@@ -349,8 +349,19 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   - Offline "Play next" lands on a cached page.
   - The cap of 50 holds: over it, solved puzzles go first, then the oldest.
   - From the spike: offline navigation between cached pages, islands hydrating
-    on a cached page (the `ignoreVary` regression), an old tab surviving a
-    deploy, a form sent before hydration going to the network.
+    on a cached page (the `ignoreVary` regression), a form sent before hydration
+    going to the network.
+- **By hand:** an old tab surviving a deploy needs two builds on one address,
+  and CI tests the per-push previews, which have one each. The branch preview
+  keeps its address, so two pushes to it are a real deploy: check there that an
+  old tab keeps its build's cache. When the worker's caching changes, also build
+  twice (the second with a changed solver, so a chunk's name differs), serve
+  each build's `sw.js` and `_astro/` from a throwaway static server that sends
+  `x-build` on pages and can switch builds, and drive it with headless Chromium:
+  - an old tab loads a chunk it hadn't loaded, after the new worker activates;
+  - its cache goes once it is closed and a later build activates;
+  - a tab without a note keeps every cache. Poll with `page.evaluate`:
+    `waitForFunction` doesn't wait on an async predicate.
 - **Why:** the outbox and cache are invisible until they fail.
 - **When:** step 5.
 - **Done when:** every scenario passes on the preview.

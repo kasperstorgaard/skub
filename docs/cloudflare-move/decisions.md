@@ -716,6 +716,9 @@ design in [design.md](design.md).
   IndexedDB and are pruned on activate.
 - **Why:** the offline spike. A cached page must hydrate offline, and an old tab
   must keep loading its own assets after a deploy.
+- **Amended 2026-12-26:** no lists and no IndexedDB. Each build has its own
+  cache, pruned whole on activate, by the builds of open tabs: the cache already
+  is the list of a build's assets.
 
 ## 50. Temporary monorepo, no shared code
 

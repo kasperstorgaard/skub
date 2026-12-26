@@ -391,9 +391,13 @@ sets cookies. Spike: [offline-sw](spikes/offline-sw.md).
   `/_astro/*` and module scripts are CORS requests, so without it islands on
   cached pages never hydrate offline.
 - **Builds:** a deploy doesn't break an open tab or a cached page. Every page
-  carries an `x-build` header; the per-build asset lists live in IndexedDB and
-  are pruned on activate. Pages refresh lazily after a deploy: on visit, when
-  the offline set lists them.
+  carries an `x-build` header, the same version the worker is built with, and
+  each build has its own asset cache. Assets are matched across all of them. The
+  worker notes the build of each tab it answers, in Cache Storage. On activate
+  it keeps its own cache and those of open tabs' builds, and everything while a
+  tab has no note (a first visit that never navigated). Cached puzzle pages will
+  keep their builds the same way. Pages refresh lazily after a deploy: on visit,
+  when the offline set lists them.
 - **Updates:** the browser checks for a new service worker on every navigation.
   A plain form POST goes straight to the network; if that fails the player gets
   offline Home, whose return is the page the form was on: the worker redirects
@@ -417,10 +421,17 @@ redirect, and the return is read from `location`. The explicit case is
 the return from the param. Opened online, it renders the same way and still
 offers the dialog. Cached links are checked via `caches.keys()`.
 
-Home with the offline flag dims links whose target isn't cached (most of the
-archive), lists the puzzles on the device and shows a quiet "N solves will sync
-when you're back". When online again it offers to return; "back home" drops the
-flag.
+Home with the offline flag keeps its shape and dims what can't be used, not
+tappable, rather than hiding it (Kasper, 2026-12-26):
+
+- The daily and random cards work when their puzzle is on the device, else dim.
+- A plain list, "On this device", takes the place of "All puzzles".
+- High score, profile and the tutorial card always dim. Stats stay as last seen.
+- The cookie banner is hidden: its answer can't be sent.
+- A quiet "N solves will sync when you're back".
+
+When online again it offers to return; "back home" drops the flag. On a cached
+puzzle, changing level and rating dim too, as they need a connection.
 
 ### Writes
 

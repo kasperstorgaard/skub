@@ -29,6 +29,9 @@ declare namespace Cloudflare {
 
 type Env = Cloudflare.Env;
 
+/** New on every build, defined by integrations/service-worker.ts. */
+declare const BUILD_VERSION: string;
+
 declare namespace App {
   interface Locals {
     player: import("@/server/player.ts").Player;
