@@ -7,14 +7,12 @@ import { Main } from "@/components/main.tsx";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
 import { TutorialCard } from "@/components/tutorial-card.tsx";
-import { getTodaysPuzzleNumber } from "@/game/date.ts";
-import { isSolved } from "@/game/progress.ts";
-import { getOnboardingLabel, listForDevice, pickRecommendedPuzzle } from "@/game/recommendation.ts";
+import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
 import { getProgressScore } from "@/game/score.ts";
 import { computeUserStats } from "@/game/streak.ts";
 import { isTutorialDone } from "@/game/tutorial.ts";
 import Layout from "@/layouts/layout.astro";
-import { getAvailableEntries, getPuzzleManifest, getTodaysPuzzle } from "@/server/puzzles.ts";
+import { getAvailableEntries, getTodaysPuzzle } from "@/server/puzzles.ts";
 
 const { profile, progress } = Astro.locals.player;
 // The copy the service worker serves when a page can't be reached
@@ -35,26 +33,14 @@ const letters = [..."Skub"];
 
 // Until the tutorial is done it is the recommendation, and has its own card.
 const { onboardingLevel } = recommendedPuzzle;
-
-// Offline Home lists other unsolved puzzles, the day's first; the page script keeps ten of those on the device
-const CANDIDATES = 50;
-const carded = new Set([dailyPuzzle.slug, recommendedPuzzle.slug]);
-const manifest = offline ? await getPuzzleManifest() : [];
-const candidates = offline
-  ? new Set([...Astro.locals.daySet, ...listForDevice(progress, { manifest, today: getTodaysPuzzleNumber() })])
-  : [];
-const listed = [...candidates]
-  .filter((slug) => !carded.has(slug) && !isSolved(slug, progress))
-  .slice(0, CANDIDATES)
-  .map((slug) => manifest.find((entry) => entry.slug === slug)!);
 ---
 
 <Layout hideCookieBanner={offline}>
   <Main className="max-lg:row-span-full items-stretch place-content-stretch">
     <Header>
       {offline && (
-        <p id="offline-status" role="status" class="flex items-center gap-2 text-1 text-balance">
-          <Icon icon={WifiSlash} className="shrink-0 text-3" />
+        <p id="offline-status" role="status" class="flex items-center gap-3 text-1 text-pretty">
+          <Icon icon={WifiSlash} className="shrink-0 text-5" />
           <span>You're offline.</span>
         </p>
       )}
@@ -83,9 +69,10 @@ const listed = [...candidates]
           <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} />
         </li>
 
-        <li class="list-none pl-0 min-w-0">
-          {!tutorialDone && <TutorialCard />}
-          {tutorialDone && (
+        {/* Offline, the browser fills it with a puzzle on the device */}
+        <li id={offline ? "offline-next" : undefined} class="list-none pl-0 min-w-0">
+          {!offline && !tutorialDone && <TutorialCard />}
+          {!offline && tutorialDone && (
             <PuzzleCard
               puzzle={recommendedPuzzle}
               tagline={onboardingLevel ? getOnboardingLabel(onboardingLevel) : "Random puzzle"}
@@ -101,20 +88,7 @@ const listed = [...candidates]
         </a>
       )}
 
-      {offline && (
-        <section id="on-device" aria-labelledby="on-device-title" hidden>
-          <h2 id="on-device-title" class="type-title">On this device</h2>
-          <ul>
-            {listed.map((puzzle) => (
-              <li>
-                <a href={`/puzzles/${puzzle.slug}`}>
-                  {puzzle.number ? `#${puzzle.number}` : getOnboardingLabel(puzzle.onboardingLevel!)} {puzzle.name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {offline && <p id="device-text" class="text-2 text-text-2 text-pretty" />}
     </div>
 
   </Main>

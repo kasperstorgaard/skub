@@ -394,11 +394,13 @@ or replays writes, renders or sets cookies. Spike:
   saves, from the released puzzles and the progress cookie; it only ever holds
   released puzzles, in dev too. Chosen by the middleware on the first page load
   of the day (the daily's day, UTC): up to 10 released puzzles the player hasn't
-  solved, plus the daily puzzle. A new player's unsolved onboarding puzzles take
-  the first places. The tutorial isn't saved
-  ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)). The set lives
-  in a small signed cookie and the page lists the unsolved ones (`skub-day`).
-  Login and logout leave it: solved puzzles are skipped when picking.
+  solved, plus the daily puzzle. The unsolved onboarding puzzles (Lars and Lone)
+  take the first places right after the tutorial; once any other puzzle is
+  solved they are never offered again, online or offline. The tutorial isn't
+  saved ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)). The set
+  lives in a small signed cookie and the page lists the unsolved ones
+  (`skub-day`). Login and logout leave it: solved puzzles are skipped when
+  picking.
 - **Caching:** every page hands the list to the worker once idle, only on a good
   connection, never on Save-Data, and the worker fetches the files it lacks, one
   at a time. After that, and under the same conditions, the page itself saves
@@ -406,9 +408,9 @@ or replays writes, renders or sets cookies. Spike:
   then newest, with no cap
   ([decision 78](decisions.md#78-the-device-keeps-puzzles-not-their-pages)). It
   fetches them without cookies, as an answer that sets the progress cookie could
-  undo a solve made meanwhile. It asks `/api/puzzles` for the order, and only
-  when the device holds fewer files than the page says there are (`skub-total`),
-  so a full device asks nothing.
+  undo a solve made meanwhile. Which and in what order is in the player's list
+  (`/api/puzzles`), which the worker stores with the files and fetches again
+  with the stored pages, so a full device asks nothing.
 - **Assets** and puzzle files are cache first, matched with
   `cache.match(request, { ignoreVary: true })`. Workerd sends `Vary: Origin` on
   `/_astro/*` and module scripts are CORS requests, so without it islands on
@@ -449,12 +451,14 @@ Home with the offline flag keeps its shape and dims what can't be used, not
 tappable, rather than hiding it (Kasper, 2026-12-26):
 
 - A link works when it is a puzzle page whose file is on the device; every other
-  link on this site dims, the daily and random cards among them. Stats stay as
-  last seen.
-- "On this device" takes the place of "All puzzles": a plain list of up to 10
-  unsolved puzzles whose files are saved, the day's first, without the two on
-  the cards and those whose solve is waiting to be sent. The page carries 50, in
-  the order they are saved, so solving offline brings up the next ones.
+  link on this site dims. Stats stay as last seen.
+- The second card is the next puzzle on the device, drawn in the browser: an
+  onboarding puzzle right after the tutorial, else a random unsolved one, else a
+  random solved one with its stars. Today's has its own card, and a solve
+  waiting to be sent counts as solved. An icon button beside a random one picks
+  another.
+- "All puzzles" gives way to a line: "124 puzzles on this device, 37 solved."
+  Onboarding puzzles aren't counted.
 - The cookie banner is hidden, here and on the offline puzzle page: its answer
   can't be sent.
 - The status line is in the header, top left where other pages have their back
@@ -516,13 +520,12 @@ lint).
 The offline solution dialog shows no computed stars, only placeholders, and
 "Saved on this device". The placeholder stars are dashed outlines or question
 marks; the final look is decided in the build. Calls to action: "Next puzzle"
-and "More puzzles" (→ offline Home), no "See solutions". "Next puzzle" is the
-first of the day's unsolved puzzles (the page's `skub-day` list) whose file is
-on the device and that isn't waiting to be sent; without one it isn't shown. On
-the offline puzzle page every solve is posted, a repeated one too, so it gets
-the dialog. A player without a name gets the name form; the name is queued with
-the solve and replayed in order. Until it is sent, the offline puzzle page uses
-the first waiting name as the player's.
+and "More puzzles" (→ offline Home), no "See solutions". "Next puzzle" is picked
+as offline Home's second card is, today's puzzle included; without one it isn't
+shown. On the offline puzzle page every solve is posted, a repeated one too, so
+it gets the dialog. A player without a name gets the name form; the name is
+queued with the solve and replayed in order. Until it is sent, the offline
+puzzle page uses the first waiting name as the player's.
 
 The open dialog follows its own solve: whichever tab sends the queue tells the
 open pages what was answered. Once the server has taken it, the placeholders go

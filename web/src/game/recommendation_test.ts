@@ -10,7 +10,7 @@ import {
 test("pickRecommendedSlug() gives the tutorial until it is done", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: false },
-    { progress: {}, levels: {} },
+    { progress: {}, levels: {}, score: {} },
     { manifest: [{ slug: "tutorial", onboardingLevel: 1 }], entries: [] },
   );
 
@@ -20,7 +20,7 @@ test("pickRecommendedSlug() gives the tutorial until it is done", () => {
 test("pickRecommendedSlug() gives the first onboarding puzzle after the tutorial", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {} },
+    { progress: {}, levels: {}, score: {} },
     {
       manifest: [
         { slug: "tutorial", onboardingLevel: 1 },
@@ -37,7 +37,7 @@ test("pickRecommendedSlug() gives the first onboarding puzzle after the tutorial
 test("pickRecommendedSlug() gives the next unsolved onboarding puzzle", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: { lars: 6 }, levels: {} },
+    { progress: { lars: 6 }, levels: {}, score: {} },
     {
       manifest: [
         { slug: "lars", onboardingLevel: 2 },
@@ -50,10 +50,45 @@ test("pickRecommendedSlug() gives the next unsolved onboarding puzzle", () => {
   assertEquals(result, "lone");
 });
 
+test("pickRecommendedSlug() skips onboarding once another puzzle is solved", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: { yesterday: 9 }, levels: { yesterday: "medium" }, score: {} },
+    {
+      manifest: [{ slug: "lars", onboardingLevel: 2 }, { slug: "yesterday" }],
+      entries: [
+        { slug: "yesterday", minMoves: 8, isFuture: false },
+        { slug: "last-week", minMoves: 12, isFuture: false },
+      ],
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, "last-week");
+});
+
+test("pickRecommendedSlug() skips onboarding once another puzzle has a Flash star", () => {
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    { progress: {}, levels: {}, score: { yesterday: ["flash"] } },
+    {
+      manifest: [{ slug: "lars", onboardingLevel: 2 }, { slug: "yesterday" }],
+      entries: [{ slug: "last-week", minMoves: 12, isFuture: false }],
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, "last-week");
+});
+
 test("pickRecommendedSlug() gives an unplayed puzzle once onboarding is solved", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: { lars: 6, yesterday: 9 }, levels: { yesterday: "medium" } },
+    {
+      progress: { lars: 6, yesterday: 9 },
+      levels: { yesterday: "medium" },
+      score: {},
+    },
     {
       manifest: [{ slug: "lars", onboardingLevel: 2 }],
       entries: [
@@ -70,7 +105,7 @@ test("pickRecommendedSlug() gives an unplayed puzzle once onboarding is solved",
 test("pickRecommendedSlug() skips a puzzle that isn't released yet", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {} },
+    { progress: {}, levels: {}, score: {} },
     {
       manifest: [],
       entries: [
@@ -87,7 +122,7 @@ test("pickRecommendedSlug() skips a puzzle that isn't released yet", () => {
 test("pickRecommendedSlug() skips today's daily", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {} },
+    { progress: {}, levels: {}, score: {} },
     {
       manifest: [],
       entries: [
@@ -108,6 +143,7 @@ test("pickRecommendedSlug() gives a non-optimal puzzle once all are played", () 
     {
       progress: { yesterday: 8, "last-week": 11 },
       levels: { yesterday: "medium", "last-week": "hard" },
+      score: {},
     },
     {
       manifest: [],
@@ -126,7 +162,11 @@ test("pickRecommendedSlug() doesn't count a lower level's perfect as perfected",
   // Medium leaves 8 of the 10 moves, so 8 is perfect there and short of hard
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: { "last-week": 8 }, levels: { "last-week": "medium" } },
+    {
+      progress: { "last-week": 8 },
+      levels: { "last-week": "medium" },
+      score: {},
+    },
     {
       manifest: [],
       entries: [{ slug: "last-week", minMoves: 10, isFuture: false }],
@@ -143,6 +183,7 @@ test("pickRecommendedSlug() gives loke once all but the daily are perfected", ()
     {
       progress: { yesterday: 8, "last-week": 10 },
       levels: { yesterday: "medium", "last-week": "hard" },
+      score: {},
     },
     {
       manifest: [],
@@ -161,7 +202,7 @@ test("pickRecommendedSlug() gives loke once all but the daily are perfected", ()
 test("pickRecommendedSlug() picks an unsolved puzzle from the day's set", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: { yesterday: 8 }, levels: { yesterday: "medium" } },
+    { progress: { yesterday: 8 }, levels: { yesterday: "medium" }, score: {} },
     {
       manifest: [],
       entries: [
@@ -180,7 +221,7 @@ test("pickRecommendedSlug() picks an unsolved puzzle from the day's set", () => 
 test("pickRecommendedSlug() picks outside the day's set once it is solved", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: { yesterday: 8 }, levels: { yesterday: "medium" } },
+    { progress: { yesterday: 8 }, levels: { yesterday: "medium" }, score: {} },
     {
       manifest: [],
       entries: [
@@ -198,7 +239,7 @@ test("pickRecommendedSlug() picks outside the day's set once it is solved", () =
 test("pickRecommendedSlug() skips the current puzzle", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {} },
+    { progress: {}, levels: {}, score: {} },
     {
       manifest: [],
       entries: [
@@ -216,7 +257,7 @@ test("pickRecommendedSlug() skips the current puzzle", () => {
 test("pickRecommendedSlug() skips the current onboarding puzzle", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {} },
+    { progress: {}, levels: {}, score: {} },
     {
       manifest: [
         { slug: "lars", onboardingLevel: 2 },
@@ -233,7 +274,7 @@ test("pickRecommendedSlug() skips the current onboarding puzzle", () => {
 test("pickRecommendedSlug() gives loke when only the current puzzle is left", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {} },
+    { progress: {}, levels: {}, score: {} },
     {
       manifest: [],
       entries: [{ slug: "yesterday", minMoves: 8, isFuture: false }],
@@ -246,7 +287,7 @@ test("pickRecommendedSlug() gives loke when only the current puzzle is left", ()
 
 test("pickDaySet() takes ten puzzles besides the daily", () => {
   const result = pickDaySet(
-    { progress: {} },
+    { progress: {}, score: {} },
     {
       manifest: [
         { slug: "p1", number: 1 },
@@ -284,7 +325,7 @@ test("pickDaySet() takes ten puzzles besides the daily", () => {
 
 test("pickDaySet() puts the unsolved onboarding puzzles first, in order", () => {
   const result = pickDaySet(
-    { progress: {} },
+    { progress: {}, score: {} },
     {
       manifest: [
         { slug: "today", number: 2 },
@@ -303,7 +344,7 @@ test("pickDaySet() puts the unsolved onboarding puzzles first, in order", () => 
 
 test("pickDaySet() leaves out solved puzzles, the daily aside", () => {
   const result = pickDaySet(
-    { progress: { lars: 4, yesterday: 8, today: 8 } },
+    { progress: { lars: 4, yesterday: 8, today: 8 }, score: {} },
     {
       manifest: [
         { slug: "today", number: 3 },
@@ -321,7 +362,7 @@ test("pickDaySet() leaves out solved puzzles, the daily aside", () => {
 
 test("pickDaySet() leaves out unreleased and hidden puzzles", () => {
   const result = pickDaySet(
-    { progress: {} },
+    { progress: {}, score: {} },
     {
       manifest: [
         { slug: "tomorrow", number: 3 },
@@ -337,9 +378,9 @@ test("pickDaySet() leaves out unreleased and hidden puzzles", () => {
   assertEquals(result, ["yesterday", "today"]);
 });
 
-test("listForDevice() starts with the newest puzzle", () => {
-  const result = listForDevice(
-    { progress: {} },
+test("listForDevice() has the newest unsolved puzzle first", () => {
+  const { unsolved } = listForDevice(
+    { progress: {}, score: {} },
     {
       manifest: [
         { slug: "older", number: 1 },
@@ -349,12 +390,12 @@ test("listForDevice() starts with the newest puzzle", () => {
     },
   );
 
-  assertEquals(result, ["newer", "older"]);
+  assertEquals(unsolved, ["newer", "older"]);
 });
 
-test("listForDevice() puts solved puzzles last", () => {
-  const result = listForDevice(
-    { progress: { newer: 7 } },
+test("listForDevice() has the solved puzzles with their stars", () => {
+  const { solved } = listForDevice(
+    { progress: { newer: 7 }, score: { newer: ["solve"] } },
     {
       manifest: [
         { slug: "newer", number: 2 },
@@ -364,12 +405,12 @@ test("listForDevice() puts solved puzzles last", () => {
     },
   );
 
-  assertEquals(result, ["older", "newer"]);
+  assertEquals(solved, { newer: ["solve"] });
 });
 
 test("listForDevice() holds released puzzles only", () => {
-  const result = listForDevice(
-    { progress: {} },
+  const { unsolved } = listForDevice(
+    { progress: {}, score: {} },
     {
       manifest: [
         { slug: "tomorrow", number: 3 },
@@ -380,20 +421,33 @@ test("listForDevice() holds released puzzles only", () => {
     },
   );
 
-  assertEquals(result, ["today"]);
+  assertEquals(unsolved, ["today"]);
 });
 
-test("listForDevice() holds the onboarding puzzles past the tutorial", () => {
-  const result = listForDevice(
-    { progress: {} },
+test("listForDevice() has the onboarding puzzles past the tutorial, in order", () => {
+  const { onboarding } = listForDevice(
+    { progress: {}, score: {} },
     {
       manifest: [
         { slug: "tutorial", onboardingLevel: 1, hidden: true },
+        { slug: "lone", onboardingLevel: 3, hidden: true },
         { slug: "lars", onboardingLevel: 2, hidden: true },
       ],
       today: 2,
     },
   );
 
-  assertEquals(result, ["lars"]);
+  assertEquals(onboarding, ["lars", "lone"]);
+});
+
+test("listForDevice() leaves out an onboarding puzzle once solved", () => {
+  const result = listForDevice(
+    { progress: {}, score: { lone: ["flash"] } },
+    {
+      manifest: [{ slug: "lone", onboardingLevel: 3, hidden: true }],
+      today: 2,
+    },
+  );
+
+  assertEquals(result, { onboarding: [], unsolved: [], solved: {} });
 });

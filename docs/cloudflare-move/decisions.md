@@ -1531,3 +1531,8 @@ design in [design.md](design.md).
   them must survive deploys.
 - **Accepted cost:** offline, the browser renders the board, title and back
   link, not the server.
+- **Amended** (2026-12-26, Kasper): offline Home has no list. "Play next" is the
+  one way on, from everything on the device, solved puzzles once nothing else is
+  left, and a line says how many are there and how many are solved. Lars and
+  Lone are for right after the tutorial, online too: never once another puzzle
+  is solved.

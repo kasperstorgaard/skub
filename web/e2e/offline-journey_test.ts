@@ -15,7 +15,6 @@ import {
   uniqueName,
 } from "./helpers.ts";
 import { encodeMoves } from "@/game/strings.ts";
-import { TUTORIAL_PATH, TUTORIAL_SOLUTION } from "@/game/tutorial.ts";
 import { getPuzzleFileHref } from "@/lib/offline.ts";
 
 // The service worker needs JS, so these have no no-JS twins.
@@ -108,46 +107,47 @@ test("@offline a visitor who goes offline gets Home, marked offline, where nothi
   await expect(page).toHaveURL(/\/highscore$/);
 });
 
-test("@offline a puzzle listed on offline Home opens", async ({
+test("@offline the next puzzle on offline Home opens", async ({
   page,
   context,
 }) => {
-  // The daily is saved last, so its file means the listed ones are there
+  // The daily is saved last, so its file means the rest of the set is there
   await visitHomeAndKeep(page, await getLatestPuzzleSlug());
   await context.setOffline(true);
   await page.goto("/highscore");
 
-  await page
-    .getByRole("region", { name: "On this device" })
-    .getByRole("link", { name: /Starter puzzle/ })
-    .click();
+  await page.getByRole("link", { name: /Starter puzzle/ }).click();
 
   await expect(page.getByRole("link", { name: /^puck at / })).toBeVisible();
 });
 
-test("@offline offline Home follows what the player did last", async ({
+test("@offline offline Home counts a solve made online", async ({
   page,
   context,
 }) => {
-  await visitHome(page);
-
-  await page.goto(`${TUTORIAL_PATH}?moves=${encodeMoves(TUTORIAL_SOLUTION)}`);
-  await page.getByRole("button", { name: "I'm ready!" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  const player = await seedUser({
+    name: uniqueName("offlinecount"),
+    tutorialDone: true,
+  });
+  await addUserCookie(context, player.id);
+  const slug = await getLatestPuzzleSlug();
+  await visitHomeAndKeep(page, slug);
+  const puzzle = new PuzzlePage(page);
+  await puzzle.goto(slug);
+  await puzzle.solveByClicking(await getPuzzleSolution(slug));
+  await expect(puzzle.seeSolutionsLink).toBeVisible();
+  await page.goto("/");
   // Refreshed in the background, which nothing on the page shows
   await expect
     .poll(() =>
-      page.evaluate(async () => (await caches.match("/?offline"))?.text()),
+      page.evaluate(async () => (await caches.match("/api/puzzles"))?.text()),
     )
-    .not.toContain("Learn the basics");
+    .toContain(`"solved":{"${slug}"`);
 
   await context.setOffline(true);
   await page.goto("/highscore");
 
-  await expect(page.getByRole("status")).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Starter puzzle" }),
-  ).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(", 1 solved.");
 });
 
 test("@offline a form that can't be sent keeps the way back to its page once online", async ({
