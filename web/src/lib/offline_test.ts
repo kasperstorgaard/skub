@@ -8,6 +8,7 @@ import {
   getPuzzleFileHref,
   getPuzzleSlug,
   needsConnection,
+  needsConnectionToSend,
   pickNextSlug,
   isHintWaiting,
   listSolvedSlugs,
@@ -218,6 +219,33 @@ test("needsConnection() leaves a link to another site alone", () => {
     "https://example.com/a",
     "https://skub.app/",
     [],
+  );
+
+  assertEquals(result, false);
+});
+
+test("needsConnectionToSend() holds back a post to this site", () => {
+  const result = needsConnectionToSend(
+    { method: "POST", action: "/api/consent" },
+    "https://skub.app/",
+  );
+
+  assertEquals(result, true);
+});
+
+test("needsConnectionToSend() lets through a form that closes a dialog", () => {
+  const result = needsConnectionToSend(
+    { method: "dialog", action: null },
+    "https://skub.app/",
+  );
+
+  assertEquals(result, false);
+});
+
+test("needsConnectionToSend() leaves a post to another site alone", () => {
+  const result = needsConnectionToSend(
+    { method: "post", action: "https://example.com/a" },
+    "https://skub.app/",
   );
 
   assertEquals(result, false);

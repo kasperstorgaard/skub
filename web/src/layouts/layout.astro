@@ -88,6 +88,8 @@ const description = "Slide the puck to the target. Fewest moves wins.";
           return showStandIn();
         }
         addEventListener("offline", guard);
+        // A page brought back from history may have missed `offline`
+        addEventListener("pageshow", guard);
         await guard();
       }
 

@@ -1,22 +1,23 @@
-# Offline is a dialog
+# Offline shows on every page
 
 ## Problem
 
-Offline Home is a second version of Home, and a tap that needs a connection
-moves the player there, away from what they were doing.
+Offline, a page looks as usual. The player only finds out what needs a
+connection by tapping it.
 
 ## Approach
 
-- A link that can't open offline opens a dialog over the page: offline, what is
-  on the device, "Play a puzzle" and "Close".
-- A nearly empty `/offline` page shows the same dialog where there is no page to
-  stay on: opened or reloaded offline, a page that fails or hangs, a form that
-  can't be sent. It goes on by itself once online.
-- The dialog is server-rendered and inert until a script opens it, so no page's
-  JS grows.
+- The header's trophy and profile icons give way to an "Offline" button, which
+  opens the offline dialog.
+- What needs a connection is greyed, links and form buttons alike, and a tap
+  opens the dialog instead of leaving the page.
+- Markup is server-rendered and switched by CSS; the rest is in the guard, which
+  loads only offline.
+- What works offline is marked `data-offline-ok`.
 
 ## Non-goals
 
-- The offline icon in the header, and greying out links and buttons: the next
-  PR.
-- Changing what works offline.
+- Greying links that appear after the connection goes.
+- Changing what works offline: a name or a solve saved from a server-rendered
+  page still needs a connection.
+- The offline puzzle page while the browser wrongly thinks it is online.

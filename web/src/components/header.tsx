@@ -4,6 +4,7 @@ import { Icon } from "@/components/icon.tsx";
 import { ArrowLeft } from "@/components/icons/arrow-left.ts";
 import { Trophy } from "@/components/icons/trophy.ts";
 import { UserCircle } from "@/components/icons/user-circle.ts";
+import { WifiSlash } from "@/components/icons/wifi-slash.ts";
 
 type Props = {
   /** label: where back goes, for screen readers and on hover */
@@ -11,6 +12,24 @@ type Props = {
   hideProfile?: boolean;
   hideHighscore?: boolean;
 };
+
+/** Offline, in the icons' place; the guard answers the tap. */
+function OfflineButton() {
+  return (
+    <button
+      type="button"
+      data-offline-button
+      aria-haspopup="dialog"
+      className={clsx(
+        "hidden in-data-offline:inline-flex items-center gap-2 min-h-[44px] ml-auto",
+        "p-0 border-0 bg-transparent cursor-pointer text-inherit hover:text-link",
+      )}
+    >
+      <Icon icon={WifiSlash} />
+      <span className="text-2">Offline</span>
+    </button>
+  );
+}
 
 export function Header({ back, hideProfile, hideHighscore }: Props) {
   return (
@@ -30,7 +49,8 @@ export function Header({ back, hideProfile, hideHighscore }: Props) {
           <Icon icon={ArrowLeft} />
         </a>
       )}
-      <div className="flex items-center ml-auto translate-x-[calc((44px_-_1em)/2)]">
+      <OfflineButton />
+      <div className="flex items-center ml-auto translate-x-[calc((44px_-_1em)/2)] in-data-offline:hidden">
         {!hideHighscore && (
           <a
             href="/highscore"

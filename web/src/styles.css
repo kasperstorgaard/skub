@@ -753,3 +753,15 @@
   inherits: true;
   initial-value: 0;
 }
+
+/* Offline: what needs a connection is greyed, and a tap says why. Unlayered,
+   so no hover undoes it */
+:root[data-offline]
+  :is(
+    [data-needs-connection],
+    form[method="post" i]:not([data-offline-ok]) button:not([type="button"]),
+    /* Beside their form, which may work offline */
+    dialog:not(:has(form[data-offline-ok])) button[form]
+  ) {
+  opacity: 0.4;
+}

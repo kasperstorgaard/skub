@@ -179,7 +179,7 @@ function CloseLink({
   children,
 }: CloseProps & { className: string; children: ComponentChildren }) {
   return (
-    <a href={closeHref} className={className} onClick={close}>
+    <a href={closeHref} className={className} onClick={close} data-offline-ok>
       {children}
     </a>
   );

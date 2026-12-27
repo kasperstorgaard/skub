@@ -64,6 +64,15 @@ export function needsConnection(
   );
 }
 
+/** Whether submitting a form from `from` sends a write to this site. */
+export function needsConnectionToSend(
+  { method, action }: { method: string | null; action: string | null },
+  from: string,
+) {
+  const to = new URL(action ?? "", from);
+  return method?.toLowerCase() === "post" && to.origin === new URL(from).origin;
+}
+
 /**
  * Where the player was going when the offline page came up at `href`: its
  * `return`, else the address itself; Home when that is nowhere to go.

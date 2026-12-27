@@ -1565,3 +1565,20 @@ design in [design.md](design.md).
   or to play a puzzle they have.
 - **Accepted cost:** until the next change greys them out, links look usable
   offline and only say otherwise when tapped.
+- **Amended by [81](#81-every-page-shows-that-its-offline):** what needs a
+  connection is greyed.
+
+## 81. Every page shows that it's offline
+
+- **Date:** 2026-12-27
+- **Decision:** offline, the header's trophy and profile icons give way to an
+  "Offline" button that opens the offline dialog, and what needs a connection is
+  greyed: links to pages the device can't open and buttons that post forms. They
+  still take a tap, which opens the dialog. Server-rendered and switched by CSS
+  on `<html data-offline>`, which the lazily loaded guard sets.
+- **Alternatives:** disabling them (`aria-disabled`, no `href`): a tap would say
+  nothing. Watching the page for links that appear later.
+- **Why:** Kasper's call: every page shows the state, not only a tap that fails.
+- **Accepted cost:** links that appear after the connection goes aren't greyed,
+  and the offline puzzle page shows nothing while the browser wrongly thinks it
+  is online.

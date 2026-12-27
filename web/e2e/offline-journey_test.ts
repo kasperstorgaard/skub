@@ -112,15 +112,23 @@ test("@offline a link tapped offline opens a dialog over the page", async ({
 }) => {
   await visitHome(page);
   await context.setOffline(true);
-  // Guarded a moment after the connection goes, which nothing on the page shows
-  await page.waitForFunction(
-    () => "offline" in document.documentElement.dataset,
-  );
+  // The header's button shows once the links are guarded
+  await expect(page.getByRole("button", { name: "Offline" })).toBeVisible();
 
-  await page.getByRole("link", { name: "High score" }).click();
+  await page.getByRole("link", { name: "All puzzles" }).click();
 
   await expect(page.getByRole("dialog")).toContainText("You're offline");
   await expect(page).toHaveURL(/\/$/);
+
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "No thanks" }).click();
+
+  await expect(page.getByRole("dialog")).toContainText("You're offline");
+  await expect(page).toHaveURL(/\/$/);
+
+  await context.setOffline(false);
+
+  await expect(page.getByRole("link", { name: "High score" })).toBeVisible();
 });
 
 test("@offline the puzzle offered offline opens", async ({ page, context }) => {
@@ -161,23 +169,6 @@ test("@offline the offline dialog counts a solve made online", async ({
   await page.goto("/highscore");
 
   await expect(page.getByRole("dialog")).toContainText(", 1 solved.");
-});
-
-test("@offline a form that can't be sent goes back to its page once online", async ({
-  page,
-  context,
-}) => {
-  await visitHome(page);
-  await page.goto("/highscore");
-
-  await context.setOffline(true);
-  await page.getByRole("button", { name: "No thanks" }).click();
-
-  await expect(page).toHaveURL(/\/offline\?return=.*highscore$/);
-
-  await context.setOffline(false);
-
-  await expect(page).toHaveURL(/\/highscore$/);
 });
 
 test("@offline a solve made offline is celebrated once back online", async ({

@@ -41,7 +41,7 @@ export function DayStrip({ bounds, current, today, solved }: DayStripProps) {
 
   return (
     <nav
-      id="archive-days-strip"
+      {...{ id: "archive-days-strip", "data-offline-ok": true }}
       aria-label="Days"
       className={[
         "relative grid grid-flow-col auto-cols-[calc(100%/7)] w-dvw ml-[calc(50%_-_50dvw)] text-center overflow-x-auto overscroll-x-contain no-scrollbar lg:hidden",

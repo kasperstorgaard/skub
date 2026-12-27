@@ -19,6 +19,7 @@ export function EditorNudge({ href, onNavigate }: EditorNudgeProps) {
         <a
           href={href}
           className="btn"
+          data-offline-ok
           onClick={(event) => {
             event.preventDefault();
             onNavigate(href);

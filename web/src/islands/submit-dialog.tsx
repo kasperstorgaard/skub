@@ -41,7 +41,7 @@ export function SubmitDialog({ puzzle, href, solveState, email }: Props) {
   if (step === "sent" || step === "failed") {
     const isSent = step === "sent";
     return (
-      <Dialog>
+      <Dialog data-offline-ok>
         <div className="flex flex-col gap-fl-2 text-text-2">
           <h2 className="text-fl-2 font-semibold text-text-1">
             {isSent ? "Puzzle sent" : "Puzzle not sent"}
@@ -83,7 +83,7 @@ function Compose({
   const [id] = useState(() => crypto.randomUUID());
 
   return (
-    <Dialog>
+    <Dialog data-offline-ok>
       <Intro />
 
       <form

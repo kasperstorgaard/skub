@@ -456,6 +456,15 @@ it adds no component to any page's JS.
   anchor, and a link the page answers itself (moves) work as usual, as do other
   sites'. The device is read when the connection goes, so the click is decided
   on the spot. Back online, the dialog closes and links work again.
+- **Every page says so** meanwhile
+  ([decision 81](decisions.md#81-every-page-shows-that-its-offline)): in the
+  header, an "Offline" button that opens the dialog takes the trophy and profile
+  icons' place. Links that would open it, and buttons that post a form, are
+  greyed and still take a tap. A form that isn't answered in place opens the
+  dialog instead of leaving the page. `data-offline-ok` marks what works without
+  a connection: the board, undo and redo, the hint, the name form of a solve
+  kept on the device. Links that appear later aren't greyed. Back online it all
+  returns, without a reload.
 - **The offline page** (`/offline`): nearly empty, with the dialog. The service
   worker stores it and serves it in place of a page it can't reach, at the
   requested URL with no redirect, as when the app is opened or reloaded offline
