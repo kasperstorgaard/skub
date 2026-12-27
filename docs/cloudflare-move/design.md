@@ -463,7 +463,7 @@ it adds no component to any page's JS.
   greyed and still take a tap. A form that isn't answered in place opens the
   dialog instead of leaving the page. `data-offline-ok` marks what works without
   a connection: the board, undo and redo, the hint, the name form of a solve
-  kept on the device. Links that appear later aren't greyed. Back online it all
+  kept on the device. Links that appear later are too. Back online it all
   returns, without a reload.
 - **The offline page** (`/offline`): nearly empty, with the dialog. The service
   worker stores it and serves it in place of a page it can't reach, at the

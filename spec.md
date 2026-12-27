@@ -17,7 +17,6 @@ connection by tapping it.
 
 ## Non-goals
 
-- Greying links that appear after the connection goes.
 - Changing what works offline: a name or a solve saved from a server-rendered
   page still needs a connection.
 - The offline puzzle page while the browser wrongly thinks it is online.

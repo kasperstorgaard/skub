@@ -763,5 +763,5 @@
     /* Beside their form, which may work offline */
     dialog:not(:has(form[data-offline-ok])) button[form]
   ) {
-  opacity: 0.4;
+  opacity: 0.6;
 }

@@ -1577,8 +1577,7 @@ design in [design.md](design.md).
   still take a tap, which opens the dialog. Server-rendered and switched by CSS
   on `<html data-offline>`, which the lazily loaded guard sets.
 - **Alternatives:** disabling them (`aria-disabled`, no `href`): a tap would say
-  nothing. Watching the page for links that appear later.
+  nothing.
 - **Why:** Kasper's call: every page shows the state, not only a tap that fails.
-- **Accepted cost:** links that appear after the connection goes aren't greyed,
-  and the offline puzzle page shows nothing while the browser wrongly thinks it
-  is online.
+- **Accepted cost:** the offline puzzle page shows nothing while the browser
+  wrongly thinks it is online.

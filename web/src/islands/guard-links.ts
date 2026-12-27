@@ -51,6 +51,12 @@ function isShutSubmit(event: SubmitEvent) {
   return needsConnectionToSend({ method, action }, location.href);
 }
 
+function greyLinks(isShut: (link: HTMLAnchorElement) => boolean) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+    link.toggleAttribute("data-needs-connection", isShut(link));
+  }
+}
+
 function ungreyLinks() {
   for (const link of document.querySelectorAll<HTMLElement>(
     "[data-needs-connection]",
@@ -72,7 +78,10 @@ export async function guardLinks() {
   const isShut = (link: HTMLAnchorElement) =>
     !link.closest("[data-offline-ok]") &&
     needsConnection(link.href, location.href, saved);
+  // Islands add links later
+  const observer = new MutationObserver(() => greyLinks(isShut));
   const stop = () => {
+    observer.disconnect();
     listeners.abort();
     close();
     ungreyLinks();
@@ -101,9 +110,8 @@ export async function guardLinks() {
   // A page brought back from history may have missed `online`
   addEventListener("pageshow", () => navigator.onLine && stop(), listeners);
 
-  for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
-    if (isShut(link)) link.dataset.needsConnection = "";
-  }
+  greyLinks(isShut);
+  observer.observe(document.body, { childList: true, subtree: true });
   // Puts "Offline" in the header and greys what needs a connection
   root.offline = "";
 }
