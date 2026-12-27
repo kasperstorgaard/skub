@@ -162,6 +162,18 @@ test("canOpenOffline() opens a puzzle whose file is saved", () => {
   assertEquals(result, true);
 });
 
+test("canOpenOffline() opens Home once its copy is stored", () => {
+  const result = canOpenOffline("/", ["/?offline"]);
+
+  assertEquals(result, true);
+});
+
+test("canOpenOffline() shuts Home without its copy", () => {
+  const result = canOpenOffline("/", ["/api/puzzles/a"]);
+
+  assertEquals(result, false);
+});
+
 test("canOpenOffline() shuts a puzzle whose file isn't saved", () => {
   const result = canOpenOffline("/puzzles/a", ["/api/puzzles/b"]);
 

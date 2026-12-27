@@ -1581,3 +1581,19 @@ design in [design.md](design.md).
 - **Why:** Kasper's call: every page shows the state, not only a tap that fails.
 - **Accepted cost:** the offline puzzle page shows nothing while the browser
   wrongly thinks it is online.
+- **Amended by [82](#82-home-opens-offline):** Home is kept too.
+
+## 82. Home opens offline
+
+- **Date:** 2026-12-27
+- **Decision:** the worker keeps a copy of Home, refreshed as its other pages
+  are, and serves it when `/` can't be reached. It shows Home as last stored, in
+  the offline state, and loads the real Home once online. Every other page still
+  gets `/offline` or the offline puzzle page. It is stored under `/?offline`, so
+  the server marks the copy and the worker doesn't rewrite any HTML.
+- **Alternatives:** `/offline` for Home too
+  ([80](#80-offline-is-a-dialog-not-a-home-page)); Home with cards drawn in the
+  browser from what the device holds, as offline Home had.
+- **Why:** Kasper: the app should still open on Home offline, partly working.
+- **Accepted cost:** the copy can be a day old, so "Daily puzzle" may be an
+  earlier day's, and a card for a puzzle that isn't kept is greyed.

@@ -14,6 +14,8 @@ type Props = {
   feedback?: boolean;
   /** Offline pages: the banner's answer couldn't be sent. */
   hideCookieBanner?: boolean;
+  /** The copy the service worker keeps of a page: it shows as offline until it loads the real one. */
+  offlineCopy?: boolean;
   /** Nothing but the page's content: no panel, no banner. */
   bare?: boolean;
 };
@@ -21,7 +23,7 @@ type Props = {
 // One stylesheet per theme; only the player's is linked.
 const themeCss = import.meta.glob<string>("../styles/themes/*.css", { query: "?url", import: "default", eager: true });
 
-const { title = "Skub", ogImage, feedback, hideCookieBanner, bare } = Astro.props;
+const { title = "Skub", ogImage, feedback, hideCookieBanner, offlineCopy, bare } = Astro.props;
 const bodyClass = [
   "grow grid grid-cols-[minmax(var(--size-fluid-3),auto)_1fr_minmax(var(--size-fluid-3),auto)]",
   "sm:grid-cols-[minmax(var(--size-fluid-3),auto)_max-content_minmax(var(--size-fluid-3),auto)]",
@@ -36,7 +38,7 @@ const unsolved = Astro.locals.daySet?.filter((slug) => !isSolved(slug, Astro.loc
 const description = "Slide the puck to the target. Fewest moves wins.";
 ---
 
-<html lang="en" class="min-h-dvh" data-theme={theme} data-theme-section={getThemeSection(theme)}>
+<html lang="en" class="min-h-dvh" data-theme={theme} data-theme-section={getThemeSection(theme)} data-copy={offlineCopy || undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -87,6 +89,10 @@ const description = "Slide the puck to the target. Fewest moves wins.";
           const { showStandIn } = await import("@/islands/show-stand-in.ts");
           return showStandIn();
         }
+        if (document.documentElement.dataset.copy !== undefined) {
+          const { showHomeCopy } = await import("@/islands/show-home-copy.ts");
+          return showHomeCopy();
+        }
         addEventListener("offline", guard);
         // A page brought back from history may have missed `offline`
         addEventListener("pageshow", guard);
@@ -123,6 +129,6 @@ const description = "Slide the puck to the target. Fewest moves wins.";
         </Panel>
       )
     }
-    {!bare && !hideCookieBanner && !getConsentCookie(Astro.request.headers) && <CookieBanner />}
+    {!bare && !hideCookieBanner && !offlineCopy && !getConsentCookie(Astro.request.headers) && <CookieBanner />}
   </body>
 </html>

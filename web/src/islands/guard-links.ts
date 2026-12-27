@@ -1,6 +1,10 @@
 // Without a connection, what needs one is greyed, and opens a dialog over the page.
 import { readDevice } from "@/lib/next-puzzle.ts";
-import { needsConnection, needsConnectionToSend } from "@/lib/offline.ts";
+import {
+  HOME_COPY,
+  needsConnection,
+  needsConnectionToSend,
+} from "@/lib/offline.ts";
 import { showOfflineDialog } from "@/lib/show-offline-dialog.ts";
 
 /** Opens the offline dialog, one at a time. */
@@ -65,12 +69,20 @@ function ungreyLinks() {
   }
 }
 
+/** The saved puzzle files, and Home's copy when it is stored. */
+async function readSaved() {
+  const { saved } = await readDevice();
+  return (await caches.match(HOME_COPY)) ? [...saved, HOME_COPY] : saved;
+}
+
 export async function guardLinks() {
   // Read ahead: a click has to be decided on the spot
-  const { saved } = await readDevice();
+  const saved = await readSaved();
   const root = document.documentElement.dataset;
+  // Home's copy is offline whatever the browser says, until it is left
+  const isCopy = root.copy !== undefined;
   // Back meanwhile, or another call got here first
-  if (navigator.onLine || root.offline !== undefined) return;
+  if ((navigator.onLine && !isCopy) || root.offline !== undefined) return;
 
   const listeners = new AbortController();
   const { open, close } = makeDialog(listeners.signal);
@@ -106,9 +118,11 @@ export async function guardLinks() {
     },
     listeners,
   );
-  addEventListener("online", stop, listeners);
-  // A page brought back from history may have missed `online`
-  addEventListener("pageshow", () => navigator.onLine && stop(), listeners);
+  if (!isCopy) {
+    addEventListener("online", stop, listeners);
+    // A page brought back from history may have missed `online`
+    addEventListener("pageshow", () => navigator.onLine && stop(), listeners);
+  }
 
   greyLinks(isShut);
   observer.observe(document.body, { childList: true, subtree: true });

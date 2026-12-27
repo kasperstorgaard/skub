@@ -131,6 +131,20 @@ test("@offline a link tapped offline opens a dialog over the page", async ({
   await expect(page.getByRole("link", { name: "High score" })).toBeVisible();
 });
 
+test("@offline Home opens offline, and today's puzzle from it", async ({
+  page,
+  context,
+}) => {
+  await visitHomeAndKeep(page, await getLatestPuzzleSlug());
+  await context.setOffline(true);
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Offline" })).toBeVisible();
+  await page.getByRole("link", { name: /Daily puzzle/ }).click();
+
+  await expect(page.getByRole("link", { name: /^puck at / })).toBeVisible();
+});
+
 test("@offline the puzzle offered offline opens", async ({ page, context }) => {
   // The daily is saved last, so its file means the rest of the set is there
   await visitHomeAndKeep(page, await getLatestPuzzleSlug());
