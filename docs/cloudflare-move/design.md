@@ -435,8 +435,9 @@ gets offline Home, whose status line offers to take the player back once they're
 online. The limit is the same for a fresh board: the offline puzzle page has no
 level choice, so a slow connection that works shouldn't lead to it. Forms and
 `/auth/` have no limit, as the server may be halfway through them. Nor has
-offline Home's way back, so a connection that is always slow still gets there.
-With no stored page to show, the wait goes on.
+offline Home's way back, or a sent solve's way to its stars, so a connection
+that is always slow still gets there. With no stored page to show, the wait goes
+on.
 
 ### Offline Home
 
@@ -510,8 +511,8 @@ lint).
   through, under the send lock.
 - Cookies change only from the server's response. The service worker has no
   signing key: `server/` never reaches its bundle.
-- After a sync open pages hear about it, so "saved on this device" quietly
-  becomes "saved".
+- After a sync open pages hear about it, so "Saved on this device" gives way to
+  the celebration.
 - No cross-page pending overlay for now. Stored pages show stale progress until
   they're next fetched.
 - Path claims go by server receipt. A late solve quietly misses the claim.
@@ -529,10 +530,10 @@ the solve and replayed in order. Until it is sent, the offline puzzle page uses
 the first waiting name as the player's.
 
 The open dialog follows its own solve: whichever tab sends the queue tells the
-open pages what was answered. Once the server has taken it, the placeholders go
-and the text is "Saved." with a "See your stars" link to the page's address,
-where the celebration is. Nothing reloads by itself. A refused solve never turns
-to "Saved.".
+open pages what was answered. Once the server has taken it, the page loads its
+address again by itself, however slow the connection, and shows the celebration.
+Not when the player has tapped a way on meanwhile. A refused solve stays as it
+was.
 
 ## Caching and prefetch
 

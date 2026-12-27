@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon.tsx";
 import { Shuffle } from "@/components/icons/shuffle.ts";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
+import { leave } from "@/lib/leave.ts";
 import { readDevice } from "@/lib/next-puzzle.ts";
 import {
   canOpenOffline,
@@ -149,15 +150,12 @@ function showOnline(status: HTMLElement) {
   const back = document.createElement("a");
   back.href = target ?? "/puzzles";
   back.textContent = target ? "Continue where you were going" : "All puzzles";
-  if (target) back.addEventListener("click", (event) => goBack(event, target));
+  if (target) {
+    back.addEventListener("click", (event) => {
+      event.preventDefault();
+      leave(target);
+    });
+  }
   text.appendChild(back);
   status.querySelector("svg")!.remove();
-}
-
-/** Leaves as offline Home, whatever address it stood in for: the worker then waits as long as it takes. */
-function goBack(event: Event, target: string) {
-  event.preventDefault();
-  const from = `/?offline&return=${encodeURIComponent(target)}`;
-  history.replaceState(null, "", from);
-  location.replace(target);
 }

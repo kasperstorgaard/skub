@@ -124,8 +124,10 @@ async function load({ request, preloadResponse }: FetchEvent) {
   return preloaded ?? fetch(request);
 }
 
-/** Offline Home's own way back: the player chose to wait, so a slow connection gets there. */
-function isSecondTry({ url, referrer }: Request) {
+/** A page left with `leave()`: it is still there meanwhile, so a slow connection may take its time. */
+function isSecondTry({ url, referrer, cache }: Request) {
+  // A reload, which keeps the referrer
+  if (cache === "no-cache") return false;
   if (!referrer || !new URL(referrer).searchParams.has("offline")) return false;
   const { pathname, search } = new URL(url);
   return getOfflineTarget(referrer) === pathname + search;
