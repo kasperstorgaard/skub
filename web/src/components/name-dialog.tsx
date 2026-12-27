@@ -47,7 +47,9 @@ export function NameDialog({
         className="flex flex-col gap-fl-2"
         action={`/puzzles/${slug}${variantQuery({ flash, level })}`}
         method="post"
-        {...{ onSubmit, "data-offline-ok": onSubmit && true }}
+        onSubmit={onSubmit}
+        // Answered in place only with a handler
+        data-offline-ok={onSubmit && true}
       >
         <NameField hasFailed={hasFailed} />
 

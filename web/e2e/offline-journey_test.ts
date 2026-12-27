@@ -271,10 +271,7 @@ test("@offline logging out offline stays on the profile", async ({
   const profile = new ProfilePage(page);
   await profile.goto();
   await context.setOffline(true);
-  // Guarded a moment after the connection goes, which nothing on the page shows
-  await page.waitForFunction(
-    () => "offline" in document.documentElement.dataset,
-  );
+  await expect(page.getByRole("button", { name: "Offline" })).toBeVisible();
 
   await profile.logoutLink.click();
 

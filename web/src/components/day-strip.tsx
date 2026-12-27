@@ -41,7 +41,7 @@ export function DayStrip({ bounds, current, today, solved }: DayStripProps) {
 
   return (
     <nav
-      {...{ id: "archive-days-strip", "data-offline-ok": true }}
+      id="archive-days-strip"
       aria-label="Days"
       className={[
         "relative grid grid-flow-col auto-cols-[calc(100%/7)] w-dvw ml-[calc(50%_-_50dvw)] text-center overflow-x-auto overscroll-x-contain no-scrollbar lg:hidden",
@@ -119,6 +119,7 @@ function Day({ number, isCurrent, isToday, isFuture, isSolved }: DayProps) {
     <a
       id={`strip-${iso}`}
       href={`?date=${iso}#${iso}`}
+      data-offline-ok
       data-number={number}
       aria-label={[name, isToday && "today", !isSolved && "not played"]
         .filter(Boolean)
