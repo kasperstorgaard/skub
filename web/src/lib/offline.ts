@@ -50,6 +50,9 @@ export function canLoadAhead(pathname: string) {
   );
 }
 
+/** Marks a page loaded ahead, which may never be seen. */
+export const AHEAD_HEADER = "x-ahead";
+
 /** Whether a page opens without a connection: Home with its copy stored, or a puzzle whose file is saved. */
 export function canOpenOffline(pathname: string, saved: readonly string[]) {
   if (pathname === "/") return saved.includes(HOME_COPY);

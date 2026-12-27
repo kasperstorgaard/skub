@@ -153,12 +153,6 @@ PR finishes only part of an item, trim the item to what is left.
   Email Routing, since DNS is there), set up before the switch (rollout.md,
   switch runbook).
 
-- **Home's stats show what you just earned** (`web/` only). When the stats load
-  with more stars or pioneers than last time, the new ones animate in. It pairs
-  well with offline: solves made on the way are sent once back online, and Home
-  shows what they earned. Needs a note of the counts last seen, in a cookie the
-  server sets. Kasper's idea, not designed yet.
-
 - **The board and the cards show the level played** (plan for the board:
   [A rolling level](docs/cloudflare-move/levels.md#a-rolling-level)). Nothing on
   the board says which level is played, and a solved puzzle's card (archive,

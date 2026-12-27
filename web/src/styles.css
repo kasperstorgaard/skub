@@ -681,6 +681,40 @@
     }
   }
 
+  /* A stat that went up: it grows, counts one at a time, and settles. The real
+     number stays in the page, for screen readers */
+  @media (prefers-reduced-motion: no-preference) {
+    .count-up {
+      --count: var(--to);
+      transform-origin: left bottom;
+      animation:
+        count-up var(--duration) linear calc(var(--delay) + 150ms) backwards,
+        count-grow calc(var(--duration) + 300ms) ease-in-out var(--delay);
+    }
+    .count-up::before {
+      counter-reset: count var(--count);
+      content: counter(count);
+      content: counter(count) / "";
+    }
+    .count-up > span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+
+  @keyframes count-up {
+    from {
+      --count: var(--from);
+    }
+  }
+
+  @keyframes count-grow {
+    25%,
+    75% {
+      transform: scale(1.1);
+    }
+  }
+
   /* Three sequenced dots to indicate loading */
   .loading-dots > span {
     display: inline-block;
@@ -744,6 +778,12 @@
 
 @property --y {
   syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --count {
+  syntax: "<integer>";
   inherits: true;
   initial-value: 0;
 }
