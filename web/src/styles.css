@@ -763,5 +763,10 @@
     /* Beside their form, which may work offline */
     dialog:not(:has(form[data-offline-ok])) button[form]
   ) {
-  opacity: 0.6;
+  opacity: var(--offline-opacity, 0.6);
+}
+
+/* Their text starts out paler */
+:root[data-theme-section="light"] {
+  --offline-opacity: 0.75;
 }
