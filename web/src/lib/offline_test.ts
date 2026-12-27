@@ -2,6 +2,7 @@ import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
 import {
+  canLoadAhead,
   canOpenOffline,
   getDeviceText,
   getOfflineTarget,
@@ -330,6 +331,30 @@ test("isHintWaiting() is false with only a solve waiting", () => {
     [{ action: "/puzzles/karla?level=easy" }],
     "karla",
   );
+
+  assertEquals(result, false);
+});
+
+test("canLoadAhead() lets a puzzle's page load ahead", () => {
+  const result = canLoadAhead("/puzzles/karla");
+
+  assertEquals(result, true);
+});
+
+test("canLoadAhead() lets Home load ahead", () => {
+  const result = canLoadAhead("/");
+
+  assertEquals(result, true);
+});
+
+test("canLoadAhead() waits for a link that resets the draft to be followed", () => {
+  const result = canLoadAhead("/puzzles/build/reset");
+
+  assertEquals(result, false);
+});
+
+test("canLoadAhead() waits for logout to be followed", () => {
+  const result = canLoadAhead("/auth/logout");
 
   assertEquals(result, false);
 });

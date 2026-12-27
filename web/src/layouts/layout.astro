@@ -56,10 +56,10 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     </script>
     <script>
       type Connection = { saveData?: boolean; effectiveType?: string };
+      const { connection } = navigator as Navigator & { connection?: Connection };
 
       // Hands the worker today's puzzles to keep, then saves the rest slowly; once idle, never on Save-Data or a slow connection
       async function savePuzzles() {
-        const { connection } = navigator as Navigator & { connection?: Connection };
         if (connection?.saveData || (connection?.effectiveType ?? "4g") !== "4g") return;
         const meta = document.querySelector<HTMLMetaElement>('meta[name="skub-day"]');
         const today = meta?.content.split(",") ?? [];
@@ -99,10 +99,21 @@ const description = "Slide the puck to the target. Fewest moves wins.";
         await guard();
       }
 
+      // Hovered or touched, a link's page starts loading before it is followed; never on Save-Data
+      function announceLink({ target }: Event) {
+        if (connection?.saveData) return;
+        const link = (target as Element).closest?.<HTMLAnchorElement>("a[href]");
+        // Moves on a board and days in the archive stay on their page
+        if (link?.origin !== location.origin || link.pathname === location.pathname) return;
+        navigator.serviceWorker?.controller?.postMessage(link.href);
+      }
+
       showOffline();
 
       // Built only: dev has no /sw.js. After load, so precaching never slows a page
       if (import.meta.env.PROD) {
+        addEventListener("pointerover", announceLink);
+        addEventListener("pointerdown", announceLink);
         addEventListener("online", sendWaiting);
         // iOS may not fire `online`
         addEventListener("visibilitychange", () => {

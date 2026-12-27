@@ -43,6 +43,13 @@ export function getPuzzleSlug(pathname: string): string | undefined {
   return /^\/puzzles\/([^/]+)$/.exec(pathname)?.[1];
 }
 
+/** Whether a page may load before its link is followed: some only look like pages, and log out or reset. */
+export function canLoadAhead(pathname: string) {
+  return /^\/(highscore|profile|puzzles(\/[^/]+(\/solutions)?)?)?$/.test(
+    pathname,
+  );
+}
+
 /** Whether a page opens without a connection: Home with its copy stored, or a puzzle whose file is saved. */
 export function canOpenOffline(pathname: string, saved: readonly string[]) {
   if (pathname === "/") return saved.includes(HOME_COPY);
