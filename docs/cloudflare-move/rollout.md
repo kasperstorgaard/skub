@@ -305,7 +305,6 @@ conventions. Login seeds a session rather than driving Auth0.
 
 ### 6. Platform
 
-- Static pages prerendered at build.
 - Early Hints for CSS and fonts.
 - The backup cron.
 - The KV import, a replay through the outbox: backup JSONL → SQL, bots dropped,
