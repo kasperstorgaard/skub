@@ -378,9 +378,11 @@ Spike: [offline-sw](spikes/offline-sw.md).
   Fetched on install, and again after the next page that loads when the worker
   has seen a write (any non-GET, or `/auth/`) or a copy is from another UTC day
   than that page (their `Date` headers). The write is noted in Cache Storage, so
-  it survives the worker being stopped. It runs after the page is answered. A
-  copy from another build than the worker's isn't stored, as its files aren't on
-  the device; that build's own worker stores it.
+  it survives the worker being stopped. It runs after the page is answered; one
+  given up on doesn't count, so on a connection that is always slow they wait
+  for a page that has no limit. A copy from another build than the worker's
+  isn't stored, as its files aren't on the device; that build's own worker
+  stores it.
 - **Puzzle files:** `/api/puzzles/<slug>` is what a board is made from: the same
   for every player and build, released puzzles only. The device keeps them in
   one cache that every build shares, fetched once and never again, as a released
@@ -435,7 +437,9 @@ a fresh board: the offline puzzle page has no level choice, so a slow connection
 that works shouldn't lead to it. Forms and `/auth/` have no limit, as the server
 may be halfway through them. Nor has the way back from the offline page or
 Home's copy, or a sent solve's way to its stars, so a connection that is always
-slow still gets there. With no stored page to show, the wait goes on.
+slow still gets there. With no stored page to show, the wait goes on. A request
+given up on is cancelled: Chromium holds a second request for a URL until the
+first answers, so a hung one would hold up the way back.
 
 ### Offline dialog
 
@@ -568,11 +572,12 @@ was.
 - **The next page loads ahead**
   ([decision 79](decisions.md#79-the-service-worker-loads-the-next-page-ahead)):
   when a link is hovered or touched, the page tells the service worker, which
-  starts on it and answers the navigation with it. One page at a time, good for
-  5 s and used once. Any write or `/auth/` request cancels it. Never on
-  Save-Data. Only pages on a short list load ahead, as some GETs change
-  something (`/puzzles/build/reset`, logout): a new page joins only if opening
-  it changes nothing.
+  starts on it and answers the navigation with it, unless the navigation's own
+  request is first. It skips the HTTP cache, so neither waits for the other, and
+  the one not used is cancelled. One page at a time, good for 5 s and used once.
+  Any write or `/auth/` request cancels it. Never on Save-Data. Only pages on a
+  short list load ahead, as some GETs change something (`/puzzles/build/reset`,
+  logout): a new page joins only if opening it changes nothing.
 - Speed Brain doesn't prefetch Worker routes, so it isn't relied on.
 
 ## Solver
