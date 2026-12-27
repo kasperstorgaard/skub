@@ -25,7 +25,12 @@ async function isOnline() {
 function hasWayBack() {
   const back = new URLSearchParams(location.search).get("return");
   const from = back ?? document.referrer;
-  return history.length > 1 && from.startsWith(`${location.origin}/`);
+  return (
+    history.length > 1 &&
+    from.startsWith(`${location.origin}/`) &&
+    // A reload can name the page itself
+    from !== location.href
+  );
 }
 
 export async function showStandIn() {

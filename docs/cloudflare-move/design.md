@@ -433,8 +433,9 @@ URL whose file is on the device gets the offline puzzle page, and any other page
 gets the offline page. The limit is the same for a fresh board: the offline
 puzzle page has no level choice, so a slow connection that works shouldn't lead
 to it. Forms and `/auth/` have no limit, as the server may be halfway through
-them. Nor has the offline page's way back, or a sent solve's way to its stars, so
-a connection that is always slow still gets there. With no stored page to show, the wait goes on.
+them. Nor has the offline page's way back, or a sent solve's way to its stars,
+so a connection that is always slow still gets there. With no stored page to
+show, the wait goes on.
 
 ### Offline dialog
 
@@ -451,10 +452,10 @@ it adds no component to any page's JS.
 
 - **Over a page:** while `navigator.onLine` is false and a service worker
   controls the page, a plain click on a same-origin link that can't open offline
-  is stopped and opens the dialog; Close closes it. A saved puzzle's link, and a
-  link with the page's own path (moves, dialogs, levels), work as usual, as do
-  other sites'. The device is read when the connection goes, so the click is
-  decided on the spot. Back online, the dialog closes and links work again.
+  is stopped and opens the dialog; Close closes it. A saved puzzle's link, an
+  anchor, and a link the page answers itself (moves) work as usual, as do other
+  sites'. The device is read when the connection goes, so the click is decided
+  on the spot. Back online, the dialog closes and links work again.
 - **The offline page** (`/offline`): nearly empty, with the dialog. The service
   worker stores it and serves it in place of a page it can't reach, at the
   requested URL with no redirect, as when the app is opened or reloaded offline

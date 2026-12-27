@@ -205,8 +205,8 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, 
 
   document.querySelectorAll<HTMLAnchorElement>('a[href^="/auth/"]').forEach((link) => {
     link.addEventListener("click", (event) => {
-      // Without a worker nothing waits
-      if (!navigator.serviceWorker?.controller) return;
+      // Without a worker nothing waits; offline nothing can be sent
+      if (!navigator.serviceWorker?.controller || !navigator.onLine) return;
       event.preventDefault();
       leave(link.href);
     });

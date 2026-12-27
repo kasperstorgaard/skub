@@ -46,7 +46,7 @@ export function canOpenOffline(pathname: string, saved: readonly string[]) {
   return slug !== undefined && saved.includes(getPuzzleFileHref(slug));
 }
 
-/** Whether following a link from `from` needs a connection: it leads to another page of this site, and no saved puzzle. */
+/** Whether following a link from `from` loads a page of this site that the device can't open. */
 export function needsConnection(
   href: string,
   from: string,
@@ -54,9 +54,12 @@ export function needsConnection(
 ) {
   const to = new URL(href);
   const here = new URL(from);
+  // Moves within the page
+  const isAnchor =
+    to.hash && to.pathname === here.pathname && to.search === here.search;
   return (
     to.origin === here.origin &&
-    to.pathname !== here.pathname &&
+    !isAnchor &&
     !canOpenOffline(to.pathname, saved)
   );
 }

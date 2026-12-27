@@ -9,7 +9,10 @@ import { DISMISS } from "@/components/dismiss.ts";
 export function OfflineDialog() {
   return (
     <template id="offline-dialog">
-      <Dialog aria-labelledby="offline-title">
+      <Dialog
+        aria-labelledby="offline-title"
+        aria-describedby="offline-device offline-sending"
+      >
         <div className="flex flex-col gap-fl-2 text-3 text-text-2 text-balance">
           <h2
             id="offline-title"
@@ -17,8 +20,8 @@ export function OfflineDialog() {
           >
             You're offline
           </h2>
-          <p data-device />
-          <p data-sending />
+          <p id="offline-device" />
+          <p id="offline-sending" />
         </div>
 
         <DialogActions

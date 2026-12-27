@@ -19,8 +19,8 @@ export function showOfflineDialog(device: Device) {
   const find = <T extends HTMLElement>(selector: string) =>
     dialog.querySelector<T>(selector)!;
 
-  find("[data-device]").textContent = getDeviceText(device);
-  const sending = find("[data-sending]");
+  find("#offline-device").textContent = getDeviceText(device);
+  const sending = find("#offline-sending");
   const { length } = device.waiting;
   if (length) sending.textContent = getSendingText(length);
   else sending.remove();

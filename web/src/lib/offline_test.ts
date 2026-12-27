@@ -183,10 +183,20 @@ test("needsConnection() holds back a link to a page that isn't kept", () => {
   assertEquals(result, true);
 });
 
-test("needsConnection() lets through a link to this same page", () => {
+test("needsConnection() holds back a tab of this same page", () => {
   const result = needsConnection(
-    "https://skub.app/puzzles/a?hint=1",
-    "https://skub.app/puzzles/a",
+    "https://skub.app/highscore?period=all",
+    "https://skub.app/highscore",
+    [],
+  );
+
+  assertEquals(result, true);
+});
+
+test("needsConnection() lets through an anchor on this same page", () => {
+  const result = needsConnection(
+    "https://skub.app/puzzles?date=2026-12-01#2026-12-01",
+    "https://skub.app/puzzles?date=2026-12-01",
     [],
   );
 
