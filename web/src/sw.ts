@@ -31,15 +31,15 @@ const STALE = "/__stale";
 // How long, in ms, a page loaded ahead may answer its link
 const AHEAD_TIMEOUT = 5000;
 
+type Ahead = {
+  url: string;
+  since: number;
+  loading: Promise<Response>;
+  controller: AbortController;
+};
+
 /** The page of the last link hovered or pressed, on its way before it is followed. */
-let ahead:
-  | {
-      url: string;
-      since: number;
-      loading: Promise<Response>;
-      controller: AbortController;
-    }
-  | undefined;
+let ahead: Ahead | undefined;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(install());
@@ -148,8 +148,13 @@ async function loadAhead(url: string) {
 
 /** Rejects unless the answer can stand in for the navigation's own. */
 async function fetchAhead(url: string, signal: AbortSignal) {
-  // Redirects are the browser's to follow, as in a navigation
-  const response = await fetch(url, { redirect: "manual", signal });
+  // Redirects are the browser's to follow, as in a navigation. Out of the HTTP
+  // cache: the navigation's own request would wait there until this one answers
+  const response = await fetch(url, {
+    cache: "no-store",
+    redirect: "manual",
+    signal,
+  });
   if (response.ok || response.type === "opaqueredirect") return response;
   throw new Error(`${url}: ${response.status}`);
 }
@@ -170,13 +175,31 @@ async function loadNow({ request, preloadResponse }: FetchEvent) {
   return preloaded ?? fetch(request);
 }
 
-/** Whichever is here first: the page loaded ahead, used once, or the network's answer. */
-function load(event: FetchEvent): Promise<Response> {
-  const { method, url } = event.request;
-  if (method !== "GET" || !ahead || !isAhead(url)) return loadNow(event);
-  const { loading } = ahead;
+/** The page loaded ahead for this request, to be used once. */
+function takeAhead({ method, url }: Request) {
+  if (method !== "GET" || !isAhead(url)) return;
+  const taken = ahead;
   ahead = undefined;
-  return Promise.any([loading, loadNow(event)]);
+  return taken;
+}
+
+/** Cancels the request made ahead unless its answer is the one given. */
+async function dropUnused(
+  { loading, controller }: Ahead,
+  answered: Promise<Response>,
+) {
+  let early: Response | undefined;
+  // A failure is the race's to handle
+  loading.then(
+    (response) => (early = response),
+    () => {},
+  );
+  try {
+    if ((await answered) === early) return;
+  } catch {
+    // Neither answered in time
+  }
+  controller.abort();
 }
 
 /** A page left with `leave()`: it is still there meanwhile, so a slow connection may take its time. */
@@ -203,10 +226,17 @@ function limit(request: Request, loading: Promise<Response>) {
 /** The network, redirects untouched; a stored page when it can't be reached. */
 async function page(event: FetchEvent) {
   const { request } = event;
-  const loading = load(event);
-  event.waitUntil(refreshAfter(request, loading));
+  const early = takeAhead(request);
+  const own = loadNow(event);
+  // Whichever is here first
+  const loading = early ? Promise.any([early.loading, own]) : own;
+  const answered = limit(request, loading);
+  if (early) event.waitUntil(dropUnused(early, answered));
+  // Not `loading`: waiting on a hung request keeps it, and a next one for the
+  // same page waits behind it. Given up on, the browser cancels it
+  event.waitUntil(refreshAfter(request, answered));
   try {
-    const response = await limit(request, loading);
+    const response = await answered;
     event.waitUntil(note(event.resultingClientId, response));
     return response;
   } catch {
@@ -243,7 +273,7 @@ function getDay(response: Response) {
   return response.headers.get("date")?.slice(0, 16);
 }
 
-/** Once a page has loaded, however late. */
+/** Once a page has loaded. */
 async function refreshAfter({ method }: Request, loading: Promise<Response>) {
   try {
     const response = await loading;
