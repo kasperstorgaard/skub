@@ -89,6 +89,7 @@ export function LevelDialog({ slug, levels }: Props) {
       <form
         method="post"
         action={`/puzzles/${slug}`}
+        data-offline-ok="level"
         className="group flex flex-col gap-fl-2"
       >
         <fieldset className={group}>

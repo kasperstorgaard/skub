@@ -64,7 +64,7 @@ function Answer({
 
       <DialogActions
         dismiss={
-          <a href={closeHref} className={DISMISS}>
+          <a href={closeHref} className={DISMISS} data-offline-ok="close">
             Close
           </a>
         }
@@ -204,7 +204,7 @@ export function FeedbackDialog(props: Props) {
 
       <DialogActions
         dismiss={
-          <a href={closeHref} className={DISMISS}>
+          <a href={closeHref} className={DISMISS} data-offline-ok="close">
             Not now
           </a>
         }
