@@ -48,6 +48,7 @@ export function ReplayRoot({ href, puzzle }: ReplayRootProps) {
         <a
           href={href}
           className="btn"
+          data-offline-ok
           onClick={(event) => {
             event.preventDefault();
             setRun(run + 1);

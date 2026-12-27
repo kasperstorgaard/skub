@@ -57,11 +57,22 @@ export function needsConnection(
   // Moves within the page
   const isAnchor =
     to.hash && to.pathname === here.pathname && to.search === here.search;
+  // No stored page has this dialog
+  const isFeedback = to.searchParams.get("dialog") === "feedback";
   return (
     to.origin === here.origin &&
     !isAnchor &&
-    !canOpenOffline(to.pathname, saved)
+    (isFeedback || !canOpenOffline(to.pathname, saved))
   );
+}
+
+/** Whether submitting a form from `from` sends a write to this site. */
+export function needsConnectionToSend(
+  { method, action }: { method: string | null; action: string | null },
+  from: string,
+) {
+  const to = new URL(action ?? "", from);
+  return method?.toLowerCase() === "post" && to.origin === new URL(from).origin;
 }
 
 /**

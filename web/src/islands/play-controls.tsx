@@ -57,6 +57,7 @@ function Tool({ href, label, icon, keys, disabled, onNavigate }: ToolProps) {
     <>
       <a
         href={href}
+        data-offline-ok
         className={TOOL}
         aria-disabled={disabled ? true : undefined}
         aria-label={label}
@@ -104,6 +105,7 @@ function HintTool({
         method="post"
         action={action}
         className="contents"
+        data-offline-ok
         // With JS the dialog's Worker solves, and posts the spend once it finds a hint
         onSubmit={(event) => {
           event.preventDefault();

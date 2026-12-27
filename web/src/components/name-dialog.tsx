@@ -48,6 +48,8 @@ export function NameDialog({
         action={`/puzzles/${slug}${variantQuery({ flash, level })}`}
         method="post"
         onSubmit={onSubmit}
+        // Answered in place only with a handler
+        data-offline-ok={onSubmit && true}
       >
         <NameField hasFailed={hasFailed} />
 

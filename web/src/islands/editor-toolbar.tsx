@@ -232,6 +232,7 @@ function CellTools({
       <div className="max-lg:hidden lg:grid lg:grid-cols-[auto_1.5rem] lg:gap-1">
         <a
           href={deselectHref}
+          data-offline-ok
           onClick={(event) => {
             event.preventDefault();
             onNavigate(deselectHref);

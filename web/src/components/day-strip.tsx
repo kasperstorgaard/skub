@@ -119,6 +119,7 @@ function Day({ number, isCurrent, isToday, isFuture, isSolved }: DayProps) {
     <a
       id={`strip-${iso}`}
       href={`?date=${iso}#${iso}`}
+      data-offline-ok
       data-number={number}
       aria-label={[name, isToday && "today", !isSolved && "not played"]
         .filter(Boolean)

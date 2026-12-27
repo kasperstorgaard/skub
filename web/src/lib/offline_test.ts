@@ -8,6 +8,7 @@ import {
   getPuzzleFileHref,
   getPuzzleSlug,
   needsConnection,
+  needsConnectionToSend,
   pickNextSlug,
   isHintWaiting,
   listSolvedSlugs,
@@ -213,11 +214,48 @@ test("needsConnection() lets through a link to a saved puzzle", () => {
   assertEquals(result, false);
 });
 
+test("needsConnection() holds back the feedback dialog of a saved puzzle", () => {
+  const result = needsConnection(
+    "https://skub.app/puzzles/a?dialog=feedback",
+    "https://skub.app/puzzles/a",
+    ["/api/puzzles/a"],
+  );
+
+  assertEquals(result, true);
+});
+
 test("needsConnection() leaves a link to another site alone", () => {
   const result = needsConnection(
     "https://example.com/a",
     "https://skub.app/",
     [],
+  );
+
+  assertEquals(result, false);
+});
+
+test("needsConnectionToSend() holds back a post to this site", () => {
+  const result = needsConnectionToSend(
+    { method: "POST", action: "/api/consent" },
+    "https://skub.app/",
+  );
+
+  assertEquals(result, true);
+});
+
+test("needsConnectionToSend() lets through a form that closes a dialog", () => {
+  const result = needsConnectionToSend(
+    { method: "dialog", action: null },
+    "https://skub.app/",
+  );
+
+  assertEquals(result, false);
+});
+
+test("needsConnectionToSend() leaves a post to another site alone", () => {
+  const result = needsConnectionToSend(
+    { method: "post", action: "https://example.com/a" },
+    "https://skub.app/",
   );
 
   assertEquals(result, false);

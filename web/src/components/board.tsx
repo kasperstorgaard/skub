@@ -96,6 +96,8 @@ export function Board(props: BoardProps) {
       <div
         ref={props.boardRef}
         style={getBoardStyle(activePiece, props)}
+        // Its links play in place
+        data-offline-ok
         className={clsx(
           "board relative grid gap-(--gap) w-full",
           "grid-cols-[repeat(8,var(--space-w))] grid-rows-[repeat(8,var(--space-w))]",
