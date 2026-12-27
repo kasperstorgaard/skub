@@ -1,6 +1,7 @@
 // Without a connection, what needs one is greyed, and opens a dialog over the page.
 import { readDevice } from "@/lib/next-puzzle.ts";
 import {
+  canOpenOffline,
   HOME_COPY,
   needsConnection,
   needsConnectionToSend,
@@ -90,6 +91,30 @@ function answerTaps(
   );
 }
 
+/** A dialog's "Not now", which loads the page behind it when online. */
+function closeInPlace(event: MouseEvent) {
+  const target = event.target as Element;
+  const link = target.closest<HTMLAnchorElement>('a[data-offline-ok="close"]');
+  if (!link) return;
+  event.preventDefault();
+  link.closest("dialog")!.close();
+  history.replaceState(history.state, "", link.href);
+}
+
+/** Ways out of a dialog that load a page online, taken here instead. */
+function answerWaysOut(saved: readonly string[], { signal }: AbortController) {
+  const onSubmit = (event: SubmitEvent) => {
+    const form = event.target as HTMLFormElement;
+    if (form.dataset.offlineOk !== "level") return;
+    // Not kept: left to the offline dialog
+    if (!canOpenOffline(location.pathname, saved)) return;
+    event.preventDefault();
+    location.assign(`?level=${new FormData(form).get("level")}`);
+  };
+  document.addEventListener("click", closeInPlace, { signal });
+  document.addEventListener("submit", onSubmit, { signal });
+}
+
 /** The saved puzzle files, and Home's copy when it is stored. */
 async function readSaved() {
   const { saved } = await readDevice();
@@ -121,6 +146,8 @@ export async function guardLinks() {
     delete root.offline;
   };
 
+  // First: a tap it answers is left alone below
+  answerWaysOut(saved, listeners);
   answerTaps(isShut, open, listeners);
   if (!isCopy) {
     addEventListener("online", stop, listeners);

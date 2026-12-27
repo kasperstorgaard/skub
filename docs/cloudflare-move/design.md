@@ -463,8 +463,11 @@ it adds no component to any page's JS.
   greyed, also when they appear later, and still take a tap. A form that isn't
   answered in place opens the dialog instead of leaving the page.
   `data-offline-ok` marks what works without a connection: the board, undo and
-  redo, the hint, the name form of a solve kept on the device. Back online it
-  all returns, without a reload.
+  redo, the hint, the name form of a solve kept on the device. Two ways out of a
+  dialog load a page online and are taken in place offline: "Not now" in
+  feedback closes it, and the level picker's "Play" opens a saved puzzle at the
+  level picked, without storing hard mode. Back online it all returns, without a
+  reload.
 - **Home's copy** ([decision 82](decisions.md#82-home-opens-offline)): Home as
   the worker last stored it, stored under `/?offline` so the layout can mark it.
   It is in the offline state whatever `navigator.onLine` says, and shows no
