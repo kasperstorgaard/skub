@@ -22,6 +22,8 @@ export async function showHomeCopy() {
   // Brought back from history, after a tap that led away
   window.addEventListener("pageshow", ({ persisted }) => {
     if (!persisted) return;
+    // Left open by "Play a puzzle", it would hold the reload back
+    document.querySelector<HTMLDialogElement>("dialog[open]")?.close();
     connection.stop();
     connection = watch();
   });
