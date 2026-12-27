@@ -2,6 +2,7 @@
 import { Header } from "@/components/header.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowRight } from "@/components/icons/arrow-right.ts";
+import { Shuffle } from "@/components/icons/shuffle.ts";
 import { Main } from "@/components/main.tsx";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
@@ -20,7 +21,11 @@ const tutorialDone = isTutorialDone(profile, progress);
 
 const [dailyPuzzle, recommendedPuzzle, entries] = await Promise.all([
   getTodaysPuzzle(),
-  pickRecommendedPuzzle({ tutorialDone }, progress, { daySet: Astro.locals.daySet }),
+  pickRecommendedPuzzle({ tutorialDone }, progress, {
+    daySet: Astro.locals.daySet,
+    // The one the shuffle leaves
+    current: Astro.url.searchParams.get("not") ?? undefined,
+  }),
   getAvailableEntries(),
 ]);
 if (!dailyPuzzle) return new Response("Unable to get daily puzzle", { status: 500 });
@@ -72,9 +77,19 @@ const { onboardingLevel } = recommendedPuzzle;
         </li>
       </ul>
 
-      <a href="/puzzles" class="btn place-self-start" data-size="lg">
-        All puzzles <Icon icon={ArrowRight} />
-      </a>
+      {/* Each under its card's column */}
+      <div class="grid grid-cols-[repeat(2,1fr)] gap-fl-4">
+        <a href="/puzzles" class="btn place-self-start" data-size="lg">
+          All puzzles <Icon icon={ArrowRight} />
+        </a>
+
+        {/* Offline there is one stored Home, with one puzzle */}
+        {tutorialDone && !onboardingLevel && (
+          <a href={`/?not=${recommendedPuzzle.slug}`} class="btn place-self-start in-data-offline:hidden" data-size="lg" data-variant="quiet">
+            <Icon icon={Shuffle} /> Shuffle
+          </a>
+        )}
+      </div>
     </div>
 
   </Main>
