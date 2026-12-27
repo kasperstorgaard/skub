@@ -182,6 +182,10 @@ export function setSeenStats(
   write(headers, COOKIES.seenStats, { value, secure });
 }
 
+export function clearSeenStats(headers: Headers): void {
+  clear(headers, COOKIES.seenStats);
+}
+
 /** Whether the puzzle's hint was spent in the last 24 hours. */
 export function isHintUsed(headers: Headers): boolean {
   return read(headers, COOKIES.hint) === "1";

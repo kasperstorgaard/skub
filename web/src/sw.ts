@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { getCacheName, getUnusedCaches } from "@/lib/builds.ts";
 import {
+  AHEAD_HEADER,
   canLoadAhead,
   DEVICE_LIST,
   getOfflineTarget,
@@ -152,6 +153,7 @@ async function fetchAhead(url: string, signal: AbortSignal) {
   // cache: the navigation's own request would wait there until this one answers
   const response = await fetch(url, {
     cache: "no-store",
+    headers: { [AHEAD_HEADER]: "1" },
     redirect: "manual",
     signal,
   });
@@ -231,7 +233,11 @@ async function page(event: FetchEvent) {
   // Whichever is here first
   const loading = early ? Promise.any([early.loading, own]) : own;
   const answered = limit(request, loading);
-  if (early) event.waitUntil(dropUnused(early, answered));
+  if (early) {
+    event.waitUntil(dropUnused(early, answered));
+    // Only its own answer notes that the page was seen, in a cookie
+    event.waitUntil(limit(request, own).catch(() => {}));
+  }
   // Not `loading`: waiting on a hung request keeps it, and a next one for the
   // same page waits behind it. Given up on, the browser cancels it
   event.waitUntil(refreshAfter(request, answered));

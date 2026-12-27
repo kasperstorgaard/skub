@@ -5,6 +5,7 @@ import {
   clearLegacyCookies,
   clearProfileCookie,
   clearProgressCookie,
+  clearSeenStats,
   clearSessionCookie,
   getLegacyAuthSessionId,
   getSessionCookie,
@@ -32,5 +33,6 @@ export const GET: APIRoute = async ({ request }) => {
   clearLegacyCookies(out);
   clearProfileCookie(out);
   clearProgressCookie(out);
+  clearSeenStats(out);
   return new Response(null, { status: 303, headers: out });
 };

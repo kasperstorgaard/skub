@@ -13,6 +13,7 @@ import { getStatCounts } from "@/game/stat-counts.ts";
 import { computeUserStats } from "@/game/streak.ts";
 import { isTutorialDone } from "@/game/tutorial.ts";
 import Layout from "@/layouts/layout.astro";
+import { AHEAD_HEADER } from "@/lib/offline.ts";
 import { getSeenStats, setSeenStats } from "@/server/cookies.ts";
 import { getAvailableEntries, getTodaysPuzzle } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
@@ -36,9 +37,10 @@ if (!dailyPuzzle) return new Response("Unable to get daily puzzle", { status: 50
 const stats = computeUserStats(entries, progress.progress, progress.score);
 const userScore = getProgressScore(progress.score);
 
-// The stored copy is fetched unseen: it leaves the count-up to the real Home
 const seen = offlineCopy ? undefined : getSeenStats(Astro.request.headers);
-if (!offlineCopy) setSeenStats(Astro.response.headers, getStatCounts(stats, userScore), readEnv().secure);
+// The stored copy, or a page loaded ahead, may never be seen
+const unseen = offlineCopy || Astro.request.headers.has(AHEAD_HEADER);
+if (!unseen) setSeenStats(Astro.response.headers, getStatCounts(stats, userScore), readEnv().secure);
 
 const letters = [..."Skub"];
 
