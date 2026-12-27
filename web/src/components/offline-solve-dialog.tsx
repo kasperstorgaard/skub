@@ -29,10 +29,6 @@ export function OfflineSolveDialog({ href, nextSlug }: Props) {
       </div>
 
       <DialogActions dismiss={<SolvedDismiss href={href} />}>
-        <a href="/?offline" className="btn">
-          More puzzles
-        </a>
-
         {nextSlug && (
           <a href={`/puzzles/${nextSlug}`} className="btn">
             Next puzzle <Icon icon={ArrowRight} />

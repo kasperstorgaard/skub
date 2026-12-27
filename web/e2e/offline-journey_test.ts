@@ -19,7 +19,7 @@ import { getPuzzleFileHref } from "@/lib/offline.ts";
 
 // The service worker needs JS, so these have no no-JS twins.
 
-/** The first visit: in charge only once it has stored offline Home. */
+/** The first visit: in charge only once it has stored the offline page. */
 async function visitHome(page: Page) {
   await page.goto("/");
   await page.waitForFunction(() => navigator.serviceWorker.controller);
@@ -93,7 +93,7 @@ test("@offline an earlier puzzle opens offline after a while on a page", async (
   await expect(page.getByRole("link", { name: /^puck at / })).toBeVisible();
 });
 
-test("@offline a visitor who goes offline gets Home, marked offline, where nothing is kept", async ({
+test("@offline a visitor who goes offline is told so where nothing is kept", async ({
   page,
   context,
 }) => {
@@ -102,26 +102,39 @@ test("@offline a visitor who goes offline gets Home, marked offline, where nothi
   await context.setOffline(true);
   await page.goto("/highscore");
 
-  await expect(page.getByRole("status")).toHaveText("You're offline.");
-  await expect(page.getByRole("link", { name: "High score" })).toBeDisabled();
+  await expect(page.getByRole("dialog")).toContainText("You're offline");
   await expect(page).toHaveURL(/\/highscore$/);
 });
 
-test("@offline the next puzzle on offline Home opens", async ({
+test("@offline a link tapped offline opens a dialog over the page", async ({
   page,
   context,
 }) => {
+  await visitHome(page);
+  await context.setOffline(true);
+  // Guarded a moment after the connection goes, which nothing on the page shows
+  await page.waitForFunction(
+    () => "offline" in document.documentElement.dataset,
+  );
+
+  await page.getByRole("link", { name: "High score" }).click();
+
+  await expect(page.getByRole("dialog")).toContainText("You're offline");
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("@offline the puzzle offered offline opens", async ({ page, context }) => {
   // The daily is saved last, so its file means the rest of the set is there
   await visitHomeAndKeep(page, await getLatestPuzzleSlug());
   await context.setOffline(true);
   await page.goto("/highscore");
 
-  await page.getByRole("link", { name: /Starter puzzle/ }).click();
+  await page.getByRole("link", { name: "Play a puzzle" }).click();
 
   await expect(page.getByRole("link", { name: /^puck at / })).toBeVisible();
 });
 
-test("@offline offline Home counts a solve made online", async ({
+test("@offline the offline dialog counts a solve made online", async ({
   page,
   context,
 }) => {
@@ -147,10 +160,10 @@ test("@offline offline Home counts a solve made online", async ({
   await context.setOffline(true);
   await page.goto("/highscore");
 
-  await expect(page.getByRole("main")).toContainText(", 1 solved.");
+  await expect(page.getByRole("dialog")).toContainText(", 1 solved.");
 });
 
-test("@offline a form that can't be sent keeps the way back to its page once online", async ({
+test("@offline a form that can't be sent goes back to its page once online", async ({
   page,
   context,
 }) => {
@@ -160,12 +173,9 @@ test("@offline a form that can't be sent keeps the way back to its page once onl
   await context.setOffline(true);
   await page.getByRole("button", { name: "No thanks" }).click();
 
-  await expect(page).toHaveURL(/\/\?offline&return=.*highscore$/);
+  await expect(page).toHaveURL(/\/offline\?return=.*highscore$/);
 
   await context.setOffline(false);
-  await page
-    .getByRole("link", { name: "Continue where you were going" })
-    .click();
 
   await expect(page).toHaveURL(/\/highscore$/);
 });
@@ -236,7 +246,7 @@ test("@offline a hint used offline is still used after a reload", async ({
   await expect(puzzle.hintButton).toHaveAccessibleName("Hint used");
 });
 
-test("@offline offline Home says a solve is waiting to be sent", async ({
+test("@offline the offline dialog says a solve is waiting to be sent", async ({
   page,
   context,
 }) => {
@@ -254,36 +264,29 @@ test("@offline offline Home says a solve is waiting to be sent", async ({
 
   await page.goto("/highscore");
 
-  await expect(page.getByRole("status")).toHaveText(
-    "You're offline. 1 solve will be sent when you're back online.",
+  await expect(page.getByRole("dialog")).toContainText(
+    "1 solve will be sent when you're back online.",
   );
 });
 
-test("@offline logging out with a solve still waiting asks first", async ({
+test("@offline logging out offline stays on the profile", async ({
   page,
   context,
 }) => {
   const name = uniqueName("offlineout");
-  const player = await seedUser({
-    name,
-    email: `${name}@example.com`,
-    tutorialDone: true,
-  });
+  const player = await seedUser({ name, email: `${name}@example.com` });
   await addSessionCookie(context, player.id);
-  const slug = await getLatestPuzzleSlug();
-  await visitHomeAndKeep(page, slug);
+  await visitHome(page);
   const profile = new ProfilePage(page);
   await profile.goto();
   await context.setOffline(true);
-  // Solved in a second tab, so the profile stays open
-  const tab = await context.newPage();
-  await tab.goto(`/puzzles/${slug}?level=${await getAuthoredLevel(slug)}`);
-  await new PuzzlePage(tab).solveByClicking(await getPuzzleSolution(slug));
-  await expect(tab.getByRole("dialog")).toContainText("Saved on this device");
+  // Guarded a moment after the connection goes, which nothing on the page shows
+  await page.waitForFunction(
+    () => "offline" in document.documentElement.dataset,
+  );
 
   await profile.logoutLink.click();
 
-  await expect(page.getByRole("dialog")).toContainText(
-    "1 solve is waiting on this device.",
-  );
+  await expect(page.getByRole("dialog")).toContainText("You're offline");
+  await expect(page).toHaveURL(/\/profile$/);
 });

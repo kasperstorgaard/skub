@@ -16,7 +16,7 @@ PR may improve this design, as long as it keeps the rules.
 | Client state   | Preact islands + signals. One island root per page that has shared state. Independent page sub-states in query params (`?hint=1`). Full page loads, no client router.                                                      |
 | Puzzles        | Bundled at build time as a generated module                                                                                                                                                                                |
 | Static assets  | Workers Static Assets                                                                                                                                                                                                      |
-| Offline        | Hand-written service worker: keeps offline Home, one offline puzzle page and small puzzle files. The page queues offline writes in IndexedDB.                                                                              |
+| Offline        | Hand-written service worker: keeps the offline page, one offline puzzle page and small puzzle files. The page queues offline writes in IndexedDB.                                                                          |
 | Caching        | Shared store reads are not edge-cached. Static pages prerendered. Early Hints. Prefetch.                                                                                                                                   |
 | Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                                                                                                       |
 | Cron           | Cron Triggers: hourly backup; the import cron until the switch                                                                                                                                                             |
@@ -54,10 +54,9 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   offline set, not as puzzle files, not in the service worker's precache. The
   service worker never caches other players' data. The surfaces to check are the
   offline set, the puzzle file route (`/api/puzzles/<slug>`), the list of files
-  to save (`/api/puzzles`), offline Home, the service worker precache and the
-  build manifest; the manifest is assets only. The Worker script holds every
-  puzzle, unreleased ones too, so every route that serves a puzzle checks its
-  release.
+  to save (`/api/puzzles`), the service worker precache and the build manifest;
+  the manifest is assets only. The Worker script holds every puzzle, unreleased
+  ones too, so every route that serves a puzzle checks its release.
 - **No code is imported from the Deno app.** The puzzle corpus is the one thing
   read from `deno/`, at build time, until cleanup (see
   [repo layout](#repo-layout)).
@@ -360,9 +359,9 @@ The client and server never diverge on what a request means or where it lands
 ## Offline
 
 Offline, the player stays where they are. Pages are the server's HTML, the
-offline puzzle page's board aside; the service worker caches, and never queues
-or replays writes, renders or sets cookies. Spike:
-[offline-sw](spikes/offline-sw.md).
+offline puzzle page's board and the offline dialog's text aside; the service
+worker caches, and never queues or replays writes, renders or sets cookies.
+Spike: [offline-sw](spikes/offline-sw.md).
 
 ### Service worker
 
@@ -374,7 +373,7 @@ or replays writes, renders or sets cookies. Spike:
   may bundle `lib/` and `game/`; the layers (see [code](#code)) keep server-only
   code out of it. Registered by the layout, in builds only, after load.
   Navigation preload sends a page's request while the worker starts.
-- **Stored pages:** offline Home (`/?offline`) and the offline puzzle page
+- **Stored pages:** the offline page (`/offline`) and the offline puzzle page
   (`/puzzles/offline`), both the player's and the build's. Fetched on install,
   and again after the next page that loads when the worker has seen a write (any
   non-GET, or `/auth/`) or a copy is from another UTC day than that page (their
@@ -424,53 +423,53 @@ or replays writes, renders or sets cookies. Spike:
   that never navigated).
 - **Updates:** the browser checks for a new service worker on every navigation.
   A plain form POST goes straight to the network; if that fails the player gets
-  offline Home, whose return is the page the form was on: the worker redirects
-  to `/?offline&return=<referrer>`, its one redirect.
+  the offline page, whose return is the page the form was on: the worker
+  redirects to `/offline?return=<referrer>`, its one redirect.
 
 ### Navigation
 
 Network first. When the request fails or is still pending after 3 s, a puzzle
 URL whose file is on the device gets the offline puzzle page, and any other page
-gets offline Home, whose status line offers to take the player back once they're
-online. The limit is the same for a fresh board: the offline puzzle page has no
-level choice, so a slow connection that works shouldn't lead to it. Forms and
-`/auth/` have no limit, as the server may be halfway through them. Nor has
-offline Home's way back, or a sent solve's way to its stars, so a connection
-that is always slow still gets there. With no stored page to show, the wait goes
-on.
+gets the offline page. The limit is the same for a fresh board: the offline
+puzzle page has no level choice, so a slow connection that works shouldn't lead
+to it. Forms and `/auth/` have no limit, as the server may be halfway through
+them. Nor has the offline page's way back, or a sent solve's way to its stars,
+so a connection that is always slow still gets there. With no stored page to
+show, the wait goes on.
 
-### Offline Home
+### Offline dialog
 
-There is no dedicated offline page: offline Home is Home rendered with the
-offline flag (`/?offline`), cached by the service worker as its own document. In
-place of a page, the service worker serves it at the requested URL, with no
-redirect, and the return is read from `location`. The explicit case is
-`/?offline&return=<url>`: the same document, matched ignoring the query, with
-the return from the param.
+Trying something that needs a connection opens a dialog: "You're offline", how
+many puzzles are on the device and how many are solved (onboarding puzzles
+aren't counted), and with solves waiting, how many will be sent. "Play a puzzle"
+goes to a puzzle on the device: an onboarding puzzle right after the tutorial,
+else a random unsolved one, else a random solved one, never the one on the page.
+It is left out when the device has none. "Close" is the quiet way out under it
+([decision 80](decisions.md#80-offline-is-a-dialog-not-a-home-page)).
 
-Home with the offline flag keeps its shape and dims what can't be used, not
-tappable, rather than hiding it (Kasper, 2026-12-26):
+The layout renders it in an inert `<template>` that a script fills and opens, so
+it adds no component to any page's JS.
 
-- A link works when it is a puzzle page whose file is on the device; every other
-  link on this site dims. Stats stay as last seen.
-- The second card is the next puzzle on the device, drawn in the browser: an
-  onboarding puzzle right after the tutorial, else a random unsolved one, else a
-  random solved one with its stars. Today's has its own card, and a solve
-  waiting to be sent counts as solved. An icon button beside a random one picks
-  another.
-- "All puzzles" gives way to a line: "124 puzzles on this device, 37 solved."
-  Onboarding puzzles aren't counted.
-- The cookie banner is hidden, here and on the offline puzzle page: its answer
-  can't be sent.
-- The status line is in the header, top left where other pages have their back
-  link, small and with a crossed-out wifi icon: "You're offline."
-- With solves waiting, it counts them: "1 solve will be sent when you're back
-  online." ("N solves" for more).
-
-Once a request reaches the network (tried on load, on `online` and every 5 s, as
-a hang may end without an event), the links work again and the status line says
-"You're back online.", with "Continue where you were going", or "All puzzles"
-when that was Home. This line replaces the agreed return dialog.
+- **Over a page:** while `navigator.onLine` is false and a service worker
+  controls the page, a plain click on a same-origin link that can't open offline
+  is stopped and opens the dialog; Close closes it. A saved puzzle's link, an
+  anchor, and a link the page answers itself (moves) work as usual, as do other
+  sites'. The device is read when the connection goes, so the click is decided
+  on the spot. Back online, the dialog closes and links work again.
+- **The offline page** (`/offline`): nearly empty, with the dialog. The service
+  worker stores it and serves it in place of a page it can't reach, at the
+  requested URL with no redirect, as when the app is opened or reloaded offline
+  or the browser wrongly thinks it is online; a form that couldn't be sent gets
+  `/offline?return=<url>`. "Close" goes back in history, as only that can bring
+  the page back without a connection. With no page to go back to it reads "Try
+  again" and reloads.
+- Once a request reaches the network (tried on load, on `online`, on
+  `visibilitychange` and every 5 s, as a hang may end without an event), the
+  offline page goes on to where the player was heading, unless they have tapped
+  a way out. After a way there that failed, the next try waits for the next 5 s
+  check.
+- The cookie banner is hidden on the offline page and the offline puzzle page:
+  its answer can't be sent.
 
 ### Writes
 
@@ -506,9 +505,10 @@ lint).
   With JS and a service worker, the profile page's "Log in" and "Log out" send
   them first, for up to ~5 s. A waiting hint isn't counted or mentioned: its
   flag belongs to the device. What can't be sent doesn't stop a login, and
-  counts for the account. It does stop a logout: a dialog says how many solves
-  are waiting, and "Log out anyway" deletes them once the logout has gone
-  through, under the send lock.
+  counts for the account. Offline, both open the offline dialog. Online, waiting
+  solves do stop a logout: a dialog says how many solves are waiting, and "Log
+  out anyway" deletes them once the logout has gone through, under the send
+  lock.
 - Cookies change only from the server's response. The service worker has no
   signing key: `server/` never reaches its bundle.
 - After a sync open pages hear about it, so "Saved on this device" gives way to
@@ -521,13 +521,12 @@ lint).
 
 The offline solution dialog shows no computed stars, only placeholders, and
 "Saved on this device". The placeholder stars are dashed outlines or question
-marks; the final look is decided in the build. Calls to action: "Next puzzle"
-and "More puzzles" (→ offline Home), no "See solutions". "Next puzzle" is picked
-as offline Home's second card is, today's puzzle included; without one it isn't
-shown. Every solve is posted, a repeated one too, as online: the server decides
-what is new. A player without a name gets the name form; the name is queued with
-the solve and replayed in order. Until it is sent, the offline puzzle page uses
-the first waiting name as the player's.
+marks; the final look is decided in the build. Call to action: "Next puzzle", no
+"See solutions". "Next puzzle" is picked as the offline dialog's puzzle is;
+without one it isn't shown. Every solve is posted, a repeated one too, as
+online: the server decides what is new. A player without a name gets the name
+form; the name is queued with the solve and replayed in order. Until it is sent,
+the offline puzzle page uses the first waiting name as the player's.
 
 The open dialog follows its own solve: whichever tab sends the queue tells the
 open pages what was answered. Once the server has taken it, the page loads its

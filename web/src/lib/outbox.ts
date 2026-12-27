@@ -10,7 +10,7 @@ const CHANNEL = "skub-outbox-answers";
 
 type Answer = { id: string; ok: boolean };
 
-/** The solves offline Home says are waiting. */
+/** What the offline dialog says of the waiting solves. */
 export function getSendingText(count: number): string {
   const solves = count === 1 ? "1 solve" : `${count} solves`;
   return `${solves} will be sent when you're back online.`;

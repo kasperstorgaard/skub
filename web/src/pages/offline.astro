@@ -1,0 +1,13 @@
+---
+import { Main } from "@/components/main.tsx";
+import Layout from "@/layouts/layout.astro";
+
+// The service worker stores this and serves it for a page it can't reach.
+---
+
+<Layout bare>
+  <Main className="max-lg:row-span-full">
+    <h1 class="text-8 leading-tight text-brand">Skub</h1>
+    <div id="stand-in" hidden></div>
+  </Main>
+</Layout>

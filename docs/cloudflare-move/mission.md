@@ -45,7 +45,7 @@ it's built; [rules](rules.md) are what every change is held to.
 - The day's puzzles are saved on the device in the background, and the rest of
   the archive slowly after them. A saved puzzle opens and plays offline.
 - A solve made offline is kept on the device and synced when back online. The
-  player stays in place; offline Home is the way around.
+  player stays in place; the offline dialog is the way around.
 - Hints run in the browser, so they work offline. Login and the editor need a
   connection.
 

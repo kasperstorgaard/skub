@@ -340,9 +340,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   Chromium: Playwright's WebKit runs the service worker but fails every page
   load under `setOffline`. Offline on Safari is checked by hand. Scenarios:
   - Solve in a tunnel (requests hang) → the player stays in place with the
-    offline solution dialog → reconnect → "Saved.".
+    offline solution dialog → reconnect → the celebration.
   - The same for a named and an unnamed player (the queued name).
-  - A full page load offline → offline Home → the way back once online.
+  - A full page load offline → the offline page → on by itself once online.
   - A page that hangs gives way to its stand-in after 3 s: checked by hand on
     the preview, as faking a hang needs `route()`, which e2e doesn't use.
   - A lost response replays without a duplicate solve.

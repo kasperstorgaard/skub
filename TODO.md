@@ -164,9 +164,9 @@ PR finishes only part of an item, trim the item to what is left.
   shows what they earned. Needs a note of the counts last seen, in a cookie the
   server sets. Kasper's idea, not designed yet.
 
-- **Home's random puzzle can be shuffled** (`web/` only). An icon button by the
-  random card gives another one, as on offline Home. Home already picks a new
-  one on every load, so without JS it can be a link to Home. Kasper's idea.
+- **Home's random puzzle can be shuffled** (`web/` only). A button below the
+  random card gives another one. Home already picks a new one on every load, so
+  without JS it can be a link to Home. Kasper's idea.
 
 - **The board and the cards show the level played** (plan for the board:
   [A rolling level](docs/cloudflare-move/levels.md#a-rolling-level)). Nothing on

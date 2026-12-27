@@ -2,7 +2,6 @@
 import { Header } from "@/components/header.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowRight } from "@/components/icons/arrow-right.ts";
-import { WifiSlash } from "@/components/icons/wifi-slash.ts";
 import { Main } from "@/components/main.tsx";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
@@ -15,9 +14,6 @@ import Layout from "@/layouts/layout.astro";
 import { getAvailableEntries, getTodaysPuzzle } from "@/server/puzzles.ts";
 
 const { profile, progress } = Astro.locals.player;
-// The copy the service worker serves when a page can't be reached
-const offline = Astro.url.searchParams.has("offline");
-
 const tutorialDone = isTutorialDone(profile, progress);
 
 const [dailyPuzzle, recommendedPuzzle, entries] = await Promise.all([
@@ -35,16 +31,9 @@ const letters = [..."Skub"];
 const { onboardingLevel } = recommendedPuzzle;
 ---
 
-<Layout hideCookieBanner={offline}>
+<Layout>
   <Main className="max-lg:row-span-full items-stretch place-content-stretch">
-    <Header>
-      {offline && (
-        <p id="offline-status" role="status" class="flex items-center gap-3 text-1 text-pretty">
-          <Icon icon={WifiSlash} className="shrink-0 text-5" />
-          <span>You're offline.</span>
-        </p>
-      )}
-    </Header>
+    <Header />
 
     <div class="flex flex-col">
       <h1 class="text-8 leading-tight text-brand flex items-baseline gap-fl-1">
@@ -69,10 +58,9 @@ const { onboardingLevel } = recommendedPuzzle;
           <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} />
         </li>
 
-        {/* Offline, the browser fills it with a puzzle on the device */}
-        <li id={offline ? "offline-next" : undefined} class="list-none pl-0 min-w-0">
-          {!offline && !tutorialDone && <TutorialCard />}
-          {!offline && tutorialDone && (
+        <li class="list-none pl-0 min-w-0">
+          {!tutorialDone && <TutorialCard />}
+          {tutorialDone && (
             <PuzzleCard
               puzzle={recommendedPuzzle}
               tagline={onboardingLevel ? getOnboardingLabel(onboardingLevel) : "Random puzzle"}
@@ -82,13 +70,9 @@ const { onboardingLevel } = recommendedPuzzle;
         </li>
       </ul>
 
-      {!offline && (
-        <a href="/puzzles" class="btn place-self-start" data-size="lg">
-          All puzzles <Icon icon={ArrowRight} />
-        </a>
-      )}
-
-      {offline && <p id="device-text" class="text-2 text-text-2 text-pretty" />}
+      <a href="/puzzles" class="btn place-self-start" data-size="lg">
+        All puzzles <Icon icon={ArrowRight} />
+      </a>
     </div>
 
   </Main>

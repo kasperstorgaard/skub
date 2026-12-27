@@ -518,6 +518,8 @@ design in [design.md](design.md).
   puzzles.
 - **Amended 2026-12-26:** the way back is a link in the line on top, not a
   dialog, which would cover the list.
+- **Superseded by [80](#80-offline-is-a-dialog-not-a-home-page):** offline Home
+  is gone.
 
 ## 35. The offline overlay opens on timeout or failure
 
@@ -1451,6 +1453,8 @@ design in [design.md](design.md).
   `replaceState` and a signal.
 - **Amended 2026-12-26:** the return dialog is a link in offline Home's line on
   top ([34](#34-offline-home-instead-of-an-offline-page)).
+- **Superseded in part by [80](#80-offline-is-a-dialog-not-a-home-page):** a
+  dialog and its page stand in for offline Home.
 
 ## 76. The level is a rolling preference
 
@@ -1513,6 +1517,8 @@ design in [design.md](design.md).
 - **Accepted cost:** with no page open, a queued solve waits for the next visit.
 - **Amended by [78](#78-the-device-keeps-puzzles-not-their-pages):** offline
   Home's list is a short one of unsolved puzzles.
+- **Superseded in part by [80](#80-offline-is-a-dialog-not-a-home-page):** an
+  uncached page opened offline gets the dialog, not offline Home.
 
 ## 78. The device keeps puzzles, not their pages
 
@@ -1539,3 +1545,23 @@ design in [design.md](design.md).
   left, and a line says how many are there and how many are solved. Lars and
   Lone are for right after the tutorial, online too: never once another puzzle
   is solved.
+- **Superseded in part by [80](#80-offline-is-a-dialog-not-a-home-page):** the
+  way on and the line are in the dialog.
+
+## 80. Offline is a dialog, not a Home page
+
+- **Date:** 2026-12-27
+- **Decision:** offline Home goes. A link that needs a connection opens a dialog
+  over the page: the player is offline, how many puzzles are on the device and
+  solved, "Play a puzzle" for one at random, and "Close". A nearly empty
+  `/offline` page shows the same dialog when the app is opened offline, a page
+  fails or hangs, or a form can't be sent. No "Wait" and no shuffle. Supersedes
+  [34](#34-offline-home-instead-of-an-offline-page) and the offline Home in
+  [77](#77-offline-keeps-solves-and-hints) and
+  [78](#78-the-device-keeps-puzzles-not-their-pages).
+- **Alternatives:** keeping offline Home, with its second card, shuffle button
+  and dimmed links.
+- **Why:** Kasper's call: the player decides what to do where they are, to wait
+  or to play a puzzle they have.
+- **Accepted cost:** until the next change greys them out, links look usable
+  offline and only say otherwise when tapped.
