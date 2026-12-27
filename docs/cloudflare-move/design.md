@@ -96,7 +96,7 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
 
 Several SQLite-backed Durable Objects (DOs); the puzzle is the record. Reasons,
 numbers and the alternatives are in
-[decision 60](#60-store-entity-durable-objects-with-the-puzzle-as-the-record)
+[decision 60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)
 and the [spike](spikes/entity-dos.md).
 
 - **PuzzleDO** (one per puzzle slug, `locationHint: "weur"`): the record and the

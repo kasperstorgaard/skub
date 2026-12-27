@@ -1631,6 +1631,7 @@ design in [design.md](design.md).
 - **Alternatives:** prerendering the few pages that are nearly static.
 - **Why:** a prerendered page skips the middleware, which offline needs: it
   marks the page with its build (`x-build`), picks the day's puzzles to save,
-  and reads the player that the theme, the banner and the stored pages show.
-  There is little to gain, as warm SSR is 2–4 ms and the next page loads ahead
+  and reads the player that the theme and the stored pages show. The banner
+  needs the request's consent cookie. There is little to gain, as warm SSR is
+  2–4 ms and the next page loads ahead
   ([79](#79-the-service-worker-loads-the-next-page-ahead)).
