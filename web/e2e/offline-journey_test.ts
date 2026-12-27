@@ -269,31 +269,24 @@ test("@offline the offline dialog says a solve is waiting to be sent", async ({
   );
 });
 
-test("@offline logging out with a solve still waiting asks first", async ({
+test("@offline logging out offline stays on the profile", async ({
   page,
   context,
 }) => {
   const name = uniqueName("offlineout");
-  const player = await seedUser({
-    name,
-    email: `${name}@example.com`,
-    tutorialDone: true,
-  });
+  const player = await seedUser({ name, email: `${name}@example.com` });
   await addSessionCookie(context, player.id);
-  const slug = await getLatestPuzzleSlug();
-  await visitHomeAndKeep(page, slug);
+  await visitHome(page);
   const profile = new ProfilePage(page);
   await profile.goto();
   await context.setOffline(true);
-  // Solved in a second tab, so the profile stays open
-  const tab = await context.newPage();
-  await tab.goto(`/puzzles/${slug}?level=${await getAuthoredLevel(slug)}`);
-  await new PuzzlePage(tab).solveByClicking(await getPuzzleSolution(slug));
-  await expect(tab.getByRole("dialog")).toContainText("Saved on this device");
+  // Guarded a moment after the connection goes, which nothing on the page shows
+  await page.waitForFunction(
+    () => "offline" in document.documentElement.dataset,
+  );
 
   await profile.logoutLink.click();
 
-  await expect(page.getByRole("dialog")).toContainText(
-    "1 solve is waiting on this device.",
-  );
+  await expect(page.getByRole("dialog")).toContainText("You're offline");
+  await expect(page).toHaveURL(/\/profile$/);
 });

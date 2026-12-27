@@ -505,9 +505,10 @@ lint).
   With JS and a service worker, the profile page's "Log in" and "Log out" send
   them first, for up to ~5 s. A waiting hint isn't counted or mentioned: its
   flag belongs to the device. What can't be sent doesn't stop a login, and
-  counts for the account. It does stop a logout: a dialog says how many solves
-  are waiting, and "Log out anyway" deletes them once the logout has gone
-  through, under the send lock.
+  counts for the account. Offline, both open the offline dialog. Online, waiting
+  solves do stop a logout: a dialog says how many solves are waiting, and "Log
+  out anyway" deletes them once the logout has gone through, under the send
+  lock.
 - Cookies change only from the server's response. The service worker has no
   signing key: `server/` never reaches its bundle.
 - After a sync open pages hear about it, so "Saved on this device" gives way to
