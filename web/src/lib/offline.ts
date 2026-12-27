@@ -9,6 +9,9 @@ export const OFFLINE_PUZZLE = "/puzzles/offline";
 /** The page that stands in for any other that can't be reached. */
 export const OFFLINE_PAGE = "/offline";
 
+/** The address Home's copy is stored under: the page then knows it is one. */
+export const HOME_COPY = "/?offline";
+
 /** The player's list of puzzles to keep; the worker stores the answer. */
 export const DEVICE_LIST = "/api/puzzles";
 
@@ -40,8 +43,9 @@ export function getPuzzleSlug(pathname: string): string | undefined {
   return /^\/puzzles\/([^/]+)$/.exec(pathname)?.[1];
 }
 
-/** Whether a page opens without a connection: a puzzle whose file is saved. */
+/** Whether a page opens without a connection: Home with its copy stored, or a puzzle whose file is saved. */
 export function canOpenOffline(pathname: string, saved: readonly string[]) {
+  if (pathname === "/") return saved.includes(HOME_COPY);
   const slug = getPuzzleSlug(pathname);
   return slug !== undefined && saved.includes(getPuzzleFileHref(slug));
 }

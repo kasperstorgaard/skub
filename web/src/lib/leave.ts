@@ -11,7 +11,9 @@ export function leave(target: string) {
 /** A `leave` that does nothing once the player has taken a way on themselves; call it as the page is shown. */
 export function watchLeave(): typeof leave {
   let isLeaving = false;
-  document.addEventListener("click", ({ target }) => {
+  document.addEventListener("click", ({ target, defaultPrevented }) => {
+    // Answered in place, as by the offline dialog
+    if (defaultPrevented) return;
     const element = target as Element;
     // A click outside a dialog lands on the dialog itself; some close on it
     if (element.closest("a[href]") || element.matches("dialog[data-closes]")) {

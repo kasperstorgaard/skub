@@ -14,6 +14,8 @@ import Layout from "@/layouts/layout.astro";
 import { getAvailableEntries, getTodaysPuzzle } from "@/server/puzzles.ts";
 
 const { profile, progress } = Astro.locals.player;
+// The copy the service worker keeps for opening Home offline
+const offlineCopy = Astro.url.searchParams.has("offline");
 const tutorialDone = isTutorialDone(profile, progress);
 
 const [dailyPuzzle, recommendedPuzzle, entries] = await Promise.all([
@@ -31,7 +33,7 @@ const letters = [..."Skub"];
 const { onboardingLevel } = recommendedPuzzle;
 ---
 
-<Layout>
+<Layout offlineCopy={offlineCopy}>
   <Main className="max-lg:row-span-full items-stretch place-content-stretch">
     <Header />
 

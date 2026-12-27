@@ -5,6 +5,7 @@ import {
   getOfflineTarget,
   getPuzzleFileHref,
   getPuzzleSlug,
+  HOME_COPY,
   OFFLINE_PAGE,
   OFFLINE_PUZZLE,
   PUZZLE_CACHE,
@@ -21,7 +22,7 @@ const CACHE = getCacheName(version);
 // The cache of the build each tab runs on, by client id
 const TABS = "skub-tabs";
 // The player's and the build's pages, standing in for those out of reach
-const DOCUMENTS = [OFFLINE_PAGE, OFFLINE_PUZZLE];
+const DOCUMENTS = [HOME_COPY, OFFLINE_PAGE, OFFLINE_PUZZLE];
 // Tunnels hang rather than fail: past this, in ms, a page is out of reach
 const PAGE_TIMEOUT = 3000;
 // Holds the id of the last write those may not show yet
@@ -109,12 +110,14 @@ async function save(slugs: string[]) {
   }
 }
 
-/** The offline puzzle page for a saved puzzle's URL, else the offline page. */
+/** Home's copy for Home, the offline puzzle page for a saved puzzle's URL, else the offline page. */
 async function standIn(url: string) {
-  const slug = getPuzzleSlug(new URL(url).pathname);
+  const { pathname } = new URL(url);
+  const slug = getPuzzleSlug(pathname);
   const puzzles = await caches.open(PUZZLE_CACHE);
   const isSaved = slug && (await puzzles.match(getPuzzleFileHref(slug)));
   const cache = await caches.open(CACHE);
+  if (pathname === "/") return cache.match(HOME_COPY);
   return cache.match(isSaved ? OFFLINE_PUZZLE : OFFLINE_PAGE);
 }
 

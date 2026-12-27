@@ -1,7 +1,13 @@
 // Without a connection, what needs one is greyed, and opens a dialog over the page.
 import { readDevice } from "@/lib/next-puzzle.ts";
-import { needsConnection, needsConnectionToSend } from "@/lib/offline.ts";
+import {
+  HOME_COPY,
+  needsConnection,
+  needsConnectionToSend,
+} from "@/lib/offline.ts";
 import { showOfflineDialog } from "@/lib/show-offline-dialog.ts";
+
+type IsShut = (link: HTMLAnchorElement) => boolean;
 
 /** Opens the offline dialog, one at a time. */
 function makeDialog(signal: AbortSignal) {
@@ -26,10 +32,7 @@ function makeDialog(signal: AbortSignal) {
 }
 
 /** Whether a click is one for the guard: the header's button, or a link that can't open. */
-function isShutClick(
-  event: MouseEvent,
-  isShut: (link: HTMLAnchorElement) => boolean,
-) {
+function isShutClick(event: MouseEvent, isShut: IsShut) {
   const { button, metaKey, ctrlKey, shiftKey, altKey } = event;
   const isModified = metaKey || ctrlKey || shiftKey || altKey;
   // Prevented: the page has its own answer to this link
@@ -51,7 +54,7 @@ function isShutSubmit(event: SubmitEvent) {
   return needsConnectionToSend({ method, action }, location.href);
 }
 
-function greyLinks(isShut: (link: HTMLAnchorElement) => boolean) {
+function greyLinks(isShut: IsShut) {
   for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     link.toggleAttribute("data-needs-connection", isShut(link));
   }
@@ -65,12 +68,42 @@ function ungreyLinks() {
   }
 }
 
+/** Opens the dialog in place of a link or a form that can't get through. */
+function answerTaps(
+  isShut: IsShut,
+  open: () => void,
+  { signal }: AbortController,
+) {
+  const answer = (event: Event) => {
+    event.preventDefault();
+    open();
+  };
+  document.addEventListener(
+    "click",
+    (event) => isShutClick(event, isShut) && answer(event),
+    { signal },
+  );
+  document.addEventListener(
+    "submit",
+    (event) => isShutSubmit(event) && answer(event),
+    { signal },
+  );
+}
+
+/** The saved puzzle files, and Home's copy when it is stored. */
+async function readSaved() {
+  const { saved } = await readDevice();
+  return (await caches.match(HOME_COPY)) ? [...saved, HOME_COPY] : saved;
+}
+
 export async function guardLinks() {
   // Read ahead: a click has to be decided on the spot
-  const { saved } = await readDevice();
+  const saved = await readSaved();
   const root = document.documentElement.dataset;
+  // Home's copy is offline whatever the browser says, until it is left
+  const isCopy = root.copy !== undefined;
   // Back meanwhile, or another call got here first
-  if (navigator.onLine || root.offline !== undefined) return;
+  if ((navigator.onLine && !isCopy) || root.offline !== undefined) return;
 
   const listeners = new AbortController();
   const { open, close } = makeDialog(listeners.signal);
@@ -88,27 +121,12 @@ export async function guardLinks() {
     delete root.offline;
   };
 
-  document.addEventListener(
-    "click",
-    (event) => {
-      if (!isShutClick(event, isShut)) return;
-      event.preventDefault();
-      open();
-    },
-    listeners,
-  );
-  document.addEventListener(
-    "submit",
-    (event) => {
-      if (!isShutSubmit(event)) return;
-      event.preventDefault();
-      open();
-    },
-    listeners,
-  );
-  addEventListener("online", stop, listeners);
-  // A page brought back from history may have missed `online`
-  addEventListener("pageshow", () => navigator.onLine && stop(), listeners);
+  answerTaps(isShut, open, listeners);
+  if (!isCopy) {
+    addEventListener("online", stop, listeners);
+    // A page brought back from history may have missed `online`
+    addEventListener("pageshow", () => navigator.onLine && stop(), listeners);
+  }
 
   greyLinks(isShut);
   observer.observe(document.body, { childList: true, subtree: true });
