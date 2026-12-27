@@ -417,6 +417,8 @@ clears its caches ([rollback](#rollback)), and offline play is checked by hand
 on an iPhone, as no test runs it in Safari:
 
 - A puzzle and a hint work offline, and the solve is sent once back online.
+- The app opens on Home offline, a tap on something greyed opens the dialog over
+  the page, and all of it goes by itself once back online.
 - "Continue where you were going" gets there on a very slow connection.
 - A tab that slept while its solve was sent doesn't keep saying "Saved on this
   device".
