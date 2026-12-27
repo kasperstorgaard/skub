@@ -1,5 +1,10 @@
 import { deleteCookie, getCookies, setCookie } from "@std/http/cookie";
 
+import {
+  encodeStatCounts,
+  parseStatCounts,
+  type StatCounts,
+} from "@/game/stat-counts.ts";
 import { signValue, verifyValue } from "@/server/signed-cookie.ts";
 
 export {
@@ -36,6 +41,8 @@ const COOKIES = {
   hint: { name: "hint_used", maxAge: DAY, httpOnly: false },
   // Signed `{day, slugs}`: the day's puzzles.
   daySet: { name: "day_set", maxAge: DAY, httpOnly: true },
+  // The stats Home last showed: "streak.solved.perfect.pioneer".
+  seenStats: { name: "seen_stats", maxAge: YEAR, httpOnly: true },
 } as const;
 
 type Cookie = (typeof COOKIES)[keyof typeof COOKIES];
@@ -159,6 +166,20 @@ export function setConsentCookie(
 /** Clears the choice, so the banner asks again. */
 export function clearConsentCookie(headers: Headers): void {
   clear(headers, COOKIES.consent);
+}
+
+/** The stats Home last showed, if any. */
+export function getSeenStats(headers: Headers): StatCounts | undefined {
+  return parseStatCounts(read(headers, COOKIES.seenStats) ?? "");
+}
+
+export function setSeenStats(
+  headers: Headers,
+  counts: StatCounts,
+  secure: boolean,
+): void {
+  const value = encodeStatCounts(counts);
+  write(headers, COOKIES.seenStats, { value, secure });
 }
 
 /** Whether the puzzle's hint was spent in the last 24 hours. */

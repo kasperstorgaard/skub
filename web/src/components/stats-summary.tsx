@@ -1,27 +1,36 @@
 import { clsx } from "clsx/lite";
+import type { CSSProperties } from "preact";
 
 import type { UserScore } from "@/game/score.ts";
+import {
+  type CountUp,
+  getCountUps,
+  getStatCounts,
+  type StatCounts,
+} from "@/game/stat-counts.ts";
 import type { UserStats } from "@/game/streak.ts";
 import { formatNumber } from "@/lib/format.ts";
 
-// A Flash solve counts as solved here, no kind of its own.
 const STAR_LABELS = {
   solve: "Solved",
   perfect: "Perfect",
   first: "Pioneer",
 } as const;
-const STAT_KINDS = ["solve", "perfect", "first"] as const;
+const STAR_KINDS = ["solve", "perfect", "first"] as const;
 
 type Props = {
   stats: Pick<UserStats, "currentStreak">;
   userScore: UserScore;
+  /** The counts last shown here: those that went up since count up. */
+  seen?: StatCounts;
   className?: string;
 };
 
 /** The streak and the stars earned, each a number over its label. */
-export function StatsSummary({ stats, userScore, className }: Props) {
-  const counts = { ...userScore, solve: userScore.solve + userScore.flash };
-  const stars = STAT_KINDS.filter((kind) => counts[kind] > 0);
+export function StatsSummary({ stats, userScore, seen, className }: Props) {
+  const counts = getStatCounts(stats, userScore);
+  const ups = seen ? getCountUps(counts, seen) : {};
+  const stars = STAR_KINDS.filter((kind) => counts[kind] > 0);
 
   return (
     <div
@@ -31,9 +40,7 @@ export function StatsSummary({ stats, userScore, className }: Props) {
       )}
     >
       <dl role="group" aria-label="Streak" className="flex flex-col m-0">
-        <dd className="m-0 text-4 font-semibold leading-flat tracking-wide text-brand">
-          {stats.currentStreak}
-        </dd>
+        <Count value={counts.streak} up={ups.streak} className="text-brand" />
         <dt className="text-2 text-text-2">Streak</dt>
       </dl>
 
@@ -41,14 +48,41 @@ export function StatsSummary({ stats, userScore, className }: Props) {
         <dl className="flex gap-fl-2 m-0 items-end">
           {stars.map((kind) => (
             <div key={kind} className="flex flex-col">
-              <dd className="m-0 text-4 font-semibold tracking-wide leading-flat text-text-1">
-                {formatNumber(counts[kind])}
-              </dd>
+              <Count
+                value={counts[kind]}
+                up={ups[kind]}
+                className="text-text-1"
+              />
               <dt className="text-2 text-text-2">{STAR_LABELS[kind]}</dt>
             </div>
           ))}
         </dl>
       )}
     </div>
+  );
+}
+
+type CountProps = { value: number; up?: CountUp; className: string };
+
+/** A number; styles.css counts it up from `up.from`. */
+function Count({ value, up, className }: CountProps) {
+  const style = up && {
+    "--from": up.from,
+    "--to": value,
+    "--delay": `${up.delay}ms`,
+    "--duration": `${up.duration}ms`,
+  };
+
+  return (
+    <dd
+      className={clsx(
+        "m-0 text-4 font-semibold tracking-wide leading-flat",
+        up && "count-up",
+        className,
+      )}
+      style={style as CSSProperties}
+    >
+      <span>{formatNumber(value)}</span>
+    </dd>
   );
 }
