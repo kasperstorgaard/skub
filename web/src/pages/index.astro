@@ -77,15 +77,15 @@ const { onboardingLevel } = recommendedPuzzle;
         </li>
       </ul>
 
-      {/* Each under its card's column */}
-      <div class="grid grid-cols-[repeat(2,1fr)] gap-fl-4">
-        <a href="/puzzles" class="btn place-self-start" data-size="lg">
+      {/* Each under its card and as wide on a phone, or stacked where that is too narrow */}
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(max(8.5rem,40%),1fr))] gap-x-fl-4 gap-y-fl-2">
+        <a href="/puzzles" class="btn lg:place-self-start max-lg:min-w-0 max-lg:px-2 max-lg:text-2" data-size="lg">
           All puzzles <Icon icon={ArrowRight} />
         </a>
 
         {/* Offline there is one stored Home, with one puzzle */}
         {tutorialDone && !onboardingLevel && (
-          <a href={`/?not=${recommendedPuzzle.slug}`} class="btn place-self-start in-data-offline:hidden" data-size="lg" data-variant="quiet">
+          <a href={`/?not=${recommendedPuzzle.slug}`} class="btn lg:place-self-start max-lg:min-w-0 max-lg:px-2 max-lg:text-2 in-data-offline:hidden" data-size="lg" data-variant="quiet">
             <Icon icon={Shuffle} /> Shuffle
           </a>
         )}
