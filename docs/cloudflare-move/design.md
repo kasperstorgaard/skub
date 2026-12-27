@@ -378,9 +378,11 @@ Spike: [offline-sw](spikes/offline-sw.md).
   Fetched on install, and again after the next page that loads when the worker
   has seen a write (any non-GET, or `/auth/`) or a copy is from another UTC day
   than that page (their `Date` headers). The write is noted in Cache Storage, so
-  it survives the worker being stopped. It runs after the page is answered. A
-  copy from another build than the worker's isn't stored, as its files aren't on
-  the device; that build's own worker stores it.
+  it survives the worker being stopped. It runs after the page is answered; one
+  given up on doesn't count, so on a connection that is always slow they wait
+  for a page that has no limit. A copy from another build than the worker's
+  isn't stored, as its files aren't on the device; that build's own worker
+  stores it.
 - **Puzzle files:** `/api/puzzles/<slug>` is what a board is made from: the same
   for every player and build, released puzzles only. The device keeps them in
   one cache that every build shares, fetched once and never again, as a released
