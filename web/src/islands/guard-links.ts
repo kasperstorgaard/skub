@@ -7,6 +7,8 @@ import {
 } from "@/lib/offline.ts";
 import { showOfflineDialog } from "@/lib/show-offline-dialog.ts";
 
+type IsShut = (link: HTMLAnchorElement) => boolean;
+
 /** Opens the offline dialog, one at a time. */
 function makeDialog(signal: AbortSignal) {
   let shown: HTMLDialogElement | undefined;
@@ -30,10 +32,7 @@ function makeDialog(signal: AbortSignal) {
 }
 
 /** Whether a click is one for the guard: the header's button, or a link that can't open. */
-function isShutClick(
-  event: MouseEvent,
-  isShut: (link: HTMLAnchorElement) => boolean,
-) {
+function isShutClick(event: MouseEvent, isShut: IsShut) {
   const { button, metaKey, ctrlKey, shiftKey, altKey } = event;
   const isModified = metaKey || ctrlKey || shiftKey || altKey;
   // Prevented: the page has its own answer to this link
@@ -55,7 +54,7 @@ function isShutSubmit(event: SubmitEvent) {
   return needsConnectionToSend({ method, action }, location.href);
 }
 
-function greyLinks(isShut: (link: HTMLAnchorElement) => boolean) {
+function greyLinks(isShut: IsShut) {
   for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     link.toggleAttribute("data-needs-connection", isShut(link));
   }
@@ -67,6 +66,28 @@ function ungreyLinks() {
   )) {
     delete link.dataset.needsConnection;
   }
+}
+
+/** Opens the dialog in place of a link or a form that can't get through. */
+function answerTaps(
+  isShut: IsShut,
+  open: () => void,
+  { signal }: AbortController,
+) {
+  const answer = (event: Event) => {
+    event.preventDefault();
+    open();
+  };
+  document.addEventListener(
+    "click",
+    (event) => isShutClick(event, isShut) && answer(event),
+    { signal },
+  );
+  document.addEventListener(
+    "submit",
+    (event) => isShutSubmit(event) && answer(event),
+    { signal },
+  );
 }
 
 /** The saved puzzle files, and Home's copy when it is stored. */
@@ -100,24 +121,7 @@ export async function guardLinks() {
     delete root.offline;
   };
 
-  document.addEventListener(
-    "click",
-    (event) => {
-      if (!isShutClick(event, isShut)) return;
-      event.preventDefault();
-      open();
-    },
-    listeners,
-  );
-  document.addEventListener(
-    "submit",
-    (event) => {
-      if (!isShutSubmit(event)) return;
-      event.preventDefault();
-      open();
-    },
-    listeners,
-  );
+  answerTaps(isShut, open, listeners);
   if (!isCopy) {
     addEventListener("online", stop, listeners);
     // A page brought back from history may have missed `online`
