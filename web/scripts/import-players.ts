@@ -29,6 +29,9 @@ const [file] = positionals;
 if (!file || !values.to) {
   throw new Error("Usage: import-players <file> --to <origin> [--confirm]");
 }
+const endpoint = new URL("/api/import", values.to);
+// The secret is a header: never in the clear.
+if (endpoint.protocol !== "https:") throw new Error("--to must be https");
 
 const puzzles = readdirSync(CORPUS)
   .filter((name) => name.endsWith(".md"))
@@ -40,7 +43,7 @@ const lines = readFileSync(file, "utf8")
 const { solves, unknownPuzzles } = readBackup(lines, puzzles);
 
 report();
-if (values.confirm) await send(new URL("/api/import", values.to));
+if (values.confirm) await send(endpoint);
 else console.log("\nNothing sent. Add --confirm to send.");
 
 function report() {
