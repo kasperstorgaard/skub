@@ -353,13 +353,14 @@ After the switch, delete the Deno app entirely:
   - Idempotent: a solve stored already changes nothing; scores rebuilt.
   - Bots dropped.
   - Auth sessions and the legacy-session index (legacy session id → player id)
-    are written by the last import only, as the browser doesn't send the old
-    cookies to `next`
+    come along every time, and the script checks that each one logs in the right
+    player
     ([decision 61](decisions.md#61-legacy-cookies-keep-every-player-at-the-switch)).
 - **Log in on `next` to see your real account.** The `auth` sub→userId mapping
   moves with the data, and wins over a login made on `next` before the first
   import.
-- **Writes made on `next` stay there** and never flow back.
+- **Writes made on `next` are test data.** They never flow back, the Deno app's
+  data wins, and they are gone at the switch.
 - `next.skub.app` is a separate URL, not a feature flag on `skub.app`, so
   nothing new stands in front of production.
 
@@ -431,7 +432,7 @@ on an iPhone, as no test runs it in Safari:
 1. **Read-only window.** Turn on read-only mode on the Deno app. Players can
    still read and play; writes are refused.
 2. **Final backup** of Deno KV, with `deno/scripts/backup-kv.ts`.
-3. **Final import** into the DOs, sessions included.
+3. **Final import** into the DOs, emptied first: until now they held test data.
 4. **Verify counts:** every solution, player and star in the backup is in the
    new app, apart from the skips the script names.
 5. **Verify the drain:** the import's outbox has fully drained into the PlayerDO
