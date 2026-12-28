@@ -125,8 +125,8 @@ and the [spike](spikes/entity-dos.md).
 - **RegistryDO** (one): the PlayerDO's outbox appends each new player once
   (append-only, off the request path). The preview reset finds players from it.
 - **Auth:** one AuthDO, a directory: indexed tables of Auth0 `sub` → player id
-  (set once; a lost race gets the existing id) and legacy session id → player
-  id, written by the import
+  (set once; a lost race gets the existing id; only the import overwrites it)
+  and legacy session id → player id, written by the import
   ([65](decisions.md#65-sql-native-shapes-not-kv-workarounds)). `oauth_state`
   and the PKCE verifier live in a short-lived signed httpOnly cookie, cleared on
   the callback; no store object.

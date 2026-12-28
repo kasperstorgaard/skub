@@ -386,10 +386,12 @@ them (see [decisions.md](decisions.md#25-retro-themes-are-cut)).
 
 ## Data moves whole
 
-Every non-bot `user` record moves, anonymous players with only a profile (name,
-theme, skill, draft) and no solutions included, with their solutions, scores,
-ratings, feedback and login. Solution, player and score totals match the Deno
-app's at the switch. The ~1M bot `user` records stay behind.
+Every player who has solved a puzzle or logged in moves, with their name, theme,
+draft, solutions, scores, ratings, feedback and login. Players with only a
+profile are still open ([step 6](#6-platform)). Every solution, player and star
+in the last backup is in the new app at the switch, except solves of removed
+puzzles and a player's repeat of a path they already have. The ~1M bot `user`
+records stay behind.
 
 ## The switch criterion
 
@@ -429,13 +431,14 @@ on an iPhone, as no test runs it in Safari:
 1. **Read-only window.** Turn on read-only mode on the Deno app. Players can
    still read and play; writes are refused.
 2. **Final backup** of Deno KV, with `deno/scripts/backup-kv.ts`.
-3. **Final import** into the DOs, sessions included. Then delete the import
-   secret from the Worker: whoever holds it could log in as anyone.
-4. **Verify counts:** solutions, players and score totals match the backup.
+3. **Final import** into the DOs, sessions included.
+4. **Verify counts:** every solution, player and star in the backup is in the
+   new app, apart from the skips the script names.
 5. **Verify the drain:** the import's outbox has fully drained into the PlayerDO
-   projections. Check: every PlayerDO's solve projection count equals its
+   projections. Check: every PlayerDO's solve projection holds at least its
    solutions in the backup, and no outbox row is pending or dead. DNS waits for
-   this, or streaks would read short.
+   this, or streaks would read short. Then delete the import secret from the
+   Worker: whoever holds it could log in as anyone.
 6. **Cookie continuity check:** replay a real-format legacy cookie set against
    the final-import data ([harness](harness.md#cookie-continuity-check)). Same
    player, same streak, still logged in, new session cookie set.

@@ -269,10 +269,11 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 ## KV → SQL import
 
-- **What:** a script that reads the hourly backup (JSONL) and writes SQL: bots
-  dropped, the four solution index copies deduplicated to one row, scores
-  rebuilt, `auth` sub→playerId and sessions into the PlayerDO, editor drafts
-  into the player's profile. A replay through the outbox
+- **What:** a script that reads the hourly backup (JSONL) and posts it to an
+  endpoint on the new app, which answers only while the import secret is set.
+  Bots dropped, one of the four solution copies read, scores rebuilt, `auth`
+  sub→playerId and sessions into the PlayerDO, editor drafts into the player's
+  profile. A replay through the outbox
   ([decision 60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)):
   batched per PuzzleDO, profiles per player, chunked. Idempotent
   (`ON CONFLICT
@@ -281,8 +282,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   so bugs show on real players' data, and once more at the switch. Run by hand
   ([decision 85](decisions.md#85-the-import-is-run-by-hand)).
 - **When:** step 6.
-- **Done when:** after an import, solution, player and score totals match the
-  backup, and a second import of the same backup changes nothing.
+- **Done when:** after an import, every solution, player and star in the backup
+  is in the new app, apart from the skips the script names, and a second import
+  of the same backup changes nothing.
 
 ## Deno cookie fixtures
 
