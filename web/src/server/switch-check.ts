@@ -24,40 +24,30 @@ export async function answerSwitchCheck(
   }
 }
 
-const RECOGNISED = {
-  "legacy-session": "You're logged in, through your old login cookie.",
-  "legacy-user":
-    "You're recognised without a login, through your old user_id cookie.",
-  session:
-    "You're known by this new app's own cookie, not an old one, so this says nothing about the switch.",
-  new: "You're not recognised.",
-};
-
-/** What the check found, in plain words. */
+/** What the check found, one fact per line. */
 export function describeSwitch({
   source,
   staleAuthSession,
+  isLoggedIn,
   hasData,
   name,
   solved,
 }: Pick<Identity, "source" | "staleAuthSession"> & {
+  /** As a normal page decides it: the record has an email. */
+  isLoggedIn: boolean;
   hasData: boolean;
   name?: string;
   solved: number;
 }): string {
-  const lines = ["Skub switch check (a temporary page)", ""];
-  if (staleAuthSession) {
-    lines.push(
-      "Your old login cookie was sent but not recognised. This is the failure this page is here to catch.",
-    );
-  }
-  lines.push(RECOGNISED[source]);
+  // What this page is here to catch, so it wins over a login by `user_id`
+  const isLoginLost =
+    staleAuthSession || (source === "legacy-session" && !isLoggedIn);
+  let login = isLoggedIn ? "yes" : "no";
+  if (isLoginLost) login = "no, your old login was not recognised";
 
-  if (source === "new") {
-    if (!staleAuthSession) lines.push("No old cookie came with this visit.");
-  } else if (!hasData) {
-    lines.push("No saved data was found for you here.");
-  } else {
+  const lines = [`Logged in: ${login}`];
+  if (!hasData) lines.push("No saved data found");
+  else {
     if (name) lines.push(`Name: ${name}`);
     lines.push(`Puzzles solved: ${solved}`);
   }

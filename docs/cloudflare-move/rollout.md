@@ -449,7 +449,9 @@ on an iPhone, as no test runs it in Safari:
    Right before and right after, import logins and sessions alone from a new
    backup, for whoever logged in since step 2. Before matters most: a session
    the new app doesn't know yet has its cookie cleared. Then delete the import
-   secret from the Worker: whoever holds it could log in as anyone.
+   secret from the Worker: whoever holds it could log in as anyone. Delete the
+   `skub.app/switch-check` route too; the page and its middleware branch go with
+   cleanup.
 8. **Check** the perf budgets on `skub.app`: GET TTFB ≤ 150 ms warm from EU,
    solve POST ≤ 400 ms.
 

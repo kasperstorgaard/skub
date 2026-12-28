@@ -12,6 +12,7 @@ export const GET: APIRoute = ({ locals }) => {
       ...locals.identity,
       // Only a profile read from a stored record is stamped
       hasData: profile.syncedAt !== undefined,
+      isLoggedIn: Boolean(profile.email),
       name: profile.name,
       solved: stats.totalSolves,
     }),

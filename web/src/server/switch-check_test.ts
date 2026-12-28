@@ -31,59 +31,57 @@ test("answers a failed check in plain text", async () => {
   );
 });
 
-test("tells a logged-in player their name and solves", () => {
+test("states the login, name and solves", () => {
   const result = describeSwitch({
     source: "legacy-session",
     staleAuthSession: false,
+    isLoggedIn: true,
     hasData: true,
     name: "Kasper",
     solved: 42,
   });
 
-  assertEquals(
-    result,
-    "Skub switch check (a temporary page)\n\nYou're logged in, through your old login cookie.\nName: Kasper\nPuzzles solved: 42\n",
-  );
+  assertEquals(result, "Logged in: yes\nName: Kasper\nPuzzles solved: 42\n");
 });
 
-test("says an old login failed, and what still recognised the player", () => {
+test("counts a stale login as lost, even when logged in by user_id", () => {
   const result = describeSwitch({
     source: "legacy-user",
     staleAuthSession: true,
+    isLoggedIn: true,
     hasData: true,
     solved: 3,
   });
 
   assertEquals(
     result,
-    "Skub switch check (a temporary page)\n\nYour old login cookie was sent but not recognised. This is the failure this page is here to catch.\nYou're recognised without a login, through your old user_id cookie.\nPuzzles solved: 3\n",
+    "Logged in: no, your old login was not recognised\nPuzzles solved: 3\n",
   );
 });
 
-test("says when nothing is saved for an old user_id", () => {
+test("counts a login without an email as lost", () => {
+  const result = describeSwitch({
+    source: "legacy-session",
+    staleAuthSession: false,
+    isLoggedIn: false,
+    hasData: true,
+    solved: 7,
+  });
+
+  assertEquals(
+    result,
+    "Logged in: no, your old login was not recognised\nPuzzles solved: 7\n",
+  );
+});
+
+test("says when nothing is saved", () => {
   const result = describeSwitch({
     source: "legacy-user",
     staleAuthSession: false,
+    isLoggedIn: false,
     hasData: false,
     solved: 0,
   });
 
-  assertEquals(
-    result,
-    "Skub switch check (a temporary page)\n\nYou're recognised without a login, through your old user_id cookie.\nNo saved data was found for you here.\n",
-  );
-});
-
-test("says when no old cookie came", () => {
-  const result = describeSwitch({
-    source: "new",
-    staleAuthSession: false,
-    hasData: false,
-    solved: 0,
-  });
-
-  assertEquals(
-    result,
-    "Skub switch check (a temporary page)\n\nYou're not recognised.\nNo old cookie came with this visit.\n",
-  );
+  assertEquals(result, "Logged in: no\nNo saved data found\n");
 });
