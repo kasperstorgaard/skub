@@ -33,7 +33,7 @@ script reads such a file and sends it to the new app, which stores it.
 | Sessions | Only in the last import, so nobody has to log in again. Before that they are no use, as the browser doesn't send them to the test address |
 | Ratings and feedback | Kept, without emailing any of it again |
 
-- **Left behind:** logins under way, and the million bot records, which the file
+- **Left behind:** logins being made at that moment, and the million bot records, which the file
   doesn't have.
 - **What can't be placed** is listed by the script, not dropped silently.
 
@@ -44,11 +44,11 @@ Counted in the file of 2026-12-28, 08:00 UTC: 20,102 solutions by 1,301 players,
 
 - **Stars agree.** Scored the new app's way, all 10,891 results of a player on a
   puzzle come out as the old app has them.
-- **464 solutions have no player,** only a name: the first month's, until
-  2026-03-06. They stay on their puzzles' solution pages, and their 344 paths
-  count as found, as now. They give nobody stars, as now.
-- **72 solutions are on nine puzzles that were removed** in February 2026. They
-  stay behind, as no page shows them.
+- **392 solutions have no player,** only a name: the first month's, until
+  2026-03-06. They stay on their puzzles' solution pages, and the 313 paths only
+  they found count as found, as now. They give nobody stars, as now.
+- **72 more, also without a player, are on nine puzzles that were removed** in
+  February 2026. They stay behind, as no page shows them.
 - **One player has the same path twice** on a puzzle. The older one is kept.
 
 ## When both apps have something
