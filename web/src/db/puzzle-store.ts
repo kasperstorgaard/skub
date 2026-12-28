@@ -231,18 +231,17 @@ function importSolve(
   puzzle: ImportInput["puzzle"],
 ): boolean {
   const { id, moves, flash, isFirst, level } = imported;
-  const played = level
-    ? moves.slice(getStartLength(puzzle.minMoves, level))
-    : moves;
-  const path = getCanonicalMoveKey(played);
+  // A full solve has the puzzle's own level, which has no start to leave out.
+  const path = getCanonicalMoveKey(moves);
   // `first` is the old app's: the player has already seen it.
   const stars = getSolveScore(puzzle, level ?? getLevel(puzzle.minMoves), {
-    moves: played.length,
+    moves: moves.length,
     isNewPath: isFirst,
     flash,
   });
   // One each: under a shared id, a second solve of a path would be dropped
   const playerId = imported.playerId ?? `unknown:${id}`;
+  if (isFirst && level) dropRepeat(exec, { id, playerId, level, path });
   const inserted = insertSolution(
     exec,
     { ...imported, playerId },
@@ -256,6 +255,31 @@ function importSolve(
     exec("UPDATE solution SET pending = 0 WHERE id = ?", id).toArray();
   }
   return true;
+}
+
+/**
+ * The player's later find of a path they were first to gives way to the
+ * imported first. Its projections stay, outranked by the first's.
+ */
+function dropRepeat(
+  exec: Exec,
+  {
+    id,
+    playerId,
+    level,
+    path,
+  }: { id: string; playerId: string; level: Level; path: string },
+): void {
+  exec(
+    `DELETE FROM solution
+     WHERE player_id = ? AND level = ? AND path = ? AND flash = 0
+       AND first = 0 AND claimed = 0
+       AND NOT EXISTS (SELECT 1 FROM solution WHERE id = ?)`,
+    playerId,
+    level,
+    path,
+    id,
+  ).toArray();
 }
 
 /** A first takes its path over; any other only claims a free one. */

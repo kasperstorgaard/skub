@@ -2405,3 +2405,142 @@ test("a solve after an import finds the player's imported one", () => {
   ).id;
   assertEquals(result, "s1");
 });
+
+test("an imported first replaces the player's own later find of the path", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "tester",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  importSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      puzzle: { minMoves: 1 },
+      solves: [
+        {
+          id: "s3",
+          slug: "ada",
+          playerId: "p1",
+          name: "Ann",
+          moves: [
+            [
+              { x: 0, y: 0 },
+              { x: 0, y: 5 },
+            ],
+          ],
+          flash: false,
+          isFirst: true,
+          at: 1,
+          level: "easy" as const,
+        },
+      ],
+    },
+  );
+
+  const result = db
+    .query("SELECT id, first, claimed FROM solution ORDER BY id")
+    .all();
+  assertEquals(result, [
+    { id: "s1", first: 1, claimed: 0 },
+    { id: "s3", first: 1, claimed: 1 },
+  ]);
+});
+
+test("an import finds a path stored from before levels", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  db.run("UPDATE solution SET level = NULL");
+
+  const result = importSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      puzzle: { minMoves: 1 },
+      solves: [
+        {
+          id: "s2",
+          slug: "ada",
+          playerId: "p1",
+          name: "Ann",
+          moves: [
+            [
+              { x: 0, y: 0 },
+              { x: 0, y: 5 },
+            ],
+          ],
+          flash: false,
+          isFirst: false,
+          at: 1,
+          level: "easy" as const,
+        },
+      ],
+    },
+  );
+  assertEquals(result, { added: 0, skipped: 1 });
+});
