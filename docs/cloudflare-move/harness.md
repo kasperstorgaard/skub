@@ -37,7 +37,6 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 | [KV → SQL import](#kv--sql-import)                                                               | 6        |
 | [Service worker manifest plugin](#service-worker-manifest-plugin)                                | 5        |
 | [Offline e2e](#offline-e2e)                                                                      | 5        |
-| [Import cron](#import-cron)                                                                      | 6        |
 | [Deno cookie fixtures](#deno-cookie-fixtures)                                                    | 2        |
 | [Cookie continuity check](#cookie-continuity-check)                                              | before 7 |
 | [OTLP export](#otlp-export)                                                                      | 6        |
@@ -278,9 +277,10 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   batched per PuzzleDO, profiles per player, chunked. Idempotent
   (`ON CONFLICT
   DO NOTHING` on ids).
-- **Why:** the data moves one way, many times: on every import cron run and once
-  more at the switch.
-- **When:** step 6, with the import cron.
+- **Why:** the data moves one way, many times: about once a day while testing,
+  so bugs show on real players' data, and once more at the switch. Run by hand
+  ([decision 85](decisions.md#85-the-import-is-run-by-hand)).
+- **When:** step 6.
 - **Done when:** after an import, solution, player and score totals match the
   backup, and a second import of the same backup changes nothing.
 
@@ -365,16 +365,6 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **Why:** the outbox and cache are invisible until they fail.
 - **When:** step 5.
 - **Done when:** every scenario passes on the preview.
-
-## Import cron
-
-- **What:** a Cron Trigger on the new app's production Worker that reads the
-  Deno app's hourly backup from GCS and runs the KV → SQL import.
-- **Why:** Kasper tests `next.skub.app` for days before the switch, on near-live
-  data, so bugs show on real players' data.
-- **When:** step 6.
-- **Done when:** `next.skub.app` lags the Deno app by at most one backup, and
-  each run logs its counts.
 
 ## OTLP export
 

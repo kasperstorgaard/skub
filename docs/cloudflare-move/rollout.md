@@ -307,16 +307,16 @@ conventions. Login seeds a session rather than driving Auth0.
 
 - Early Hints for CSS and fonts.
 - The KV import, a replay through the outbox: backup JSONL → SQL, bots dropped,
-  the four solution indexes deduplicated, scores rebuilt, `auth` sub→playerId
-  and sessions into the PlayerDO, editor drafts into the player's profile; every
-  non-bot `user` moves, profile-only anonymous players too. Batched per
-  PuzzleDO, profiles per player, chunked. Checked by counting solutions, players
-  and score totals. The one-way import cron runs it hourly from the backup,
-  keeping `next.skub.app` in sync with the Deno app as the testing period before
-  the switch. It comes only once the app works standalone: basics before data.
-  The import also lands history on levels ([levels.md](levels.md), item 8): a
-  full solve keeps a null level, which reads as the authored one; a Flash solve
-  takes the level its moves left map to.
+  one of the four solution copies read, scores rebuilt, `auth` sub→playerId and
+  sessions into the PlayerDO, editor drafts into the player's profile. Batched
+  per PuzzleDO, profiles per player, chunked. Checked against the backup's
+  solutions, players and stars. A script run by hand
+  ([decision 85](decisions.md#85-the-import-is-run-by-hand)), about once a day
+  while testing. The import also lands history on levels
+  ([levels.md](levels.md), item 8): a full solve is stored with the authored
+  level; a Flash solve has none and counts where its board maps to.
+- Open: players who never solved or logged in are not in the backup. Moving them
+  means reading the bot-heavy `user` records once, before the switch.
 - The cron that creates the next daily's PuzzleDO before release.
 - OTLP tracing.
 - PostHog via `waitUntil`, with the `/ph` proxy kept.
@@ -347,16 +347,18 @@ After the switch, delete the Deno app entirely:
 ## `next.skub.app` and the one-way import
 
 - `next.skub.app` serves the new app's production Worker.
-- **The import cron** reads the Deno app's hourly backup from GCS and merges it
-  into the DOs:
+- **The import** reads the Deno app's hourly backup and merges it into the DOs,
+  run by hand:
   - One-way. Nothing flows back to the Deno app.
-  - Idempotent: `INSERT OR IGNORE` on ids, scores rebuilt.
+  - Idempotent: a solve stored already changes nothing; scores rebuilt.
   - Bots dropped.
   - Auth sessions and the legacy-session index (legacy session id → player id)
-    are written with the players
+    are written by the last import only, as the browser doesn't send the old
+    cookies to `next`
     ([decision 61](decisions.md#61-legacy-cookies-keep-every-player-at-the-switch)).
 - **Log in on `next` to see your real account.** The `auth` sub→userId mapping
-  moves with the data.
+  moves with the data, and wins over a login made on `next` before the first
+  import.
 - **Writes made on `next` stay there** and never flow back.
 - `next.skub.app` is a separate URL, not a feature flag on `skub.app`, so
   nothing new stands in front of production.
@@ -426,8 +428,9 @@ on an iPhone, as no test runs it in Safari:
 
 1. **Read-only window.** Turn on read-only mode on the Deno app. Players can
    still read and play; writes are refused.
-2. **Final backup** of Deno KV.
-3. **Final import** into the DOs.
+2. **Final backup** of Deno KV, with `deno/scripts/backup-kv.ts`.
+3. **Final import** into the DOs, sessions included. Then delete the import
+   secret from the Worker: whoever holds it could log in as anyone.
 4. **Verify counts:** solutions, players and score totals match the backup.
 5. **Verify the drain:** the import's outbox has fully drained into the PlayerDO
    projections. Check: every PlayerDO's solve projection count equals its

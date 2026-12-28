@@ -284,6 +284,7 @@ design in [design.md](design.md).
   rejected. It adds a hop and a moving part in front of production.
 - **Why:** Kasper: "parallel builds, a data transfer/backup one way and a
   feature flag/separate url. Then I can switch when the bugs are eradicated."
+- **Superseded in part by [85](#85-the-import-is-run-by-hand):** no import cron.
 
 ## 19. The authoring tool is ported before the switch, as dev-only pages
 
@@ -869,6 +870,8 @@ design in [design.md](design.md).
   it outlive the switch or guard the new app? Kasper: "The existing tooling
   should be kept, but not new tooling just for parity. The harness was meant as
   a guardrail / help for the new app and the future."
+- **Superseded in part by [85](#85-the-import-is-run-by-hand):** the import cron
+  goes too.
 
 ## 55. Offline caches a set per visit, capped at 50
 
@@ -1651,3 +1654,17 @@ design in [design.md](design.md).
 - **Accepted cost:** it doesn't cover losing the objects themselves, as when the
   Worker or the account is deleted. It has no button either: it is called from
   inside each object.
+
+## 85. The import is run by hand
+
+- **Date:** 2026-12-28
+- **Decision:** a script sends the Deno app's backup file to the new app, about
+  once a day while Kasper tests and once more at the switch. No import cron.
+  Supersedes the cron in [18](#18-transition-nextskubapp-and-a-one-way-import)
+  and [54](#54-a-month-long-port-puzzles-and-bug-fixes-only).
+- **Alternatives:** an hourly Cron Trigger that reads the file from Google Cloud
+  Storage.
+- **Why:** the switch needs a run by hand anyway. The cron would add a Google
+  key to the Worker and code that is thrown away, only to keep the test site at
+  most an hour behind.
+- **Accepted cost:** `next.skub.app` is up to a day behind.
