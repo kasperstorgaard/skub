@@ -1,3 +1,4 @@
+import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
 
 import { auth, newPlayerId, player } from "@/db/store.ts";
@@ -27,7 +28,7 @@ import {
   signProfile,
   signProgress,
 } from "@/server/cookies.ts";
-import { resolveIdentity } from "@/server/identity.ts";
+import { type Identity, resolveIdentity } from "@/server/identity.ts";
 import {
   buildProfile,
   emptyProgress,
@@ -39,6 +40,7 @@ import {
 import { getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 import { withoutOverridden } from "@/server/set-cookies.ts";
+import { answerSwitchCheck } from "@/server/switch-check.ts";
 
 type Keys = Parameters<typeof getProgressCookie>[2];
 
@@ -141,6 +143,23 @@ async function writeCookies(
   }
 }
 
+/** Clears a stale `auth_session`, and refreshes the legacy cookies due. */
+function writeLegacyCookies(
+  out: Headers,
+  identity: Identity,
+  {
+    secure,
+    ...arrived
+  }: { authSessionId?: string; userId?: string; secure: boolean },
+) {
+  if (identity.staleAuthSession) clearLegacyAuthSession(out);
+  const legacy = legacyWrites(identity, identity.playerId, arrived);
+  if (legacy.authSessionId) {
+    setLegacyAuthSessionId(out, legacy.authSessionId, secure);
+  }
+  if (legacy.userId) setLegacyUserId(out, legacy.userId, secure);
+}
+
 /** Today's set from its cookie, or a new one set on `out`. */
 async function readDaySet(
   headers: Headers,
@@ -179,7 +198,10 @@ function withHeaders(upstream: Response, out: Headers): Response {
   return response;
 }
 
-export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
+async function recognise(
+  { request, locals }: APIContext,
+  next: MiddlewareNext,
+) {
   const { cookieSigningKey: secret, secure } = readEnv();
   const manifest = await getPuzzleManifest();
   const keys = { secret, manifest };
@@ -190,6 +212,7 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
     secret,
   );
   const { playerId, source } = identity;
+  locals.identity = identity;
   const progress = await getProgressCookie(request, playerId, keys);
   const rebuilt = await rebuild(
     playerId,
@@ -219,12 +242,14 @@ export const onRequest = defineMiddleware(async ({ request, locals }, next) => {
     had: { profile: rebuilt.hasProfile, progress: rebuilt.hasProgress },
   });
 
-  if (identity.staleAuthSession) clearLegacyAuthSession(out);
-  const legacy = legacyWrites(identity, playerId, { authSessionId, userId });
-  if (legacy.authSessionId) {
-    setLegacyAuthSessionId(out, legacy.authSessionId, secure);
-  }
-  if (legacy.userId) setLegacyUserId(out, legacy.userId, secure);
+  writeLegacyCookies(out, identity, { authSessionId, userId, secure });
 
   return withHeaders(await next(), out);
-});
+}
+
+export const onRequest = defineMiddleware((context, next) =>
+  // Temporary, goes with the switch: same path as every page, cookies dropped
+  context.routePattern === "/switch-check"
+    ? answerSwitchCheck(() => recognise(context, next))
+    : recognise(context, next),
+);
