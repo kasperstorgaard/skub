@@ -37,7 +37,6 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 | [KV → SQL import](#kv--sql-import)                                                               | 6        |
 | [Service worker manifest plugin](#service-worker-manifest-plugin)                                | 5        |
 | [Offline e2e](#offline-e2e)                                                                      | 5        |
-| [Import cron](#import-cron)                                                                      | 6        |
 | [Deno cookie fixtures](#deno-cookie-fixtures)                                                    | 2        |
 | [Cookie continuity check](#cookie-continuity-check)                                              | before 7 |
 | [OTLP export](#otlp-export)                                                                      | 6        |
@@ -270,19 +269,22 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 ## KV → SQL import
 
-- **What:** a script that reads the hourly backup (JSONL) and writes SQL: bots
-  dropped, the four solution index copies deduplicated to one row, scores
-  rebuilt, `auth` sub→playerId and sessions into the PlayerDO, editor drafts
-  into the player's profile. A replay through the outbox
+- **What:** a script that reads the hourly backup (JSONL) and posts it to an
+  endpoint on the new app, which answers only while the import secret is set.
+  Bots dropped, one of the four solution copies read, scores rebuilt, `auth`
+  sub→playerId and sessions into the PlayerDO, editor drafts into the player's
+  profile. A replay through the outbox
   ([decision 60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)):
   batched per PuzzleDO, profiles per player, chunked. Idempotent
   (`ON CONFLICT
   DO NOTHING` on ids).
-- **Why:** the data moves one way, many times: on every import cron run and once
-  more at the switch.
-- **When:** step 6, with the import cron.
-- **Done when:** after an import, solution, player and score totals match the
-  backup, and a second import of the same backup changes nothing.
+- **Why:** the data moves one way, many times: about once a day while testing,
+  so bugs show on real players' data, and once more at the switch. Run by hand
+  ([decision 85](decisions.md#85-the-import-is-run-by-hand)).
+- **When:** step 6.
+- **Done when:** after an import, every solution, player and star in the backup
+  is in the new app, apart from the skips the script names, and a second import
+  of the same backup changes nothing.
 
 ## Deno cookie fixtures
 
@@ -313,6 +315,10 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   is anonymous with a new id, every identity cookie cleared).
 - **Why:** `next.skub.app` is a different host, so old cookies have never met
   the new code before the switch.
+- **On real data:** the import's own check visits the new app with every old
+  session after each import. A `skub.app/switch-check` page, one Worker route on
+  the live domain, shows who a real browser's old cookies log in as. It sets no
+  cookies and the rest of `skub.app` stays on the Deno app.
 - **When:** before step 7, and again in the switch runbook after the final
   import.
 - **Done when:** the assertions pass for an anonymous player, a logged-in
@@ -366,16 +372,6 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **When:** step 5.
 - **Done when:** every scenario passes on the preview.
 
-## Import cron
-
-- **What:** a Cron Trigger on the new app's production Worker that reads the
-  Deno app's hourly backup from GCS and runs the KV → SQL import.
-- **Why:** Kasper tests `next.skub.app` for days before the switch, on near-live
-  data, so bugs show on real players' data.
-- **When:** step 6.
-- **Done when:** `next.skub.app` lags the Deno app by at most one backup, and
-  each run logs its counts.
-
 ## OTLP export
 
 - **What:** Workers OTLP export (HTTP/JSON) to an external backend (open).
@@ -392,8 +388,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **Why:** the switch runbook starts with a read-only window, so the final
   backup holds every write.
 - **When:** before step 7, as a PR on the Deno app.
-- **Done when:** with it on, no KV write happens, and players see plainly that
-  saving is paused.
+- **Done when:** with it on, no KV write happens except logging in, and players
+  see plainly that saving is paused. Logins made meanwhile come along with the
+  extra imports around DNS.
 - **Open:** how it's turned on, and what each write route shows.
 
 ## Dev-only authoring integration

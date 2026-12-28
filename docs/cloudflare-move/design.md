@@ -19,7 +19,7 @@ PR may improve this design, as long as it keeps the rules.
 | Offline        | Hand-written service worker: keeps Home, the offline page, one offline puzzle page and small puzzle files. The page queues offline writes in IndexedDB.                                                                    |
 | Caching        | Shared store reads are not edge-cached. No page is prerendered. Early Hints. Prefetch.                                                                                                                                     |
 | Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                                                                                                       |
-| Cron           | Cron Triggers: the import cron until the switch                                                                                                                                                                            |
+| Cron           | Cron Triggers: creates the next daily's PuzzleDO before release                                                                                                                                                            |
 | Observability  | OTLP export to an external backend. PostHog via `waitUntil`, `/ph` proxy.                                                                                                                                                  |
 | Platform CLI   | `cf` with `cloudflare.config.ts` and `@cloudflare/vite-plugin` v2. No Wrangler.                                                                                                                                            |
 | Toolchain      | Bun (installs, scripts, `bun test`, Playwright), Node ≥ 22.18 for Astro, Vite 8, Oxlint + Oxfmt, TypeScript 7                                                                                                              |
@@ -125,8 +125,8 @@ and the [spike](spikes/entity-dos.md).
 - **RegistryDO** (one): the PlayerDO's outbox appends each new player once
   (append-only, off the request path). The preview reset finds players from it.
 - **Auth:** one AuthDO, a directory: indexed tables of Auth0 `sub` → player id
-  (set once; a lost race gets the existing id) and legacy session id → player
-  id, written by the import
+  (set once; a lost race gets the existing id; only the import overwrites it)
+  and legacy session id → player id, written by the import
   ([65](decisions.md#65-sql-native-shapes-not-kv-workarounds)). `oauth_state`
   and the PKCE verifier live in a short-lived signed httpOnly cookie, cleared on
   the callback; no store object.
@@ -234,9 +234,8 @@ and the [spike](spikes/entity-dos.md).
 - **Puzzle feedback** messages are emailed through the PuzzleDO's outbox, like
   the FeedbackDO's. Calibration reads ratings across PuzzleDOs by bundled slug
   (an offline tool).
-- **Plan:** the account is on the Workers Free plan for DOs (100k rows written
-  per day, hit during the spike). Production needs Workers Paid (~$5/month),
-  true of any design.
+- **Plan:** Workers Paid (~$5/month), true of any design. The Free plan's 100k
+  rows written per day would not take an import.
 
 ## Framework and rendering
 

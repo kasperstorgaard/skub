@@ -206,12 +206,10 @@ difference), and design.md and rollout.md where it changes what they say.
 7. **Progress at the top level.** The progress cookie holds each puzzle's
    highest level solved, with its moves and stars there; the rebuild from the
    store and `getProgress` follow. About 4–8.
-8. **History lands on a level.** Lands with the KV import (rollout step 6),
-   which doesn't exist yet, so it waits for it. The full-solve case is already
-   covered: a null level reads as the authored level. What's left is mapping
-   Flash solves by moves left, with a pure mapper in `game/levels.ts` that the
-   import calls. About 4. The import also writes the per-level all-time rows
-   (`level_best` and `total` in the HighscoreDO), and sets `tutorialDone` for a
+8. **History lands on a level.** Lands with the KV import (rollout step 6). A
+   full solve is stored with the authored level. A Flash solve is stored without
+   one, and `getSolveLevel` places it, so no mapper is needed. The per-level
+   all-time rows follow from the outbox. The import sets `tutorialDone` for a
    player who had a skill level; solves cover the rest by themselves.
 9. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across the
    puzzle page, the solve descriptor and queued solve, the celebration and name
@@ -256,9 +254,9 @@ difference), and design.md and rollout.md where it changes what they say.
     player changes level by opening the puzzle again (until
     [A rolling level](#a-rolling-level), decision 76). Landed. `?variant=flash`,
     stored Flash solves and the Flash star stay; the Flash-to-level mapping
-    (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller, so
-    items 8 and 10 bring the mapper back: the import maps past Flash solves, and
-    10 redirects `?variant=flash` to its level. About 4.
+    (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller, so item
+    10 brings the mapper back: it redirects `?variant=flash` to its level.
+    About 4.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. Landed. About 8.
 14. **Hard mode on the profile page.** The switch. Landed. About 4.

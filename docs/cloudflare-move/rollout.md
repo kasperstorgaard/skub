@@ -307,16 +307,16 @@ conventions. Login seeds a session rather than driving Auth0.
 
 - Early Hints for CSS and fonts.
 - The KV import, a replay through the outbox: backup JSONL → SQL, bots dropped,
-  the four solution indexes deduplicated, scores rebuilt, `auth` sub→playerId
-  and sessions into the PlayerDO, editor drafts into the player's profile; every
-  non-bot `user` moves, profile-only anonymous players too. Batched per
-  PuzzleDO, profiles per player, chunked. Checked by counting solutions, players
-  and score totals. The one-way import cron runs it hourly from the backup,
-  keeping `next.skub.app` in sync with the Deno app as the testing period before
-  the switch. It comes only once the app works standalone: basics before data.
-  The import also lands history on levels ([levels.md](levels.md), item 8): a
-  full solve keeps a null level, which reads as the authored one; a Flash solve
-  takes the level its moves left map to.
+  one of the four solution copies read, scores rebuilt, `auth` sub→playerId and
+  sessions into the PlayerDO, editor drafts into the player's profile. Batched
+  per PuzzleDO, profiles per player, chunked. Checked against the backup's
+  solutions, players and stars. A script run by hand
+  ([decision 85](decisions.md#85-the-import-is-run-by-hand)), about once a day
+  while testing. The import also lands history on levels
+  ([levels.md](levels.md), item 8): a full solve is stored with the authored
+  level; a Flash solve has none and counts where its board maps to.
+- Open: players who never solved or logged in are not in the backup. Moving them
+  means reading the bot-heavy `user` records once, before the switch.
 - The cron that creates the next daily's PuzzleDO before release.
 - OTLP tracing.
 - PostHog via `waitUntil`, with the `/ph` proxy kept.
@@ -347,17 +347,20 @@ After the switch, delete the Deno app entirely:
 ## `next.skub.app` and the one-way import
 
 - `next.skub.app` serves the new app's production Worker.
-- **The import cron** reads the Deno app's hourly backup from GCS and merges it
-  into the DOs:
+- **The import** reads the Deno app's hourly backup and merges it into the DOs,
+  run by hand:
   - One-way. Nothing flows back to the Deno app.
-  - Idempotent: `INSERT OR IGNORE` on ids, scores rebuilt.
+  - Idempotent: a solve stored already changes nothing; scores rebuilt.
   - Bots dropped.
   - Auth sessions and the legacy-session index (legacy session id → player id)
-    are written with the players
+    come along every time, and the script checks that each one logs in the right
+    player
     ([decision 61](decisions.md#61-legacy-cookies-keep-every-player-at-the-switch)).
 - **Log in on `next` to see your real account.** The `auth` sub→userId mapping
-  moves with the data.
-- **Writes made on `next` stay there** and never flow back.
+  moves with the data, and wins over a login made on `next` before the first
+  import.
+- **Writes made on `next` are test data.** They never flow back, the Deno app's
+  data wins, and they are gone at the switch.
 - `next.skub.app` is a separate URL, not a feature flag on `skub.app`, so
   nothing new stands in front of production.
 
@@ -384,15 +387,20 @@ them (see [decisions.md](decisions.md#25-retro-themes-are-cut)).
 
 ## Data moves whole
 
-Every non-bot `user` record moves, anonymous players with only a profile (name,
-theme, skill, draft) and no solutions included, with their solutions, scores,
-ratings, feedback and login. Solution, player and score totals match the Deno
-app's at the switch. The ~1M bot `user` records stay behind.
+Every player who has solved a puzzle or logged in moves, with their name, theme,
+draft, solutions, scores, ratings, feedback and login. Players with only a
+profile are still open ([step 6](#6-platform)). Every solution, player and star
+in the last backup is in the new app at the switch, except solves of removed
+puzzles and a player's repeat of a path they already have. The ~1M bot `user`
+records stay behind.
 
 ## The switch criterion
 
 The switch happens when the bugs are gone, not on a date:
 
+- **Nobody has to log in again.** After the latest import every old session logs
+  in the right player on the new app, and players without a login are recognised
+  by their old cookie ([harness](harness.md#cookie-continuity-check)).
 - `next.skub.app` has run bug-free on real, near-live data.
 - Each app's e2e suite passes, and the copies are in parity.
 - Every row in [parity.md](parity.md) is ported, or marked not kept. That
@@ -425,18 +433,23 @@ on an iPhone, as no test runs it in Safari:
   load ahead).
 
 1. **Read-only window.** Turn on read-only mode on the Deno app. Players can
-   still read and play; writes are refused.
-2. **Final backup** of Deno KV.
-3. **Final import** into the DOs.
-4. **Verify counts:** solutions, players and score totals match the backup.
+   still read, play and log in; other writes are refused.
+2. **Final backup** of Deno KV, with `deno/scripts/backup-kv.ts`.
+3. **Final import** into the DOs, emptied first: until now they held test data.
+4. **Verify counts:** every solution, player and star in the backup is in the
+   new app, apart from the skips the script names.
 5. **Verify the drain:** the import's outbox has fully drained into the PlayerDO
-   projections. Check: every PlayerDO's solve projection count equals its
+   projections. Check: every PlayerDO's solve projection holds at least its
    solutions in the backup, and no outbox row is pending or dead. DNS waits for
    this, or streaks would read short.
 6. **Cookie continuity check:** replay a real-format legacy cookie set against
    the final-import data ([harness](harness.md#cookie-continuity-check)). Same
    player, same streak, still logged in, new session cookie set.
 7. **DNS:** point `skub.app` at the Worker. It's on Cloudflare DNS already.
+   Right before and right after, import logins and sessions alone from a new
+   backup, for whoever logged in since step 2. Before matters most: a session
+   the new app doesn't know yet has its cookie cleared. Then delete the import
+   secret from the Worker: whoever holds it could log in as anyone.
 8. **Check** the perf budgets on `skub.app`: GET TTFB ≤ 150 ms warm from EU,
    solve POST ≤ 400 ms.
 
