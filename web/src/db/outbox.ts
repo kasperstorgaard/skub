@@ -213,3 +213,25 @@ export function revive(exec: Exec, source: OutboxSource): void {
     source.table,
   ).toArray();
 }
+
+export type Undelivered = {
+  /** Pending, and still to be tried. */
+  waiting: number;
+  dead: number;
+};
+
+export function countUndelivered(
+  exec: Exec,
+  source: OutboxSource,
+): Undelivered {
+  const [row] = exec<Undelivered>(
+    `SELECT COUNT(*) - COUNT(a.row_id) + COUNT(CASE a.dead WHEN 0 THEN 1 END) AS waiting,
+       COUNT(CASE a.dead WHEN 1 THEN 1 END) AS dead
+     FROM ${source.table} t
+     LEFT JOIN outbox_attempt a
+       ON a.source = ? AND a.row_id = CAST(t.${source.key} AS TEXT)
+     WHERE t.pending = 1`,
+    source.table,
+  ).toArray();
+  return row;
+}

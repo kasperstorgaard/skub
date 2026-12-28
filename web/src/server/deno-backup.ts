@@ -3,6 +3,7 @@ import { normalizeBoard } from "@/game/board.ts";
 import type { FeedbackSource, Rating } from "@/game/feedback.ts";
 import { formatPuzzle } from "@/game/formatter.ts";
 import { getLevel, type Level } from "@/game/levels.ts";
+import { SCORE_KINDS, type ScoreKind } from "@/game/score.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
 /** One parsed line of the old app's backup; dates are `{ $date: iso }`. */
@@ -45,7 +46,16 @@ export type ImportedFeedback = Rating & {
   at: number;
 };
 
+/** The old app's own stars for a player on a puzzle. */
+export type ImportedScore = {
+  playerId: string;
+  slug: string;
+  kinds: ScoreKind[];
+};
+
 export type Backup = {
+  /** To compare with, never imported. */
+  scores: ImportedScore[];
   solves: ImportedSolve[];
   players: ImportedPlayer[];
   logins: ImportedLogin[];
@@ -97,6 +107,7 @@ export function readBackup(
     logins: readLogins(lines),
     sessions: readSessions(lines),
     feedback: readFeedback(lines),
+    scores: readScores(lines, puzzles),
   };
 }
 
@@ -208,6 +219,21 @@ function readSessions(lines: BackupLine[]): ImportedSession[] {
     const { sub, userId } = value as { sub: string; userId: string };
     return { id: key[1] as string, sub, playerId: userId };
   });
+}
+
+/** On the puzzles the new app knows, in the kinds it still has. */
+function readScores(
+  lines: BackupLine[],
+  puzzles: KnownPuzzle[],
+): ImportedScore[] {
+  const known = new Set(puzzles.map((item) => item.slug));
+  return select(lines, "solution_score_by_user_puzzle", 3)
+    .filter(({ key }) => known.has(key[2] as string))
+    .map(({ key, value }) => ({
+      playerId: key[1] as string,
+      slug: key[2] as string,
+      kinds: SCORE_KINDS.filter((kind) => (value as string[]).includes(kind)),
+    }));
 }
 
 function readFeedback(lines: BackupLine[]): ImportedFeedback[] {

@@ -8,6 +8,7 @@ import * as highscore from "@/db/highscore-store.ts";
 import { highscoreMigrations } from "@/db/highscore-store.ts";
 import {
   drain,
+  countUndelivered,
   nextRun,
   outboxMigration,
   revive,
@@ -170,6 +171,19 @@ export class PuzzleDO extends StoreObject {
     });
   }
 
+  checkSolves(solves: puzzle.ImportInput["solves"]): puzzle.SolvesCheck {
+    return this.read({ missing: solves.length, repeats: 0 }, (exec) =>
+      puzzle.checkSolves(exec, solves),
+    );
+  }
+
+  /** Solves not yet with their player and the ranking; wakes the alarm. */
+  countUndelivered() {
+    return this.read({ waiting: 0, dead: 0 }, (exec) =>
+      countUndelivered(exec, { table: "solution", key: "id" }),
+    );
+  }
+
   sendFeedback(input: puzzle.FeedbackInput): Promise<puzzle.FeedbackResult> {
     return this.write((exec) => puzzle.sendFeedback(exec, input));
   }
@@ -254,6 +268,16 @@ export class PlayerDO extends StoreObject {
     });
   }
 
+  checkPlayer(
+    expected: Parameters<typeof player.checkPlayer>[1],
+  ): player.PlayerCheck {
+    const missing = {
+      isNameWrong: Boolean(expected.player.name),
+      missingSessions: expected.sessions.length,
+    };
+    return this.read(missing, (exec) => player.checkPlayer(exec, expected));
+  }
+
   createSession(session: player.Session): Promise<void> {
     return this.write((exec) => player.createSession(exec, session));
   }
@@ -316,6 +340,25 @@ export class HighscoreDO extends StoreObject {
     return this.write((exec) => highscore.importPlayerNames(exec, players));
   }
 
+  compareScores(
+    scores: Parameters<typeof highscore.compareScores>[1],
+  ): highscore.ScoresCheck {
+    const missing = {
+      lower: scores.map(({ playerId }) => playerId),
+      higher: [],
+    };
+    return this.read(missing, (exec) => highscore.compareScores(exec, scores));
+  }
+
+  listWrongNames(
+    players: Parameters<typeof highscore.listWrongNames>[1],
+  ): string[] {
+    const missing = players.map(({ id }) => id);
+    return this.read(missing, (exec) =>
+      highscore.listWrongNames(exec, players),
+    );
+  }
+
   readTop(level: Level, limit: number): highscore.HighscoreRow[] {
     return this.read([], (exec) => highscore.readTop(exec, level, limit));
   }
@@ -356,6 +399,14 @@ export class AuthDO extends StoreObject {
 
   importDirectory(input: auth.DirectoryImport): Promise<void> {
     return this.write((exec) => auth.importDirectory(exec, input));
+  }
+
+  checkDirectory(expected: auth.DirectoryImport): auth.DirectoryCheck {
+    const missing = {
+      logins: expected.logins.map(({ playerId }) => playerId),
+      sessions: expected.sessions.map(({ playerId }) => playerId),
+    };
+    return this.read(missing, (exec) => auth.checkDirectory(exec, expected));
   }
 
   findLegacySession(id: string): string | undefined {

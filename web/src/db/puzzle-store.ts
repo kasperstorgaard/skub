@@ -145,7 +145,7 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
   }
 
   // A redelivery returns the stored result; a repeat under a new id finds no path.
-  const stored = findSolution(exec, input, { level, path });
+  const stored = findSolution(exec, input, { level, path })!;
   const isRedelivery = stored.id === id;
   return {
     id: stored.id,
@@ -222,6 +222,30 @@ export function importSolves(
     if (importSolve(exec, imported, puzzle)) added++;
   }
   return { added, skipped: solves.length - added };
+}
+
+export type SolvesCheck = { missing: number; repeats: number };
+
+/**
+ * How past solves are stored: a solve not there under its id is a repeat when
+ * its player has the path, else missing.
+ */
+export function checkSolves(
+  exec: Exec,
+  solves: readonly ImportedSolve[],
+): SolvesCheck {
+  let missing = 0;
+  let repeats = 0;
+  for (const { id, playerId, moves, flash, level } of solves) {
+    const stored = findSolution(
+      exec,
+      { id, playerId: playerId ?? `unknown:${id}`, flash },
+      { level, path: getCanonicalMoveKey(moves) },
+    );
+    if (!stored) missing++;
+    else if (stored.id !== id) repeats++;
+  }
+  return { missing, repeats };
 }
 
 /** False when the id or the player's path is already stored. */
@@ -325,9 +349,9 @@ function isPathFree(exec: Exec, level: Level | null, path: string): boolean {
 
 function findSolution(
   exec: Exec,
-  input: SolveInput,
+  input: Pick<SolveInput, "id" | "playerId" | "flash">,
   { level, path }: { level: Level | null; path: string },
-): StoredSolution {
+): StoredSolution | undefined {
   const { id, playerId, flash } = input;
   const [stored] = exec<StoredSolution>(
     `SELECT id, claimed, solve, perfect, first, flash FROM solution

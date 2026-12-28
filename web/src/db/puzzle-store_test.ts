@@ -13,6 +13,7 @@ import {
   readSolution,
   sendFeedback,
   solve,
+  checkSolves,
 } from "./puzzle-store.ts";
 import type { Move } from "@/game/types.ts";
 
@@ -2543,4 +2544,56 @@ test("an import finds a path stored from before levels", () => {
     },
   );
   assertEquals(result, { added: 0, skipped: 1 });
+});
+
+test("a past solve of a path its player already has counts as a repeat", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 1,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = checkSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [
+      {
+        id: "s2",
+        slug: "ada",
+        playerId: "p1",
+        name: "Ann",
+        moves: [
+          [
+            { x: 0, y: 0 },
+            { x: 0, y: 5 },
+          ],
+        ],
+        flash: false,
+        isFirst: false,
+        at: 2,
+        level: "easy" as const,
+      },
+    ],
+  );
+  assertEquals(result, { missing: 0, repeats: 1 });
 });

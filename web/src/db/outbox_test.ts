@@ -2,7 +2,13 @@ import { assertEquals } from "@std/assert";
 import { Database } from "bun:sqlite";
 import { test } from "bun:test";
 
-import { drain, outboxMigration, restore, revive } from "./outbox.ts";
+import {
+  drain,
+  outboxMigration,
+  restore,
+  revive,
+  countUndelivered,
+} from "./outbox.ts";
 
 test("a delivered row is no longer pending", async () => {
   const db = new Database(":memory:");
@@ -216,4 +222,27 @@ test("reviving solutions drops their dead attempts, not feedback's", () => {
 
   const result = db.query("SELECT source FROM outbox_attempt").all();
   assertEquals(result, [{ source: "feedback" }]);
+});
+
+test("a dead row is counted apart from the waiting ones", () => {
+  const db = new Database(":memory:");
+  db.run(outboxMigration[0]);
+  db.run("CREATE TABLE rating (id TEXT PRIMARY KEY, pending INTEGER NOT NULL)");
+  db.run(
+    "INSERT INTO rating VALUES ('new', 1), ('failed', 1), ('dead', 1), ('done', 0)",
+  );
+  db.run(
+    "INSERT INTO outbox_attempt VALUES ('rating', 'failed', 1, 'down', 0, 0)",
+  );
+  db.run(
+    "INSERT INTO outbox_attempt VALUES ('rating', 'dead', 3, 'down', 0, 1)",
+  );
+
+  const result = countUndelivered(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { table: "rating", key: "id" },
+  );
+  assertEquals(result, { waiting: 2, dead: 1 });
 });
