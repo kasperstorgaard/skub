@@ -7,6 +7,7 @@ import {
   type ScoreKind,
   type UserScore,
 } from "@/game/score.ts";
+import type { ImportedScore } from "@/server/deno-backup.ts";
 
 /** The HighscoreDO's schema; `deleteAll()` drops it, and it runs again. */
 export const highscoreMigrations: readonly Migration[] = [
@@ -154,6 +155,48 @@ export function importPlayerNames(
       name,
     ).toArray();
   }
+}
+
+/** The players of the scores that differ, one per differing score. */
+export type ScoresCheck = { lower: string[]; higher: string[] };
+
+/**
+ * Old stars against the ranking's. The old app has one best per puzzle, so a
+ * puzzle's levels count as one here.
+ */
+export function compareScores(
+  exec: Exec,
+  scores: readonly ImportedScore[],
+): ScoresCheck {
+  const result: ScoresCheck = { lower: [], higher: [] };
+  for (const { playerId, slug, kinds } of scores) {
+    const [best] = exec<{ rank: number | null }>(
+      "SELECT MAX(rank) AS rank FROM level_best WHERE player_id = ? AND slug = ?",
+      playerId,
+      slug,
+    ).toArray();
+    const expected = toStarRank(kinds);
+    if ((best.rank ?? 0) < expected) result.lower.push(playerId);
+    if ((best.rank ?? 0) > expected) result.higher.push(playerId);
+  }
+  return result;
+}
+
+/** The players whose ranking name isn't the old app's. */
+export function listWrongNames(
+  exec: Exec,
+  players: readonly { id: string; name: string }[],
+): string[] {
+  return players
+    .filter(({ id, name }) => {
+      const rows = exec(
+        "SELECT 1 FROM player WHERE id = ? AND name = ?",
+        id,
+        name,
+      ).toArray();
+      return rows.length === 0;
+    })
+    .map(({ id }) => id);
 }
 
 export type HighscoreRow = {

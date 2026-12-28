@@ -223,3 +223,19 @@ test("readBackup() turns a feedback date into epoch ms", () => {
 
   assertEquals(result.feedback[0].at, 1000);
 });
+
+test("readBackup() reads a player's stars on a known puzzle", () => {
+  const lines = [
+    {
+      key: ["solution_score_by_user_puzzle", "u1", "ada"],
+      value: ["first", "solve"],
+    },
+    { key: ["solution_score_by_user_puzzle", "u1", "gone"], value: ["solve"] },
+  ];
+
+  const result = readBackup(lines, [{ slug: "ada", minMoves: 8 }]);
+
+  assertEquals(result.scores, [
+    { playerId: "u1", slug: "ada", kinds: ["solve", "first"] },
+  ]);
+});

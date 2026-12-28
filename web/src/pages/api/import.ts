@@ -14,10 +14,10 @@ import { getPuzzle } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
 /** One puzzle's solves, oldest first. */
-type SolvesBody = { slug: string; solves: ImportedSolve[] };
+export type SolvesBody = { slug: string; solves: ImportedSolve[] };
 
 /** A chunk of players: each is a call, and a request has only so many. */
-type PlayersBody = {
+export type PlayersBody = {
   players: (PlayerImport["player"] &
     Pick<PlayerImport, "sessions"> & { id: string })[];
 };

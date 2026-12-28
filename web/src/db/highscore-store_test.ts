@@ -10,6 +10,7 @@ import {
   readTop,
   setPlayerName,
   type HighscoreSolve,
+  compareScores,
 } from "./highscore-store.ts";
 
 test("a projected solve shows up in the ranking", () => {
@@ -412,4 +413,31 @@ test("an imported name replaces the ranking's", () => {
 
   const result = db.query("SELECT name FROM player").all();
   assertEquals(result, [{ name: "Ann" }]);
+});
+
+test("a puzzle's stars are the best of its levels", () => {
+  const db = new Database(":memory:");
+  migrateHighscore((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", slug: "ada", level: "easy", stars: ["flash"] },
+  );
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", slug: "ada", level: "hard", stars: ["solve"] },
+  );
+
+  const result = compareScores(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [{ playerId: "p1", slug: "ada", kinds: ["solve"] }],
+  );
+  assertEquals(result, { lower: [], higher: [] });
 });

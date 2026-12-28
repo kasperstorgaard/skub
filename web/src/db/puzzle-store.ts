@@ -224,6 +224,33 @@ export function importSolves(
   return { added, skipped: solves.length - added };
 }
 
+export type SolvesCheck = { missing: number; repeats: number };
+
+/**
+ * How past solves are stored: by their player, at their level. Under another
+ * id it is a repeat of the path; else it is missing.
+ */
+export function checkSolves(
+  exec: Exec,
+  solves: readonly ImportedSolve[],
+): SolvesCheck {
+  let missing = 0;
+  let repeats = 0;
+  for (const { id, playerId, moves, flash, level } of solves) {
+    const [stored] = exec<{ id: string }>(
+      `SELECT id FROM solution
+       WHERE player_id = ? AND level IS ? AND path = ? AND flash = ?`,
+      playerId ?? `unknown:${id}`,
+      level,
+      getCanonicalMoveKey(moves),
+      flash ? 1 : 0,
+    ).toArray();
+    if (!stored) missing++;
+    else if (stored.id !== id) repeats++;
+  }
+  return { missing, repeats };
+}
+
 /** False when the id or the player's path is already stored. */
 function importSolve(
   exec: Exec,

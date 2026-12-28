@@ -115,6 +115,23 @@ export function importDirectory(
   }
 }
 
+/** The player of each login and session that isn't on them. */
+export type DirectoryCheck = { logins: string[]; sessions: string[] };
+
+export function checkDirectory(
+  exec: Exec,
+  { logins, sessions }: DirectoryImport,
+): DirectoryCheck {
+  return {
+    logins: logins
+      .filter(({ sub, playerId }) => findSub(exec, sub) !== playerId)
+      .map(({ playerId }) => playerId),
+    sessions: sessions
+      .filter(({ id, playerId }) => findLegacySession(exec, id) !== playerId)
+      .map(({ playerId }) => playerId),
+  };
+}
+
 /** Clears a legacy session at logout; a sub mapping is never cleared. Pure on `exec`. */
 export function unlinkLegacySession(exec: Exec, id: string): void {
   exec("DELETE FROM legacy_session WHERE id = ?", id).toArray();

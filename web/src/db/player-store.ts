@@ -178,6 +178,28 @@ export function importPlayer(
   for (const { id, sub } of sessions) createSession(exec, { id, sub, at });
 }
 
+export type PlayerCheck = {
+  isNameWrong: boolean;
+  missingSessions: number;
+  /** Not yet in the registry: still to be told, or given up on. */
+  isUnregistered: boolean;
+};
+
+/** What of the old app's player isn't here. */
+export function checkPlayer(
+  exec: Exec,
+  { player, sessions }: Pick<PlayerImport, "player" | "sessions">,
+): PlayerCheck {
+  const { name } = player;
+  return {
+    isNameWrong: Boolean(name) && getProfile(exec).name !== name,
+    missingSessions: sessions.filter(
+      ({ id, sub }) => getSession(exec, id)?.sub !== sub,
+    ).length,
+    isUnregistered: isRegistrationPending(exec),
+  };
+}
+
 export function deleteSession(exec: Exec, id: string): void {
   exec("DELETE FROM session WHERE id = ?", id).toArray();
 }
