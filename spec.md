@@ -54,7 +54,8 @@ Counted in the file of 2026-12-28, 08:00 UTC: 20,102 solutions by 1,301 players,
 ## When both apps have something
 
 - **The old app wins** on theme, email and draft, until the switch.
-- **Solves made on the new app stay.** If a tester there found a path first and a
+- **Solves made on the new app stay.** A path the same player has in both apps is
+  not added again. If a tester there found a path first and a
   real player had it already, the real player gets the claim. The tester keeps
   the star they saw.
 - **The old app's login wins too.** Someone who logged in on the new app before

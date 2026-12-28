@@ -58,6 +58,26 @@ test("readBackup() gives a Flash solve no level", () => {
   assertEquals(result.solves[0].level, null);
 });
 
+test("readBackup() keeps who found a path first", () => {
+  const lines = [
+    {
+      key: ["solutions_by_puzzle", "ada", "01arz3ndektsv4rrffq69g5fav"],
+      value: {
+        id: "01arz3ndektsv4rrffq69g5fav",
+        puzzleSlug: "ada",
+        name: "Bo",
+        moves: [],
+        userId: "u1",
+        first: true,
+      },
+    },
+  ];
+
+  const result = readBackup(lines, [{ slug: "ada", minMoves: 8 }]);
+
+  assertEquals(result.solves[0].isFirst, true);
+});
+
 test("readBackup() keeps a solve that has no player", () => {
   const lines = [
     {
@@ -144,6 +164,27 @@ test("readBackup() counts finished onboarding as a done tutorial", () => {
   const result = readBackup(lines, []);
 
   assertEquals(result.players[0].tutorialDone, true);
+});
+
+test("readBackup() leaves the tutorial unset when it isn't done", () => {
+  const lines = [
+    {
+      key: ["user", "u1"],
+      value: { id: "u1", skillLevel: null, onboarding: "started" },
+    },
+  ];
+
+  const result = readBackup(lines, []);
+
+  assertEquals("tutorialDone" in result.players[0], false);
+});
+
+test("readBackup() takes a player's id from the key", () => {
+  const lines = [{ key: ["user", "u1"], value: { name: "Bo" } }];
+
+  const result = readBackup(lines, []);
+
+  assertEquals(result.players[0].id, "u1");
 });
 
 test("readBackup() writes a draft as markdown, for a player with no record", () => {

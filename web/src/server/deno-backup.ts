@@ -28,7 +28,7 @@ export type ImportedSolve = {
 export type ImportedPlayer = { id: string; name?: string } & Pick<
   ProfilePatch,
   "theme" | "email" | "draft"
-> & { tutorialDone: boolean };
+> & { tutorialDone?: true };
 
 export type ImportedLogin = { sub: string; playerId: string };
 
@@ -66,7 +66,6 @@ type StoredSolution = {
 };
 
 type StoredUser = {
-  id: string;
   name?: string;
   theme?: string;
   email?: string;
@@ -161,28 +160,30 @@ function readPlayers(lines: BackupLine[]): ImportedPlayer[] {
   const players = new Map<string, ImportedPlayer>();
 
   for (const line of select(lines, "user", 2)) {
-    const player = toPlayer(line.value as StoredUser);
-    players.set(player.id, player);
+    // Not the value's id: the oldest records may lack it
+    const id = line.key[1] as string;
+    players.set(id, toPlayer(id, line.value as StoredUser));
   }
 
   for (const { key, value } of select(lines, "user", 3)) {
     if (key[2] !== "puzzle_draft") continue;
     const id = key[1] as string;
-    const player = players.get(id) ?? { id, tutorialDone: false };
+    const player = players.get(id) ?? { id };
     players.set(id, { ...player, draft: toDraft(value as StoredDraft) });
   }
 
   return [...players.values()];
 }
 
-function toPlayer(user: StoredUser): ImportedPlayer {
-  const { id, name, theme, email, skillLevel, onboarding } = user;
+function toPlayer(id: string, user: StoredUser): ImportedPlayer {
+  const { name, theme, email, skillLevel, onboarding } = user;
+  const isDone = skillLevel != null || onboarding === "done";
   return {
     id,
     name,
     theme,
     email,
-    tutorialDone: skillLevel != null || onboarding === "done",
+    ...(isDone && { tutorialDone: true }),
   };
 }
 
