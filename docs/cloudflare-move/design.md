@@ -233,9 +233,8 @@ and the [spike](spikes/entity-dos.md).
 - **Puzzle feedback** messages are emailed through the PuzzleDO's outbox, like
   the FeedbackDO's. Calibration reads ratings across PuzzleDOs by bundled slug
   (an offline tool).
-- **Plan:** the account is on the Workers Free plan for DOs (100k rows written
-  per day, hit during the spike). Production needs Workers Paid (~$5/month),
-  true of any design.
+- **Plan:** Workers Paid (~$5/month), true of any design. The Free plan's 100k
+  rows written per day would not take an import.
 
 ## Framework and rendering
 
