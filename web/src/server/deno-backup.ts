@@ -1,0 +1,226 @@
+import type { ProfilePatch } from "@/db/player-store.ts";
+import { normalizeBoard } from "@/game/board.ts";
+import type { FeedbackSource, Rating } from "@/game/feedback.ts";
+import { formatPuzzle } from "@/game/formatter.ts";
+import { getLevel, type Level } from "@/game/levels.ts";
+import type { Move, Puzzle } from "@/game/types.ts";
+
+/** One parsed line of the old app's backup; dates are `{ $date: iso }`. */
+export type BackupLine = { key: unknown[]; value: unknown };
+
+export type KnownPuzzle = Pick<Puzzle, "slug" | "minMoves">;
+
+export type ImportedSolve = {
+  id: string;
+  slug: string;
+  playerId: string | null;
+  name: string;
+  moves: Move[];
+  flash: boolean;
+  isFirst: boolean;
+  /** Epoch ms. */
+  at: number;
+  /** Null for Flash solves. */
+  level: Level | null;
+};
+
+/** An unset field is one the old app has nothing for. */
+export type ImportedPlayer = { id: string; name?: string } & Pick<
+  ProfilePatch,
+  "theme" | "email" | "draft"
+> & { tutorialDone: boolean };
+
+export type ImportedLogin = { sub: string; playerId: string };
+
+export type ImportedSession = { id: string; sub: string; playerId: string };
+
+export type ImportedFeedback = Rating & {
+  id: string;
+  playerId: string;
+  /** Unset for feedback on the game. */
+  slug?: string;
+  message?: string;
+  source: FeedbackSource;
+  /** Epoch ms. */
+  at: number;
+};
+
+export type Backup = {
+  solves: ImportedSolve[];
+  players: ImportedPlayer[];
+  logins: ImportedLogin[];
+  sessions: ImportedSession[];
+  feedback: ImportedFeedback[];
+  /** Solves left out, counted per slug the new app doesn't know. */
+  unknownPuzzles: Record<string, number>;
+};
+
+type StoredSolution = {
+  id: string;
+  puzzleSlug: string;
+  name: string;
+  moves: Move[];
+  userId?: string;
+  first?: true;
+  flash?: true;
+};
+
+type StoredUser = {
+  id: string;
+  name?: string;
+  theme?: string;
+  email?: string;
+  skillLevel?: string | null;
+  onboarding?: "new" | "started" | "done";
+};
+
+type StoredDraft = Omit<Puzzle, "createdAt"> & { createdAt: { $date: string } };
+
+type StoredFeedback = Rating & {
+  id: string;
+  userId: string;
+  puzzleSlug?: string;
+  message?: string;
+  source: FeedbackSource;
+  createdAt: { $date: string };
+};
+
+const ULID_DIGITS = "0123456789abcdefghjkmnpqrstvwxyz";
+
+/** Sorts the backup's lines into the records the new app stores. */
+export function readBackup(
+  lines: BackupLine[],
+  puzzles: KnownPuzzle[],
+): Backup {
+  return {
+    ...readSolves(lines, puzzles),
+    players: readPlayers(lines),
+    logins: readLogins(lines),
+    sessions: readSessions(lines),
+    feedback: readFeedback(lines),
+  };
+}
+
+/** The lines under a prefix, with a key of that length. */
+function select(
+  lines: BackupLine[],
+  prefix: string,
+  length: number,
+): BackupLine[] {
+  return lines.filter(({ key }) => key[0] === prefix && key.length === length);
+}
+
+function readSolves(
+  lines: BackupLine[],
+  puzzles: KnownPuzzle[],
+): Pick<Backup, "solves" | "unknownPuzzles"> {
+  const minMoves = new Map(puzzles.map((item) => [item.slug, item.minMoves]));
+  const solves: ImportedSolve[] = [];
+  const unknownPuzzles: Record<string, number> = {};
+
+  // The other solution prefixes are copies of this one.
+  for (const line of select(lines, "solutions_by_puzzle", 3)) {
+    const solution = line.value as StoredSolution;
+    const slug = solution.puzzleSlug;
+    const moves = minMoves.get(slug);
+    if (moves === undefined) {
+      unknownPuzzles[slug] = (unknownPuzzles[slug] ?? 0) + 1;
+      continue;
+    }
+    solves.push(toSolve(solution, moves));
+  }
+
+  return { solves, unknownPuzzles };
+}
+
+function toSolve(solution: StoredSolution, minMoves: number): ImportedSolve {
+  const { id, puzzleSlug, userId, name, moves, flash, first } = solution;
+  return {
+    id,
+    slug: puzzleSlug,
+    playerId: userId ?? null,
+    name,
+    moves,
+    flash: flash ?? false,
+    isFirst: first ?? false,
+    at: getUlidTime(id),
+    level: flash ? null : getLevel(minMoves),
+  };
+}
+
+/** A ULID's first 10 characters are its time in ms, base32. */
+function getUlidTime(id: string): number {
+  return Array.from(id.slice(0, 10)).reduce(
+    (time, digit) => time * 32 + ULID_DIGITS.indexOf(digit),
+    0,
+  );
+}
+
+/** A draft can be stored for a player with no user record. */
+function readPlayers(lines: BackupLine[]): ImportedPlayer[] {
+  const players = new Map<string, ImportedPlayer>();
+
+  for (const line of select(lines, "user", 2)) {
+    const player = toPlayer(line.value as StoredUser);
+    players.set(player.id, player);
+  }
+
+  for (const { key, value } of select(lines, "user", 3)) {
+    if (key[2] !== "puzzle_draft") continue;
+    const id = key[1] as string;
+    const player = players.get(id) ?? { id, tutorialDone: false };
+    players.set(id, { ...player, draft: toDraft(value as StoredDraft) });
+  }
+
+  return [...players.values()];
+}
+
+function toPlayer(user: StoredUser): ImportedPlayer {
+  const { id, name, theme, email, skillLevel, onboarding } = user;
+  return {
+    id,
+    name,
+    theme,
+    email,
+    tutorialDone: skillLevel != null || onboarding === "done",
+  };
+}
+
+/** The new app stores a draft as the editor's markdown. */
+function toDraft(draft: StoredDraft): string {
+  return formatPuzzle({
+    ...draft,
+    createdAt: new Date(draft.createdAt.$date),
+    board: normalizeBoard(draft.board),
+  });
+}
+
+function readLogins(lines: BackupLine[]): ImportedLogin[] {
+  return select(lines, "auth", 3).map(({ key, value }) => ({
+    sub: key[1] as string,
+    playerId: value as string,
+  }));
+}
+
+function readSessions(lines: BackupLine[]): ImportedSession[] {
+  return select(lines, "auth_session", 2).map(({ key, value }) => {
+    const { sub, userId } = value as { sub: string; userId: string };
+    return { id: key[1] as string, sub, playerId: userId };
+  });
+}
+
+function readFeedback(lines: BackupLine[]): ImportedFeedback[] {
+  return select(lines, "feedback", 2).map((line) =>
+    toFeedback(line.value as StoredFeedback),
+  );
+}
+
+function toFeedback(stored: StoredFeedback): ImportedFeedback {
+  const { userId, puzzleSlug, createdAt, ...rest } = stored;
+  return {
+    ...rest,
+    playerId: userId,
+    slug: puzzleSlug,
+    at: Date.parse(createdAt.$date),
+  };
+}
