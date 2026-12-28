@@ -1,7 +1,8 @@
 # The new app's players are backed up every hour
 
-The new app keeps players in about 1,600 small databases (Durable Objects): one
-per puzzle, one per player and a few shared ones. Cloudflare can take each back
+The new app keeps its data in many small databases (Durable Objects): one per
+puzzle, one per player and a few shared ones, about 1,600 once today's players
+are imported. Cloudflare can take each back
 to any minute of the last 30 days. That covers a bug or a bad write. It doesn't
 cover losing the databases themselves: a wrong config change, a deleted Worker
 or a closed account. The backup is for that, and must be in place, with a
