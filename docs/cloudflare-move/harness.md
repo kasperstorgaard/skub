@@ -40,7 +40,6 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 | [Import cron](#import-cron)                                                                      | 6        |
 | [Deno cookie fixtures](#deno-cookie-fixtures)                                                    | 2        |
 | [Cookie continuity check](#cookie-continuity-check)                                              | before 7 |
-| [Backup cron](#backup-cron)                                                                      | 6        |
 | [OTLP export](#otlp-export)                                                                      | 6        |
 | [Read-only mode on the Deno app](#read-only-mode-on-the-deno-app)                                | before 7 |
 | [Dev-only authoring integration](#dev-only-authoring-integration)                                | 4        |
@@ -376,17 +375,6 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **When:** step 6.
 - **Done when:** `next.skub.app` lags the Deno app by at most one backup, and
   each run logs its counts.
-
-## Backup cron
-
-- **What:** an hourly Cron Trigger that backs up the records (PuzzleDOs by
-  bundled slug, players from solution rows plus the namespace listing, auth
-  objects, PlayerDO profiles) to GCS or R2 (open). Hourly and slower schedules
-  get 15 min CPU.
-- **Why:** replaces today's `Deno.cron` hourly backup of KV to GCS.
-- **When:** step 6.
-- **Done when:** an hourly backup lands, and a restore into fresh objects on a
-  preview, then re-projection, gives the same counts.
 
 ## OTLP export
 
