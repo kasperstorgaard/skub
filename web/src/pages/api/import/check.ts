@@ -68,6 +68,9 @@ async function checkPlayers({ players }: PlayersBody) {
     sessions: checks.flatMap(({ id, missingSessions }) =>
       Array.from({ length: missingSessions }, () => id),
     ),
+    profiles: checks
+      .filter((check) => check.isProfileWrong)
+      .map(({ id }) => id),
   };
 }
 

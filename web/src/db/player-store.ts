@@ -183,7 +183,20 @@ export type PlayerCheck = {
   missingSessions: number;
   /** Not yet in the registry: still to be told, or given up on. */
   isUnregistered: boolean;
+  isProfileWrong: boolean;
 };
+
+const COMPARED = ["theme", "email", "draft", "tutorialDone"] as const;
+
+/** Whether a field the old app has set differs here. */
+export function isProfileWrong(
+  stored: Partial<Profile>,
+  expected: PlayerImport["player"],
+): boolean {
+  return COMPARED.some(
+    (key) => expected[key] != null && stored[key] !== expected[key],
+  );
+}
 
 /** What of the old app's player isn't here. */
 export function checkPlayer(
@@ -191,12 +204,14 @@ export function checkPlayer(
   { player, sessions }: Pick<PlayerImport, "player" | "sessions">,
 ): PlayerCheck {
   const { name } = player;
+  const profile = getProfile(exec);
   return {
-    isNameWrong: Boolean(name) && getProfile(exec).name !== name,
+    isNameWrong: Boolean(name) && profile.name !== name,
     missingSessions: sessions.filter(
       ({ id, sub }) => getSession(exec, id)?.sub !== sub,
     ).length,
     isUnregistered: isRegistrationPending(exec),
+    isProfileWrong: isProfileWrong(profile, player),
   };
 }
 

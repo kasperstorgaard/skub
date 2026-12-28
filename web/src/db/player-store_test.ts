@@ -8,6 +8,7 @@ import {
   getProfile,
   getSession,
   importPlayer,
+  isProfileWrong,
   isRegistrationPending,
   listSessions,
   migratePlayer,
@@ -388,4 +389,20 @@ test("a field the import has nothing for stays", () => {
 
   const result = db.query("SELECT theme FROM profile").all();
   assertEquals(result, [{ theme: "ink" }]);
+});
+
+test("a set field that differs makes the profile wrong", () => {
+  const stored = { theme: "ink" };
+
+  const result = isProfileWrong(stored, { theme: "paper" });
+
+  assertEquals(result, true);
+});
+
+test("a field the old app has nothing for is not compared", () => {
+  const stored = { theme: "ink" };
+
+  const result = isProfileWrong(stored, {});
+
+  assertEquals(result, false);
 });

@@ -12,3 +12,11 @@ test("a session without a player record still makes a player", () => {
     { id: "p1", sessions: [{ id: "s1", sub: "auth0|a" }] },
   ]);
 });
+
+test("a player known only by what they made is sent by id", () => {
+  const others = ["p1", "p1"];
+
+  const result = toAccounts([], [], others);
+
+  assertEquals(result, [{ id: "p1", sessions: [] }]);
+});

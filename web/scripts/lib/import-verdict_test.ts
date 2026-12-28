@@ -1,7 +1,11 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { formatVerdict, listStarDifferences } from "./import-verdict.ts";
+import {
+  formatPlayers,
+  formatVerdict,
+  listStarDifferences,
+} from "./import-verdict.ts";
 
 test("higher stars are off for a player without a login", () => {
   const stars = { lower: [], higher: ["p1"] };
@@ -36,4 +40,12 @@ test("the verdict repeats how many solves were left out", () => {
     result,
     "Everything arrived.\nSolves left out, on puzzles the new app doesn't have: 2",
   );
+});
+
+test("player ids are printed cut short", () => {
+  const ids = ["0123456789abcdef"];
+
+  const result = formatPlayers(ids);
+
+  assertEquals(result, "1; players: 1 (01234567)");
 });

@@ -12,11 +12,14 @@ export function listStarDifferences(
   return [...lower, ...higher.filter((id) => !testers.has(id))];
 }
 
-/** A count, with a few player ids to look into. */
+/** A count, with a few player ids to look into, cut short: a whole one logs in. */
 export function formatPlayers(ids: string[]): string {
   const players = [...new Set(ids)];
   if (players.length === 0) return "0";
-  const shown = players.slice(0, SHOWN).join(", ");
+  const shown = players
+    .slice(0, SHOWN)
+    .map((id) => id.slice(0, 8))
+    .join(", ");
   return `${ids.length}; players: ${players.length} (${shown})`;
 }
 

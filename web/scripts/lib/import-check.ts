@@ -8,11 +8,7 @@ import type { SolvesCheck } from "../../src/db/puzzle-store.ts";
 import type { Backup } from "../../src/server/deno-backup.ts";
 import type { toAccounts } from "./import-accounts.ts";
 import { sendAll, toChunks, type Target } from "./import-client.ts";
-import {
-  formatPlayers,
-  formatVerdict,
-  listStarDifferences,
-} from "./import-verdict.ts";
+import { formatPlayers, listStarDifferences } from "./import-verdict.ts";
 
 const PATH = "/api/import/check";
 const PAUSE_MS = 10_000;
@@ -25,8 +21,6 @@ export type Expected = Pick<
   "solves" | "logins" | "sessions" | "scores" | "feedback"
 > & {
   accounts: ReturnType<typeof toAccounts>;
-  /** Solves on puzzles the new app doesn't have. */
-  leftOut: number;
 };
 
 /** Prints what is off, and sets the exit code to 1 if anything is. */
@@ -40,10 +34,7 @@ export async function check(target: Target, expected: Expected) {
     await checkStars(target, expected),
     await checkFeedback(target, expected),
   ];
-  const isOff = !results.every(Boolean) || Boolean(process.exitCode);
-  if (isOff) process.exitCode = 1;
-  const { leftOut } = expected;
-  console.log(`\n${formatVerdict({ isOff, leftOut })}`);
+  if (!results.every(Boolean)) process.exitCode = 1;
 }
 
 /** Polls until no solve is on its way, or the time is up. */
@@ -104,19 +95,8 @@ async function checkDirectory(target: Target, expected: Expected) {
   return result.logins.length === 0 && result.sessions.length === 0;
 }
 
-async function checkPlayers(target: Target, { accounts, solves }: Expected) {
-  // Players known only by their solves are registered too.
-  const known = new Set(accounts.map(({ id }) => id));
-  const solvers = new Set(
-    solves.flatMap(({ playerId }) =>
-      playerId && !known.has(playerId) ? [playerId] : [],
-    ),
-  );
-  const everyone = [
-    ...accounts,
-    ...Array.from(solvers, (id) => ({ id, sessions: [] })),
-  ];
-  const jobs = toChunks(everyone, PLAYERS_AT_ONCE).map(({ chunk, range }) => ({
+async function checkPlayers(target: Target, { accounts }: Expected) {
+  const jobs = toChunks(accounts, PLAYERS_AT_ONCE).map(({ chunk, range }) => ({
     label: `players ${range}`,
     body: { players: chunk },
   }));
@@ -125,6 +105,7 @@ async function checkPlayers(target: Target, { accounts, solves }: Expected) {
     rankingNames: string[];
     sessions: string[];
     unregistered: string[];
+    profiles: string[];
   }>(target, { path: PATH, jobs });
 
   const names = answers.flatMap((a) => a.result.names);
@@ -132,10 +113,12 @@ async function checkPlayers(target: Target, { accounts, solves }: Expected) {
   const sessions = answers.flatMap((a) => a.result.sessions);
   const unregistered = answers.flatMap((a) => a.result.unregistered);
   console.log(`Names off: ${formatPlayers(names)}`);
+  const profiles = answers.flatMap((a) => a.result.profiles);
   console.log(`Names off in the high score: ${formatPlayers(ranking)}`);
   console.log(`Sessions not on their player: ${formatPlayers(sessions)}`);
   console.log(`Players not registered: ${formatPlayers(unregistered)}`);
-  const off = [names, ranking, sessions, unregistered];
+  console.log(`Wrong profile: ${formatPlayers(profiles)}`);
+  const off = [names, ranking, sessions, unregistered, profiles];
   return off.every((ids) => ids.length === 0);
 }
 

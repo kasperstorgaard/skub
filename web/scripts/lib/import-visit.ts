@@ -57,13 +57,16 @@ async function get(origin: URL, path: string, cookie = "") {
 async function visitSessions(origin: URL, data: Visited) {
   const { sessions, players, solves } = data;
   const emails = new Map(players.map((p) => [p.id, p.email]));
+  // The old app sets an email at every login: without one, pages show logged out.
+  const withEmail = sessions.filter((s) => emails.get(s.playerId));
+  const bare = sessions.filter((s) => !emails.get(s.playerId));
   const other = solves.find(
-    (s) => s.playerId && s.playerId !== sessions[0]?.playerId,
+    (s) => s.playerId && s.playerId !== withEmail[0]?.playerId,
   )?.playerId;
   // The last one has another player's `user_id` beside it: the session wins.
   const visits = [
-    ...sessions.map((session) => ({ session, beside: "" })),
-    ...sessions.slice(0, 1).map((session) => ({
+    ...withEmail.map((session) => ({ session, beside: "" })),
+    ...withEmail.slice(0, 1).map((session) => ({
       session,
       beside: `; user_id=${other}`,
     })),
@@ -75,7 +78,7 @@ async function visitSessions(origin: URL, data: Visited) {
     const expected = {
       playerId,
       sessionId,
-      email: emails.get(playerId) ?? undefined,
+      email: emails.get(playerId)!,
     };
     const problem = await judged(async () => {
       const cookie = `auth_session=${sessionId}${beside}`;
@@ -84,13 +87,16 @@ async function visitSessions(origin: URL, data: Visited) {
     if (problem) problems.push({ playerId, problem });
   });
 
-  const bare = sessions.filter((s) => !emails.get(s.playerId)).length;
   report(
     `Old sessions still logged in (one with a user_id beside)`,
     visits.length,
     problems,
   );
-  console.log(`Sessions without an email in the old data: ${bare}`);
+  const bareIds = bare.map((s) => s.playerId);
+  console.log(
+    `Sessions without an email, shown as logged out: ${formatPlayers(bareIds)}`,
+  );
+  if (bare.length > 0) process.exitCode = 1;
 }
 
 /** The players who have only a `user_id`: a spread of them, and the busiest. */
@@ -133,7 +139,7 @@ async function visitAnonymous(origin: URL, data: Visited) {
 
   report(
     "Players without a login, with their solves",
-    players.length,
+    players.length - uncarried,
     problems,
   );
   console.log(`Progress too big for a cookie, not compared: ${uncarried}`);
