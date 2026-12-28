@@ -433,7 +433,7 @@ on an iPhone, as no test runs it in Safari:
   load ahead).
 
 1. **Read-only window.** Turn on read-only mode on the Deno app. Players can
-   still read and play; writes are refused.
+   still read, play and log in; other writes are refused.
 2. **Final backup** of Deno KV, with `deno/scripts/backup-kv.ts`.
 3. **Final import** into the DOs, emptied first: until now they held test data.
 4. **Verify counts:** every solution, player and star in the backup is in the
@@ -441,12 +441,15 @@ on an iPhone, as no test runs it in Safari:
 5. **Verify the drain:** the import's outbox has fully drained into the PlayerDO
    projections. Check: every PlayerDO's solve projection holds at least its
    solutions in the backup, and no outbox row is pending or dead. DNS waits for
-   this, or streaks would read short. Then delete the import secret from the
-   Worker: whoever holds it could log in as anyone.
+   this, or streaks would read short.
 6. **Cookie continuity check:** replay a real-format legacy cookie set against
    the final-import data ([harness](harness.md#cookie-continuity-check)). Same
    player, same streak, still logged in, new session cookie set.
 7. **DNS:** point `skub.app` at the Worker. It's on Cloudflare DNS already.
+   Right before and right after, import logins and sessions alone from a new
+   backup, for whoever logged in since step 2. Before matters most: a session
+   the new app doesn't know yet has its cookie cleared. Then delete the import
+   secret from the Worker: whoever holds it could log in as anyone.
 8. **Check** the perf budgets on `skub.app`: GET TTFB ≤ 150 ms warm from EU,
    solve POST ≤ 400 ms.
 

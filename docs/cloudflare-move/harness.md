@@ -390,7 +390,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **When:** before step 7, as a PR on the Deno app.
 - **Done when:** with it on, no KV write happens except logging in, and players
   see plainly that saving is paused. Logins made meanwhile come along with the
-  import right after DNS.
+  extra imports around DNS.
 - **Open:** how it's turned on, and what each write route shows.
 
 ## Dev-only authoring integration
