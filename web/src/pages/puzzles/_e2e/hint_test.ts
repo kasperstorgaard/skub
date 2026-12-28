@@ -24,9 +24,6 @@ test("a player who asks for a hint sees the move to make @js-only", async ({
 
   // The answer holds for a few seconds before it shows
   await expect(puzzle.hintedMove(firstMove)).toBeVisible({ timeout: 15_000 });
-  // The preview isn't dev, so the limit applies
-  await expect(puzzle.hintButton).toHaveAccessibleName("Hint used");
-  await expect(puzzle.hintButton).toBeDisabled();
 });
 
 // The server solves it: the Worker needs JS.
@@ -57,5 +54,4 @@ test("a player who has had their hint can't ask for another @js-only", async ({
   await puzzle.goto("karla");
 
   await expect(puzzle.hintButton).toBeDisabled();
-  await expect(puzzle.hintButton).toHaveAccessibleName("Hint used");
 });

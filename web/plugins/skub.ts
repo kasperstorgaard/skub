@@ -594,8 +594,100 @@ export default {
         };
       },
     },
+
+    /**
+     * A page test proves one outcome: one expect, plus optionally one
+     * toHaveURL. For page tests.
+     */
+    "e2e-single-expect": {
+      create(context: Context) {
+        let matchers: Node[] | null = null;
+        return {
+          CallExpression(node: Node) {
+            if (isTestCall(node)) matchers = [];
+            else if (matchers && matcherOf(node)) matchers.push(node);
+          },
+          "CallExpression:exit"(node: Node) {
+            if (!isTestCall(node) || !matchers) return;
+            const seen = matchers;
+            matchers = null;
+            const ui = seen.filter(
+              (m) => m.callee.property.name !== "toHaveURL",
+            );
+            const urls = seen.filter(
+              (m) => m.callee.property.name === "toHaveURL",
+            );
+            const extra = [...ui.slice(1), ...urls.slice(1)];
+            for (const m of extra) {
+              context.report({
+                node: m,
+                message:
+                  "A page test asserts one outcome: one expect, plus at most one toHaveURL.",
+              });
+            }
+          },
+        };
+      },
+    },
+
+    /**
+     * No assertions on absence: `.not.`, toBeHidden() and toHaveCount(0).
+     * For page tests and journeys.
+     */
+    "e2e-no-negative-matchers": {
+      create(context: Context) {
+        return {
+          CallExpression(node: Node) {
+            const matcher = matcherOf(node);
+            if (!matcher) return;
+            const name = node.callee.property.name;
+            const negated = hasNot(node.callee.object);
+            const zero =
+              name === "toHaveCount" &&
+              node.arguments[0]?.type === "Literal" &&
+              node.arguments[0].value === 0;
+            if (!negated && name !== "toBeHidden" && !zero) return;
+            context.report({
+              node,
+              message:
+                "Assert what the player sees, not an absence. A real disappearance needs a reasoned disable.",
+            });
+          },
+        };
+      },
+    },
   },
 };
+
+// expect(x).toBe(y), expect.poll(f).toBe(y) -> the matcher call, else null
+function matcherOf(node: Node): Node | null {
+  if (node.type !== "CallExpression") return null;
+  const { callee } = node;
+  if (callee.type !== "MemberExpression") return null;
+  if (!/^to[A-Z]/.test(callee.property?.name ?? "")) return null;
+  const root = chainRoot(callee.object);
+  if (root?.type === "Identifier" && root.name === "expect") {
+    // expect.poll / expect.soft: root is the `expect` identifier
+    return node;
+  }
+  return root?.type === "CallExpression" && root.callee.name === "expect"
+    ? node
+    : null;
+}
+
+// expect(x).not.resolves... -> true when a `.not` sits in the chain
+function hasNot(node: Node | undefined): boolean {
+  let current = node;
+  while (current) {
+    if (current.type === "MemberExpression") {
+      if (current.property?.name === "not") return true;
+      current = current.object;
+    } else if (current.type === "CallExpression") {
+      current = current.callee;
+    } else break;
+  }
+  return false;
+}
 
 const BANNED_BUN_MOCKS = new Set(["mock", "spyOn", "jest", "setSystemTime"]);
 const BANNED_ROUTES = new Set(["route", "routeFromHAR", "routeWebSocket"]);

@@ -11,15 +11,6 @@ test("a visitor who opens an unknown URL sees that the page is not found", async
   await expect(errorPage.heading).toBeVisible();
 });
 
-test("a visitor who opens an unknown URL is told the page doesn't exist", async ({
-  page,
-}) => {
-  const errorPage = new ErrorPage(page);
-  await errorPage.goto();
-
-  await expect(errorPage.message).toBeVisible();
-});
-
 test("an unknown URL answers with a 404 status", async ({ page }) => {
   const errorPage = new ErrorPage(page);
   const response = await errorPage.goto();

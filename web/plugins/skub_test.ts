@@ -887,3 +887,79 @@ tester.run("no-import-meta-env", rules["no-import-meta-env"], {
     },
   ],
 });
+
+tester.run("e2e-single-expect", rules["e2e-single-expect"], {
+  valid: [
+    {
+      name: "allows one expect",
+      code: `test("a", async () => { await expect(a).toBeVisible(); });`,
+    },
+    {
+      name: "allows one expect.poll",
+      code: `test("a", async () => { await expect.poll(f).toBe(1); });`,
+    },
+    {
+      name: "allows one expect plus one toHaveURL",
+      code: `test("a", async () => {
+  await expect(a).toBeVisible();
+  await expect(page).toHaveURL(/x/);
+});`,
+    },
+  ],
+  invalid: [
+    {
+      name: "reports a second expect",
+      code: `test("a", async () => {
+  await expect(a).toBeVisible();
+  await expect(b).toBeVisible();
+});`,
+      errors: [{ message: /one expect/ }],
+    },
+    {
+      name: "reports an expect.soft beside an expect",
+      code: `test("a", async () => {
+  await expect(a).toBeVisible();
+  await expect.soft(b).toBeVisible();
+});`,
+      errors: [{ message: /one expect/ }],
+    },
+    {
+      name: "reports two toHaveURL",
+      code: `test("a", async () => {
+  await expect(page).toHaveURL(/x/);
+  await expect(page).toHaveURL(/y/);
+});`,
+      errors: [{ message: /one expect/ }],
+    },
+  ],
+});
+
+tester.run("e2e-no-negative-matchers", rules["e2e-no-negative-matchers"], {
+  valid: [
+    {
+      name: "allows positive matchers",
+      code: `await expect(a).toBeVisible();`,
+    },
+    {
+      name: "allows a non-zero count",
+      code: `await expect(a).toHaveCount(2);`,
+    },
+  ],
+  invalid: [
+    {
+      name: "reports .not.",
+      code: `await expect(a).not.toBeChecked();`,
+      errors: [{ message: /absence/ }],
+    },
+    {
+      name: "reports toBeHidden",
+      code: `await expect(a).toBeHidden();`,
+      errors: [{ message: /absence/ }],
+    },
+    {
+      name: "reports toHaveCount(0)",
+      code: `await expect(a).toHaveCount(0);`,
+      errors: [{ message: /absence/ }],
+    },
+  ],
+});

@@ -302,6 +302,7 @@
         "typescript/consistent-type-assertions": "off",
         "typescript/no-non-null-assertion": "off",
         "skub/e2e-role-locators": "error",
+        "skub/e2e-no-negative-matchers": "error",
         "skub/no-mocks": "error",
         "skub/test-imports-own-module": "off"
       }
@@ -309,7 +310,8 @@
     {
       "files": ["src/**/_e2e/*_test.ts"],
       "rules": {
-        "skub/e2e-page-structure": "error"
+        "skub/e2e-page-structure": "error",
+        "skub/e2e-single-expect": "error"
       }
     },
     {
