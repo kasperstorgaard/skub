@@ -22,11 +22,9 @@ const SCORES_AT_ONCE = 1000;
 
 export type Expected = Pick<
   Backup,
-  "solves" | "logins" | "sessions" | "scores"
+  "solves" | "logins" | "sessions" | "scores" | "feedback"
 > & {
   accounts: ReturnType<typeof toAccounts>;
-  /** Ratings and messages in the file that nothing sends yet. */
-  unsent: number;
   /** Solves on puzzles the new app doesn't have. */
   leftOut: number;
 };
@@ -40,11 +38,12 @@ export async function check(target: Target, expected: Expected) {
     await checkDirectory(target, expected),
     await checkPlayers(target, expected),
     await checkStars(target, expected),
+    await checkFeedback(target, expected),
   ];
   const isOff = !results.every(Boolean) || Boolean(process.exitCode);
   if (isOff) process.exitCode = 1;
-  const { unsent, leftOut } = expected;
-  console.log(`\n${formatVerdict({ isOff, unsent, leftOut })}`);
+  const { leftOut } = expected;
+  console.log(`\n${formatVerdict({ isOff, leftOut })}`);
 }
 
 /** Polls until no solve is on its way, or the time is up. */
@@ -156,4 +155,23 @@ async function checkStars(target: Target, { scores, logins }: Expected) {
   );
   console.log(`Stars off, of ${scores.length}: ${formatPlayers(off)}`);
   return off.length === 0;
+}
+
+async function checkFeedback(target: Target, { feedback }: Expected) {
+  const jobs = toChunks(feedback, PLAYERS_AT_ONCE).map(({ chunk, range }) => ({
+    label: `feedback ${range}`,
+    body: { feedback: chunk },
+  }));
+  const answers = await sendAll<{ missing: string[]; unrated: string[] }>(
+    target,
+    { path: PATH, jobs },
+  );
+
+  const missing = answers.flatMap((a) => a.result.missing);
+  const unrated = answers.flatMap((a) => a.result.unrated);
+  console.log(
+    `Ratings and messages not stored, of ${feedback.length}: ${formatPlayers(missing)}`,
+  );
+  console.log(`Rated puzzles not on their player: ${formatPlayers(unrated)}`);
+  return missing.length === 0 && unrated.length === 0;
 }

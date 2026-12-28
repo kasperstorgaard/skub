@@ -46,6 +46,15 @@ export type ImportedFeedback = Rating & {
   at: number;
 };
 
+/** The feedback that marks its puzzle rated on the player. */
+export function listRatings(feedback: ImportedFeedback[]) {
+  return feedback.flatMap(({ id, playerId, slug, difficulty, liked }) =>
+    slug && (difficulty !== undefined || liked !== undefined)
+      ? [{ id, playerId, slug }]
+      : [],
+  );
+}
+
 /** The old app's own stars for a player on a puzzle. */
 export type ImportedScore = {
   playerId: string;

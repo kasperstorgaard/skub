@@ -1,9 +1,19 @@
 import type { APIRoute } from "astro";
 
 import type { DirectoryImport } from "@/db/auth-store.ts";
-import { auth, highscore, player, puzzle } from "@/db/store.ts";
-import type { PlayersBody, SolvesBody } from "@/pages/api/import.ts";
-import type { ImportedScore } from "@/server/deno-backup.ts";
+import {
+  auth,
+  feedback as gameFeedback,
+  highscore,
+  player,
+  puzzle,
+} from "@/db/store.ts";
+import type {
+  FeedbackBody,
+  PlayersBody,
+  SolvesBody,
+} from "@/pages/api/import.ts";
+import { listRatings, type ImportedScore } from "@/server/deno-backup.ts";
 import { isImportAuthorized } from "@/server/import-auth.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -11,6 +21,7 @@ type CheckBody =
   | SolvesBody
   | PlayersBody
   | DirectoryImport
+  | FeedbackBody
   | { scores: ImportedScore[] }
   | { slug: string };
 
@@ -25,6 +36,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   const body: CheckBody = await request.json();
   if ("players" in body) return Response.json(await checkPlayers(body));
+  if ("feedback" in body) return Response.json(await checkFeedback(body));
   if ("logins" in body) {
     return Response.json(await auth().checkDirectory(body));
   }
@@ -57,4 +69,25 @@ async function checkPlayers({ players }: PlayersBody) {
       Array.from({ length: missingSessions }, () => id),
     ),
   };
+}
+
+async function checkFeedback({ feedback }: FeedbackBody) {
+  const byPuzzle = Map.groupBy(
+    feedback.filter((item) => item.slug),
+    (item) => item.slug!,
+  );
+  const game = feedback.filter((item) => !item.slug);
+  const missing = await Promise.all([
+    ...Array.from(byPuzzle, ([slug, items]) =>
+      puzzle(slug).checkFeedback(items),
+    ),
+    ...(game.length ? [gameFeedback().checkFeedback(game)] : []),
+  ]);
+  const unrated = await Promise.all(
+    listRatings(feedback).map(async ({ playerId, slug }) => {
+      const { rated } = await player(playerId).readProgress();
+      return rated.includes(slug) ? [] : [playerId];
+    }),
+  );
+  return { missing: missing.flat(), unrated: unrated.flat() };
 }

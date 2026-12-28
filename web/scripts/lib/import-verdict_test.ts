@@ -27,13 +27,13 @@ test("lower stars are off even with a login", () => {
   assertEquals(result, ["p1"]);
 });
 
-test("ratings not sent yet are never called everything", () => {
-  const outcome = { isOff: false, unsent: 7, leftOut: 2 };
+test("the verdict repeats how many solves were left out", () => {
+  const outcome = { isOff: false, leftOut: 2 };
 
   const result = formatVerdict(outcome);
 
   assertEquals(
     result,
-    "What was sent arrived. Not sent yet: 7 ratings and messages.\nSolves left out, on puzzles the new app doesn't have: 2",
+    "Everything arrived.\nSolves left out, on puzzles the new app doesn't have: 2",
   );
 });
