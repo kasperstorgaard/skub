@@ -37,6 +37,8 @@ declare const BUILD_VERSION: string;
 declare namespace App {
   interface Locals {
     player: import("@/server/player.ts").Player;
+    // How the cookies named the player, for /switch-check
+    identity: import("@/server/identity.ts").Identity;
     // Today's puzzles, what "Play one more" picks from
     daySet: string[];
   }
