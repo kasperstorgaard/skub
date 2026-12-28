@@ -2597,3 +2597,55 @@ test("a past solve of a path its player already has counts as a repeat", () => {
   );
   assertEquals(result, { missing: 0, repeats: 1 });
 });
+
+test("a past solve stored for another player counts as missing", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 1,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = checkSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [
+      {
+        id: "s1",
+        slug: "ada",
+        playerId: "p2",
+        name: "Ann",
+        moves: [
+          [
+            { x: 0, y: 0 },
+            { x: 0, y: 5 },
+          ],
+        ],
+        flash: false,
+        isFirst: false,
+        at: 2,
+        level: "easy" as const,
+      },
+    ],
+  );
+  assertEquals(result, { missing: 1, repeats: 0 });
+});

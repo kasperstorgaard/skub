@@ -54,11 +54,15 @@ const lines = readFileSync(file, "utf8")
   .split("\n")
   .filter(Boolean)
   .map((line) => JSON.parse(line));
-const { solves, unknownPuzzles, players, logins, sessions, scores } =
-  readBackup(lines, puzzles);
+const backup = readBackup(lines, puzzles);
+const { solves, unknownPuzzles, players, logins, sessions, scores } = backup;
 const accounts = toAccounts(players, sessions);
 
 report();
+// An empty list would pass every check.
+if (!solves.length || !players.length || !scores.length) {
+  throw new Error("The file has no solves, players or scores");
+}
 if (values.confirm || values.check) await run(origin);
 else console.log("\nNothing sent. Add --confirm to send.");
 
@@ -81,7 +85,17 @@ async function run(to: URL) {
   const target = { origin: to, secret };
 
   if (values.confirm) await send(target);
-  await check(target, { solves, logins, sessions, scores, accounts });
+  const leftOut = Object.values(unknownPuzzles).reduce((a, b) => a + b, 0);
+  const unsent = backup.feedback.length;
+  await check(target, {
+    solves,
+    logins,
+    sessions,
+    scores,
+    accounts,
+    unsent,
+    leftOut,
+  });
 }
 
 /** Players first: names must be there before their solves. */

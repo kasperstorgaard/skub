@@ -8,7 +8,11 @@ import type { SolvesCheck } from "../../src/db/puzzle-store.ts";
 import type { Backup } from "../../src/server/deno-backup.ts";
 import type { toAccounts } from "./import-accounts.ts";
 import { sendAll, toChunks, type Target } from "./import-client.ts";
-import { formatPlayers, listStarDifferences } from "./import-verdict.ts";
+import {
+  formatPlayers,
+  formatVerdict,
+  listStarDifferences,
+} from "./import-verdict.ts";
 
 const PATH = "/api/import/check";
 const PAUSE_MS = 10_000;
@@ -19,7 +23,13 @@ const SCORES_AT_ONCE = 1000;
 export type Expected = Pick<
   Backup,
   "solves" | "logins" | "sessions" | "scores"
-> & { accounts: ReturnType<typeof toAccounts> };
+> & {
+  accounts: ReturnType<typeof toAccounts>;
+  /** Ratings and messages in the file that nothing sends yet. */
+  unsent: number;
+  /** Solves on puzzles the new app doesn't have. */
+  leftOut: number;
+};
 
 /** Prints what is off, and sets the exit code to 1 if anything is. */
 export async function check(target: Target, expected: Expected) {
@@ -31,12 +41,10 @@ export async function check(target: Target, expected: Expected) {
     await checkPlayers(target, expected),
     await checkStars(target, expected),
   ];
-  if (results.every(Boolean) && !process.exitCode) {
-    console.log("\nEverything arrived.");
-  } else {
-    console.log("\nSomething is off.");
-    process.exitCode = 1;
-  }
+  const isOff = !results.every(Boolean) || Boolean(process.exitCode);
+  if (isOff) process.exitCode = 1;
+  const { unsent, leftOut } = expected;
+  console.log(`\n${formatVerdict({ isOff, unsent, leftOut })}`);
 }
 
 /** Polls until no solve is on its way, or the time is up. */
@@ -97,8 +105,19 @@ async function checkDirectory(target: Target, expected: Expected) {
   return result.logins.length === 0 && result.sessions.length === 0;
 }
 
-async function checkPlayers(target: Target, { accounts }: Expected) {
-  const jobs = toChunks(accounts, PLAYERS_AT_ONCE).map(({ chunk, range }) => ({
+async function checkPlayers(target: Target, { accounts, solves }: Expected) {
+  // Players known only by their solves are registered too.
+  const known = new Set(accounts.map(({ id }) => id));
+  const solvers = new Set(
+    solves.flatMap(({ playerId }) =>
+      playerId && !known.has(playerId) ? [playerId] : [],
+    ),
+  );
+  const everyone = [
+    ...accounts,
+    ...Array.from(solvers, (id) => ({ id, sessions: [] })),
+  ];
+  const jobs = toChunks(everyone, PLAYERS_AT_ONCE).map(({ chunk, range }) => ({
     label: `players ${range}`,
     body: { players: chunk },
   }));
