@@ -67,8 +67,10 @@ const accounts = toAccounts(players, sessions, others);
 
 report();
 // An empty list would pass every check.
-if (!solves.length || !players.length || !scores.length || !sessions.length) {
-  throw new Error("The file has no solves, players, scores or sessions");
+if ([solves, players, scores, logins, sessions].some((list) => !list.length)) {
+  throw new Error(
+    "The file has no solves, players, scores, logins or sessions",
+  );
 }
 if (values.confirm || values.check) await run(origin);
 else console.log("\nNothing sent. Add --confirm to send.");
