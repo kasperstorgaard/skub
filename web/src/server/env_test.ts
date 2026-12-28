@@ -102,3 +102,18 @@ test("the app environment resolves without the signing key", () => {
   const result = resolveAppEnvironment({ isDev: false, appEnv: "preview" });
   assertEquals(result, "preview");
 });
+
+test("production keeps the import secret", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "production",
+    cookieSigningKey: "k",
+    importSecret: "i",
+  });
+  assertEquals(result.importSecret, "i");
+});
+
+test("an empty import secret is unset", () => {
+  const result = resolveEnv({ isDev: true, importSecret: "" });
+  assertEquals(result.importSecret, undefined);
+});

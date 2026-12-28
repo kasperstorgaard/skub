@@ -5,6 +5,8 @@ export type ServerEnv = {
   cookieSigningKey: string;
   /** Set only outside production: the secret the e2e seeding endpoints need. */
   e2eSecret: string | undefined;
+  /** Set only while the old app's players are imported. */
+  importSecret: string | undefined;
   /** Cookies are Secure everywhere but development. */
   secure: boolean;
 };
@@ -37,6 +39,7 @@ export function resolveAppEnvironment(raw: {
  * @param raw.appEnv - the `APP_ENV` Worker var
  * @param raw.cookieSigningKey - the `COOKIE_SIGNING_KEY` Worker secret
  * @param raw.e2eSecret - the `E2E_SECRET` Worker secret; dropped in production
+ * @param raw.importSecret - the `IMPORT_SECRET` Worker secret, usually unset
  * @throws outside development when the secret is missing; it never falls back to the dev key
  */
 export function resolveEnv(raw: {
@@ -44,6 +47,7 @@ export function resolveEnv(raw: {
   appEnv?: string;
   cookieSigningKey?: string;
   e2eSecret?: string;
+  importSecret?: string;
 }): ServerEnv {
   const appEnvironment = resolveAppEnvironment(raw);
 
@@ -52,6 +56,7 @@ export function resolveEnv(raw: {
       appEnvironment,
       cookieSigningKey: raw.cookieSigningKey || DEV_COOKIE_SIGNING_KEY,
       e2eSecret: raw.e2eSecret || undefined,
+      importSecret: raw.importSecret || undefined,
       secure: false,
     };
   }
@@ -63,6 +68,7 @@ export function resolveEnv(raw: {
     cookieSigningKey: raw.cookieSigningKey,
     e2eSecret:
       appEnvironment === "preview" ? raw.e2eSecret || undefined : undefined,
+    importSecret: raw.importSecret || undefined,
     secure: true,
   };
 }
