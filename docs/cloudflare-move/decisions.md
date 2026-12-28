@@ -1052,6 +1052,8 @@ design in [design.md](design.md).
   DO needs one UPDATE. Supersedes entries
   [2](#2-store-one-sqlite-durable-object) and
   [15](#15-do-placement-western-europe-no-replication).
+- **Superseded in part by [84](#84-the-new-app-has-no-backup-of-its-own):**
+  there is no backup.
 
 ## 61. Legacy cookies keep every player at the switch
 
@@ -1635,3 +1637,17 @@ design in [design.md](design.md).
   needs the request's consent cookie. There is little to gain, as warm SSR is
   2–4 ms and the next page loads ahead
   ([79](#79-the-service-worker-loads-the-next-page-ahead)).
+
+## 84. The new app has no backup of its own
+
+- **Date:** 2026-12-28
+- **Decision:** recovery is Cloudflare's own: each SQLite object can go back to
+  any point in the last 30 days. No backup cron and no backup files. Supersedes
+  the backup in
+  [60](#60-store-entity-durable-objects-with-the-puzzle-as-the-record).
+- **Alternatives:** an hourly file in Google Cloud Storage or R2
+  ([#561](https://github.com/kasperstorgaard/skub/pull/561), closed).
+- **Why:** Kasper's call: no second backup when the platform has one built in.
+- **Accepted cost:** it doesn't cover losing the objects themselves, as when the
+  Worker or the account is deleted. It has no button either: it is called from
+  inside each object.

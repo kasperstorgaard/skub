@@ -19,7 +19,7 @@ PR may improve this design, as long as it keeps the rules.
 | Offline        | Hand-written service worker: keeps Home, the offline page, one offline puzzle page and small puzzle files. The page queues offline writes in IndexedDB.                                                                    |
 | Caching        | Shared store reads are not edge-cached. No page is prerendered. Early Hints. Prefetch.                                                                                                                                     |
 | Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                                                                                                       |
-| Cron           | Cron Triggers: hourly backup; the import cron until the switch                                                                                                                                                             |
+| Cron           | Cron Triggers: the import cron until the switch                                                                                                                                                                            |
 | Observability  | OTLP export to an external backend. PostHog via `waitUntil`, `/ph` proxy.                                                                                                                                                  |
 | Platform CLI   | `cf` with `cloudflare.config.ts` and `@cloudflare/vite-plugin` v2. No Wrangler.                                                                                                                                            |
 | Toolchain      | Bun (installs, scripts, `bun test`, Playwright), Node ≥ 22.18 for Astro, Vite 8, Oxlint + Oxfmt, TypeScript 7                                                                                                              |
@@ -123,8 +123,7 @@ and the [spike](spikes/entity-dos.md).
   score, profile and sidebar links. Low volume: an inbox, written once per
   message and emailed through its outbox.
 - **RegistryDO** (one): the PlayerDO's outbox appends each new player once
-  (append-only, off the request path). Backup and the preview reset find players
-  from it.
+  (append-only, off the request path). The preview reset finds players from it.
 - **Auth:** one AuthDO, a directory: indexed tables of Auth0 `sub` → player id
   (set once; a lost race gets the existing id) and legacy session id → player
   id, written by the import
@@ -219,13 +218,14 @@ and the [spike](spikes/entity-dos.md).
   `schema_version` table. DO SQLite refuses `PRAGMA user_version`
   (`SQLITE_AUTH`). `deleteAll()` drops the tables too, so migrations run again
   on the next write.
-- **Backup and restore:** records only: PuzzleDOs by bundled slug, players found
-  from the RegistryDO (solution rows and the namespace listing are
-  cross-checks), the AuthDO, PlayerDO profile data, the FeedbackDO and the
-  RegistryDO. Restore is PITR per object, then re-projection: reset the outbox
-  flag on the restored object's rows and let the alarm drain. Projections are
-  idempotent, so double delivery is harmless. The KV → SQL import is a replay
-  through the outbox: batched per PuzzleDO, profiles per player, chunked.
+- **Recovery:** Cloudflare's point-in-time recovery, 30 days back per object,
+  and no backup of our own
+  ([decision 84](decisions.md#84-the-new-app-has-no-backup-of-its-own)). After
+  it, re-projection: reset the outbox flag on the restored object's rows and let
+  the alarm drain. Projections are idempotent, so double delivery is harmless;
+  feedback rows older than a day would be emailed again. The KV → SQL import is
+  a replay through the outbox: batched per PuzzleDO, profiles per player,
+  chunked.
 - **Limits:** ~1,000 req/s and 10 GB per object. The hot object is the daily's
   PuzzleDO. If the drain lags, the alarm hands batches to a Queue.
 - **Solve cost:** a returning player's solve measured p50 72 / p95 97 ms against
@@ -791,7 +791,6 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
 - Product analytics is server-side `posthog-node`, flushed with `ctx.waitUntil`;
   the `/ph` proxy stays.
 - Outbox health: a counter of stopped rows per object, plus projection lag.
-- Backup: an hourly Cron Trigger writes the records to GCS or R2 (open).
 
 ## Repo layout
 
@@ -834,5 +833,4 @@ from production builds: the production route list equals the public route list.
 
 ## Open
 
-- Backup target: GCS or R2.
 - OTLP backend.

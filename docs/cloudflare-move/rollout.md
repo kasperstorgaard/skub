@@ -306,7 +306,6 @@ conventions. Login seeds a session rather than driving Auth0.
 ### 6. Platform
 
 - Early Hints for CSS and fonts.
-- The backup cron.
 - The KV import, a replay through the outbox: backup JSONL → SQL, bots dropped,
   the four solution indexes deduplicated, scores rebuilt, `auth` sub→playerId
   and sessions into the PlayerDO, editor drafts into the player's profile; every
