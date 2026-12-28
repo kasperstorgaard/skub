@@ -50,6 +50,9 @@ async function checkPlayers({ players }: PlayersBody) {
     rankingNames: await highscore().listWrongNames(
       players.flatMap(({ id, name }) => (name ? [{ id, name }] : [])),
     ),
+    unregistered: checks
+      .filter((check) => check.isUnregistered)
+      .map(({ id }) => id),
     sessions: checks.flatMap(({ id, missingSessions }) =>
       Array.from({ length: missingSessions }, () => id),
     ),

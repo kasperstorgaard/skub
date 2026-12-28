@@ -274,6 +274,7 @@ export class PlayerDO extends StoreObject {
     const missing = {
       isNameWrong: Boolean(expected.player.name),
       missingSessions: expected.sessions.length,
+      isUnregistered: true,
     };
     return this.read(missing, (exec) => player.checkPlayer(exec, expected));
   }

@@ -106,15 +106,19 @@ async function checkPlayers(target: Target, { accounts }: Expected) {
     names: string[];
     rankingNames: string[];
     sessions: string[];
+    unregistered: string[];
   }>(target, { path: PATH, jobs });
 
   const names = answers.flatMap((a) => a.result.names);
   const ranking = answers.flatMap((a) => a.result.rankingNames);
   const sessions = answers.flatMap((a) => a.result.sessions);
+  const unregistered = answers.flatMap((a) => a.result.unregistered);
   console.log(`Names off: ${formatPlayers(names)}`);
   console.log(`Names off in the high score: ${formatPlayers(ranking)}`);
   console.log(`Sessions not on their player: ${formatPlayers(sessions)}`);
-  return names.length + ranking.length + sessions.length === 0;
+  console.log(`Players not registered: ${formatPlayers(unregistered)}`);
+  const off = [names, ranking, sessions, unregistered];
+  return off.every((ids) => ids.length === 0);
 }
 
 async function checkStars(target: Target, { scores, logins }: Expected) {
