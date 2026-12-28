@@ -23,6 +23,7 @@ import { readBackup } from "../src/server/deno-backup.ts";
 import { toAccounts } from "./lib/import-accounts.ts";
 import { check } from "./lib/import-check.ts";
 import { sendAll, toChunks, type Target } from "./lib/import-client.ts";
+import { formatVerdict } from "./lib/import-verdict.ts";
 import { visit } from "./lib/import-visit.ts";
 
 const CORPUS = join(import.meta.dir, "../../deno/static/puzzles");
@@ -58,12 +59,18 @@ const lines = readFileSync(file, "utf8")
 const backup = readBackup(lines, puzzles);
 const { solves, unknownPuzzles, players, logins, sessions, scores, feedback } =
   backup;
-const accounts = toAccounts(players, sessions);
+// Known by nothing else: sent too, so they are registered and checked.
+const others = [...solves, ...feedback].flatMap(
+  ({ playerId }) => playerId ?? [],
+);
+const accounts = toAccounts(players, sessions, others);
 
 report();
 // An empty list would pass every check.
-if (!solves.length || !players.length || !scores.length) {
-  throw new Error("The file has no solves, players or scores");
+if ([solves, players, scores, logins, sessions].some((list) => !list.length)) {
+  throw new Error(
+    "The file has no solves, players, scores, logins or sessions",
+  );
 }
 if (values.confirm || values.check) await run(origin);
 else console.log("\nNothing sent. Add --confirm to send.");
@@ -88,7 +95,6 @@ async function run(to: URL) {
   const target = { origin: to, secret };
 
   if (values.confirm) await send(target);
-  const leftOut = Object.values(unknownPuzzles).reduce((a, b) => a + b, 0);
   await check(target, {
     solves,
     logins,
@@ -96,9 +102,12 @@ async function run(to: URL) {
     scores,
     accounts,
     feedback,
-    leftOut,
   });
   await visit(to, { solves, logins, sessions, players, puzzles });
+
+  const leftOut = Object.values(unknownPuzzles).reduce((a, b) => a + b, 0);
+  const isOff = Boolean(process.exitCode);
+  console.log(`\n${formatVerdict({ isOff, leftOut })}`);
 }
 
 /** Players first: names must be there before their solves. */
