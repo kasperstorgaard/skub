@@ -11,8 +11,8 @@ script reads such a file and sends it to the new app, which stores it.
 - **Run by hand,** with one command, as often as wanted, and once more at the
   switch. The plan had an hourly job instead. That needs a Google key in
   Cloudflare and code that is thrown away after the switch, only to keep the test
-  site at most an hour behind. While testing, run it about once a day. For
-  Kasper to agree to, as the hourly job was his decision (18).
+  site at most an hour behind. While testing, run it about once a day.
+  Kasper's call; it revises decision 18.
 - **Safe to run again:** what is there already is skipped, so a later run adds
   only what is new.
 - **The way in:** an endpoint that exists only where an import secret is set.
@@ -35,8 +35,21 @@ script reads such a file and sends it to the new app, which stores it.
 
 - **Left behind:** logins under way, and the million bot records, which the file
   doesn't have.
-- **What can't be placed** is listed by the script, not dropped silently: a puzzle
-  the new app doesn't know, or an old solution with no player.
+- **What can't be placed** is listed by the script, not dropped silently.
+
+### What the real file holds
+
+Counted in the file of 2026-12-28, 08:00 UTC: 20,102 solutions by 1,301 players,
+19 logins, 35 sessions, 147 drafts and 7 ratings.
+
+- **Stars agree.** Scored the new app's way, all 10,891 results of a player on a
+  puzzle come out as the old app has them.
+- **464 solutions have no player,** only a name: the first month's, until
+  2026-03-06. They stay on their puzzles' solution pages, and their 344 paths
+  count as found, as now. They give nobody stars, as now.
+- **72 solutions are on nine puzzles that were removed** in February 2026. They
+  stay behind, as no page shows them.
+- **One player has the same path twice** on a puzzle. The older one is kept.
 
 ## When both apps have something
 
@@ -53,12 +66,11 @@ script reads such a file and sends it to the new app, which stores it.
 The script ends with a comparison, and fails if something is off:
 
 - solutions per puzzle, players and logins, against the file;
-- every player's solves and stars, against the old app's own totals;
+- every player's stars, against the old app's own totals;
 - nothing still waiting to be passed on to players and the high score. What was
   given up on is tried again by the next run.
 
-The new app may score a past solve differently from the old one. Differences are
-listed by player, so that each is either explained or a bug.
+A difference in stars is a bug, as there is none today.
 
 ## Pull requests
 
