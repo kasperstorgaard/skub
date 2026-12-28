@@ -3,12 +3,13 @@ import { Database } from "bun:sqlite";
 import { test } from "bun:test";
 
 import {
-  type HighscoreSolve,
+  importPlayerNames,
   migrateHighscore,
   projectSolve,
   readPlayer,
   readTop,
   setPlayerName,
+  type HighscoreSolve,
 } from "./highscore-store.ts";
 
 test("a projected solve shows up in the ranking", () => {
@@ -389,4 +390,26 @@ test("a level ranks only its own solves", () => {
   ).map((row) => row.playerId);
 
   assertEquals(result, ["p2"]);
+});
+
+test("an imported name replaces the ranking's", () => {
+  const db = new Database(":memory:");
+  migrateHighscore((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  importPlayerNames(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [{ id: "p1", name: "Tester" }],
+  );
+  importPlayerNames(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [{ id: "p1", name: "Ann" }],
+  );
+
+  const result = db.query("SELECT name FROM player").all();
+  assertEquals(result, [{ name: "Ann" }]);
 });

@@ -1,4 +1,5 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
+import type { ImportedLogin, ImportedSession } from "@/server/deno-backup.ts";
 
 /** The auth directory's schema, one singleton object; `deleteAll()` drops it, and it runs again. */
 export const authMigrations: readonly Migration[] = [
@@ -82,6 +83,36 @@ export function findLegacySession(exec: Exec, id: string): string | undefined {
     id,
   ).toArray();
   return row?.player_id;
+}
+
+export type DirectoryImport = {
+  logins: readonly ImportedLogin[];
+  sessions: readonly ImportedSession[];
+};
+
+/** The old app's logins and sessions, over any mapping made here. */
+export function importDirectory(
+  exec: Exec,
+  { logins, sessions }: DirectoryImport,
+): void {
+  for (const { sub, playerId } of logins) {
+    exec(
+      `INSERT INTO sub (sub, player_id) VALUES (?, ?)
+       ON CONFLICT (sub) DO UPDATE SET player_id = excluded.player_id
+       WHERE player_id <> excluded.player_id`,
+      sub,
+      playerId,
+    ).toArray();
+  }
+  for (const { id, playerId } of sessions) {
+    exec(
+      `INSERT INTO legacy_session (id, player_id) VALUES (?, ?)
+       ON CONFLICT (id) DO UPDATE SET player_id = excluded.player_id
+       WHERE player_id <> excluded.player_id`,
+      id,
+      playerId,
+    ).toArray();
+  }
 }
 
 /** Clears a legacy session at logout; a sub mapping is never cleared. Pure on `exec`. */

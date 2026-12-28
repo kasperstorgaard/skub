@@ -3,6 +3,7 @@ import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
 import type { Level } from "@/game/levels.ts";
 import type { StoredProgress } from "@/game/progress.ts";
 import type { ScoreKind } from "@/game/score.ts";
+import type { ImportedPlayer } from "@/server/deno-backup.ts";
 
 /** The PlayerDO's schema; `deleteAll()` drops it, and it runs again. */
 export const playerMigrations: readonly Migration[] = [
@@ -157,6 +158,24 @@ export function listSessions(exec: Exec): Session[] {
   return exec<Session>(
     "SELECT id, sub, created_at AS at FROM session ORDER BY rowid",
   ).toArray();
+}
+
+export type PlayerImport = {
+  player: Omit<ImportedPlayer, "id">;
+  sessions: readonly Pick<Session, "id" | "sub">[];
+  /** Epoch ms, for the sessions. */
+  at: number;
+};
+
+/** The old app's player: what it has wins, the name too; the rest stays. */
+export function importPlayer(
+  exec: Exec,
+  { player, sessions, at }: PlayerImport,
+): void {
+  const { name, ...patch } = player;
+  patchProfile(exec, patch);
+  exec("UPDATE profile SET name = COALESCE(?, name)", name ?? null).toArray();
+  for (const { id, sub } of sessions) createSession(exec, { id, sub, at });
 }
 
 export function deleteSession(exec: Exec, id: string): void {

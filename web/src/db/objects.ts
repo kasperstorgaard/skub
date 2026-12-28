@@ -247,6 +247,10 @@ export class PlayerDO extends StoreObject {
     return this.ctx.storage.deleteAll();
   }
 
+  importPlayer(input: player.PlayerImport): Promise<void> {
+    return this.write((exec) => player.importPlayer(exec, input));
+  }
+
   createSession(session: player.Session): Promise<void> {
     return this.write((exec) => player.createSession(exec, session));
   }
@@ -303,6 +307,12 @@ export class HighscoreDO extends StoreObject {
     return this.write((exec) => highscore.setPlayerName(exec, playerId, name));
   }
 
+  importPlayerNames(
+    players: Parameters<typeof highscore.importPlayerNames>[1],
+  ): Promise<void> {
+    return this.write((exec) => highscore.importPlayerNames(exec, players));
+  }
+
   readTop(level: Level, limit: number): highscore.HighscoreRow[] {
     return this.read([], (exec) => highscore.readTop(exec, level, limit));
   }
@@ -339,6 +349,10 @@ export class AuthDO extends StoreObject {
 
   linkLegacySession(id: string, playerId: string): Promise<string> {
     return this.write((exec) => auth.linkLegacySession(exec, id, playerId));
+  }
+
+  importDirectory(input: auth.DirectoryImport): Promise<void> {
+    return this.write((exec) => auth.importDirectory(exec, input));
   }
 
   findLegacySession(id: string): string | undefined {

@@ -140,6 +140,22 @@ export function setPlayerName(exec: Exec, playerId: string, name: string) {
   ).toArray();
 }
 
+/** The old app's names, over any set here. */
+export function importPlayerNames(
+  exec: Exec,
+  players: readonly { id: string; name: string }[],
+): void {
+  for (const { id, name } of players) {
+    exec(
+      `INSERT INTO player (id, name) VALUES (?, ?)
+       ON CONFLICT (id) DO UPDATE SET name = excluded.name
+       WHERE name IS NOT excluded.name`,
+      id,
+      name,
+    ).toArray();
+  }
+}
+
 export type HighscoreRow = {
   playerId: string;
   name: string | null;
