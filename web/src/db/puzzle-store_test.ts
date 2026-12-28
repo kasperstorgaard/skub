@@ -3,6 +3,7 @@ import { Database } from "bun:sqlite";
 import { test } from "bun:test";
 
 import {
+  importSolves,
   latestRating,
   listBestSolves,
   listPathGroups,
@@ -2044,4 +2045,363 @@ test("a solve from before levels is on the authored level's paths", () => {
   );
 
   assertEquals(result.length, 1);
+});
+
+test("an imported first takes the claim from a solve made here, which keeps its stars", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "tester",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+    },
+  );
+  importSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      puzzle: { minMoves: 1 },
+      solves: [
+        {
+          id: "s2",
+          slug: "ada",
+          playerId: "p1",
+          name: "Ann",
+          moves: [
+            [
+              { x: 0, y: 0 },
+              { x: 0, y: 5 },
+            ],
+          ],
+          flash: false,
+          isFirst: true,
+          at: 1,
+          level: "easy" as const,
+        },
+      ],
+    },
+  );
+
+  const result = db
+    .query("SELECT id, claimed, first FROM solution ORDER BY id")
+    .all();
+  assertEquals(result, [
+    { id: "s1", claimed: 0, first: 1 },
+    { id: "s2", claimed: 1, first: 1 },
+  ]);
+});
+
+test("a repeated import leaves the claim where it went", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  importSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      puzzle: { minMoves: 1 },
+      solves: [
+        {
+          id: "s1",
+          slug: "ada",
+          playerId: "p1",
+          name: "Ann",
+          moves: [
+            [
+              { x: 0, y: 0 },
+              { x: 0, y: 5 },
+            ],
+          ],
+          flash: false,
+          isFirst: false,
+          at: 1,
+          level: "easy" as const,
+        },
+      ],
+    },
+  );
+  importSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      puzzle: { minMoves: 1 },
+      solves: [
+        {
+          id: "s2",
+          slug: "ada",
+          playerId: "p2",
+          name: "Ann",
+          moves: [
+            [
+              { x: 0, y: 0 },
+              { x: 0, y: 5 },
+            ],
+          ],
+          flash: false,
+          isFirst: true,
+          at: 1,
+          level: "easy" as const,
+        },
+      ],
+    },
+  );
+  importSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      puzzle: { minMoves: 1 },
+      solves: [
+        {
+          id: "s1",
+          slug: "ada",
+          playerId: "p1",
+          name: "Ann",
+          moves: [
+            [
+              { x: 0, y: 0 },
+              { x: 0, y: 5 },
+            ],
+          ],
+          flash: false,
+          isFirst: false,
+          at: 1,
+          level: "easy" as const,
+        },
+      ],
+    },
+  );
+
+  const result = db.query("SELECT id, claimed FROM solution ORDER BY id").all();
+  assertEquals(result, [
+    { id: "s1", claimed: 0 },
+    { id: "s2", claimed: 1 },
+  ]);
+});
+
+test("a player's imported path that is already stored is skipped", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = importSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      puzzle: { minMoves: 1 },
+      solves: [
+        {
+          id: "s2",
+          slug: "ada",
+          playerId: "p1",
+          name: "Ann",
+          moves: [
+            [
+              { x: 0, y: 0 },
+              { x: 0, y: 5 },
+            ],
+          ],
+          flash: false,
+          isFirst: true,
+          at: 1,
+          level: "easy" as const,
+        },
+      ],
+    },
+  );
+  assertEquals(result, { added: 0, skipped: 1 });
+});
+
+test("an imported solve without a player is not passed on", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  importSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      puzzle: { minMoves: 1 },
+      solves: [
+        {
+          id: "s1",
+          slug: "ada",
+          playerId: null,
+          name: "Ann",
+          moves: [
+            [
+              { x: 0, y: 0 },
+              { x: 0, y: 5 },
+            ],
+          ],
+          flash: false,
+          isFirst: false,
+          at: 1,
+          level: "easy" as const,
+        },
+      ],
+    },
+  );
+
+  const result = db.query("SELECT player_id, pending FROM solution").all();
+  assertEquals(result, [{ player_id: "unknown:s1", pending: 0 }]);
+});
+
+test("an imported solve without a player has found its path", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  importSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      puzzle: { minMoves: 1 },
+      solves: [
+        {
+          id: "s1",
+          slug: "ada",
+          playerId: null,
+          name: "Ann",
+          moves: [
+            [
+              { x: 0, y: 0 },
+              { x: 0, y: 5 },
+            ],
+          ],
+          flash: false,
+          isFirst: false,
+          at: 1,
+          level: "easy" as const,
+        },
+      ],
+    },
+  );
+
+  const result = solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+    },
+  ).isNewPath;
+  assertEquals(result, false);
+});
+
+test("a solve after an import finds the player's imported one", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  importSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      puzzle: { minMoves: 1 },
+      solves: [
+        {
+          id: "s1",
+          slug: "ada",
+          playerId: "p1",
+          name: "Ann",
+          moves: [
+            [
+              { x: 0, y: 0 },
+              { x: 0, y: 5 },
+            ],
+          ],
+          flash: false,
+          isFirst: true,
+          at: 1,
+          level: "easy" as const,
+        },
+      ],
+    },
+  );
+
+  const result = solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 2,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+    },
+  ).id;
+  assertEquals(result, "s1");
 });

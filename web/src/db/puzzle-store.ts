@@ -16,6 +16,7 @@ import {
   getCanonicalMoveKey,
 } from "@/game/strings.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
+import type { ImportedSolve } from "@/server/deno-backup.ts";
 
 /** The PuzzleDO's schema; `deleteAll()` drops it, and it runs again. */
 export const puzzleMigrations: readonly Migration[] = [
@@ -164,7 +165,7 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
 /** False when the id or the player's path is already stored. */
 function insertSolution(
   exec: Exec,
-  input: SolveInput,
+  input: Pick<SolveInput, "id" | "playerId" | "name" | "moves" | "at">,
   decided: {
     level: Level | null;
     path: string;
@@ -197,6 +198,87 @@ function insertSolution(
       at,
     ).toArray().length > 0
   );
+}
+
+export type ImportInput = {
+  /** One puzzle's solves from the old app, oldest first. */
+  solves: readonly ImportedSolve[];
+  puzzle: Pick<Puzzle, "minMoves">;
+};
+
+export type ImportResult = { added: number; skipped: number };
+
+/**
+ * Stores past solves; a repeat changes nothing. Pure on `exec`: the caller
+ * wraps it in `transactionSync` and arms the alarm.
+ */
+export function importSolves(
+  exec: Exec,
+  { solves, puzzle }: ImportInput,
+): ImportResult {
+  setLegacyLevel(exec, getLevel(puzzle.minMoves));
+  let added = 0;
+  for (const imported of solves) {
+    if (importSolve(exec, imported, puzzle)) added++;
+  }
+  return { added, skipped: solves.length - added };
+}
+
+/** False when the id or the player's path is already stored. */
+function importSolve(
+  exec: Exec,
+  imported: ImportedSolve,
+  puzzle: ImportInput["puzzle"],
+): boolean {
+  const { id, moves, flash, isFirst, level } = imported;
+  const played = level
+    ? moves.slice(getStartLength(puzzle.minMoves, level))
+    : moves;
+  const path = getCanonicalMoveKey(played);
+  // `first` is the old app's: the player has already seen it.
+  const stars = getSolveScore(puzzle, level ?? getLevel(puzzle.minMoves), {
+    moves: played.length,
+    isNewPath: isFirst,
+    flash,
+  });
+  // One each: under a shared id, a second solve of a path would be dropped
+  const playerId = imported.playerId ?? `unknown:${id}`;
+  const inserted = insertSolution(
+    exec,
+    { ...imported, playerId },
+    { level, path, claimed: false, stars },
+  );
+  if (!inserted) return false;
+
+  if (level) claimPath(exec, { id, level, path, isFirst });
+  // Nobody to pass it on to.
+  if (imported.playerId === null) {
+    exec("UPDATE solution SET pending = 0 WHERE id = ?", id).toArray();
+  }
+  return true;
+}
+
+/** A first takes its path over; any other only claims a free one. */
+function claimPath(
+  exec: Exec,
+  {
+    id,
+    level,
+    path,
+    isFirst,
+  }: { id: string; level: Level; path: string; isFirst: boolean },
+): void {
+  if (isFirst) {
+    // Released before it is taken: the index allows one claim.
+    exec(
+      "UPDATE solution SET claimed = 0 WHERE level = ? AND path = ? AND claimed = 1",
+      level,
+      path,
+    ).toArray();
+  } else if (!isPathFree(exec, level, path)) {
+    return;
+  }
+  exec("UPDATE solution SET claimed = 1 WHERE id = ?", id).toArray();
 }
 
 /** Rows from before levels were the authored board's: give them its level. */
