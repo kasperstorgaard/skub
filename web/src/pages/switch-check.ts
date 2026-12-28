@@ -7,16 +7,15 @@ import { describeSwitch } from "@/server/switch-check.ts";
 export const GET: APIRoute = ({ locals }) => {
   const { profile, progress } = locals.player;
   const stats = computeUserStats([], progress.progress, progress.score);
-  return new Response(
-    describeSwitch({
-      ...locals.identity,
-      // Only a profile read from a stored record is stamped
-      hasData: profile.syncedAt !== undefined,
-      isLoggedIn: Boolean(profile.email),
-      name: profile.name,
-      solved: stats.totalSolves,
-    }),
-  );
+  const found = describeSwitch({
+    ...locals.identity,
+    // Only a profile read from a stored record is stamped
+    hasData: profile.syncedAt !== undefined,
+    isLoggedIn: Boolean(profile.email),
+    name: profile.name,
+    solved: stats.totalSolves,
+  });
+  return new Response(`${found}\nTemporary page, removed after the switch\n`);
 };
 
 // Or a POST renders the 404 page, cookies and all
