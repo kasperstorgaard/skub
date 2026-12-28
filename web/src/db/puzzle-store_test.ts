@@ -14,6 +14,7 @@ import {
   sendFeedback,
   solve,
   checkSolves,
+  importFeedback,
 } from "./puzzle-store.ts";
 import type { Move } from "@/game/types.ts";
 
@@ -2648,4 +2649,69 @@ test("a past solve stored for another player counts as missing", () => {
     ],
   );
   assertEquals(result, { missing: 1, repeats: 0 });
+});
+
+test("imported feedback is never pending, so never emailed", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  importFeedback(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [
+      {
+        id: "f1",
+        playerId: "p1",
+        liked: true,
+        message: "Hi",
+        source: "panel",
+        at: 1,
+      },
+    ],
+  );
+
+  const result = db.query("SELECT pending FROM feedback").all();
+  assertEquals(result, [{ pending: 0 }]);
+});
+
+test("feedback imported twice is stored once", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  importFeedback(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [
+      {
+        id: "f1",
+        playerId: "p1",
+        liked: true,
+        message: "Hi",
+        source: "panel",
+        at: 1,
+      },
+    ],
+  );
+  importFeedback(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [
+      {
+        id: "f1",
+        playerId: "p1",
+        liked: true,
+        message: "Hi",
+        source: "panel",
+        at: 1,
+      },
+    ],
+  );
+
+  const result = db.query("SELECT id FROM feedback").all();
+  assertEquals(result, [{ id: "f1" }]);
 });

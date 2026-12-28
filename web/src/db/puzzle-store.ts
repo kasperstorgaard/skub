@@ -16,7 +16,7 @@ import {
   getCanonicalMoveKey,
 } from "@/game/strings.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
-import type { ImportedSolve } from "@/server/deno-backup.ts";
+import type { ImportedFeedback, ImportedSolve } from "@/server/deno-backup.ts";
 
 /** The PuzzleDO's schema; `deleteAll()` drops it, and it runs again. */
 export const puzzleMigrations: readonly Migration[] = [
@@ -424,6 +424,46 @@ export function sendFeedback(exec: Exec, input: FeedbackInput): FeedbackResult {
     input.at,
   ).toArray();
   return { isNew: inserted.length > 0 };
+}
+
+/** Past feedback: never pending, so the outbox emails none of it again. */
+export function importFeedback(
+  exec: Exec,
+  feedback: readonly ImportedFeedback[],
+): void {
+  for (const item of feedback) {
+    const { id, playerId, difficulty, liked, message, source, at } = item;
+    exec(
+      `INSERT INTO feedback
+         (id, player_id, difficulty, liked, message, source, created_at, pending)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0)
+       ON CONFLICT DO NOTHING`,
+      id,
+      playerId,
+      difficulty ?? null,
+      liked === undefined ? null : Number(liked),
+      message ?? null,
+      source,
+      at,
+    ).toArray();
+  }
+}
+
+/** The player of each past feedback that isn't stored as theirs. */
+export function checkFeedback(
+  exec: Exec,
+  feedback: readonly ImportedFeedback[],
+): string[] {
+  return feedback
+    .filter(
+      ({ id, playerId }) =>
+        exec(
+          "SELECT 1 FROM feedback WHERE id = ? AND player_id = ?",
+          id,
+          playerId,
+        ).toArray().length === 0,
+    )
+    .map(({ playerId }) => playerId);
 }
 
 /** A player's latest rating: the newest submission that rated, whole. */

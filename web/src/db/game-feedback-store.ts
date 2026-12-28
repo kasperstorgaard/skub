@@ -1,5 +1,6 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import type { FeedbackSource } from "@/game/feedback.ts";
+import type { ImportedFeedback } from "@/server/deno-backup.ts";
 
 /** The FeedbackDO's schema; `deleteAll()` drops it, and it runs again. */
 export const gameFeedbackMigrations: readonly Migration[] = [
@@ -84,6 +85,42 @@ export function sendGameFeedback(
     at,
   ).toArray();
   return { isNew: inserted.length > 0 };
+}
+
+/** Past messages: never pending, so the outbox emails none of them again. */
+export function importFeedback(
+  exec: Exec,
+  feedback: readonly ImportedFeedback[],
+): void {
+  for (const { id, playerId, message, source, at } of feedback) {
+    exec(
+      `INSERT INTO feedback (id, player_id, message, source, created_at, pending)
+       VALUES (?, ?, ?, ?, ?, 0)
+       ON CONFLICT DO NOTHING`,
+      id,
+      playerId,
+      message!,
+      source,
+      at,
+    ).toArray();
+  }
+}
+
+/** The player of each past message that isn't stored as theirs. */
+export function checkFeedback(
+  exec: Exec,
+  feedback: readonly ImportedFeedback[],
+): string[] {
+  return feedback
+    .filter(
+      ({ id, playerId }) =>
+        exec(
+          "SELECT 1 FROM feedback WHERE id = ? AND player_id = ?",
+          id,
+          playerId,
+        ).toArray().length === 0,
+    )
+    .map(({ playerId }) => playerId);
 }
 
 export type SubmissionInput = {

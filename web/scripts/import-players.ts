@@ -1,6 +1,6 @@
 // oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 /**
- * Sends the old app's players, logins, sessions and solves to the new app, then
+ * Sends the old app's players, logins, sessions, solves and feedback to the new app, then
  * checks they arrived and visits it as the old app's players; exits 1 when not. Without `--confirm` or `--check`
  * it only counts. Running it again is safe: solves there already are skipped,
  * the rest is the old app's again.
@@ -56,7 +56,8 @@ const lines = readFileSync(file, "utf8")
   .filter(Boolean)
   .map((line) => JSON.parse(line));
 const backup = readBackup(lines, puzzles);
-const { solves, unknownPuzzles, players, logins, sessions, scores } = backup;
+const { solves, unknownPuzzles, players, logins, sessions, scores, feedback } =
+  backup;
 const accounts = toAccounts(players, sessions);
 
 report();
@@ -73,6 +74,7 @@ function report() {
   console.log(`Logins: ${logins.length}`);
   console.log(`Sessions: ${sessions.length}`);
   console.log(`Solves: ${solves.length}`);
+  console.log(`Ratings and messages: ${feedback.length}`);
   console.log(`Without a player: ${anonymous.length}`);
   console.log("On unknown puzzles, left out:");
   for (const [slug, count] of Object.entries(unknownPuzzles)) {
@@ -87,14 +89,13 @@ async function run(to: URL) {
 
   if (values.confirm) await send(target);
   const leftOut = Object.values(unknownPuzzles).reduce((a, b) => a + b, 0);
-  const unsent = backup.feedback.length;
   await check(target, {
     solves,
     logins,
     sessions,
     scores,
     accounts,
-    unsent,
+    feedback,
     leftOut,
   });
   await visit(to, { solves, logins, sessions, players, puzzles });
@@ -108,6 +109,21 @@ async function send(target: Target) {
     jobs: [{ label: "logins and sessions", body: { logins, sessions } }],
   });
   await sendSolves(target);
+  await sendFeedback(target);
+}
+
+async function sendFeedback(target: Target) {
+  const jobs = toChunks(feedback, PLAYERS_AT_ONCE).map(({ chunk, range }) => ({
+    label: `feedback ${range}`,
+    body: { feedback: chunk },
+  }));
+
+  const answers = await sendAll<{ feedback: number }>(target, {
+    path: PATH,
+    jobs,
+  });
+  const sent = answers.reduce((sum, a) => sum + a.result.feedback, 0);
+  console.log(`Ratings and messages sent: ${sent} of ${feedback.length}`);
 }
 
 async function sendPlayers(target: Target) {

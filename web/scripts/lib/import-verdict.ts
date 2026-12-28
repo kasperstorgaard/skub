@@ -20,20 +20,14 @@ export function formatPlayers(ids: string[]): string {
   return `${ids.length}; players: ${players.length} (${shown})`;
 }
 
-/** The last lines: "everything" only when nothing is left to send. */
+/** The last lines: the verdict, and what was never to be sent. */
 export function formatVerdict({
   isOff,
-  unsent,
   leftOut,
 }: {
   isOff: boolean;
-  unsent: number;
   leftOut: number;
 }): string {
-  const arrived =
-    unsent > 0
-      ? `What was sent arrived. Not sent yet: ${unsent} ratings and messages.`
-      : "Everything arrived.";
-  const verdict = isOff ? "Something is off." : arrived;
+  const verdict = isOff ? "Something is off." : "Everything arrived.";
   return `${verdict}\nSolves left out, on puzzles the new app doesn't have: ${leftOut}`;
 }

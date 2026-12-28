@@ -7,6 +7,7 @@ import {
   migrateGameFeedback,
   sendGameFeedback,
   sendSubmission,
+  importFeedback,
 } from "./game-feedback-store.ts";
 test("game feedback is stored and flagged for the outbox", () => {
   const db = new Database(":memory:");
@@ -190,4 +191,66 @@ test("a redelivered submission reports it was not new", () => {
   );
 
   assertEquals(result, { isNew: false });
+});
+
+test("imported feedback is never pending, so never emailed", () => {
+  const db = new Database(":memory:");
+  migrateGameFeedback((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  importFeedback(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [
+      {
+        id: "f1",
+        playerId: "p1",
+        message: "Hi",
+        source: "panel",
+        at: 1,
+      },
+    ],
+  );
+
+  const result = db.query("SELECT pending FROM feedback").all();
+  assertEquals(result, [{ pending: 0 }]);
+});
+
+test("feedback imported twice is stored once", () => {
+  const db = new Database(":memory:");
+  migrateGameFeedback((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  importFeedback(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [
+      {
+        id: "f1",
+        playerId: "p1",
+        message: "Hi",
+        source: "panel",
+        at: 1,
+      },
+    ],
+  );
+  importFeedback(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [
+      {
+        id: "f1",
+        playerId: "p1",
+        message: "Hi",
+        source: "panel",
+        at: 1,
+      },
+    ],
+  );
+
+  const result = db.query("SELECT id FROM feedback").all();
+  assertEquals(result, [{ id: "f1" }]);
 });

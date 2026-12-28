@@ -184,6 +184,19 @@ export class PuzzleDO extends StoreObject {
     );
   }
 
+  importFeedback(
+    feedback: Parameters<typeof puzzle.importFeedback>[1],
+  ): Promise<void> {
+    return this.write((exec) => puzzle.importFeedback(exec, feedback));
+  }
+
+  checkFeedback(
+    feedback: Parameters<typeof puzzle.checkFeedback>[1],
+  ): string[] {
+    const missing = feedback.map(({ playerId }) => playerId);
+    return this.read(missing, (exec) => puzzle.checkFeedback(exec, feedback));
+  }
+
   sendFeedback(input: puzzle.FeedbackInput): Promise<puzzle.FeedbackResult> {
     return this.write((exec) => puzzle.sendFeedback(exec, input));
   }
@@ -463,6 +476,21 @@ export class FeedbackDO extends StoreObject {
       ],
       deliver: (_ctx, table, row) => deliverInbox(env, { table, row }),
     });
+  }
+
+  importFeedback(
+    feedback: Parameters<typeof gameFeedback.importFeedback>[1],
+  ): Promise<void> {
+    return this.write((exec) => gameFeedback.importFeedback(exec, feedback));
+  }
+
+  checkFeedback(
+    feedback: Parameters<typeof gameFeedback.checkFeedback>[1],
+  ): string[] {
+    const missing = feedback.map(({ playerId }) => playerId);
+    return this.read(missing, (exec) =>
+      gameFeedback.checkFeedback(exec, feedback),
+    );
   }
 
   sendGameFeedback(
