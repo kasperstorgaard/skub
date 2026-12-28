@@ -184,8 +184,9 @@ and the [spike](spikes/entity-dos.md).
   the cookie. The store exposes the solve only as that operation.
 - **Projections** into the PlayerDO and HighscoreDO are idempotent on the
   solution id and monotonic (max, recomputed sums, upserts that only rise),
-  never increments, so redelivery and reordering are harmless. Names are copied
-  onto rows (names are permanent).
+  never increments, so redelivery and reordering are harmless. A rating adds its
+  puzzle to the player's rated set the same way. Names are copied onto rows
+  (names are permanent).
 - **Outbox:** a flag column on the record row plus the object's alarm. `alarm()`
   never throws: per row it records attempts and the last error. A row gets 3
   attempts (retried after 5 s and 30 s, for a blip); then it stops, stays

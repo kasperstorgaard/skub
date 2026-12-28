@@ -257,6 +257,10 @@ export class PlayerDO extends StoreObject {
     return this.write((exec) => player.projectSolve(exec, row));
   }
 
+  projectRated(row: player.FeedbackProjection): Promise<void> {
+    return this.write((exec) => player.projectRated(exec, row));
+  }
+
   readProgress(): StoredProgress {
     return this.read(
       { best: [], stars: [], flash: [], rated: [] },
@@ -420,6 +424,28 @@ async function deliverPuzzleRow(
 
   const slug = ctx.id.name;
   if (slug === undefined) throw new Error("a PuzzleDO is reached by slug");
+  // Each runs whether or not the other fails; both are safe to repeat on a retry.
+  await Promise.all([
+    deliverRating(slug, row),
+    emailPuzzleFeedback(env, slug, row),
+  ]);
+}
+
+/** A rating marks the puzzle rated on its player; a message alone doesn't reach them. */
+async function deliverRating(slug: string, row: Row): Promise<void> {
+  if (row.difficulty === null && row.liked === null) return;
+  await withTimeout(
+    store
+      .player(String(row.player_id))
+      .projectRated({ id: String(row.id), slug, hasRating: true }),
+  );
+}
+
+async function emailPuzzleFeedback(
+  env: Cloudflare.Env,
+  slug: string,
+  row: Row,
+): Promise<void> {
   const named = await getPuzzle(slug);
   const email = puzzleFeedbackEmail(named?.name ?? slug, slug, {
     ...feedbackFields(row),
