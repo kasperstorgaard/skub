@@ -4,7 +4,7 @@ import type { ImportedLogin, ImportedSession } from "@/server/deno-backup.ts";
 /** The auth directory's schema, one singleton object; `deleteAll()` drops it, and it runs again. */
 export const authMigrations: readonly Migration[] = [
   [
-    // Auth0 sub to player id; never overwritten.
+    // Auth0 sub to player id; only the import overwrites it.
     `CREATE TABLE sub (
       sub TEXT PRIMARY KEY,
       player_id TEXT NOT NULL

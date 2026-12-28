@@ -248,7 +248,10 @@ export class PlayerDO extends StoreObject {
   }
 
   importPlayer(input: player.PlayerImport): Promise<void> {
-    return this.write((exec) => player.importPlayer(exec, input));
+    return this.write((exec) => {
+      revive(exec, { table: "registration", key: "id" });
+      player.importPlayer(exec, input);
+    });
   }
 
   createSession(session: player.Session): Promise<void> {
