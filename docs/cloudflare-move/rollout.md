@@ -398,6 +398,9 @@ records stay behind.
 
 The switch happens when the bugs are gone, not on a date:
 
+- **Nobody has to log in again.** After the latest import every old session logs
+  in the right player on the new app, and players without a login are recognised
+  by their old cookie ([harness](harness.md#cookie-continuity-check)).
 - `next.skub.app` has run bug-free on real, near-live data.
 - Each app's e2e suite passes, and the copies are in parity.
 - Every row in [parity.md](parity.md) is ported, or marked not kept. That

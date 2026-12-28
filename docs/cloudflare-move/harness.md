@@ -315,6 +315,10 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   is anonymous with a new id, every identity cookie cleared).
 - **Why:** `next.skub.app` is a different host, so old cookies have never met
   the new code before the switch.
+- **On real data:** the import's own check visits the new app with every old
+  session after each import. A `skub.app/switch-check` page, one Worker route on
+  the live domain, shows who a real browser's old cookies log in as. It sets no
+  cookies and the rest of `skub.app` stays on the Deno app.
 - **When:** before step 7, and again in the switch runbook after the final
   import.
 - **Done when:** the assertions pass for an anonymous player, a logged-in
@@ -385,7 +389,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   backup holds every write.
 - **When:** before step 7, as a PR on the Deno app.
 - **Done when:** with it on, no KV write happens, and players see plainly that
-  saving is paused.
+  saving is paused. Logging in is refused too: a session made after the final
+  backup would be lost.
 - **Open:** how it's turned on, and what each write route shows.
 
 ## Dev-only authoring integration
