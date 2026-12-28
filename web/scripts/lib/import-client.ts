@@ -5,29 +5,39 @@ export type Job = { label: string; body: object };
 
 const AT_ONCE = 4;
 
+/** Runs `work` on every item, a few at a time. */
+export async function eachAtOnce<T>(
+  items: T[],
+  work: (item: T) => Promise<void>,
+) {
+  const queue = [...items];
+
+  async function drain() {
+    for (let item = queue.shift(); item; item = queue.shift()) {
+      // oxlint-disable-next-line no-await-in-loop -- each worker takes one at a time
+      await work(item);
+    }
+  }
+  await Promise.all(Array.from({ length: AT_ONCE }, drain));
+}
+
 /** A few at a time; a failed one is named, the rest go on, and the exit is 1. */
 export async function sendAll<T>(
   target: Target,
   { path, jobs }: { path: string; jobs: Job[] },
 ): Promise<{ label: string; result: T }[]> {
   const url = new URL(path, target.origin);
-  const queue = [...jobs];
   const results: { label: string; result: T }[] = [];
 
-  async function work() {
-    for (let job = queue.shift(); job; job = queue.shift()) {
-      const { label, body } = job;
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- each worker sends one at a time
-        const result = await post<T>(url, target.secret, body);
-        results.push({ label, result });
-      } catch (error) {
-        process.exitCode = 1;
-        console.error(`Failed: ${label}: ${(error as Error).message}`);
-      }
+  await eachAtOnce(jobs, async ({ label, body }) => {
+    try {
+      const result = await post<T>(url, target.secret, body);
+      results.push({ label, result });
+    } catch (error) {
+      process.exitCode = 1;
+      console.error(`Failed: ${label}: ${(error as Error).message}`);
     }
-  }
-  await Promise.all(Array.from({ length: AT_ONCE }, work));
+  });
   return results;
 }
 

@@ -1,7 +1,7 @@
 // oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 /**
  * Sends the old app's players, logins, sessions and solves to the new app, then
- * checks they arrived, and exits 1 when not. Without `--confirm` or `--check`
+ * checks they arrived and visits it as the old app's players; exits 1 when not. Without `--confirm` or `--check`
  * it only counts. Running it again is safe: solves there already are skipped,
  * the rest is the old app's again.
  *
@@ -23,6 +23,7 @@ import { readBackup } from "../src/server/deno-backup.ts";
 import { toAccounts } from "./lib/import-accounts.ts";
 import { check } from "./lib/import-check.ts";
 import { sendAll, toChunks, type Target } from "./lib/import-client.ts";
+import { visit } from "./lib/import-visit.ts";
 
 const CORPUS = join(import.meta.dir, "../../deno/static/puzzles");
 // Each player is a Durable Object call; 40 stays under any plan's limit per request.
@@ -96,6 +97,7 @@ async function run(to: URL) {
     unsent,
     leftOut,
   });
+  await visit(to, { solves, logins, sessions, players, puzzles });
 }
 
 /** Players first: names must be there before their solves. */
