@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { Database } from "bun:sqlite";
 import { test } from "bun:test";
 
-import { drain, outboxMigration, restore } from "./outbox.ts";
+import { drain, outboxMigration, restore, revive } from "./outbox.ts";
 
 test("a delivered row is no longer pending", async () => {
   const db = new Database(":memory:");
@@ -195,4 +195,25 @@ test("a row changed during delivery stays pending", async () => {
 
   const result = db.query("SELECT pending FROM rating").all();
   assertEquals(result, [{ pending: 1 }]);
+});
+
+test("reviving solutions drops their dead attempts, not feedback's", () => {
+  const db = new Database(":memory:");
+  db.run(outboxMigration[0]);
+  db.run(
+    "INSERT INTO outbox_attempt VALUES ('solution', 's1', 3, 'down', 0, 1)",
+  );
+  db.run(
+    "INSERT INTO outbox_attempt VALUES ('feedback', 'f1', 3, 'down', 0, 1)",
+  );
+
+  revive(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { table: "solution", key: "id" },
+  );
+
+  const result = db.query("SELECT source FROM outbox_attempt").all();
+  assertEquals(result, [{ source: "feedback" }]);
 });

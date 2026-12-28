@@ -10,6 +10,7 @@ import {
   drain,
   nextRun,
   outboxMigration,
+  revive,
   type Deliver,
   type OutboxSource,
 } from "@/db/outbox.ts";
@@ -158,6 +159,15 @@ export class PuzzleDO extends StoreObject {
 
   solve(input: puzzle.SolveInput): Promise<puzzle.SolveResult> {
     return this.write((exec) => puzzle.solve(exec, input));
+  }
+
+  /** Past solves from the old app; solutions given up on are tried again. */
+  importSolves(input: puzzle.ImportInput): Promise<puzzle.ImportResult> {
+    return this.write((exec) => {
+      // Never feedback: reviving it would send old emails.
+      revive(exec, { table: "solution", key: "id" });
+      return puzzle.importSolves(exec, input);
+    });
   }
 
   sendFeedback(input: puzzle.FeedbackInput): Promise<puzzle.FeedbackResult> {
