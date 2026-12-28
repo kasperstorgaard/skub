@@ -17,7 +17,7 @@ PR may improve this design, as long as it keeps the rules.
 | Puzzles        | Bundled at build time as a generated module                                                                                                                                                                                |
 | Static assets  | Workers Static Assets                                                                                                                                                                                                      |
 | Offline        | Hand-written service worker: keeps Home, the offline page, one offline puzzle page and small puzzle files. The page queues offline writes in IndexedDB.                                                                    |
-| Caching        | Shared store reads are not edge-cached. Static pages prerendered. Early Hints. Prefetch.                                                                                                                                   |
+| Caching        | Shared store reads are not edge-cached. No page is prerendered. Early Hints. Prefetch.                                                                                                                                     |
 | Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                                                                                                       |
 | Cron           | Cron Triggers: hourly backup; the import cron until the switch                                                                                                                                                             |
 | Observability  | OTLP export to an external backend. PostHog via `waitUntil`, `/ph` proxy.                                                                                                                                                  |
@@ -88,8 +88,7 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
 - Workers limits: 128 MB memory per isolate, 30 s CPU by default (max 5 min),
   10k subrequests. Cron triggers on hourly or slower schedules get 15 min CPU.
 - Temporal: Bun has it natively; workerd has none, so `temporal-polyfill` loads
-  first in `src/worker.ts`. Prerendered pages don't run `worker.ts`: one that
-  reaches `game/date.ts` needs the polyfill too.
+  first in `src/worker.ts`.
 - `node:zlib`, used for the progress cookie, runs under `nodejs_compat`. A
   runtime dependency to confirm in the Astro spike.
 
@@ -97,7 +96,7 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
 
 Several SQLite-backed Durable Objects (DOs); the puzzle is the record. Reasons,
 numbers and the alternatives are in
-[decision 60](#60-store-entity-durable-objects-with-the-puzzle-as-the-record)
+[decision 60](decisions.md#60-store-entity-durable-objects-with-the-puzzle-as-the-record)
 and the [spike](spikes/entity-dos.md).
 
 - **PuzzleDO** (one per puzzle slug, `locationHint: "weur"`): the record and the
@@ -252,10 +251,11 @@ and the [spike](spikes/entity-dos.md).
   `client:` directives per page in `.astro` sources, transitively over their
   `.astro` imports.
 - **Moves:** `history.replaceState` plus a signal, so moves don't navigate.
-- **Prerendering and bundling:** no page is prerendered: the layout reads the
-  consent cookie for the banner, so the cookie policy renders on demand too.
-  Puzzles are a generated module; `danish-names.json` loads the same way. No
-  runtime disk reads: no file-system imports in `src/`.
+- **Prerendering and bundling:** no page is prerendered
+  ([decision 83](decisions.md#83-no-page-is-prerendered)): the layout reads the
+  player's cookies, and the middleware does what offline needs. Puzzles are a
+  generated module; `danish-names.json` loads the same way. No runtime disk
+  reads: no file-system imports in `src/`.
 - **Play next:** the server renders the pseudo-random recommendation as
   `/puzzles/<slug>`, not a link to the `/puzzles/recommended` redirect. Its
   random step picks from the player's offline set, so offline it lands on a

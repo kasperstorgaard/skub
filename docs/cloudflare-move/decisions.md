@@ -216,7 +216,9 @@ design in [design.md](design.md).
   personal.
 - **Superseded in part by
   [entry 68](#68-shared-store-reads-arent-edge-cached):** shared store reads are
-  no longer edge-cached. Prerendering, Early Hints and prefetch stand.
+  no longer edge-cached. Early Hints and prefetch stand.
+- **Superseded in part by [83](#83-no-page-is-prerendered):** static pages
+  aren't prerendered.
 - **Settled by [79](#79-the-service-worker-loads-the-next-page-ahead):** how
   prefetch works.
 
@@ -1243,10 +1245,9 @@ design in [design.md](design.md).
   path groups are read from the store on every request, with no Cache API.
   Supersedes the shared-read part of [14](#14-caching) and all of
   [22](#22-a-solve-invalidates-its-path-groups-in-its-colo): a solve is visible
-  on the next read, and there is nothing to invalidate. Prerendering, Early
-  Hints and prefetch stand. The high score is not an offline priority. Revisit
-  if `/highscore` or solutions are measured slow on next.skub.app, or traffic
-  grows.
+  on the next read, and there is nothing to invalidate. Early Hints and prefetch
+  stand. The high score is not an offline priority. Revisit if `/highscore` or
+  solutions are measured slow on next.skub.app, or traffic grows.
 - **Alternatives:** edge-cache them for 30–60 s with stale-while-revalidate
   ([#412](https://github.com/kasperstorgaard/skub/pull/412), closed).
 - **Why:** at Skub's traffic, per-colo hits inside a 30–60 s TTL would be rare.
@@ -1621,3 +1622,16 @@ design in [design.md](design.md).
 - **Why:** Kasper: the app should still open on Home offline, partly working.
 - **Accepted cost:** the copy can be a day old, so "Daily puzzle" may be an
   earlier day's, and a card for a puzzle that isn't kept is greyed.
+
+## 83. No page is prerendered
+
+- **Date:** 2026-12-27
+- **Decision:** every page is rendered on demand, the cookie policy and the
+  error pages too. Supersedes the prerendering in [14](#14-caching).
+- **Alternatives:** prerendering the few pages that are nearly static.
+- **Why:** a prerendered page skips the middleware, which offline needs: it
+  marks the page with its build (`x-build`), picks the day's puzzles to save,
+  and reads the player that the theme and the stored pages show. The banner
+  needs the request's consent cookie. There is little to gain, as warm SSR is
+  2–4 ms and the next page loads ahead
+  ([79](#79-the-service-worker-loads-the-next-page-ahead)).
