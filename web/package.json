@@ -15,6 +15,7 @@
     "check:islands": "bun scripts/check-island-roots.ts",
     "check:starts": "bun scripts/check-starts.ts",
     "backfill:starts": "bun scripts/backfill-starts.ts",
+    "import-players": "bun scripts/import-players.ts",
     "score-corpus": "bun scripts/score-corpus.ts",
     "check-calibration": "bun scripts/check-calibration.ts",
     "select-e2e": "bun scripts/select-e2e-tests.ts",
