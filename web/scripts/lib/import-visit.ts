@@ -1,0 +1,217 @@
+// oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
+/**
+ * Meets the new app as a browser from the old one would, with its cookies and
+ * nothing else. Only GETs: a visit writes nothing but cookies.
+ */
+
+import { decodeProgress } from "../../src/game/progress.ts";
+import type { Puzzle } from "../../src/game/types.ts";
+import { inflate } from "../../src/lib/deflate.ts";
+import type { Backup } from "../../src/server/deno-backup.ts";
+import { eachAtOnce } from "./import-client.ts";
+import {
+  getMedian,
+  judgePlayer,
+  judgeSession,
+  pickSpread,
+  readPayload,
+} from "./import-judge.ts";
+import { formatPlayers } from "./import-verdict.ts";
+
+const SAMPLE = 50;
+const TIMED = 5;
+/** `docs/cloudflare-move/mission.md`: GET TTFB, warm, from EU. */
+const BUDGET_MS = 150;
+
+export type Visited = Pick<
+  Backup,
+  "solves" | "logins" | "sessions" | "players"
+> & { puzzles: Pick<Puzzle, "slug" | "number">[] };
+
+type Page = { path: string; cookie?: string };
+
+/** A player and what is wrong with their visit. */
+type Problem = { playerId: string; problem: string };
+
+export async function visit(origin: URL, data: Visited) {
+  console.log("\nVisiting as the old app's players.");
+  await visitSessions(origin, data);
+  await visitAnonymous(origin, data);
+  await timePages(origin, data);
+}
+
+/** A GET with the given cookies; `ms` is the time to the first byte. */
+async function get(origin: URL, path: string, cookie = "") {
+  const start = performance.now();
+  const response = await fetch(new URL(path, origin), {
+    // No header without cookies, as a browser does: the app throws on an empty one.
+    headers: { accept: "text/html", ...(cookie && { cookie }) },
+    redirect: "manual",
+  });
+  const ms = performance.now() - start;
+  await response.arrayBuffer();
+  const setCookies = response.headers.getSetCookie();
+  return { status: response.status, setCookies, ms };
+}
+
+async function visitSessions(origin: URL, data: Visited) {
+  const { sessions, players, solves } = data;
+  const emails = new Map(players.map((p) => [p.id, p.email]));
+  const other = solves.find(
+    (s) => s.playerId && s.playerId !== sessions[0]?.playerId,
+  )?.playerId;
+  // The last one has another player's `user_id` beside it: the session wins.
+  const visits = [
+    ...sessions.map((session) => ({ session, beside: "" })),
+    ...sessions.slice(0, 1).map((session) => ({
+      session,
+      beside: `; user_id=${other}`,
+    })),
+  ];
+  const problems: Problem[] = [];
+
+  await eachAtOnce(visits, async ({ session, beside }) => {
+    const { id: sessionId, playerId } = session;
+    const expected = {
+      playerId,
+      sessionId,
+      email: emails.get(playerId) ?? undefined,
+    };
+    const problem = await judged(async () => {
+      const cookie = `auth_session=${sessionId}${beside}`;
+      return judgeSession(await get(origin, "/profile", cookie), expected);
+    });
+    if (problem) problems.push({ playerId, problem });
+  });
+
+  const bare = sessions.filter((s) => !emails.get(s.playerId)).length;
+  report(
+    `Old sessions still logged in (one with a user_id beside)`,
+    visits.length,
+    problems,
+  );
+  console.log(`Sessions without an email in the old data: ${bare}`);
+}
+
+/** The players who have only a `user_id`: a spread of them, and the busiest. */
+function pickAnonymous({ solves, logins, sessions }: Visited) {
+  const loggedIn = new Set([...logins, ...sessions].map((l) => l.playerId));
+  const theirs = Map.groupBy(
+    solves.filter((s) => s.playerId && !loggedIn.has(s.playerId)),
+    (s) => s.playerId!,
+  );
+  const ids = [...theirs.keys()].toSorted();
+  const [busiest] = ids.toSorted(
+    (a, b) => theirs.get(b)!.length - theirs.get(a)!.length,
+  );
+  const picked = new Set(pickSpread(ids, SAMPLE));
+  if (busiest) picked.add(busiest);
+  return Array.from(picked, (playerId) => ({
+    playerId,
+    slugs: [...new Set(theirs.get(playerId)!.map((s) => s.slug))],
+  }));
+}
+
+async function visitAnonymous(origin: URL, data: Visited) {
+  const players = pickAnonymous(data);
+  const problems: Problem[] = [];
+  let uncarried = 0;
+
+  await eachAtOnce(players, async ({ playerId, slugs }) => {
+    const problem = await judged(async () => {
+      const answer = await get(origin, "/profile", `user_id=${playerId}`);
+      const unknown = judgePlayer(answer, playerId);
+      if (unknown) return unknown;
+
+      const solved = await readSolved(answer.setCookies, data.puzzles);
+      // Too big for a cookie: the app then reads it from the store each time.
+      if (!solved) uncarried++;
+      else if (slugs.some((slug) => !solved.has(slug))) return "solves missing";
+    });
+    if (problem) problems.push({ playerId, problem });
+  });
+
+  report(
+    "Players without a login, with their solves",
+    players.length,
+    problems,
+  );
+  console.log(`Progress too big for a cookie, not compared: ${uncarried}`);
+}
+
+/** The puzzles the `progress` cookie holds; unset when none was set. */
+async function readSolved(setCookies: string[], puzzles: Visited["puzzles"]) {
+  const payload = readPayload(setCookies, "progress");
+  if (!payload) return undefined;
+  // Version, the id's length, the id, then the deflated progress.
+  const bytes = await inflate(payload.subarray(2 + payload[1]));
+  const { progress, score } = decodeProgress(bytes, puzzles);
+  return new Set([...Object.keys(progress), ...Object.keys(score)]);
+}
+
+/** A request that fails is a problem too; its message could hold a cookie. */
+async function judged(judge: () => Promise<string | undefined>) {
+  try {
+    return await judge();
+  } catch {
+    return "request failed";
+  }
+}
+
+function report(title: string, total: number, problems: Problem[]) {
+  console.log(`${title}: ${total - problems.length} of ${total}`);
+  const grouped = Map.groupBy(problems, (p) => p.problem);
+  for (const [problem, group] of grouped) {
+    const ids = group.map((p) => p.playerId);
+    console.log(`  ${problem}: ${formatPlayers(ids)}`);
+  }
+  if (problems.length > 0) process.exitCode = 1;
+}
+
+/** The pages with the most to read. */
+function pickPages({ solves, sessions }: Visited): Page[] {
+  const bySlug = Map.groupBy(solves, (s) => s.slug);
+  const [busiest] = [...bySlug].toSorted((a, b) => b[1].length - a[1].length);
+  const counts = Map.groupBy(solves, (s) => s.playerId);
+  const [session] = sessions.toSorted(
+    (a, b) =>
+      (counts.get(b.playerId)?.length ?? 0) -
+      (counts.get(a.playerId)?.length ?? 0),
+  );
+  return [
+    ...(busiest ? [{ path: `/puzzles/${busiest[0]}/solutions` }] : []),
+    { path: "/highscore" },
+    { path: "/highscore?period=all" },
+    // As on the first visit after the switch: everything read from the store.
+    ...(session
+      ? [{ path: "/profile", cookie: `auth_session=${session.id}` }]
+      : []),
+  ];
+}
+
+async function timePages(origin: URL, data: Visited) {
+  console.log(
+    `Time to first byte, median of ${TIMED} (budget ${BUDGET_MS} ms):`,
+  );
+  for (const { path, cookie } of pickPages(data)) {
+    const times: number[] = [];
+    // oxlint-disable-next-line no-await-in-loop -- one page at a time, unhurried
+    const problem = await judged(async () => {
+      // The first warms the page up and isn't counted.
+      for (let i = 0; i <= TIMED; i++) {
+        // oxlint-disable-next-line no-await-in-loop -- timed one at a time
+        const answer = await get(origin, path, cookie);
+        if (answer.status !== 200) return `HTTP ${answer.status}`;
+        if (i > 0) times.push(answer.ms);
+      }
+    });
+    if (problem) {
+      process.exitCode = 1;
+      console.log(`  ${path}: ${problem}`);
+      continue;
+    }
+    const median = Math.round(getMedian(times));
+    const warning = median > BUDGET_MS ? " (over budget)" : "";
+    console.log(`  ${path}: ${median} ms${warning}`);
+  }
+}
