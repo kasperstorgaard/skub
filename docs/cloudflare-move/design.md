@@ -221,9 +221,10 @@ and the [spike](spikes/entity-dos.md).
   and no backup of our own
   ([decision 84](decisions.md#84-the-new-app-has-no-backup-of-its-own)). After
   it, re-projection: reset the outbox flag on the restored object's rows and let
-  the alarm drain. Projections are idempotent, so double delivery is harmless.
-  The KV → SQL import is a replay through the outbox: batched per PuzzleDO,
-  profiles per player, chunked.
+  the alarm drain. Projections are idempotent, so double delivery is harmless;
+  feedback rows older than a day would be emailed again. The KV → SQL import is
+  a replay through the outbox: batched per PuzzleDO, profiles per player,
+  chunked.
 - **Limits:** ~1,000 req/s and 10 GB per object. The hot object is the daily's
   PuzzleDO. If the drain lags, the alarm hands batches to a Queue.
 - **Solve cost:** a returning player's solve measured p50 72 / p95 97 ms against
