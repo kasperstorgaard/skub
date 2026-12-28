@@ -1,7 +1,9 @@
 # The old app's players move to the new one
 
 Every player keeps their solves, stars, name, streak and login when `skub.app`
-switches. Until then the same import fills the new app with real data to test on.
+switches. Until then the same import fills the new app, which only Kasper uses,
+so they can see their own account there, that everyone else's came along still
+logged in, and that the app holds up with far more data than one tester makes.
 
 ## Approach
 
@@ -30,7 +32,7 @@ script reads such a file and sends it to the new app, which stores it.
 | Name, theme, email, puzzle draft | The player |
 | Skill level | Only that the tutorial is done |
 | Login | Kept: the same login finds the same player |
-| Sessions | Only in the last import, so nobody has to log in again. Before that they are no use, as the browser doesn't send them to the test address |
+| Sessions | Kept, in every import, so nobody has to log in again and it is checked long before the switch |
 | Ratings and feedback | Kept, without emailing any of it again |
 
 - **Left behind:** logins being made at that moment, and the million bot records, which the file
@@ -53,12 +55,12 @@ Counted in the file of 2026-12-28, 08:00 UTC: 20,102 solutions by 1,301 players,
 
 ## When both apps have something
 
-- **The old app wins** on theme, email and draft, until the switch.
-- **Solves made on the new app stay.** A path the same player has in both apps is
-  not added again. If a tester there found a path first and a
-  real player had it already, the real player gets the claim. The tester keeps
-  the star they saw.
-- **The old app's login wins too.** Someone who logged in on the new app before
+Until the switch the old app's data wins; what is made on the new app is test data.
+
+- **Theme, email and draft** are the old app's.
+- **Solves:** if a path was found first on the new app and a real player had it
+  already, the real player gets the claim.
+- **Login:** Someone who logged in on the new app before
   the first import has a new, empty player there. The import ties their login to
   their real one.
 
@@ -68,10 +70,16 @@ The script ends with a comparison, and fails if something is off:
 
 - solutions per puzzle, players and logins, against the file;
 - every player's stars, against the old app's own totals;
+- every session: the script visits the new app with it, as the player's browser
+  would, and must be logged in as the right player;
 - nothing still waiting to be passed on to players and the high score. What was
   given up on is tried again by the next run.
 
 A difference in stars is a bug, as there is none today.
+
+It also times the pages that carry the most: the solutions of the busiest puzzle,
+the high score, and the profile of the logged-in player with the most solves. They
+are held to the usual page budgets.
 
 ## Pull requests
 
@@ -82,11 +90,15 @@ A difference in stars is a bug, as there is none today.
 3. Storing solutions: the endpoint, the script, and a retry for what was given up
    on.
 4. Storing players, logins, ratings and feedback.
-5. The comparison. Then a trial with a real file on a preview, without sessions,
-   timed and deleted afterwards, as it holds real emails.
+5. The comparison.
+
+Each is tried on a preview with made-up players. A real file goes only to the new
+app itself, as it holds emails and sessions.
 
 ## Open
 
+- **Emptying the new app before the last import,** so no test solves or stars go
+  live and the comparison can expect an exact match. How is to be found out.
 - **Players who never solved or logged in** aren't in the file: they sit among the
   million bot records, which take hours to read. Without them, a visitor loses
   their theme, name, draft or finished tutorial. Decision 61 promised to move
