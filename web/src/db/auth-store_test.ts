@@ -6,6 +6,7 @@ import {
   consumeOAuthState,
   findLegacySession,
   findSub,
+  importDirectory,
   linkLegacySession,
   linkSub,
   migrateAuth,
@@ -243,4 +244,27 @@ test("an expired login state is refused", () => {
     2000,
   );
   assertEquals(result, undefined);
+});
+
+test("an imported login replaces the one made here", () => {
+  const db = new Database(":memory:");
+  migrateAuth((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  linkSub(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "auth0|a",
+    "new-player",
+  );
+  importDirectory(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { logins: [{ sub: "auth0|a", playerId: "old-player" }], sessions: [] },
+  );
+
+  const result = db.query("SELECT sub, player_id FROM sub").all();
+  assertEquals(result, [{ sub: "auth0|a", player_id: "old-player" }]);
 });

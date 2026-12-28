@@ -7,6 +7,7 @@ import {
   deleteSession,
   getProfile,
   getSession,
+  importPlayer,
   isRegistrationPending,
   listSessions,
   migratePlayer,
@@ -343,4 +344,48 @@ test("every session is listed in creation order", () => {
     result.map((s) => s.id),
     ["a", "b"],
   );
+});
+
+test("an imported name replaces the one set here", () => {
+  const db = new Database(":memory:");
+  migratePlayer((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  setName(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "Tester",
+  );
+  importPlayer(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { player: { name: "Ann" }, sessions: [], at: 1 },
+  );
+
+  const result = db.query("SELECT name FROM profile").all();
+  assertEquals(result, [{ name: "Ann" }]);
+});
+
+test("a field the import has nothing for stays", () => {
+  const db = new Database(":memory:");
+  migratePlayer((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  importPlayer(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { player: { theme: "ink" }, sessions: [], at: 1 },
+  );
+  importPlayer(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { player: { name: "Ann" }, sessions: [], at: 2 },
+  );
+
+  const result = db.query("SELECT theme FROM profile").all();
+  assertEquals(result, [{ theme: "ink" }]);
 });

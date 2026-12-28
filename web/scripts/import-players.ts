@@ -1,7 +1,8 @@
 // oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 /**
- * Sends the old app's solves to the new app. Without `--confirm` it only counts.
- * Running it again is safe: what is there already is skipped.
+ * Sends the old app's players, logins, sessions and solves to the new app. Without `--confirm` it only counts.
+ * Running it again is safe: solves there already are skipped, the rest is the
+ * old app's again.
  *
  * Fetch a file first. It holds personal data, so keep it outside the repo:
  *   gcloud storage cp gs://skub-kv-backups/players/<hour>.jsonl <dir>
@@ -16,10 +17,15 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { parsePuzzle } from "../src/game/parser.ts";
-import { readBackup, type ImportedSolve } from "../src/server/deno-backup.ts";
+import { readBackup } from "../src/server/deno-backup.ts";
+import { toAccounts } from "./lib/import-accounts.ts";
 
 const CORPUS = join(import.meta.dir, "../../deno/static/puzzles");
+type Target = { url: URL; secret: string };
+
 const AT_ONCE = 4;
+// Each player is a Durable Object call; 40 stays under any plan's limit per request.
+const PLAYERS_AT_ONCE = 40;
 
 const { values, positionals } = parseArgs({
   options: { to: { type: "string" }, confirm: { type: "boolean" } },
@@ -40,7 +46,10 @@ const lines = readFileSync(file, "utf8")
   .split("\n")
   .filter(Boolean)
   .map((line) => JSON.parse(line));
-const { solves, unknownPuzzles } = readBackup(lines, puzzles);
+const { solves, unknownPuzzles, players, logins, sessions } = readBackup(
+  lines,
+  puzzles,
+);
 
 report();
 if (values.confirm) await send(endpoint);
@@ -48,6 +57,9 @@ else console.log("\nNothing sent. Add --confirm to send.");
 
 function report() {
   const anonymous = solves.filter((solve) => solve.playerId === null);
+  console.log(`Players: ${players.length}`);
+  console.log(`Logins: ${logins.length}`);
+  console.log(`Sessions: ${sessions.length}`);
   console.log(`Solves: ${solves.length}`);
   console.log(`Without a player: ${anonymous.length}`);
   console.log("On unknown puzzles, left out:");
@@ -56,58 +68,87 @@ function report() {
   }
 }
 
-/** Sends puzzle by puzzle; a failed one is named and the rest go on. */
+/** Players first: names must be there before their solves. */
 async function send(url: URL) {
   const secret = process.env.IMPORT_SECRET;
   if (!secret) throw new Error("IMPORT_SECRET is not set");
+  const target = { url, secret };
 
-  const queue = [...Map.groupBy(solves, (solve) => solve.slug)];
-  const total = { added: 0, skipped: 0, failed: 0 };
+  await sendPlayers(target);
+  await sendAll(target, [
+    { label: "logins and sessions", body: { logins, sessions } },
+  ]);
+  await sendSolves(target);
+}
+
+async function sendPlayers(target: Target) {
+  const accounts = toAccounts(players, sessions);
+  const jobs = [];
+  for (let start = 0; start < accounts.length; start += PLAYERS_AT_ONCE) {
+    const chunk = accounts.slice(start, start + PLAYERS_AT_ONCE);
+    const label = `players ${start + 1}-${start + chunk.length}`;
+    jobs.push({ label, body: { players: chunk } });
+  }
+
+  const results = await sendAll<{ players: number }>(target, jobs);
+  const sent = results.reduce((sum, result) => sum + result.players, 0);
+  console.log(`\nPlayers sent: ${sent} of ${accounts.length}`);
+}
+
+async function sendSolves(target: Target) {
+  const jobs = [...Map.groupBy(solves, (solve) => solve.slug)].map(
+    ([slug, group]) => ({
+      label: slug,
+      // The store takes them oldest first.
+      body: { slug, solves: group.toSorted((a, b) => a.at - b.at) },
+    }),
+  );
+
+  const results = await sendAll<{ added: number; skipped: number }>(
+    target,
+    jobs,
+  );
+  const added = results.reduce((sum, result) => sum + result.added, 0);
+  const skipped = results.reduce((sum, result) => sum + result.skipped, 0);
+  console.log(`Solves added: ${added}`);
+  console.log(`Solves skipped: ${skipped}`);
+}
+
+/** A few at a time; a failed one is named, the rest go on, and the exit is 1. */
+async function sendAll<T>(
+  target: Target,
+  jobs: { label: string; body: object }[],
+): Promise<T[]> {
+  const queue = [...jobs];
+  const results: T[] = [];
 
   async function work() {
-    for (let next = queue.shift(); next; next = queue.shift()) {
-      const [slug, group] = next;
+    for (let job = queue.shift(); job; job = queue.shift()) {
       try {
         // oxlint-disable-next-line no-await-in-loop -- each worker sends one at a time
-        const result = await post(url, secret!, { slug, solves: group });
-        total.added += result.added;
-        total.skipped += result.skipped;
+        results.push(await post<T>(target, job.body));
       } catch (error) {
-        total.failed++;
-        console.error(`Failed: ${slug}: ${(error as Error).message}`);
+        process.exitCode = 1;
+        console.error(`Failed: ${job.label}: ${(error as Error).message}`);
       }
     }
   }
   await Promise.all(Array.from({ length: AT_ONCE }, work));
-
-  console.log(`\nAdded: ${total.added}`);
-  console.log(`Skipped: ${total.skipped}`);
-  if (total.failed > 0) {
-    console.log(`Failed puzzles: ${total.failed}`);
-    process.exitCode = 1;
-  }
+  return results;
 }
 
-async function post(
-  url: URL,
-  secret: string,
-  body: { slug: string; solves: ImportedSolve[] },
-): Promise<{ added: number; skipped: number }> {
+async function post<T>({ url, secret }: Target, body: object): Promise<T> {
   const response = await fetch(url, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       "x-import-secret": secret,
     },
-    // The store takes them oldest first.
-    body: JSON.stringify({
-      ...body,
-      solves: body.solves.toSorted((a, b) => a.at - b.at),
-    }),
+    body: JSON.stringify(body),
     // The secret goes only where `--to` points.
     redirect: "error",
   });
   // The status only: a response body could name players.
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.json();
+  return (await response.json()) as T;
 }
