@@ -593,3 +593,34 @@ test("imported pioneer and perfect solves pass the check against the merged expe
 
   assertEquals(result, { lower: [], higher: [] });
 });
+
+test("after the rank migration a tie on points lists the pioneer first, then the higher id", () => {
+  const db = new Database(":memory:");
+  for (const migration of highscoreMigrations.slice(0, 3)) {
+    for (const statement of migration) db.run(statement);
+  }
+  db.run("CREATE TABLE schema_version (version INTEGER NOT NULL)");
+  db.run("INSERT INTO schema_version (version) VALUES (3)");
+  // All on 200 points: a pioneer with 3 stars, then 4 stars twice.
+  for (const [id, solve, perfect, first] of [
+    ["a", 2, 1, 1],
+    ["b", 3, 1, 0],
+    ["c", 2, 2, 0],
+  ] as const) {
+    db.query(
+      "INSERT INTO player (id, solve, perfect, first, flash, points) VALUES (?, ?, ?, ?, 0, 200)",
+    ).run(id, solve, perfect, first);
+  }
+
+  migrateHighscore((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  const result = readTop(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    10,
+  ).map((row) => row.playerId);
+
+  assertEquals(result, ["a", "c", "b"]);
+});
