@@ -75,7 +75,7 @@ test("a player who switches the overlay on sees the solution on the board @js-on
   const editor = await new EditorPage(page).seedDraft(DRAFT);
   await editor.gotoHydrated("/puzzles/build");
 
-  await editor.overlay.check();
+  await editor.overlay.click();
 
   // Solves a couple of seconds after load, once the debounce is through
   await expect(editor.solutionStop("1")).toBeVisible({ timeout: 15_000 });
