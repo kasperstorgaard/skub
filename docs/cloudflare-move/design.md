@@ -605,15 +605,19 @@ was.
   own chunk, never in a page's initial JS; precached by the service worker for
   offline use. It doesn't count against the puzzle page's JS budget
   ([mission](mission.md)).
-- **Hint:** with JS, computed in the browser, online and offline, from the
-  player's current position. "Get a hint" doesn't post: it puts `?hint=1` in the
-  URL in place and the dialog runs the Worker. A hint found is spent by posting
-  the board with `hint_move` and `hint_left` to the hint route, which sets the
-  per-puzzle "hint used" flag cookie (path-scoped, 24 h) and 303s to the board
-  with the hint; the dialog shows it without waiting for the post (offline it is
-  queued like a solve). Without JS the form posts the board alone, and the
-  server solves from it (the Flash board under `?variant=flash`) with the same
-  solver and a small budget. It sets the flag and 303s to
+- **Hint from the starts:** `mediumStart` and `easyStart` open one optimal
+  solution of the authored board. While the level's start plus the moves played
+  stay a strict prefix of the longer one, its next move is the hint and nothing
+  is searched, with or without JS. Flash has its own start and always searches.
+- **Hint:** otherwise, with JS, computed in the browser, online and offline,
+  from the player's current position. "Get a hint" doesn't post: it puts
+  `?hint=1` in the URL in place and the dialog runs the Worker. A hint found is
+  spent by posting the board with `hint_move` and `hint_left` to the hint route,
+  which sets the per-puzzle "hint used" flag cookie (path-scoped, 24 h) and 303s
+  to the board with the hint; the dialog shows it without waiting for the post
+  (offline it is queued like a solve). Without JS the form posts the board
+  alone, and the server solves from it (the Flash board under `?variant=flash`)
+  with the same solver and a small budget. It sets the flag and 303s to
   `?hint=1&hint_move=…&hint_left=…` when it finds a hint; otherwise to
   `?hint=1&hint_none=1` with no flag, and the dialog says "No hint from here".
   The same goes for the Worker: out of budget or time lands on `hint_none=1` and
@@ -633,9 +637,10 @@ was.
   ([solver spike](spikes/solver-budget.md)).
 - **Hint controls without JS:** the button posts the form as with JS. The
   server's budget is 200k states, scaled down by piece count and skipped above
-  12 pieces (Nis, Ulf) (about 55 ms and ~6 MB at five pieces; a Worker has 128
-  MB and no usable clock to stop on), so it covers ~77% of start positions and
-  more as play goes on; the rest say "No hint from here".
+  12 pieces (Nis, Ulf; a hint from the starts needs neither) (about 55 ms and ~6
+  MB at five pieces; a Worker has 128 MB and no usable clock to stop on), so it
+  covers ~77% of start positions and more as play goes on; the rest say "No hint
+  from here".
 
 Budgets, lower on low-end devices. Positions over the budget say "No hint
 available from here":

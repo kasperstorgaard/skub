@@ -20,6 +20,7 @@ import { LevelBadge } from "@/components/level-badge.tsx";
 import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
+import { getStartHint } from "@/game/hint.ts";
 import { getNamedLevel, type Level } from "@/game/levels.ts";
 import {
   type FallingPiece,
@@ -158,6 +159,7 @@ function Asides({
           {...{ start, minMoves, onNavigate }}
           board={play.board}
           moves={play.moves}
+          known={getStartHint(props.puzzle, play)}
           hideMinMoves={!props.hasSolved}
         />
       )}
