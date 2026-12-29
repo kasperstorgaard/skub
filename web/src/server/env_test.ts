@@ -117,3 +117,23 @@ test("an empty import secret is unset", () => {
   const result = resolveEnv({ isDev: true, importSecret: "" });
   assertEquals(result.importSecret, undefined);
 });
+
+test("production reads the PostHog key", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "production",
+    cookieSigningKey: "k",
+    posthogApiKey: "phc_x",
+  });
+  assertEquals(result.posthogApiKey, "phc_x");
+});
+
+test("previews drop the PostHog key", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "preview",
+    cookieSigningKey: "k",
+    posthogApiKey: "phc_x",
+  });
+  assertEquals(result.posthogApiKey, undefined);
+});
