@@ -49,6 +49,7 @@
 
   /* Animations */
   --animate-fade-in: var(--animation-fade-in);
+  --animate-spin: var(--animation-spin);
   --animate-blink: var(--animation-blink);
   /* Slides in once the page has settled */
   --animate-slide-in-bottom: slide-in-bottom 700ms var(--ease-out-3) 500ms both;
@@ -68,6 +69,28 @@
   --ease-2: var(--ease-2);
   --ease-3: var(--ease-3);
   --ease-out-3: var(--ease-out-3);
+  --ease-in-out-3: var(--ease-in-out-3);
+
+  /* Transition durations */
+  --duration-50: 50ms;
+  --duration-75: 75ms;
+  --duration-100: 100ms;
+  --duration-150: 150ms;
+  --duration-200: 200ms;
+  --duration-300: 300ms;
+  --duration-500: 500ms;
+  --duration-700: 700ms;
+  --duration-1000: 1000ms;
+
+  /* Animation/transition delays */
+  --delay-75: 75ms;
+  --delay-100: 100ms;
+  --delay-150: 150ms;
+  --delay-200: 200ms;
+  --delay-300: 300ms;
+  --delay-500: 500ms;
+  --delay-700: 700ms;
+  --delay-1000: 1000ms;
 
   /* Border radius */
   --radius-1: var(--radius-1);
@@ -84,14 +107,18 @@
   --spacing-4: var(--size-4);
   --spacing-5: var(--size-5);
   --spacing-7: var(--size-7);
+  --spacing-8: var(--size-8);
   --spacing-10: var(--size-10);
+  --spacing-14: var(--size-14);
   --spacing-fl-1: var(--size-fluid-1);
   --spacing-fl-2: var(--size-fluid-2);
   --spacing-fl-3: var(--size-fluid-3);
   --spacing-fl-4: var(--size-fluid-4);
   --spacing-fl-5: var(--size-fluid-5);
+  --spacing-fl-7: var(--size-fluid-7);
 
   /* Text size utilities (text-00, text-0, text-1, etc) */
+  --text-00: var(--font-size-00);
   --text-0: var(--font-size-0);
   --text-1: var(--font-size-1);
   --text-2: var(--font-size-2);
@@ -110,6 +137,7 @@
   /* Border Width */
   --border-width-1: var(--border-size-1);
   --border-width-2: var(--border-size-2);
+  --border-width-3: var(--border-size-3);
 
   /* Box Shadow */
   --shadow-3: var(--shadow-3);
@@ -127,13 +155,21 @@
   --leading-flat: var(--font-lineheight-00);
   --leading-tight: var(--font-lineheight-1);
   --leading-snug: var(--font-lineheight-2);
+  --leading-normal: var(--font-lineheight-3);
   --leading-relaxed: var(--font-lineheight-4);
   --leading-loose: var(--font-lineheight-5);
 
   /* Width utilities (in addition to spacing values) */
   --width-full: 100%;
+  --width-content-1: var(--size-content-1);
+  --width-content-2: var(--size-content-2);
+  --width-content-3: var(--size-content-3);
+  --width-header-1: var(--size-header-1);
+  --width-header-2: var(--size-header-2);
+  --width-header-3: var(--size-header-3);
 
   /* Z-Index */
+  --z-index-1: var(--layer-1);
   --z-index-5: var(--layer-5);
 }
 
