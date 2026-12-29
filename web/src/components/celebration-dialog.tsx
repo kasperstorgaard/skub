@@ -61,6 +61,7 @@ export function CelebrationDialog(props: Props) {
             puzzle={puzzle}
             solve={{ moves, level: level ?? null }}
             isPioneer={isPioneer}
+            draw
           />
         </div>
 
