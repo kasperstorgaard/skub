@@ -4,7 +4,9 @@ import type { Direction } from "@/game/types.ts";
 
 /** No board key acts while typing in a field or while a modal dialog is open. */
 export function isKeyIgnored({ target }: KeyboardEvent) {
-  const field = (target as HTMLElement).closest?.("input, textarea");
+  const field = (target as HTMLElement).closest?.(
+    "input, textarea, [contenteditable]",
+  );
   return field != null || document.querySelector("dialog:modal") !== null;
 }
 
