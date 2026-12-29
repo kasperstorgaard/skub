@@ -21,6 +21,17 @@ export const TUTORIAL_SOLUTION: Move[] = [
   ],
 ];
 
+// Not in recommendation.ts: it imports the loader, and pages ship this
+/**
+ * What an unnumbered onboarding puzzle is called in a title's lead or a card's
+ * tagline: the tutorial (itself named "Tutorial"), then starter and quick ones.
+ */
+export function getOnboardingLabel(level: number) {
+  if (level === 1) return "Learn the basics";
+  if (level === 2) return "Starter puzzle";
+  return "Quick puzzle";
+}
+
 /**
  * The tutorial board still solves with `TUTORIAL_SOLUTION`.
  * @lintignore Grandfathered: only its test calls it.
