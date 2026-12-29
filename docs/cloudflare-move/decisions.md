@@ -1676,8 +1676,8 @@ design in [design.md](design.md).
 - **Date:** 2026-12-29
 - **Decision:** the progress cookie keeps the best moves at every level solved,
   and a board shows the one at its level. Amends
-  [70](#70-a-player-sees-the-highest-level-solved) for the board only: stars,
-  listings and what counts as solved still go by the highest level. Levels that
+  [70](#70-a-player-sees-the-highest-level-solved) for the board's best only,
+  and leaves stars, listings and what counts as solved unchanged. Levels that
   share a board share its best, as a solve is stored at the board's level. The
   cookie's version is bumped, so each device rebuilds once from the store.
 - **Alternatives:** showing the top level's best on every board, which compares

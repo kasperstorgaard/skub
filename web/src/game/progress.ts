@@ -116,38 +116,6 @@ export function withSolveResult(
   };
 }
 
-/**
- * Best moves and highest level per puzzle from a list of solutions, `moves`
- * being the ones played after the level's start. Flash has neither.
- */
-export function getProgress(
-  solutions: {
-    puzzleSlug: string;
-    level: Level;
-    moves: unknown[];
-    flash?: boolean;
-  }[],
-): Pick<PlayerProgress, "progress" | "levels"> {
-  let result: PlayerProgress = {
-    progress: {},
-    score: {},
-    levels: {},
-    bests: {},
-    rated: [],
-  };
-  for (const { puzzleSlug, level, moves, flash = false } of solutions) {
-    if (flash) continue;
-    result = withSolveResult(result, {
-      slug: puzzleSlug,
-      level,
-      moves: moves.length,
-      flash,
-      stars: ["solve"],
-    });
-  }
-  return { progress: result.progress, levels: result.levels };
-}
-
 /** The cookie with what the store holds added; nothing in it is lost. */
 export function mergeProgress(
   current: PlayerProgress,

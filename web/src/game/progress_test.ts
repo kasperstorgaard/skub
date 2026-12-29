@@ -6,34 +6,11 @@ import {
   decodeProgress,
   getBoardResult,
   encodeProgress,
-  getProgress,
   isSolved,
   mergeProgress,
   withRated,
   withSolveResult,
 } from "@/game/progress.ts";
-
-// getProgress
-
-test("getProgress() leaves a Flash solve out", () => {
-  const result = getProgress([
-    { puzzleSlug: "a", level: "hard", moves: [1, 2, 3] },
-    { puzzleSlug: "a", level: "hard", moves: [1], flash: true },
-  ]);
-
-  assertEquals(result, { progress: { a: 3 }, levels: { a: "hard" } });
-});
-
-test("getProgress() keeps the fewest moves at the highest level", () => {
-  const result = getProgress([
-    { puzzleSlug: "a", level: "easy", moves: [1] },
-    { puzzleSlug: "a", level: "hard", moves: [1, 2, 3] },
-    { puzzleSlug: "a", level: "hard", moves: [1, 2] },
-    { puzzleSlug: "a", level: "medium", moves: [1, 2, 3, 4] },
-  ]);
-
-  assertEquals(result, { progress: { a: 2 }, levels: { a: "hard" } });
-});
 
 // withSolveResult
 

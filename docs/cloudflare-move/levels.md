@@ -210,7 +210,7 @@ difference), and design.md and rollout.md where it changes what they say.
 
 7. **Progress at the top level.** The progress cookie holds each puzzle's
    highest level solved, with its moves and stars there; the rebuild from the
-   store and `getProgress` follow. About 4–8.
+   store follows. About 4–8.
 8. **History lands on a level.** Lands with the KV import (rollout step 6). A
    full solve is stored with the authored level. A Flash solve is stored without
    one, and `getSolveLevel` places it, so no mapper is needed. The per-level
