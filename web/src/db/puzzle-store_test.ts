@@ -799,6 +799,14 @@ test("on equal ranks, the earlier solve is the best", () => {
       moves: [
         [
           { x: 0, y: 0 },
+          { x: 0, y: 1 },
+        ],
+        [
+          { x: 0, y: 1 },
+          { x: 0, y: 2 },
+        ],
+        [
+          { x: 0, y: 2 },
           { x: 0, y: 3 },
         ],
         [
@@ -870,6 +878,14 @@ test("on equal ranks and times, the lower id is the best", () => {
       moves: [
         [
           { x: 0, y: 0 },
+          { x: 0, y: 1 },
+        ],
+        [
+          { x: 0, y: 1 },
+          { x: 0, y: 2 },
+        ],
+        [
+          { x: 0, y: 2 },
           { x: 0, y: 3 },
         ],
         [
@@ -1910,6 +1926,51 @@ test("an imported first takes the claim from a solve made here, which keeps its 
     { id: "s1", claimed: 0, first: 1 },
     { id: "s2", claimed: 1, first: 1 },
   ]);
+});
+
+test("an imported pioneer two moves over keeps it", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  importSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      puzzle: { minMoves: 1 },
+      solves: [
+        {
+          id: "s1",
+          slug: "ada",
+          playerId: "p1",
+          name: "Ann",
+          moves: [
+            [
+              { x: 0, y: 0 },
+              { x: 0, y: 2 },
+            ],
+            [
+              { x: 0, y: 2 },
+              { x: 0, y: 3 },
+            ],
+            [
+              { x: 0, y: 3 },
+              { x: 0, y: 5 },
+            ],
+          ],
+          flash: false,
+          isFirst: true,
+          at: 1,
+          level: "easy" as const,
+        },
+      ],
+    },
+  );
+
+  const result = db.query("SELECT first FROM solution").get();
+  assertEquals(result, { first: 1 });
 });
 
 test("a repeated import leaves the claim where it went", () => {

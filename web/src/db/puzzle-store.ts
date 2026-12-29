@@ -9,7 +9,11 @@ import {
   type PathSolution,
   type PathSummary,
 } from "@/game/path-list.ts";
-import { getSolveScore, type ScoreKind } from "@/game/score.ts";
+import {
+  getImportedScore,
+  getSolveScore,
+  type ScoreKind,
+} from "@/game/score.ts";
 import {
   decodeMoves,
   encodeMoves,
@@ -257,9 +261,9 @@ function importSolve(
   // A full solve has the puzzle's own level, which has no start to leave out.
   const path = getCanonicalMoveKey(moves);
   // `first` is the old app's: the player has already seen it.
-  const stars = getSolveScore(puzzle, level ?? getLevel(puzzle.minMoves), {
+  const stars = getImportedScore(puzzle, {
     moves: moves.length,
-    isNewPath: isFirst,
+    isFirst,
     flash,
   });
   // One each: under a shared id, a second solve of a path would be dropped
