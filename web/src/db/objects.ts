@@ -615,8 +615,6 @@ async function deliverSolution(
         id: String(row.id),
         slug,
         moveCount: Number(row.move_count),
-        // The player store still has its Flash column.
-        flash: false,
         level,
         score,
         at: Number(row.created_at),

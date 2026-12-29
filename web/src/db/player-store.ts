@@ -47,7 +47,7 @@ export const playerMigrations: readonly Migration[] = [
     )`,
     "INSERT INTO registration (id) VALUES (1)",
   ],
-  // A solve's level. Flash solves and rows from before levels have none;
+  // A solve's level. Rows from before levels have none;
   // redelivery never overwrites, so old rows stay null.
   ["ALTER TABLE solve ADD COLUMN level TEXT"],
   // `hard_mode` is left unread until cleanup.
@@ -62,6 +62,8 @@ export const playerMigrations: readonly Migration[] = [
     "ALTER TABLE solve ADD COLUMN pioneer INTEGER NOT NULL DEFAULT 0",
     "UPDATE solve SET stars = MAX(solve, flash) + perfect, pioneer = first",
   ],
+  // The old Flash solves are gone, with the column that flagged them.
+  ["DELETE FROM solve WHERE flash = 1", "ALTER TABLE solve DROP COLUMN flash"],
 ];
 
 /**
@@ -230,10 +232,9 @@ export type SolveProjection = {
   /** The solution id: a redelivery is the same row. */
   id: string;
   slug: string;
-  /** The move count, Flash start included. */
+  /** The move count, the level's start included. */
   moveCount: number;
-  flash: boolean;
-  /** The level played; unset for Flash solves and solves from before levels. */
+  /** The level played; unset for solves from before levels. */
   level: Level | null;
   /** The solution's score. */
   score: Score;
@@ -249,8 +250,8 @@ export function projectSolve(exec: Exec, row: SolveProjection): void {
   const flags = toStarFlags(row.score);
   exec(
     `INSERT INTO solve
-       (id, slug, move_count, level, solve, perfect, first, flash, rank, stars, pioneer, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+       (id, slug, move_count, level, solve, perfect, first, rank, stars, pioneer, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
     row.id,
     row.slug,
     row.moveCount,
@@ -258,7 +259,6 @@ export function projectSolve(exec: Exec, row: SolveProjection): void {
     flags.solve,
     flags.perfect,
     flags.first,
-    row.flash ? 1 : 0,
     toStarRank(row.score),
     row.score.stars,
     flags.first,
@@ -288,7 +288,7 @@ export function projectRated(exec: Exec, row: FeedbackProjection): void {
 
 /**
  * What the progress cookie is rebuilt from: the fewest moves per puzzle, level
- * and set of stars (Flash apart), the Flash stars, rated puzzles. A level of
+ * and set of stars, rated puzzles. A level of
  * null is a solve from before levels. A read; it writes nothing.
  */
 export function readProgress(exec: Exec): StoredProgress {
@@ -300,12 +300,8 @@ export function readProgress(exec: Exec): StoredProgress {
     pioneer: number;
   }>(
     `SELECT slug, level, MIN(move_count) AS moves, stars, pioneer
-     FROM solve WHERE flash = 0
+     FROM solve
      GROUP BY slug, level, stars, pioneer`,
-  ).toArray();
-
-  const flash = exec<{ slug: string }>(
-    "SELECT DISTINCT slug FROM solve WHERE flash = 1 ORDER BY slug",
   ).toArray();
 
   const rated = exec<{ slug: string }>(
@@ -319,7 +315,7 @@ export function readProgress(exec: Exec): StoredProgress {
       moves: row.moves,
       score: { stars: row.stars, pioneer: row.pioneer === 1 },
     })),
-    flash: flash.map((row) => row.slug),
+    flash: [],
     rated: rated.map((row) => row.slug),
   };
 }
