@@ -71,13 +71,13 @@ if (Astro.request.method === "POST") {
     puzzle,
   });
 
-  // Flash has no level: your best and level stay the full solve's.
+  // A Flash solve sets no best and no result.
   const next = withSolveResult(progress, {
     slug: slug!,
     level,
     moves: moves.length - getStartLength(puzzle.minMoves, level),
     flash: action.flash,
-    stars: result.score,
+    stars: result.stars,
   });
   const headers = new Headers({ location: getSavedHref(action) });
   const { cookieSigningKey: secret, secure } = readEnv();
@@ -100,7 +100,7 @@ const boardUrl = getBoardUrl(url, puzzle);
 const play = derivePlayState(boardUrl, puzzle);
 const { minMoves } = derivePlayRules(puzzle, play);
 const name = profile.name ?? null;
-// A player sees the top level's result on every board (decision 70).
+// A player sees the puzzle's best stars on every board (decision 74).
 const { stars, ...result } = getBoardResult(slug!, progress, play);
 const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.

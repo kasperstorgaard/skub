@@ -101,12 +101,13 @@ lands last, item 8 as listed, deletes the TODO item.
 3. **Pioneer takes a near-perfect path.** A new path earns it only within 1 move
    of perfect, on every level. It still shows as a star until item 4. About 4.
 4. **Pioneer has its own mark.** It is the `path` icon and no longer a star, old
-   pioneer stars included, and a better-starred solve without it no longer drops
-   it from the puzzle's result, nor from its own level's points. The high score,
-   profile and home stats count Stars and Pioneer. A puzzle tops out at 2 stars
-   until item 7. About 16, possibly 32: the three stores, the cookie and the
-   pages change, and splitting the storage from the mark would leave halves.
-   Over budget, approved by Kasper.
+   pioneer stars included, and a solve without it no longer drops it from the
+   puzzle's result, nor from its own level's points: neither one with more stars
+   nor one on equal stars with fewer moves. The high score, profile and home
+   stats count Stars and Pioneer. A puzzle tops out at 2 stars until item 7.
+   About 16, possibly 32: the three stores, the cookie and the pages change, and
+   splitting the storage from the mark would leave halves. Over budget, approved
+   by Kasper.
 5. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
    after the celebration's stars land. About 4.
 6. **Easy below the top is one star.** About 4.

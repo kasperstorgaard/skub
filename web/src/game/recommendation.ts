@@ -6,11 +6,7 @@ import {
   getPuzzleManifest,
   getTodaysPuzzle,
 } from "@/game/loader.ts";
-import {
-  getTopSolvedLevel,
-  isSolved,
-  type PlayerProgress,
-} from "@/game/progress.ts";
+import { isSolved, type PlayerProgress } from "@/game/progress.ts";
 import type { ScoreProgress } from "@/game/score.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 
@@ -88,7 +84,7 @@ export function pickRecommendedSlug(
     .filter((entry) => entry.slug in progress)
     .map((entry) => entry.slug);
 
-  const optimalSlugs = listPerfected(released, solved);
+  const optimalSlugs = listPerfected(released, solved.bests);
 
   // Endgame: everything available (besides today's daily, which is shown on its
   // own card) is perfected. Recommend loke even if today's daily is still
@@ -118,13 +114,12 @@ export function pickRecommendedSlug(
 // Perfected means at the authored level: a lower one plays only the end.
 function listPerfected(
   entries: RecommendationPool["entries"],
-  { progress, bests }: Pick<PlayerProgress, "progress" | "bests">,
+  bests: PlayerProgress["bests"],
 ): string[] {
   return entries
     .filter(
       (entry) =>
-        getTopSolvedLevel(bests[entry.slug]) === getLevel(entry.minMoves) &&
-        progress[entry.slug] === entry.minMoves,
+        bests[entry.slug]?.[getLevel(entry.minMoves)] === entry.minMoves,
     )
     .map((entry) => entry.slug);
 }
