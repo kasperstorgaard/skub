@@ -1,7 +1,8 @@
 import { type Signal, useSignal } from "@preact/signals";
 import { clsx } from "clsx/lite";
-import { useEffect, useRef } from "preact/hooks";
+import { useRef } from "preact/hooks";
 
+import { useLiftInert } from "@/client/lift-inert.ts";
 import { replaceLocation, useLocation } from "@/client/location.ts";
 import { Board } from "@/components/board.tsx";
 import { EditableName } from "@/components/editable-name.tsx";
@@ -28,15 +29,6 @@ type EditorRootProps = {
   /** The logged-in player's address, offered as the reply address on submissions. */
   email?: string;
 };
-
-/** The page set the board inert until it hydrated: it can act now. */
-function useLiftInert() {
-  const boardRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (boardRef.current) boardRef.current.inert = false;
-  }, []);
-  return boardRef;
-}
 
 function EditorTitle({
   name,
@@ -106,7 +98,8 @@ function EditorStage({
 }: EditorStageProps) {
   const { board } = puzzle.value;
   const active = decodeStateOrEmpty(href.value).active;
-  const boardRef = useLiftInert();
+  const boardRef = useRef<HTMLDivElement>(null);
+  useLiftInert(boardRef);
 
   return (
     <div className="relative">
