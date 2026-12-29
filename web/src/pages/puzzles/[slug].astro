@@ -44,13 +44,12 @@ if (Astro.request.method === "POST") {
 
   // The picker's Play: the pick is remembered, and its level goes in the URL.
   if (form.has("level")) {
-    const { level, hardMode } = parseLevelPick(form);
+    const level = parseLevelPick(form);
     // A level the puzzle lacks is the board it equals.
     const headers = new Headers({ location: `/puzzles/${slug}${levelQuery(getPlayedLevel(puzzle, level))}` });
-    const update = { level, ...(hardMode && { hardMode }) };
-    await playerStore(id).patchProfile(update);
+    await playerStore(id).patchProfile({ level });
     const { cookieSigningKey: secret, secure } = readEnv();
-    await writeProfileCookie(headers, withProfileUpdate(profile, update), { secret, secure });
+    await writeProfileCookie(headers, withProfileUpdate(profile, { level }), { secret, secure });
     return new Response(null, { status: 303, headers });
   }
 

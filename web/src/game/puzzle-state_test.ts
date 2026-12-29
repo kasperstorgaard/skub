@@ -729,16 +729,6 @@ test("getRememberedHref() names the board a level the puzzle lacks plays", () =>
   assertEquals(result, "https://skub.app/puzzles/x?level=medium");
 });
 
-test("getRememberedHref() goes to the top level in hard mode", () => {
-  const result = getRememberedHref(
-    new URL("https://skub.app/puzzles/x"),
-    { level: "easy", hardMode: true },
-    { minMoves: 9 },
-  );
-
-  assertEquals(result, "https://skub.app/puzzles/x?level=hard");
-});
-
 test("getRememberedHref() stays with nothing remembered", () => {
   const result = getRememberedHref(
     new URL("https://skub.app/puzzles/x"),

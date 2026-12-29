@@ -33,12 +33,11 @@ if (Astro.request.method === "POST") {
 
   // The picker's Play: the pick is remembered; one board whatever the level, so it starts over.
   if (form.has("level")) {
-    const { level, hardMode } = parseLevelPick(form);
+    const level = parseLevelPick(form);
     headers.set("location", getTutorialHref("solve"));
-    const update = { level, ...(hardMode && { hardMode }) };
-    await playerStore(id).patchProfile(update);
+    await playerStore(id).patchProfile({ level });
     const { cookieSigningKey: secret, secure } = readEnv();
-    await writeProfileCookie(headers, withProfileUpdate(profile, update), { secret, secure });
+    await writeProfileCookie(headers, withProfileUpdate(profile, { level }), { secret, secure });
     return new Response(null, { status: 303, headers });
   }
 

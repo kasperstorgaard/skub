@@ -241,11 +241,6 @@ test, the assertion, and why.
   one the puzzle lacks plays the board it equals. A solution's page has the same
   frame with its moves alone (`solutions_test.ts`). No e2e covers picking from
   the button.
-- Hard mode (levels items 13 and 14), new in web/: set from the picker, it sends
-  a bare puzzle URL straight to the top level (`puzzle_test.ts`); switched off
-  on the profile page, the picker is back (`e2e/hard-mode-journey_test.ts`).
-  Switching it on from the profile page is covered only by the `parseProfile`
-  unit test.
 - Old links (levels item 10), new in web/: a puzzle URL with moves and no
   `?level=` 303s to the authored level, moves kept, and `?variant=flash` 303s to
   its level without them (`puzzle_test.ts`).

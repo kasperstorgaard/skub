@@ -18,7 +18,6 @@ export type SeedUserInput = {
   name: string;
   theme?: string;
   email?: string;
-  hardMode?: boolean;
   tutorialDone?: boolean;
 };
 
