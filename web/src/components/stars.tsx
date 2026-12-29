@@ -1,10 +1,12 @@
 import { clsx } from "clsx/lite";
 import { useId } from "preact/hooks";
 
+import { Icon } from "@/components/icon.tsx";
+import { Path } from "@/components/icons/path.ts";
 import { STAR_PATH } from "@/components/star-path.ts";
 import type { ScoreKind } from "@/game/score.ts";
 
-const STAR_ORDER: ScoreKind[] = ["solve", "flash", "perfect", "first"];
+const STAR_ORDER: ScoreKind[] = ["solve", "flash", "perfect"];
 
 const LABELS: Record<ScoreKind, string> = {
   solve: "Solved",
@@ -24,8 +26,8 @@ type StarsProps = {
 };
 
 /**
- * Earned stars in the theme's puck colour, stacked with an overlap, each over
- * the one to its right. Drawn right to left, so each star after the rightmost
+ * Earned stars in the theme's puck colour, then the pioneer mark, stacked with
+ * an overlap, each over the one to its right. Drawn right to left, so each star after the rightmost
  * cuts a gap out of the one behind in `--star-knockout`, which the container
  * sets to its own background; the page surface otherwise.
  */
@@ -33,10 +35,12 @@ export function Stars({ kinds, className }: StarsProps) {
   const id = useId();
   if (kinds.length === 0) return null;
   // Flash stands in for solve, so it takes the solve star's place.
-  const stars = kinds.toSorted(
-    (a, b) => STAR_ORDER.indexOf(a) - STAR_ORDER.indexOf(b),
-  );
-  const label = stars.map((kind) => LABELS[kind]).join(", ");
+  const stars = kinds
+    .filter((kind) => kind !== "first")
+    .toSorted((a, b) => STAR_ORDER.indexOf(a) - STAR_ORDER.indexOf(b));
+  const label = [...stars, ...kinds.filter((kind) => kind === "first")]
+    .map((kind) => LABELS[kind])
+    .join(", ");
 
   return (
     <span
@@ -44,14 +48,18 @@ export function Stars({ kinds, className }: StarsProps) {
       aria-label={label}
       title={label}
       className={clsx(
-        "inline-flex flex-row-reverse justify-end items-center text-ui-2",
+        "inline-flex items-center gap-[0.25em] text-ui-2",
         className,
       )}
     >
       {/* Right to left in the DOM, laid out reversed, so the left star is on top. */}
-      {stars.toReversed().map((kind) => (
-        <Star key={kind} kind={kind} id={id} />
-      ))}
+      <span className="inline-flex flex-row-reverse justify-end items-center">
+        {stars.toReversed().map((kind) => (
+          <Star key={kind} kind={kind} id={id} />
+        ))}
+      </span>
+      {/* Pioneer is its own mark, never one of the stars. */}
+      {kinds.includes("first") && <Icon icon={Path} />}
     </span>
   );
 }

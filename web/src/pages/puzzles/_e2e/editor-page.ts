@@ -44,6 +44,16 @@ export class EditorPage {
     return this.page.getByRole("status", { name: "shortest possible path" });
   }
 
+  /** The overlay switch on the badge. */
+  get overlay() {
+    return this.page.getByRole("switch", { name: "Overlay" });
+  }
+
+  /** A stop's move numbers on the board: there only while the solution shows. */
+  solutionStop(moves: string) {
+    return this.page.getByRole("img", { name: `Move ${moves}` });
+  }
+
   piece(label: string) {
     return this.page.getByRole("link", { name: label, exact: true });
   }

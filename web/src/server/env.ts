@@ -7,6 +7,8 @@ export type ServerEnv = {
   e2eSecret: string | undefined;
   /** Set only while the old app's players are imported. */
   importSecret: string | undefined;
+  /** Set only in production, and only once the variable is: unset, analytics is a no-op. */
+  posthogApiKey: string | undefined;
   /** Cookies are Secure everywhere but development. */
   secure: boolean;
 };
@@ -40,6 +42,7 @@ export function resolveAppEnvironment(raw: {
  * @param raw.cookieSigningKey - the `COOKIE_SIGNING_KEY` Worker secret
  * @param raw.e2eSecret - the `E2E_SECRET` Worker secret; dropped in production
  * @param raw.importSecret - the `IMPORT_SECRET` Worker secret, usually unset
+ * @param raw.posthogApiKey - the `POSTHOG_API_KEY` build variable; dropped outside production
  * @throws outside development when the secret is missing; it never falls back to the dev key
  */
 export function resolveEnv(raw: {
@@ -48,6 +51,7 @@ export function resolveEnv(raw: {
   cookieSigningKey?: string;
   e2eSecret?: string;
   importSecret?: string;
+  posthogApiKey?: string;
 }): ServerEnv {
   const appEnvironment = resolveAppEnvironment(raw);
 
@@ -57,6 +61,7 @@ export function resolveEnv(raw: {
       cookieSigningKey: raw.cookieSigningKey || DEV_COOKIE_SIGNING_KEY,
       e2eSecret: raw.e2eSecret || undefined,
       importSecret: raw.importSecret || undefined,
+      posthogApiKey: undefined,
       secure: false,
     };
   }
@@ -69,6 +74,10 @@ export function resolveEnv(raw: {
     e2eSecret:
       appEnvironment === "preview" ? raw.e2eSecret || undefined : undefined,
     importSecret: raw.importSecret || undefined,
+    posthogApiKey:
+      appEnvironment === "production"
+        ? raw.posthogApiKey || undefined
+        : undefined,
     secure: true,
   };
 }

@@ -43,6 +43,10 @@ export default defineConfig((ctx) => {
               RESEND_API_KEY: bindings.secret(),
               SUBMISSIONS_EMAIL: buildVar("SUBMISSIONS_EMAIL"),
             }),
+        // Optional: unset, no binding, and analytics is a no-op.
+        ...(!ctx.isPreview && process.env.POSTHOG_API_KEY
+          ? { POSTHOG_API_KEY: bindings.text(process.env.POSTHOG_API_KEY) }
+          : {}),
         // Previews only: production has no such binding, so the e2e endpoints can't open there.
         ...(ctx.isPreview ? { E2E_SECRET: bindings.secret() } : {}),
       },
