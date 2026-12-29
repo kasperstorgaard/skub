@@ -11,9 +11,11 @@ import {
   parseFeedback,
 } from "@/game/actions/feedback.ts";
 import { withRated } from "@/game/progress.ts";
+import { track } from "@/server/analytics.ts";
 import { writeProgressCookie } from "@/server/cookies.ts";
 import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
+import { getFeedbackSentProperties } from "@/server/sent-events.ts";
 
 /** Into the puzzle's DO, or the FeedbackDO when it is about the game. */
 async function store(
@@ -24,7 +26,7 @@ async function store(
   const { slug, id, rating, message, source, returnHref } = action;
   const at = Date.now();
   if (slug) {
-    await puzzleStore(slug).sendFeedback({
+    return puzzleStore(slug).sendFeedback({
       id,
       playerId,
       name,
@@ -34,18 +36,17 @@ async function store(
       source,
       at,
     });
-  } else {
-    await feedbackStore().sendGameFeedback({
-      id,
-      playerId,
-      name,
-      message,
-      replyTo,
-      source,
-      page: returnHref,
-      at,
-    });
   }
+  return feedbackStore().sendGameFeedback({
+    id,
+    playerId,
+    name,
+    message,
+    replyTo,
+    source,
+    page: returnHref,
+    at,
+  });
 }
 
 // A redelivered post carries the same id and changes nothing; the answer is a 303 back, sent or failed.
@@ -65,12 +66,20 @@ export const POST: APIRoute = async ({ locals, request, url }) => {
     return respond("failed");
 
   const { name, replyTo } = getSender(profile, action);
+  let isNew: boolean;
   try {
-    await store(action, { playerId, name, replyTo });
+    ({ isNew } = await store(action, { playerId, name, replyTo }));
   } catch (error) {
     console.error("Saving feedback failed", error);
     return respond("failed");
   }
+
+  if (isNew)
+    track(
+      request,
+      "feedback_sent",
+      getFeedbackSentProperties(action, puzzle, replyTo),
+    );
 
   const headers = new Headers();
   if (puzzle && rating) {
