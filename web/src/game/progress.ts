@@ -2,7 +2,7 @@ import { getLevel, getStartLength, LEVELS, type Level } from "@/game/levels.ts";
 import {
   decodeScoreKinds,
   encodeScoreKinds,
-  getScoreRank,
+  mergeScores,
   type ScoreKind,
   type ScoreProgress,
 } from "@/game/score.ts";
@@ -20,7 +20,7 @@ export type Bests = Record<string, Partial<Record<Level, number>>>;
 /** What the progress cookie carries. */
 export type PlayerProgress = {
   progress: Progress;
-  /** The stars of the same solve; a Flash star stands alone, with no moves. */
+  /** The result's stars and the pioneer of any solve; a Flash star stands alone, with no moves. */
   score: ScoreProgress;
   bests: Bests;
   rated: string[];
@@ -71,40 +71,46 @@ function withBest(
 
 type Result = { moves: number; stars: ScoreKind[] };
 
-/** More stars win, then fewer moves, then pioneer. */
+const countStars = (kinds: ScoreKind[]) =>
+  kinds.filter((kind) => kind !== "first").length;
+
+/** More stars win, pioneer not counted among them, then fewer moves. */
 function isBetter(next: Result, current: Result): boolean {
   const diff =
-    next.stars.length - current.stars.length ||
-    current.moves - next.moves ||
-    getScoreRank(next.stars) - getScoreRank(current.stars);
+    countStars(next.stars) - countStars(current.stars) ||
+    current.moves - next.moves;
   return diff > 0;
 }
 
-/** The cookie with a full solve as the puzzle's result, where it is better. */
+/**
+ * The cookie with a full solve in the puzzle's result: the better solve's
+ * moves, the best stars and the pioneer of either, as the store merges them.
+ */
 function withResult(
   current: PlayerProgress,
   { slug, moves, stars }: Result & { slug: string },
 ): PlayerProgress {
   // A Flash star has no moves: any full solve takes its place.
   const held = current.progress[slug];
-  const isKept =
-    held !== undefined &&
-    !isBetter(
-      { moves, stars },
-      { moves: held, stars: current.score[slug] ?? [] },
-    );
-  if (isKept) return current;
+  if (held === undefined) {
+    return {
+      ...current,
+      progress: { ...current.progress, [slug]: moves },
+      score: { ...current.score, [slug]: stars },
+    };
+  }
+  const heldStars = current.score[slug] ?? [];
+  const isNext = isBetter({ moves, stars }, { moves: held, stars: heldStars });
   return {
     ...current,
-    progress: { ...current.progress, [slug]: moves },
-    score: { ...current.score, [slug]: stars },
+    progress: { ...current.progress, [slug]: isNext ? moves : held },
+    score: { ...current.score, [slug]: mergeScores(heldStars, stars) },
   };
 }
 
 /**
  * The cookie after a solve, which keeps the best at its level and, where it is
- * the better one, becomes the puzzle's result. A Flash solve has no level: it
- * leaves a Flash star, until a full solve takes its place.
+ * the better one, becomes the puzzle's result.
  */
 export function withSolveResult(
   current: PlayerProgress,
@@ -113,17 +119,11 @@ export function withSolveResult(
     level: Level;
     /** Moves played after the level's start. */
     moves: number;
-    flash: boolean;
     /** This solve's stars, as the store counted them. */
     stars: ScoreKind[];
   },
 ): PlayerProgress {
-  const { slug, level, moves, flash, stars } = solve;
-  if (flash) {
-    if (slug in current.progress) return current;
-    return { ...current, score: { ...current.score, [slug]: ["flash"] } };
-  }
-
+  const { slug, level, moves, stars } = solve;
   const bests = withBest(current.bests, { slug, level, moves });
   return withResult({ ...current, bests }, { slug, moves, stars });
 }
@@ -294,7 +294,6 @@ export function buildProgress(
       slug,
       level: at,
       moves: Math.max(moves - getStartLength(minMoves, at), 1),
-      flash: false,
       stars: kinds,
     });
   }

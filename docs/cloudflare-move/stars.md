@@ -91,10 +91,10 @@ Rule 13 estimates, counting code reach as well as pages
 ([decision 64](decisions.md#64-width-is-the-larger-of-runtime-reach-and-code-reach));
 each PR runs the risk-score skill, by an agent that didn't write it, before it
 opens, and splits by goal if it scores over 8. No item has leave to go over:
-Kasper turned down #603 at 32 (2026-12-29). Items 1 to 3 have landed. Each PR
-updates design.md and parity.md where it changes what they say; an assertion
-that differs from the Deno suite is a deliberate test difference. The PR that
-lands last, item 16 as listed, deletes the TODO item.
+Kasper turned down #603 at 32 (2026-12-29). Items 1 to 4, 6, 7 and 16 have
+landed. Each PR updates design.md and parity.md where it changes what they say;
+an assertion that differs from the Deno suite is a deliberate test difference.
+The PR that lands last, item 16 as listed, deletes the TODO item.
 
 1. **One high score for every level.** `/highscore` has one list, weekly and
    all-time, and no level row; an old `?level=` link shows it. A puzzle counts
@@ -122,7 +122,7 @@ lands last, item 16 as listed, deletes the TODO item.
 6. **The high score keeps your pioneer.** A level's points are its best stars
    and its pioneer, from one solve or two, weekly and all-time. All-time holds
    one solve per level, so it applies to solves from then on; nobody loses
-   points (lead's call).
+   points (lead's call). Stars compare without pioneer, as in item 5.
 7. **The high score counts Stars and Pioneer.** In place of Solved, Perfect and
    Pioneer. Ties break on most pioneers, then most stars.
 8. **The profile and home stats count Stars and Pioneer.** Lands close to item

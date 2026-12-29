@@ -6,6 +6,7 @@ import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { Stars } from "@/components/stars.tsx";
 import { readWithRetry } from "@/db/retry.ts";
 import { puzzle as puzzleStore } from "@/db/store.ts";
+import { resolveMoves } from "@/game/board.ts";
 import { getLevelStart } from "@/game/level-start.ts";
 import { getLevel, getOfferedFlashLevel, getOfferedLevels } from "@/game/levels.ts";
 import {
@@ -34,7 +35,7 @@ const { url } = Astro;
 // A solve replays from the start it was played from: Flash's, or its level's.
 const flash = solution.flash && !!puzzle.flashStart;
 const level = solution.level ?? getLevel(puzzle.minMoves);
-const opening = flash ? puzzle.flashStart : getLevelStart(puzzle, level);
+const opening = flash ? puzzle.flashStart! : getLevelStart(puzzle, level);
 const replayMoves = getReplayMoves(solution.moves, opening);
 
 // A read redirect: the variant or level and the moves go into the URL.
@@ -71,13 +72,7 @@ const listLevel = flash
     <ReplayRoot
       client:load
       href={url.href}
-      puzzle={{
-        board: puzzle.board,
-        flashStart: puzzle.flashStart,
-        mediumStart: puzzle.mediumStart,
-        easyStart: puzzle.easyStart,
-        minMoves: puzzle.minMoves,
-      }}
+      puzzle={{ board: resolveMoves(puzzle.board, opening), minMoves: puzzle.minMoves }}
     />
   </Main>
 </Layout>

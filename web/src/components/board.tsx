@@ -22,7 +22,6 @@ import {
   getActiveHref,
   getMovesHref,
   getReplaySpeed,
-  setFlashVariant,
 } from "@/game/url.ts";
 import {
   getWallShapes,
@@ -70,14 +69,15 @@ type BoardProps = {
   /** The page's URL: every link is this with the next state in its query. */
   href: string;
   solved: boolean;
-  /** Flash is on: every link keeps `?variant=flash`. */
-  flash?: boolean;
   /** A piece circles between portals: no moves until it is undone. */
   locked?: boolean;
   /** With JS the links play in place: it gets each link's href instead of a navigation. */
   onNavigate?: (href: string) => void;
   /** The editor's board: every space is a link that selects it, and no move guides show. */
   editing?: boolean;
+  /** The editor's solution: its lines drawn under the pieces, its numbers over them. */
+  under?: ComponentChildren;
+  over?: ComponentChildren;
 };
 
 /**
@@ -87,16 +87,13 @@ type BoardProps = {
 export function Board(props: BoardProps) {
   const { board, moves, ripple, active, editing } = props;
   const state = { moves, active };
-  const activePiece = board.pieces.find(
-    (piece) => active && isPositionSame(piece, active),
-  );
   const guides = getBoardGuides(props);
 
   return (
     <BoardSwipeRegion region={props.swipeRegionRef}>
       <div
         ref={props.boardRef}
-        style={getBoardStyle(activePiece, props)}
+        style={getBoardStyle(props)}
         // Its links play in place
         data-offline-ok
         className={clsx(
@@ -126,7 +123,11 @@ export function Board(props: BoardProps) {
 
         <BoardGuides {...props} guides={guides} state={state} />
 
+        {props.under}
+
         <BoardPieces {...props} state={state} />
+
+        {props.over}
       </div>
       <InertUntilHydrated />
     </BoardSwipeRegion>
@@ -180,7 +181,6 @@ type BoardPiecesProps = Pick<
   | "moves"
   | "active"
   | "href"
-  | "flash"
   | "solved"
   | "locked"
   | "onNavigate"
@@ -196,7 +196,6 @@ function BoardPieces({
   moves,
   active,
   href,
-  flash,
   solved,
   locked,
   onNavigate,
@@ -210,7 +209,7 @@ function BoardPieces({
           {...piece}
           warp={warp?.id === piece.id ? warp : undefined}
           loop={loop?.id === piece.id ? loop : undefined}
-          href={withFlash(getActiveHref(piece, { ...state, href }), flash)}
+          href={getActiveHref(piece, { ...state, href })}
           isActive={!!active && isPositionSame(piece, active)}
           isReadonly={solved || locked}
           replay={replay && "piece"}
@@ -260,39 +259,26 @@ function BoardReplay({
   );
 }
 
-type BoardGuidesProps = Pick<BoardProps, "href" | "flash" | "onNavigate"> & {
+type BoardGuidesProps = Pick<BoardProps, "href" | "onNavigate"> & {
   guides: Guide[];
   state: GameState;
 };
 
-function BoardGuides({
-  guides,
-  state,
-  href,
-  flash,
-  onNavigate,
-}: BoardGuidesProps) {
+function BoardGuides({ guides, state, href, onNavigate }: BoardGuidesProps) {
   return guides.map((guide) => (
     <MoveGuide
       {...guide}
-      href={withFlash(
+      href={
         // The board's moves are the played ones, so they end at the cursor.
         getMovesHref([guide.move], {
           ...state,
           cursor: state.moves.length,
           href,
-        }),
-        flash,
-      )}
+        })
+      }
       onNavigate={onNavigate}
     />
   ));
-}
-
-function withFlash(href: string, flash?: boolean) {
-  const url = new URL(href);
-  if (flash) setFlashVariant(url.searchParams);
-  return url.href;
 }
 
 function getReplayStyle(moveCount: number, href: string) {
@@ -303,10 +289,17 @@ function getReplayStyle(moveCount: number, href: string) {
   };
 }
 
-function getBoardStyle(
-  activePiece: Piece | undefined,
-  { replay, moves, href }: Pick<BoardProps, "replay" | "moves" | "href">,
-) {
+function getBoardStyle({
+  replay,
+  moves,
+  href,
+  board,
+  active,
+}: Pick<BoardProps, "replay" | "moves" | "href" | "board" | "active">) {
+  const activePiece = board.pieces.find(
+    (piece) => active && isPositionSame(piece, active),
+  );
+
   return {
     ...(replay && getReplayStyle(moves.length, href)),
     "--active-bg": activePiece

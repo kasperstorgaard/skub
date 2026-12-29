@@ -117,3 +117,77 @@ test("an empty import secret is unset", () => {
   const result = resolveEnv({ isDev: true, importSecret: "" });
   assertEquals(result.importSecret, undefined);
 });
+
+test("production reads the PostHog key", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "production",
+    cookieSigningKey: "k",
+    posthogApiKey: "phc_x",
+  });
+  assertEquals(result.posthogApiKey, "phc_x");
+});
+
+test("previews read the PostHog key", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "preview",
+    cookieSigningKey: "k",
+    posthogApiKey: "phc_x",
+  });
+  assertEquals(result.posthogApiKey, "phc_x");
+});
+
+test("development drops the PostHog key", () => {
+  const result = resolveEnv({ isDev: true, posthogApiKey: "phc_x" });
+  assertEquals(result.posthogApiKey, undefined);
+});
+
+test("production reads the pioneer path limit", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "production",
+    cookieSigningKey: "k",
+    pioneerPathLimit: "3",
+  });
+  assertEquals(result.pioneerPathLimit, 3);
+});
+
+test("an unset pioneer path limit is one", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "production",
+    cookieSigningKey: "k",
+  });
+  assertEquals(result.pioneerPathLimit, 1);
+});
+
+test("a pioneer path limit that is not a positive whole number is one", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "production",
+    cookieSigningKey: "k",
+    pioneerPathLimit: "2.5",
+  });
+  assertEquals(result.pioneerPathLimit, 1);
+});
+
+test("a pioneer path limit below one is one", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "production",
+    cookieSigningKey: "k",
+    pioneerPathLimit: "0",
+  });
+  assertEquals(result.pioneerPathLimit, 1);
+});
+
+test("previews ignore the pioneer path limit", () => {
+  const result = resolveEnv({
+    isDev: false,
+    appEnv: "preview",
+    cookieSigningKey: "k",
+    pioneerPathLimit: "3",
+  });
+  assertEquals(result.pioneerPathLimit, 1);
+});

@@ -4,7 +4,7 @@ import { DISMISS } from "@/components/dismiss.ts";
 import { SolveMarks } from "@/components/solve-marks.tsx";
 import type { Level } from "@/game/levels.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
-import { variantQuery } from "@/game/url.ts";
+import { levelQuery } from "@/game/url.ts";
 
 export type NameSubmitEvent = SubmitEvent & { currentTarget: HTMLFormElement };
 
@@ -14,8 +14,6 @@ type Props = {
   /** The solve's client-made id, minted when the form is rendered. */
   id: string;
   moves: Move[];
-  /** Flash is on: the solve is posted with `?variant=flash`. */
-  flash?: boolean;
   /** A lower level is on: the solve is posted with `?level=`. */
   level?: Level | null;
   /** Where "Not now" goes: the page's back link */
@@ -31,7 +29,6 @@ export function NameDialog({
   slug,
   id,
   moves,
-  flash,
   level,
   backHref,
   onSubmit,
@@ -40,7 +37,7 @@ export function NameDialog({
   return (
     <Dialog>
       <div className="flex flex-col gap-fl-2 text-text-2">
-        <SolvedTitle {...{ puzzle, moves, level, flash }} />
+        <SolvedTitle {...{ puzzle, moves, level }} />
 
         <p>Pick a good name. Other players see it next to your solutions.</p>
       </div>
@@ -48,7 +45,7 @@ export function NameDialog({
       <form
         id="solution"
         className="flex flex-col gap-fl-2"
-        action={`/puzzles/${slug}${variantQuery({ flash, level })}`}
+        action={`/puzzles/${slug}${levelQuery(level)}`}
         method="post"
         onSubmit={onSubmit}
         // Answered in place only with a handler
@@ -79,13 +76,12 @@ function SolvedTitle({
   puzzle,
   moves,
   level = null,
-  flash = false,
-}: Pick<Props, "puzzle" | "moves" | "level" | "flash">) {
+}: Pick<Props, "puzzle" | "moves" | "level">) {
   return (
     <div className="flex items-center justify-between gap-3">
       <h2 className="text-fl-2 font-semibold text-text-1">Solved!</h2>
 
-      <SolveMarks puzzle={puzzle} solve={{ moves, level, flash }} />
+      <SolveMarks puzzle={puzzle} solve={{ moves, level }} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { getMovesLeft, type Level } from "@/game/levels.ts";
+import { getLevel, getMovesLeft, type Level } from "@/game/levels.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
 /**
@@ -6,8 +6,7 @@ import type { Move, Puzzle } from "@/game/types.ts";
  * perfect and first. A player's score on a puzzle is their best single
  * solution, for all time, not what their solves add up to. Flash is a solve
  * from the Flash start, and gives way to a full solve; it stays until Flash
- * goes. How it's shown is up to the UI. `getHighscoreRank` reads first and
- * perfect as the rarer kinds.
+ * goes. How it's shown is up to the UI. `getHighscoreRank` reads first as the rarer kind.
  */
 export const SCORE_KINDS = ["solve", "perfect", "first", "flash"] as const;
 export type ScoreKind = (typeof SCORE_KINDS)[number];
@@ -37,8 +36,10 @@ export const FIRST_MAX_EXTRA_MOVES = 1;
 /**
  * The kinds a solve scores at a level, earned or not. Perfect is solving in
  * the level's moves left, and first needs a new path within
- * {@link FIRST_MAX_EXTRA_MOVES} of it, or any detour would find one. A Flash
- * solve earns Flash in place of solve, until Flash goes.
+ * {@link FIRST_MAX_EXTRA_MOVES} of it, or any detour would find one. Easy
+ * below the puzzle's top level is one star, never perfect; first still goes by
+ * the level's moves left. A Flash solve earns Flash in place of solve, until
+ * Flash goes.
  */
 export function getSolveScore(
   puzzle: Pick<Puzzle, "minMoves">,
@@ -49,28 +50,26 @@ export function getSolveScore(
 
   const left = getMovesLeft(puzzle.minMoves, level);
   const kinds: ScoreKind[] = ["solve"];
-  if (solve.moves <= left) kinds.push("perfect");
+  const isEasyBelowTop =
+    level === "easy" && getLevel(puzzle.minMoves) !== "easy";
+  if (solve.moves <= left && !isEasyBelowTop) kinds.push("perfect");
   if (solve.isNewPath && solve.moves <= left + FIRST_MAX_EXTRA_MOVES)
     kinds.push("first");
   return kinds;
 }
 
 /**
- * One solve's own stars, as its URL tells them: the level (none in Flash) and
- * the moves played after its start. A new path is the server's to say.
+ * One solve's own stars, as its URL tells them: the level and the moves played
+ * after its start. A new path is the server's to say.
  */
 export function getUrlStars(
   puzzle: Pick<Puzzle, "minMoves">,
-  {
-    moves,
-    level,
-    flash,
-  }: { moves: Move[]; level: Level | null; flash: boolean },
+  { moves, level }: { moves: Move[]; level: Level | null },
 ): ScoreKind[] {
   return getSolveScore(puzzle, level ?? "hard", {
     moves: moves.length,
     isNewPath: false,
-    flash,
+    flash: false,
   });
 }
 
@@ -103,6 +102,20 @@ export function getScoreRank(kinds: ScoreKind[]): number {
 }
 
 /**
+ * Two solves of one puzzle at one level as a result: the better stars, compared
+ * without pioneer, and the pioneer of either. Commutative.
+ */
+export function mergeScores(a: ScoreKind[], b: ScoreKind[]): ScoreKind[] {
+  const stars = (kinds: ScoreKind[]) =>
+    kinds.filter((kind) => kind !== "first");
+  const best = getScoreRank(stars(b)) > getScoreRank(stars(a)) ? b : a;
+  const isFirst = a.includes("first") || b.includes("first");
+  return SCORE_KINDS.filter((kind) =>
+    kind === "first" ? isFirst : best.includes(kind),
+  );
+}
+
+/**
  * Points per star: 150 at most per puzzle. Stars alone would make a week's
  * best 21; 1,050 reads like the high score it is.
  */
@@ -122,13 +135,12 @@ export function getTotalScore(userScore: UserScore): number {
 }
 
 /**
- * Sorts the highscore by points, ties broken by first, then perfect. Compares
- * as a KV key part, so a reversed list reads in rank order.
+ * Sorts the highscore by points, ties broken by pioneers. A point is 50 for a
+ * star or a pioneer, so equal points and pioneers are equal stars. Reads
+ * higher first.
  */
-export function getHighscoreRank(
-  userScore: UserScore,
-): [number, number, number] {
-  return [getTotalScore(userScore), userScore.first, userScore.perfect];
+export function getHighscoreRank(userScore: UserScore): [number, number] {
+  return [getTotalScore(userScore), userScore.first];
 }
 
 /** A player and their points per kind, on a highscore. */
@@ -159,7 +171,6 @@ export function getHighscore(
       return (
         rankB[0] - rankA[0] ||
         rankB[1] - rankA[1] ||
-        rankB[2] - rankA[2] ||
         (a.userId < b.userId ? 1 : -1)
       );
     });

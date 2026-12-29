@@ -305,7 +305,8 @@ conventions. Login seeds a session rather than driving Auth0.
 
 ### 6. Platform
 
-- Early Hints for CSS and fonts.
+- Early Hints for CSS and fonts: built (`Link` header from middleware); the 103
+  shows once the zone's Early Hints setting is on.
 - The KV import, a replay through the outbox: backup JSONL → SQL, bots dropped,
   one of the four solution copies read, scores rebuilt, `auth` sub→playerId and
   sessions into the PlayerDO, editor drafts into the player's profile. Batched
@@ -317,9 +318,11 @@ conventions. Login seeds a session rather than driving Auth0.
   level; a Flash solve has none and counts where its board maps to.
 - Open: players who never solved or logged in are not in the backup. Moving them
   means reading the bot-heavy `user` records once, before the switch.
-- The cron that creates the next daily's PuzzleDO before release.
 - OTLP tracing.
-- PostHog via `waitUntil`, with the `/ph` proxy kept.
+- PostHog via `waitUntil`, with the `/ph` proxy kept. Done: `puzzle_solved`,
+  `hint_requested` (a new spend only) and `tutorial_completed` (once per player)
+  (`server/analytics.ts`, `POSTHOG_API_KEY` in previews and production, events
+  carry `environment`). Open: the other events and the proxy.
 - Auth0 gets `next.skub.app` as an allowed callback.
 
 ### 7. Switch
@@ -334,8 +337,8 @@ The only step after step 0 that touches production. See
   decision. `/highscore?period=all`
   answered 500 once as a new version went live, then 200; the logs haven't
   confirmed the restart as the cause.
-- From step 6: PostHog, the cron that creates the next daily's PuzzleDO, OTLP
-  tracing and Early Hints.
+- From step 6: PostHog and OTLP tracing. Early Hints are built; the zone setting
+  is Kasper's.
 - On the Deno app: read-only mode, with logging in still allowed, and a `/sw.js`
   that can unregister the new app's service worker ([rollback](#rollback)).
 - Kasper's call on players who never solved or logged in (step 6, open).

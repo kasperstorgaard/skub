@@ -7,6 +7,7 @@ import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { buildProgress, mergeProgress } from "@/game/progress.ts";
 import { pickDaySet } from "@/game/recommendation.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
+import { buildLinkHeader } from "@/lib/early-hints.ts";
 import {
   clearLegacyAuthSession,
   type ProgressCookie,
@@ -39,6 +40,7 @@ import {
 import { getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 import { withoutOverridden } from "@/server/set-cookies.ts";
+import { sharedAssets } from "@/server/stylesheets.ts";
 import { answerSwitchCheck } from "@/server/switch-check.ts";
 
 type Keys = Parameters<typeof getProgressCookie>[2];
@@ -204,6 +206,14 @@ function withHeaders(upstream: Response, out: Headers): Response {
   return response;
 }
 
+/** Early Hints: the edge turns this `Link` into a 103 on repeat visits to a page. */
+function hintAssets(response: Response) {
+  const isPage =
+    response.status === 200 &&
+    response.headers.get("content-type")?.startsWith("text/html");
+  if (isPage) response.headers.set("link", buildLinkHeader(sharedAssets));
+}
+
 async function recognise(
   { request, locals }: APIContext,
   next: MiddlewareNext,
@@ -250,7 +260,9 @@ async function recognise(
 
   writeLegacyCookies(out, identity, { authSessionId, userId, secure });
 
-  return withHeaders(await next(), out);
+  const response = withHeaders(await next(), out);
+  hintAssets(response);
+  return response;
 }
 
 export const onRequest = defineMiddleware((context, next) =>

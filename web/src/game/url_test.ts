@@ -476,18 +476,6 @@ test("getUndoHref() keeps the level", () => {
   assertEquals(new URL(result).searchParams.get("level"), "medium");
 });
 
-test("getUndoHref() keeps the Flash variant", () => {
-  const result = getUndoHref(
-    "http://x/puzzles/karla?variant=flash&moves=A1A6",
-    {
-      moves: [],
-      cursor: 1,
-    },
-  );
-
-  assertEquals(new URL(result).searchParams.get("variant"), "flash");
-});
-
 test("getUndoHref() keeps an unrelated param", () => {
   const result = getUndoHref("http://x/puzzles/karla?other=kept&moves=A1A6", {
     moves: [],
@@ -495,23 +483,6 @@ test("getUndoHref() keeps an unrelated param", () => {
   });
 
   assertEquals(new URL(result).searchParams.get("other"), "kept");
-});
-
-test("getRedoHref() keeps the Flash variant", () => {
-  const result = getRedoHref(
-    "http://x/puzzles/karla?variant=flash&moves=A1A6",
-    {
-      moves: [
-        [
-          { x: 0, y: 0 },
-          { x: 0, y: 5 },
-        ],
-      ],
-      cursor: 0,
-    },
-  );
-
-  assertEquals(new URL(result).searchParams.get("variant"), "flash");
 });
 
 test("getResetHref() keeps the level", () => {

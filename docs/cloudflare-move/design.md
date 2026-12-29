@@ -102,8 +102,9 @@ and the [spike](spikes/entity-dos.md).
 - **PuzzleDO** (one per puzzle slug, `locationHint: "weur"`): the record and the
   single commit point. Tables: solution, path group and first-finder claim, and
   feedback on the puzzle: one row for each message or rating (difficulty, liked)
-  a player sends. The next daily's PuzzleDO is created by cron before release (a
-  mitigation for first-access latency, unmeasured).
+  a player sends. The next daily's PuzzleDO is created by a daily cron at 21:00
+  UTC, production only, so the first solver doesn't wait for it to be placed
+  (the schema still migrates on the first write).
 - **PlayerDO** (one per player): profile (name, theme, picked level, tutorial
   done, editor draft, linked Auth0 `sub`), auth sessions, and a projection of
   the player's solves and best stars per puzzle, plus which puzzles they've
@@ -176,10 +177,11 @@ and the [spike](spikes/entity-dos.md).
   One store accessor reaches all of them; page and route code never names an
   object.
 - **Solve:** one transaction in the PuzzleDO, in one synchronous turn: decide
-  the path claim (no non-Flash solution on that path at the level yet), compute
-  the solve's stars with the existing `game/` score functions, then one insert
-  with the final values (unique on the client-made id, `ON CONFLICT DO NOTHING`,
-  never `INSERT OR IGNORE`, which swallows NOT NULL violations), flagged for the
+  the path claim (fewer than `PIONEER_PATH_LIMIT` claims on that path at the
+  level, one when unset, counted in the same transaction), compute the solve's
+  stars with the existing `game/` score functions, then one insert with the
+  final values (unique on the client-made id, `ON CONFLICT DO NOTHING`, never
+  `INSERT OR IGNORE`, which swallows NOT NULL violations), flagged for the
   outbox, and arm the alarm (no awaited `getAlarm` first). The claim is decided
   once and stored on the row, never recomputed: the `first` star is an event the
   player saw. A new path earns it within 1 move of the level's moves left. Stars
@@ -206,10 +208,11 @@ and the [spike](spikes/entity-dos.md).
   any level (a Flash star has no moves), and the best moves played at every
   level solved; a solve stored with no level counts at the puzzle's authored
   level. Progress-cookie writes merge with the incoming cookie: a solve with
-  more stars replaces a puzzle's result, on equal stars the one with fewer moves
-  (then the pioneer one), and every solve keeps its level's best; rated puzzles
-  are a union. No GET mints or reads a store object for a new visitor
-  ([rule 4](rules.md)); "no record yet" lives in the cookie.
+  more stars replaces a puzzle's result, on equal stars the one with fewer
+  moves; its stars are the best and the pioneer of any solve, and every solve
+  keeps its level's best; rated puzzles are a union. No GET mints or reads a
+  store object for a new visitor ([rule 4](rules.md)); "no record yet" lives in
+  the cookie.
 - **Cross-object changes** (a first name onto earlier solves, login merge) are
   outbox fan-outs from the PlayerDO to PuzzleDO rows and the HighscoreDO, not
   only the PlayerDO. Login merge is this design's clearest extra cost against
@@ -314,23 +317,23 @@ The client and server never diverge on what a request means or where it lands
    form data through one shared helper, `submitForm()`, and follows the redirect
    in place. Offline, `submitForm()` queues the write and the page stays in
    place (see [offline](#writes)). The action descriptor builds the redirect.
-2. **The URL is the only navigational state:** moves, cursor, the Flash variant
-   (`?variant=flash`), the level (`?level=`) and independent sub-states. The
-   hint is one: the `?hint=1` sub-state (item 6). Client state may mirror the
-   URL: a signal may mirror it. Nothing the server reads may exist only in
-   client state, or in an httpOnly cookie the client has to shadow: whether the
-   hint is spent is server-rendered into props, not mirrored in a signal.
+2. **The URL is the only navigational state:** moves, cursor, the level
+   (`?level=`) and independent sub-states. The hint is one: the `?hint=1`
+   sub-state (item 6). Client state may mirror the URL: a signal may mirror it.
+   Nothing the server reads may exist only in client state, or in an httpOnly
+   cookie the client has to shadow: whether the hint is spent is server-rendered
+   into props, not mirrored in a signal.
 3. **Requests are self-contained.** A write carries everything the server needs:
-   for a solve, puzzle, moves, name, the Flash variant (`?variant=flash`) or
-   level (`?level=`) and a client-made id. The server verifies on its own terms,
-   for example by replaying the moves.
+   for a solve, puzzle, moves, name, level (`?level=`) and a client-made id. The
+   server verifies on its own terms, for example by replaying the moves.
    - It never reads a cookie to decide what a request means; write handlers take
      only the parsed request.
    - Cookies hold only identity (the signed session, plus the legacy `user_id`
      and `auth_session` read during the transition), progress, profile, the
      offline set, consent (`tracking_id`), the short-lived per-puzzle hint flag
-     and the stats Home last showed, through a typed cookie registry. The Flash
-     variant is `?variant=flash`, kept for old links; no Flash cookie remains.
+     and the stats Home last showed, through a typed cookie registry.
+     `?variant=flash` is only an old link that redirects, and the replay of a
+     stored Flash solve; no Flash cookie remains.
 4. **One pure function per derived view of the URL**, in `game/`, shared by the
    server, the islands and the service worker: `derivePlayState(url, puzzle)`
    for moves, board and solved. Islands never re-derive these themselves.
@@ -584,7 +587,12 @@ was.
   and each puzzle's path groups. A solve is visible on the next read.
 - They add the viewer's own row (from cookies) or solutions (a direct PuzzleDO
   read).
-- Early Hints for CSS and fonts.
+- Early Hints for CSS and fonts: middleware sets a `Link: rel=preload` header on
+  200 HTML pages, naming the build's own stylesheet and the font (`?url`
+  imports, never typed). Not the theme stylesheet: the edge caches the hint per
+  URL, so only what is the same for every player is hinted. The edge replays it
+  as a 103 from the second request on; needs Early Hints on in the zone, so it
+  can't be seen on `workers.dev`.
 - **The next page loads ahead**
   ([decision 79](decisions.md#79-the-service-worker-loads-the-next-page-ahead)):
   when a link is hovered or touched, the page tells the service worker, which
@@ -613,7 +621,7 @@ was.
 - **Hint from the starts:** `mediumStart` and `easyStart` open one optimal
   solution of the authored board. While the level's start plus the moves played
   stay a strict prefix of the longer one, its next move is the hint and nothing
-  is searched, with or without JS. Flash has its own start and always searches.
+  is searched, with or without JS.
 - **Hint:** otherwise, with JS, computed in the browser, online and offline,
   from the player's current position. "Get a hint" doesn't post: it puts
   `?hint=1` in the URL in place and the dialog runs the Worker. A hint found is
@@ -621,13 +629,12 @@ was.
   which sets the per-puzzle "hint used" flag cookie (path-scoped, 24 h) and 303s
   to the board with the hint; the dialog shows it without waiting for the post
   (offline it is queued like a solve). Without JS the form posts the board
-  alone, and the server solves from it (the Flash board under `?variant=flash`)
-  with the same solver and a small budget. It sets the flag and 303s to
-  `?hint=1&hint_move=…&hint_left=…` when it finds a hint; otherwise to
-  `?hint=1&hint_none=1` with no flag, and the dialog says "No hint from here".
-  The same goes for the Worker: out of budget or time lands on `hint_none=1` and
-  posts nothing; only a crash says "No hint this time". The solve depends only
-  on the request, so a replay gets the same 303.
+  alone, and the server solves from it with the same solver and a small budget.
+  It sets the flag and 303s to `?hint=1&hint_move=…&hint_left=…` when it finds a
+  hint; otherwise to `?hint=1&hint_none=1` with no flag, and the dialog says "No
+  hint from here". The same goes for the Worker: out of budget or time lands on
+  `hint_none=1` and posts nothing; only a crash says "No hint this time". The
+  solve depends only on the request, so a replay gets the same 303.
 - **Allowance:** one hint per puzzle, checked from the server-rendered "hint
   used" flag. The offline puzzle page is one document for every puzzle, so it
   reads the flag cookie itself, and looks for a hint still waiting to be sent. A

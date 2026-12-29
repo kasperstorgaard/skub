@@ -10,6 +10,8 @@ export function readEnv() {
     cookieSigningKey: env.COOKIE_SIGNING_KEY,
     e2eSecret: env.E2E_SECRET,
     importSecret: env.IMPORT_SECRET,
+    posthogApiKey: env.POSTHOG_API_KEY,
+    pioneerPathLimit: env.PIONEER_PATH_LIMIT,
   });
 }
 

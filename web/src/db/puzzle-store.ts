@@ -76,6 +76,11 @@ export const puzzleMigrations: readonly Migration[] = [
     // One claim per path per level; Flash never claims.
     "CREATE UNIQUE INDEX solution_claimed_path ON solution (level, path) WHERE claimed = 1",
   ],
+  // Several claims per path: the limit is counted in the solve, no longer the index's.
+  [
+    "DROP INDEX solution_claimed_path",
+    "CREATE INDEX solution_claims_by_path ON solution (level, path) WHERE claimed = 1",
+  ],
 ];
 
 /**
@@ -99,6 +104,8 @@ export type SolveInput = {
   /** Epoch ms. */
   at: number;
   puzzle: Pick<Puzzle, "minMoves">;
+  /** How many players claim a path, the first ones; unset, one. */
+  pathLimit?: number;
 };
 
 export type SolveResult = {
@@ -131,7 +138,8 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
   if (!flash) setLegacyLevel(exec, getLevel(puzzle.minMoves));
 
   // Decided here, once: `first` is an event the player has already seen.
-  const claimed = !flash && isPathFree(exec, level, path);
+  const claimed =
+    !flash && countClaims(exec, level, path) < (input.pathLimit ?? 1);
   const stars = getSolveScore(puzzle, input.level, {
     moves: played.length,
     isNewPath: claimed,
@@ -323,13 +331,13 @@ function claimPath(
   }: { id: string; level: Level; path: string; isFirst: boolean },
 ): void {
   if (isFirst) {
-    // Released before it is taken: the index allows one claim.
+    // The old app's first is the path's one claim: the others are released.
     exec(
       "UPDATE solution SET claimed = 0 WHERE level = ? AND path = ? AND claimed = 1",
       level,
       path,
     ).toArray();
-  } else if (!isPathFree(exec, level, path)) {
+  } else if (countClaims(exec, level, path) > 0) {
     return;
   }
   exec("UPDATE solution SET claimed = 1 WHERE id = ?", id).toArray();
@@ -343,14 +351,14 @@ function setLegacyLevel(exec: Exec, level: Level): void {
   ).toArray();
 }
 
-/** No solve has claimed this path at the level yet. */
-function isPathFree(exec: Exec, level: Level | null, path: string): boolean {
-  const [row] = exec<{ free: number }>(
-    "SELECT NOT EXISTS (SELECT 1 FROM solution WHERE level IS ? AND path = ? AND claimed = 1) AS free",
+/** The solves that have claimed this path at the level. */
+function countClaims(exec: Exec, level: Level | null, path: string): number {
+  const [row] = exec<{ claims: number }>(
+    "SELECT COUNT(*) AS claims FROM solution WHERE level IS ? AND path = ? AND claimed = 1",
     level,
     path,
   ).toArray();
-  return row.free === 1;
+  return row.claims;
 }
 
 function findSolution(
@@ -466,8 +474,9 @@ export type BestSolve = {
 
 /**
  * Each player's best solve on this puzzle at each level they solved: most
- * stars, the earlier on a tie. `stored` places the solves without a level,
- * Flash ones included. The SQL mirrors `getSolveLevel`.
+ * stars without pioneer (worth 5 of `rank`), the earlier on a tie, with the
+ * pioneer of any solve at that level. `stored` places the solves without a
+ * level, Flash ones included. The SQL mirrors `getSolveLevel`.
  */
 export function listBestSolves(
   exec: Exec,
@@ -488,12 +497,13 @@ export function listBestSolves(
        FROM solution
      ), placed AS (
        SELECT *, ROW_NUMBER() OVER (
-         PARTITION BY player_id, at_level ORDER BY rank DESC, created_at, id
-       ) AS place
+         PARTITION BY player_id, at_level ORDER BY rank - 5 * first DESC, created_at, id
+       ) AS place,
+       MAX(first) OVER (PARTITION BY player_id, at_level) AS any_first
        FROM leveled
      )
-     SELECT player_id, name, at_level, solve, perfect, first, flash, claimed,
-            rank, move_count
+     SELECT player_id, name, at_level, solve, perfect, any_first AS first, flash,
+            claimed, rank + 5 * (any_first - first) AS rank, move_count
      FROM placed WHERE place = 1`,
     stored.flash,
     stored.full,

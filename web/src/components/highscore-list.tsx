@@ -1,7 +1,10 @@
 import { clsx } from "clsx/lite";
 
+import { Icon } from "@/components/icon.tsx";
+import { Star } from "@/components/icons/star.ts";
+import { PioneerMark } from "@/components/pioneer-mark.tsx";
 import {
-  getBreakdown,
+  getRowCounts,
   getRowName,
   type PlacedRow,
 } from "@/game/highscore-rows.ts";
@@ -65,26 +68,33 @@ function RowItem({ row, rank, isViewer }: RowItemProps) {
         >
           {getRowName(row.name, isViewer)}
         </span>
-        <Breakdown userScore={row.userScore} />
+        <Counts userScore={row.userScore} />
       </div>
       <Points userScore={row.userScore} />
     </li>
   );
 }
 
-/** What a player's points are made of, on one line: "10 Solved 4 Perfect". */
-function Breakdown({ userScore }: { userScore: UserScore }) {
+/** What a player's points are made of, on one line: stars, then pioneers. */
+function Counts({ userScore }: { userScore: UserScore }) {
+  const { stars, pioneers } = getRowCounts(userScore);
   return (
-    <dl className="flex flex-wrap gap-x-3 m-0 text-1">
-      {getBreakdown(userScore).map(({ label, count }) => (
-        <div key={label} className="flex gap-1">
-          <dd className="m-0 font-semibold tabular-nums text-text-2">
-            {formatNumber(count)}
-          </dd>
-          <dt className="text-text-3">{label}</dt>
-        </div>
-      ))}
-    </dl>
+    <div className="flex gap-x-3 text-1 text-text-3">
+      <span className="flex items-center gap-1">
+        <b className="font-semibold tabular-nums text-text-2">
+          {formatNumber(stars)}
+        </b>
+        <Icon icon={Star} aria-label="Stars" />
+      </span>
+      {pioneers > 0 && (
+        <span className="flex items-center gap-1">
+          <b className="font-semibold tabular-nums text-text-2">
+            {formatNumber(pioneers)}
+          </b>
+          <PioneerMark />
+        </span>
+      )}
+    </div>
   );
 }
 
