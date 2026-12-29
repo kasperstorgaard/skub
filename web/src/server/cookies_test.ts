@@ -18,11 +18,11 @@ import {
   setLegacyAuthSessionId,
   setLegacyUserId,
   setProfileCookie,
-  setProgressCookie,
   setSeenStats,
   setSessionCookie,
   signProfile,
   signProgress,
+  writeProgressCookie,
 } from "./cookies.ts";
 
 test("getSessionCookie() reads back a session it set", async () => {
@@ -241,13 +241,50 @@ test("getProgressCookie() reads the `progress` cookie", async () => {
   assertEquals(result?.bests, { karla: { hard: 4 } });
 });
 
-test("setProgressCookie() sets a five-year httpOnly `progress` cookie", () => {
+test("writeProgressCookie() sets a five-year httpOnly `progress` cookie", async () => {
   const out = new Headers();
+  const progress = {
+    progress: {},
+    score: {},
+    levels: {},
+    bests: {},
+    rated: [],
+  };
 
-  setProgressCookie(out, "v", true);
+  await writeProgressCookie(out, progress, {
+    userId: "u1",
+    secret: "key",
+    manifest: [],
+    secure: true,
+  });
 
-  const result = out.getSetCookie();
+  const result = out.getSetCookie()[0].split("; ").slice(1).toSorted();
   assertEquals(result, [
-    "progress=v; Secure; HttpOnly; Max-Age=157680000; SameSite=Lax; Path=/",
+    "HttpOnly",
+    "Max-Age=157680000",
+    "Path=/",
+    "SameSite=Lax",
+    "Secure",
   ]);
+});
+
+test("writeProgressCookie() clears the cookie when the progress is too big", async () => {
+  const out = new Headers();
+  const progress = {
+    progress: {},
+    score: {},
+    levels: {},
+    bests: {},
+    rated: [],
+  };
+
+  await writeProgressCookie(out, progress, {
+    userId: "u".repeat(4000),
+    secret: "key",
+    manifest: [],
+    secure: true,
+  });
+
+  const result = out.getSetCookie()[0];
+  assertEquals(result.startsWith("progress=;"), true);
 });

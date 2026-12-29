@@ -11,11 +11,7 @@ import {
   parseFeedback,
 } from "@/game/actions/feedback.ts";
 import { withRated } from "@/game/progress.ts";
-import {
-  clearProgressCookie,
-  setProgressCookie,
-  signProgress,
-} from "@/server/cookies.ts";
+import { writeProgressCookie } from "@/server/cookies.ts";
 import { getPuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -80,12 +76,12 @@ export const POST: APIRoute = async ({ locals, request, url }) => {
   if (puzzle && rating) {
     const next = { ...progress, rated: withRated(progress.rated, puzzle.slug) };
     const { cookieSigningKey: secret, secure } = readEnv();
-    const signed = await signProgress(next, playerId, {
+    await writeProgressCookie(headers, next, {
+      userId: playerId,
       secret,
       manifest: await getPuzzleManifest(),
+      secure,
     });
-    if (signed) setProgressCookie(headers, signed, secure);
-    else clearProgressCookie(headers);
   }
   return respond("sent", headers);
 };
