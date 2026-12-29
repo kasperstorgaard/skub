@@ -440,35 +440,6 @@ test("a level the puzzle lacks shows the top one", () => {
   assertEquals(result, "medium");
 });
 
-test("the solutions default to the level a viewer's Flash solves show at", () => {
-  const result = getSolutionsLevel(["easy", "medium", "hard"], {
-    asked: null,
-    flash: "medium",
-  });
-
-  assertEquals(result, "medium");
-});
-
-test("the solutions default to a Flash solve's level above the solved one", () => {
-  const result = getSolutionsLevel(["easy", "medium", "hard"], {
-    asked: null,
-    solved: "easy",
-    flash: "medium",
-  });
-
-  assertEquals(result, "medium");
-});
-
-test("the solutions default to the solved level above a Flash solve's", () => {
-  const result = getSolutionsLevel(["easy", "medium", "hard"], {
-    asked: null,
-    solved: "hard",
-    flash: "medium",
-  });
-
-  assertEquals(result, "hard");
-});
-
 test("medium is above easy", () => {
   const result = isAboveLevel("medium", "easy");
 

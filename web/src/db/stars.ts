@@ -31,3 +31,13 @@ export function fromStarFlags(flags: StarColumns): Score {
 export function toStarRank(score: Score): number {
   return getScoreRank(score) * 4;
 }
+
+/** The score's number of stars. */
+export function toStarCount(score: Score): number {
+  return score.stars.length;
+}
+
+/** A number of stars as a score's stars, without the pioneer flag. */
+export function fromStarCount(count: number): Score["stars"] {
+  return (["solve", "perfect"] as const).slice(0, count);
+}

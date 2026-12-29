@@ -96,23 +96,13 @@ export function getSolveLevel(
   return solve.level ?? (solve.flash ? stored.flash : stored.full);
 }
 
-/**
- * The solutions tab to show: the one asked for, else the highest the viewer has
- * solved, `flash` being where their Flash solves show, else the top one.
- */
+/** The solutions tab to show: the one asked for, else the highest the viewer has solved, else the top one. */
 export function getSolutionsLevel(
   levels: Level[],
-  {
-    asked,
-    solved,
-    flash,
-  }: { asked: Level | null; solved?: Level; flash?: Level },
+  { asked, solved }: { asked: Level | null; solved?: Level },
 ): Level {
   if (asked && levels.includes(asked)) return asked;
-  return (
-    levels.findLast((level) => level === solved || level === flash) ??
-    levels.at(-1)!
-  );
+  return levels.findLast((level) => level === solved) ?? levels.at(-1)!;
 }
 
 /**

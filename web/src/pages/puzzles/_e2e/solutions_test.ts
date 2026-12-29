@@ -51,6 +51,14 @@ test("a level tab lists the solves at that level", async ({
   await expect(solutions.ownSolve(user.name)).toBeVisible();
 });
 
+test("an old Flash link lands on the solutions page", async ({ page }) => {
+  const solutions = new SolutionsPage(page);
+
+  await solutions.goto("alba", "?variant=flash");
+
+  await expect(page).toHaveURL(/\/puzzles\/alba\/solutions$/);
+});
+
 test("Watch opens a solution's replay", async ({ page, context }) => {
   const user = await seedUser({ name: uniqueName("e2ewatcher") });
   await addUserCookie(context, user.id);

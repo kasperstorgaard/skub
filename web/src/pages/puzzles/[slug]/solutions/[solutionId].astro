@@ -25,27 +25,30 @@ const puzzle = await getPlayablePuzzle(slug!);
 // Unreleased puzzles 404, except in dev.
 if (!puzzle) return new Response(null, { status: 404 });
 
+const { url } = Astro;
+// Flash is gone: a stored Flash solve lands on the list.
+const toList = () => Astro.redirect(`/puzzles/${slug}/solutions`, 303);
+
 const solution = await readWithRetry(
   () => puzzleStore(slug!),
   (stub) => stub.readSolution(solutionId!),
 );
 if (!solution) return new Response(null, { status: 404 });
+if (solution.flash) return toList();
 
-const { url } = Astro;
-// A solve replays from the start of its level.
+// A solve replays from its level's start.
 const level = solution.level ?? getLevel(puzzle.minMoves);
 const opening = getLevelStart(puzzle, level);
 const replayMoves = getReplayMoves(solution.moves, opening);
 
-// A read redirect: the variant or level and the moves go into the URL.
+// A read redirect: the level and the moves go into the URL.
 const asked = getLevelParam(url.searchParams);
 if (!url.searchParams.has("moves") || asked !== level) {
   return Astro.redirect(
-    getReplayLandingHref(url.href, { moves: replayMoves, flash: false, level }),
+    getReplayLandingHref(url.href, { moves: replayMoves, level }),
     303,
   );
 }
-
 ---
 
 <Layout title={`Solution by ${solution.name} · ${puzzle.name} · Skub`}>
