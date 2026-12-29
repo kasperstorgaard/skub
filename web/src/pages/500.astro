@@ -1,6 +1,9 @@
 ---
 import { ErrorView } from "@/components/error-view.tsx";
 import Layout from "@/layouts/layout.astro";
+import { trackException } from "@/server/analytics.ts";
+
+trackException(Astro.request, Astro.props.error, 500);
 ---
 
 <Layout title="Something went wrong">
