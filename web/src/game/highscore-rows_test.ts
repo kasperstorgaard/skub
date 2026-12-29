@@ -2,7 +2,7 @@ import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
 import {
-  getBreakdown,
+  getRowCounts,
   getRowName,
   placeAllTimeViewer,
   placeWeeklyRows,
@@ -82,15 +82,12 @@ test("placeAllTimeViewer leaves out a viewer without points", () => {
   assertEquals(result, null);
 });
 
-test("getBreakdown folds Flash into Solved", () => {
-  const result = getBreakdown({ solve: 3, perfect: 0, first: 0, flash: 2 });
-  assertEquals(result, [{ label: "Solved", count: 5 }]);
+test("getRowCounts counts Flash, solved and perfect as stars", () => {
+  const result = getRowCounts({ solve: 3, perfect: 2, first: 1, flash: 2 });
+  assertEquals(result.stars, 7);
 });
 
-test("getBreakdown lists the kinds in order and skips empty ones", () => {
-  const result = getBreakdown({ solve: 4, perfect: 0, first: 1, flash: 0 });
-  assertEquals(result, [
-    { label: "Solved", count: 4 },
-    { label: "Pioneer", count: 1 },
-  ]);
+test("getRowCounts counts pioneers apart from the stars", () => {
+  const result = getRowCounts({ solve: 3, perfect: 2, first: 1, flash: 2 });
+  assertEquals(result.pioneers, 1);
 });

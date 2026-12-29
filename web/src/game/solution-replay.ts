@@ -1,7 +1,7 @@
 import type { Level } from "@/game/levels.ts";
 import { encodeMoves } from "@/game/strings.ts";
 import type { Move } from "@/game/types.ts";
-import { levelQuery, setVariant } from "@/game/url.ts";
+import { levelQuery } from "@/game/url.ts";
 
 /** The moves a replay plays: those after its Flash or level start. */
 export function getReplayMoves(moves: Move[], start: Move[] = []): Move[] {
@@ -15,7 +15,8 @@ export function getReplayLandingHref(
 ): string {
   const url = new URL(href);
   url.search = "";
-  setVariant(url.searchParams, solve);
+  if (solve.flash) url.searchParams.set("variant", "flash");
+  else url.searchParams.set("level", solve.level);
   url.searchParams.set("moves", encodeMoves(solve.moves));
   return url.href;
 }
