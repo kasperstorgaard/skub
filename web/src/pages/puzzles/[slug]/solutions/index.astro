@@ -9,9 +9,9 @@ import { SolutionPaths } from "@/components/solution-paths.tsx";
 import { readWithRetry } from "@/db/retry.ts";
 import { puzzle as puzzleStore } from "@/db/store.ts";
 import { getFeedbackCloseHref, getFeedbackSource, getFeedbackStep } from "@/game/actions/feedback.ts";
-import { getOfferedFlashLevel, getPlayedLevel, getSolutionsLevel, getSolutionsTabs, isAboveLevel } from "@/game/levels.ts";
+import { getPlayedLevel, getSolutionsLevel, getSolutionsTabs } from "@/game/levels.ts";
 import { getOldSolutionsHref } from "@/game/old-link.ts";
-import { listOwnPaths, selectPaths } from "@/game/path-list.ts";
+import { selectPaths } from "@/game/path-list.ts";
 import { getTopSolvedLevel, isSolved } from "@/game/progress.ts";
 import { getLevelParam, levelQuery } from "@/game/url.ts";
 import Layout from "@/layouts/layout.astro";
@@ -28,34 +28,24 @@ const { id, profile, progress } = Astro.locals.player;
 // One tab per board, a lone one too.
 const tabs = getSolutionsTabs(puzzle);
 const levels = tabs.map((tab) => tab.level);
-const flashStart = puzzle.flashStart;
-const flashLevel = flashStart && getOfferedFlashLevel(levels, { minMoves: puzzle.minMoves, flashStart });
-const oldLink = flashLevel && getOldSolutionsHref(Astro.url, flashLevel);
+const oldLink = getOldSolutionsHref(Astro.url);
 if (oldLink) return Astro.redirect(oldLink, 303);
 
 const readStore = <T,>(call: (stub: ReturnType<typeof puzzleStore>) => Promise<T>) => readWithRetry(() => puzzleStore(slug!), call);
-const readOwnFlash = () => readStore((stub) => stub.readOwnFlashPaths(id, flashStart!.length));
 const asked = getLevelParam(Astro.url.searchParams);
 const solved = getTopSolvedLevel(progress.bests[slug!]);
-// The cookie marks Flash solves only until a level is solved; past that, only the store knows.
-const mayOutrank = !asked && flashLevel && solved && isAboveLevel(flashLevel, solved);
-const earlyFlash = mayOutrank ? await readOwnFlash() : undefined;
-const hasFlash = earlyFlash ? earlyFlash.length > 0 : !solved && !!progress.score[slug!]?.length;
-const level = getSolutionsLevel(levels, { asked: asked && getPlayedLevel(puzzle, asked), solved, flash: hasFlash ? flashLevel : undefined });
+const level = getSolutionsLevel(levels, { asked: asked && getPlayedLevel(puzzle, asked), solved });
 const feedbackStep = getFeedbackStep(Astro.url);
 const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, { daySet: Astro.locals.daySet, current: slug }) : "/";
 // A solver who hasn't rated it is asked how it was.
 const askRating = isSolved(slug!, progress) && !progress.rated.includes(slug!);
 
 const board = { level, minMoves: puzzle.minMoves };
-const [groups, own, ownFlash] = await Promise.all([
+const [groups, own] = await Promise.all([
   readStore((stub) => stub.listPathGroups(board)),
   readStore((stub) => stub.readOwnPaths(id, board)),
-  // Past Flash solves are their player's alone.
-  level === flashLevel ? (earlyFlash ?? readOwnFlash()) : [],
 ]);
 const { paths, extra } = selectPaths(groups, { id, ...own });
-const flashPaths = listOwnPaths(ownFlash);
 ---
 
 <Layout title={`Solutions · ${puzzle.name} · Skub`}>
@@ -84,16 +74,7 @@ const flashPaths = listOwnPaths(ownFlash);
         )
       }
 
-      {paths.length === 0 && flashPaths.length === 0 && <p class="text-3 text-text-2">– No solutions yet –</p>}
-
-      {
-        flashPaths.length > 0 && (
-          <section class="grid gap-fl-2">
-            <h2 class="text-3 text-text-2">Your Flash solves</h2>
-            <SolutionPaths paths={flashPaths} extra={null} viewerId={id} slug={slug!} />
-          </section>
-        )
-      }
+      {paths.length === 0 && <p class="text-3 text-text-2">– No solutions yet –</p>}
 
       {askRating && <RateNudge href={Astro.url.href} />}
     </div>

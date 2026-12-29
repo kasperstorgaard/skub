@@ -623,37 +623,6 @@ export function readOwnPaths(
   return { found, latest: latest ?? null };
 }
 
-/**
- * A player's own Flash solves as one-player paths, shortest first. `skip` is
- * the Flash start's length, left out of the count.
- */
-export function readOwnFlashPaths(
-  exec: Exec,
-  { playerId, skip }: { playerId: string; skip: number },
-): PathSummary<PathSolution>[] {
-  return exec<
-    {
-      id: string;
-      player_id: string;
-      name: string;
-      path: string;
-      move_count: number;
-    } & StarColumns
-  >(
-    `SELECT id, player_id, name, path, move_count, solve, perfect, first, flash
-     FROM solution WHERE player_id = ? AND flash = 1
-     ORDER BY move_count, created_at, id`,
-    playerId,
-  )
-    .toArray()
-    .map((row) => ({
-      canonicalKey: row.path,
-      moves: row.move_count - skip,
-      count: 1,
-      solutions: [toPathSolution(row)],
-    }));
-}
-
 export type StoredSolve = {
   id: string;
   playerId: string;

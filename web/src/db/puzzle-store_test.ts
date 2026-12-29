@@ -17,7 +17,6 @@ import {
   listPathGroups,
   migratePuzzle,
   puzzleMigrations,
-  readOwnFlashPaths,
   readOwnPaths,
   readSolution,
   sendFeedback,
@@ -1132,46 +1131,6 @@ test("Flash solves are not on a level's paths", () => {
   assertEquals(result, []);
 });
 
-test("a player's Flash paths are counted from the Flash start", () => {
-  const db = new Database(":memory:");
-  migratePuzzle((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  solve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
-      id: "a",
-      playerId: "p1",
-      name: "Ann",
-      moves: [
-        [
-          { x: 0, y: 0 },
-          { x: 0, y: 2 },
-        ],
-        [
-          { x: 0, y: 2 },
-          { x: 0, y: 5 },
-        ],
-      ],
-      flash: true,
-      at: 1,
-      level: "easy" as const,
-      puzzle: { minMoves: 1 },
-    },
-  );
-
-  const result = readOwnFlashPaths(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { playerId: "p1", skip: 1 },
-  ).map((path) => path.moves);
-
-  assertEquals(result, [1]);
-});
-
 test("only the first six players of a path are read, in the order they found it", () => {
   const db = new Database(":memory:");
   migratePuzzle((sql, ...p) => ({
@@ -1443,46 +1402,6 @@ test("a player's own paths carry their stars, and the latest path its players", 
       2,
     ],
   );
-});
-
-test("another player's Flash solves are not in your own", () => {
-  const db = new Database(":memory:");
-  migratePuzzle((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  solve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
-      id: "a",
-      playerId: "p1",
-      name: "Ann",
-      moves: [
-        [
-          { x: 0, y: 0 },
-          { x: 0, y: 2 },
-        ],
-        [
-          { x: 0, y: 2 },
-          { x: 0, y: 5 },
-        ],
-      ],
-      flash: true,
-      at: 1,
-      level: "easy" as const,
-      puzzle: { minMoves: 1 },
-    },
-  );
-
-  const result = readOwnFlashPaths(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { playerId: "p2", skip: 1 },
-  );
-
-  assertEquals(result, []);
 });
 
 test("a player who has found nothing has no latest path", () => {
