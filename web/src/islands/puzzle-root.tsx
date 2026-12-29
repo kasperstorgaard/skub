@@ -16,9 +16,11 @@ import {
   useSwipe,
 } from "@/client/swipe.ts";
 import { Board as BoardView } from "@/components/board.tsx";
+import { LevelLink } from "@/components/level-link.tsx";
 import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
+import { getPlayedLevel, type Level } from "@/game/levels.ts";
 import {
   type FallingPiece,
   getFallingPiece,
@@ -395,6 +397,8 @@ type BoardPlayProps = Pick<
     hint: ReturnType<typeof getHintTool> | undefined;
     preview?: boolean;
     nudge: ComponentChildren;
+    /** The board's level; unset, there is no level to change. */
+    level?: Level;
   };
 
 /** The board, and the controls beside it. */
@@ -408,6 +412,7 @@ function BoardPlay({
   onNavigate,
   nudge,
   preview,
+  level,
   ...animations
 }: BoardPlayProps) {
   return (
@@ -426,13 +431,15 @@ function BoardPlay({
         onNavigate={onNavigate}
       />
 
-      <PlayControls
-        href={href}
-        onNavigate={onNavigate}
-        hint={hint}
-        edit={preview}
-        className={CONTROLS}
-      />
+      <div className={clsx("grid justify-items-center gap-2", CONTROLS)}>
+        <PlayControls
+          href={href}
+          onNavigate={onNavigate}
+          hint={hint}
+          edit={preview}
+        />
+        {level && <LevelLink href={href.value} level={level} />}
+      </div>
 
       {nudge}
     </div>
@@ -475,6 +482,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         replay={replay}
         nudge={props.nudge}
         preview={props.preview}
+        level={props.preview ? undefined : getPlayedLevel(puzzle, play.level)}
         hint={
           props.preview
             ? undefined

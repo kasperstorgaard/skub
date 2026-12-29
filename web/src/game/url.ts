@@ -272,6 +272,29 @@ export function getCelebrationCloseHref(href: string) {
   return url.href;
 }
 
+/** The same board with the level picker open (`?dialog=level`). */
+export function getLevelOpenHref(href: string) {
+  const url = new URL(href);
+  // A hint or a reported error would take the picker's place
+  for (const key of ["hint", "hint_none", "from", "error"]) {
+    url.searchParams.delete(key);
+  }
+  url.searchParams.set("dialog", "level");
+  return url.href;
+}
+
+/** The same board with the level picker closed. */
+export function getLevelCloseHref(href: string) {
+  const url = new URL(href);
+  url.searchParams.delete("dialog");
+  return url.href;
+}
+
+/** Whether the URL asks for the level picker. */
+export function isLevelPickerAsked(url: URL): boolean {
+  return url.searchParams.get("dialog") === "level";
+}
+
 /** Whether the URL asks for the Flash variant (`?variant=flash`). */
 export function isFlashVariant(params: URLSearchParams): boolean {
   return params.get("variant") === "flash";

@@ -232,6 +232,10 @@ test, the assertion, and why.
   Play is a POST that 303s to `?level=`. The page object's `goto` opens the
   authored level's `?level=` so every other puzzle test lands on a board;
   `gotoBare` is the bare URL, which the picker test needs.
+- The level link (levels.md, "A rolling level"), new in web/: under the board's
+  tools on every puzzle and the tutorial, it opens the picker at `?dialog=level`
+  with the board's level checked. All three levels are offered; one the puzzle
+  lacks plays the board it equals. No e2e covers it yet.
 - Hard mode (levels items 13 and 14), new in web/: set from the picker, it sends
   a bare puzzle URL straight to the top level (`puzzle_test.ts`); switched off
   on the profile page, the picker is back (`e2e/hard-mode-journey_test.ts`).

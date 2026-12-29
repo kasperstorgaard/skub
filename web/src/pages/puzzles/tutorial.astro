@@ -1,15 +1,19 @@
 ---
 import { Header } from "@/components/header.tsx";
+import { LevelDialog } from "@/components/level-dialog.tsx";
 import { Main } from "@/components/main.tsx";
 import { PuzzleError } from "@/components/puzzle-error.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { TutorialDialog } from "@/components/tutorial-dialog.tsx";
 import { TutorialWatchButton } from "@/components/tutorial-watch-button.tsx";
 import { player as playerStore } from "@/db/store.ts";
+import { parseLevelPick } from "@/game/actions/level.ts";
 import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
+import { getPlayedLevel } from "@/game/levels.ts";
 import { derivePlayState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { getTutorialHref, getTutorialReplayHref, getTutorialStep, isTutorialPlaying, TUTORIAL_SOLUTION } from "@/game/tutorial.ts";
+import { getLevelCloseHref, isLevelPickerAsked } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { isHintUsed, writeProfileCookie } from "@/server/cookies.ts";
@@ -26,6 +30,18 @@ const { id, profile } = Astro.locals.player;
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
   const headers = new Headers({ location: "/" });
+
+  // The picker's Play: one board whatever the level, so it only starts over.
+  if (form.has("level")) {
+    const { hardMode } = parseLevelPick(form);
+    headers.set("location", getTutorialHref("solve"));
+    if (hardMode) {
+      await playerStore(id).patchProfile({ hardMode });
+      const { cookieSigningKey: secret, secure } = readEnv();
+      await writeProfileCookie(headers, withProfileUpdate(profile, { hardMode }), { secret, secure });
+    }
+    return new Response(null, { status: 303, headers });
+  }
 
   // A solve made on the board lands on its solved board; "I'm ready" goes home.
   if (form.has("moves")) {
@@ -45,7 +61,8 @@ if (Astro.request.method === "POST") {
 
 const isDev = readEnv().appEnvironment === "development";
 const play = derivePlayState(url, puzzle);
-const step = play.error ? null : getTutorialStep(url.searchParams, play);
+const picking = !play.error && isLevelPickerAsked(url);
+const step = play.error || picking ? null : getTutorialStep(url.searchParams, play);
 const mode = url.searchParams.get("mode");
 // Picking a piece or moving drops `mode=solve` from the links; the board stays playable
 const solving = mode !== "replay" && isTutorialPlaying(url.searchParams, play);
@@ -81,6 +98,15 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
   </Main>
 
   {step && <TutorialDialog step={step} replaySeconds={play.moves.length} />}
+
+  {picking && (
+    <LevelDialog
+      slug={puzzle.slug}
+      puzzle={puzzle}
+      selected={getPlayedLevel(puzzle, play.level)}
+      closeHref={getLevelCloseHref(url.href)}
+    />
+  )}
 </Layout>
 
 <script>

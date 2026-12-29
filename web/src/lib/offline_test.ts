@@ -227,6 +227,16 @@ test("needsConnection() lets through a link to a saved puzzle", () => {
   assertEquals(result, false);
 });
 
+test("needsConnection() holds back the level picker of a saved puzzle", () => {
+  const result = needsConnection(
+    "https://skub.app/puzzles/a?dialog=level",
+    "https://skub.app/puzzles/a",
+    ["/api/puzzles/a"],
+  );
+
+  assertEquals(result, true);
+});
+
 test("needsConnection() holds back the feedback dialog of a saved puzzle", () => {
   const result = needsConnection(
     "https://skub.app/puzzles/a?dialog=feedback",

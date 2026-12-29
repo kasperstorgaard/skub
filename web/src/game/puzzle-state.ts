@@ -5,7 +5,11 @@ import { getPlayedLevel, type Level } from "@/game/levels.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import { decodeMoves } from "@/game/strings.ts";
 import type { Board, Move, Puzzle } from "@/game/types.ts";
-import { getLevelParam, isFlashVariant } from "@/game/url.ts";
+import {
+  getLevelParam,
+  isFlashVariant,
+  isLevelPickerAsked,
+} from "@/game/url.ts";
 
 /** The board a URL describes, derived from the moves in it. */
 export type PlayState = {
@@ -133,8 +137,8 @@ export type PuzzleState =
   /** The rating dialog, asking or answering. */
   | { kind: "feedback"; step: FeedbackStep }
   | { kind: "name" }
-  /** The level picker, on a bare URL. */
-  | { kind: "pick"; levels: Level[] }
+  /** The level picker: asked for by `?dialog=level`, or on a bare URL. */
+  | { kind: "pick"; closable: boolean }
   /** `save`: the URL doesn't say the solve is recorded. */
   | { kind: "celebrate"; stars: ScoreKind[]; save: boolean };
 
@@ -147,11 +151,12 @@ type StatePlayer = {
 /**
  * The page's sub-state, one at a time, first match wins: an error; the rating
  * dialog asked for by `?dialog=feedback` (or its answer), over a solved board
- * too; a solved board, as the name form for a player without a name, and the
+ * too; the level picker asked for by `?dialog=level`; a solved board, as the name form for a player without a name, and the
  * celebration for one with, which offers to save until `?saved=1` says the
  * solve is recorded, or play when `?closed=1` closed it; the hint asked for by
- * `?hint=1`; the level picker on a bare URL; otherwise play. Solved is derived from the board, never from a param, so a reload
- * lands on the same state.
+ * `?hint=1`; the level picker on a bare URL, which can't be closed; otherwise
+ * play. Solved is derived from the board, never from a param, so a reload lands
+ * on the same state.
  */
 export function getPuzzleState(
   url: URL,
@@ -164,6 +169,7 @@ export function getPuzzleState(
   if (play.error) return { kind: "error", message: play.error };
   const feedback = getFeedbackStep(url);
   if (feedback) return { kind: "feedback", step: feedback };
+  if (isLevelPickerAsked(url)) return { kind: "pick", closable: true };
   if (play.solved) {
     if (!player.name) return { kind: "name" };
     if (url.searchParams.get("closed") === "1") return { kind: "play" };
@@ -172,6 +178,6 @@ export function getPuzzleState(
   }
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };
   if (url.search === "" && play.levels && play.levels.length > 1)
-    return { kind: "pick", levels: play.levels };
+    return { kind: "pick", closable: false };
   return { kind: "play" };
 }

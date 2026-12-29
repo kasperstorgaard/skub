@@ -7,6 +7,12 @@ export type Level = "easy" | "medium" | "hard";
 // Lowest first.
 export const LEVELS: Level[] = ["easy", "medium", "hard"];
 
+export const LEVEL_NAMES: Record<Level, string> = {
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+};
+
 const EASY_LEFT_MAX = 6;
 const MEDIUM_LEFT_MAX = 8;
 
@@ -52,9 +58,21 @@ export function getPickerLevels(
 
 const LEVEL_LINES = ["The full puzzle.", "A little shorter.", "A quick one."];
 
-/** What a level is, by its place among the levels on offer: the top one is the full puzzle. */
-export function getLevelLine(levels: Level[], level: Level): string {
-  return LEVEL_LINES[levels.length - 1 - levels.indexOf(level)];
+/**
+ * What a level is on a puzzle: the levels it shares a board with, else its place
+ * among the levels on offer, the top one being the full puzzle.
+ */
+export function getLevelLine(
+  puzzle: Pick<Puzzle, "minMoves" | "mediumStart" | "easyStart">,
+  level: Level,
+): string {
+  const board = getPlayedLevel(puzzle, level);
+  const same = LEVELS.filter(
+    (other) => other !== level && getPlayedLevel(puzzle, other) === board,
+  );
+  if (same.length) return `Same board as ${same.join(" and ")} here.`;
+  const offered = getOfferedLevels(puzzle);
+  return LEVEL_LINES[offered.length - 1 - offered.indexOf(level)];
 }
 
 const FLASH_MEDIUM_LEFT = 7;

@@ -341,11 +341,14 @@ The client and server never diverge on what a request means or where it lands
    Independent sub-states (asked for or reported by a write) are params named
    after the state (`?hint=1`, `?feedback=sent`). Sub-states coupled to game
    state (the name form, first stars, the celebration) are derived from the
-   board and the player, never params. The function returns one sub-state at a
-   time and the server evaluates it on every render, so a reloaded solved board
-   shows the right state. Offline, the page evaluates it from the progress it
-   carries plus the solve it just made. Whether a sub-state renders as a dialog
-   is the component's choice
+   board and the player, never params. The level picker is asked for by
+   `?dialog=level`, the link under the board's tools that names the level; it
+   wins over a solved board, and Close returns to the same board. It also shows
+   by itself on a bare URL. The function returns one sub-state at a time and the
+   server evaluates it on every render, so a reloaded solved board shows the
+   right state. Offline, the page evaluates it from the progress it carries plus
+   the solve it just made. Whether a sub-state renders as a dialog is the
+   component's choice
    ([decision 59](decisions.md#59-pages-have-sub-states-not-dialogs)).
 7. **Redirect targets depend only on the request and static data:** an action's
    `redirect(input)` in `game/actions/` → the solved-board URL, taking only the
@@ -460,8 +463,10 @@ it adds no component to any page's JS.
   controls the page, a plain click on a same-origin link that can't open offline
   is stopped and opens the dialog; Close closes it. A saved puzzle's link, an
   anchor, and a link the page answers itself (moves) work as usual, as do other
-  sites'. The device is read when the connection goes, so the click is decided
-  on the spot. Back online, the dialog closes and links work again.
+  sites'. The feedback dialog and the level picker are rendered by the server,
+  so their links can't open offline. The device is read when the connection
+  goes, so the click is decided on the spot. Back online, the dialog closes and
+  links work again.
 - **Every page says so** meanwhile
   ([decision 81](decisions.md#81-every-page-shows-that-its-offline)): in the
   header, an "Offline" button that opens the dialog takes the trophy and profile

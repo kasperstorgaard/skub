@@ -335,22 +335,113 @@ test("getPickerLevels() offers an onboarding puzzle none", () => {
   assertEquals(result, []);
 });
 
-test("getLevelLine() calls the top level on offer the full puzzle", () => {
-  const result = getLevelLine(["easy", "medium"], "medium");
+test("getLevelLine() calls the top level the full puzzle", () => {
+  const result = getLevelLine(
+    {
+      minMoves: 9,
+      mediumStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+    "hard",
+  );
 
   assertEquals(result, "The full puzzle.");
 });
 
 test("getLevelLine() calls the next one down a little shorter", () => {
-  const result = getLevelLine(["easy", "medium", "hard"], "medium");
+  const result = getLevelLine(
+    {
+      minMoves: 9,
+      mediumStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+    "medium",
+  );
 
   assertEquals(result, "A little shorter.");
 });
 
 test("getLevelLine() calls the one below that a quick one", () => {
-  const result = getLevelLine(["easy", "medium", "hard"], "easy");
+  const result = getLevelLine(
+    {
+      minMoves: 9,
+      mediumStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+    "easy",
+  );
 
   assertEquals(result, "A quick one.");
+});
+
+test("getLevelLine() says hard is the medium board on a medium puzzle", () => {
+  const result = getLevelLine(
+    {
+      minMoves: 8,
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+    "hard",
+  );
+
+  assertEquals(result, "Same board as medium here.");
+});
+
+test("getLevelLine() says medium is the hard board on a medium puzzle", () => {
+  const result = getLevelLine(
+    {
+      minMoves: 8,
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+    "medium",
+  );
+
+  assertEquals(result, "Same board as hard here.");
+});
+
+test("getLevelLine() names both others on a puzzle with one board", () => {
+  const result = getLevelLine({ minMoves: 4 }, "easy");
+
+  assertEquals(result, "Same board as medium and hard here.");
 });
 
 test("getFlashLevel() maps 7 moves left to medium", () => {
