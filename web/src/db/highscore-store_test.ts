@@ -3,6 +3,7 @@ import { Database } from "bun:sqlite";
 import { test } from "bun:test";
 
 import {
+  highscoreMigrations,
   importPlayerNames,
   migrateHighscore,
   projectSolve,
@@ -428,4 +429,35 @@ test("a puzzle's stars are the best of its levels", () => {
     [{ playerId: "p1", slug: "ada", kinds: ["solve"] }],
   );
   assertEquals(result, { lower: [], higher: [] });
+});
+
+test("level bests from before one list are totalled, the higher level on a tie", () => {
+  const db = new Database(":memory:");
+  // The store as it was: the first two migrations, at version 2.
+  highscoreMigrations
+    .slice(0, 2)
+    .flat()
+    .forEach((statement) => db.run(statement));
+  db.run("CREATE TABLE schema_version (version INTEGER NOT NULL)");
+  db.run("INSERT INTO schema_version (version) VALUES (2)");
+  db.run(
+    `INSERT INTO level_best
+       (player_id, level, slug, solve, perfect, first, flash, rank)
+     VALUES
+       ('p1', 'easy', 'a', 1, 0, 1, 0, 9),
+       ('p1', 'hard', 'a', 1, 1, 0, 0, 8),
+       ('p1', 'medium', 'b', 1, 0, 0, 0, 4)`,
+  );
+
+  migrateHighscore((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  const result = readPlayer(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "p1",
+  )?.userScore;
+
+  assertEquals(result, { solve: 2, perfect: 1, first: 0, flash: 0 });
 });

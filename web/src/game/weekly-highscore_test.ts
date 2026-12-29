@@ -95,3 +95,14 @@ test("mergeWeeklyHighscore() counts the higher level on equal points", () => {
     flash: 0,
   });
 });
+
+test("mergeWeeklyHighscore() keeps a name from a level that doesn't count", () => {
+  const result = mergeWeeklyHighscore([
+    [
+      { playerId: "a", name: "", level: "hard", stars: ["solve", "perfect"] },
+      { playerId: "a", name: "Ann", level: "easy", stars: ["solve"] },
+    ],
+  ]);
+
+  assertEquals(result[0].name, "Ann");
+});

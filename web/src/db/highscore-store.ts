@@ -15,7 +15,7 @@ const LEVEL_HEIGHT = LEVELS.map((level, i) => `WHEN '${level}' THEN ${i}`);
  * Totals from `level_best`, each puzzle at one level: the most points, the
  * higher level on a tie. Mirrors `mergeWeeklyHighscore`.
  */
-function upsertTotals(where = ""): string {
+function upsertTotals(where: string): string {
   const { solve, perfect, first, flash } = SCORE_POINTS;
   return `INSERT INTO player (id, solve, perfect, first, flash, points)
     SELECT player_id, SUM(solve), SUM(perfect), SUM(first), SUM(flash), SUM(points)
@@ -96,10 +96,30 @@ export const highscoreMigrations: readonly Migration[] = [
     "CREATE INDEX total_by_rank ON total (level, points DESC, first DESC, perfect DESC, player_id DESC)",
   ],
   // One total for every level, back in `player` and its index. `total` stays,
-  // unread.
+  // unread. Each puzzle at its most points, the higher level on a tie; written
+  // out, so later star changes leave this step as it ran.
   [
     "UPDATE player SET solve = 0, perfect = 0, first = 0, flash = 0, points = 0",
-    upsertTotals(),
+    `INSERT INTO player (id, solve, perfect, first, flash, points)
+     SELECT player_id, SUM(solve), SUM(perfect), SUM(first), SUM(flash), SUM(points)
+     FROM (
+       SELECT *, ROW_NUMBER() OVER (
+         PARTITION BY player_id, slug ORDER BY points DESC, height DESC
+       ) AS place
+       FROM (
+         SELECT *, (solve + perfect + first + flash) * 50 AS points,
+           CASE level WHEN 'easy' THEN 0 WHEN 'medium' THEN 1 WHEN 'hard' THEN 2 END AS height
+         FROM level_best
+       )
+     )
+     WHERE place = 1
+     GROUP BY player_id
+     ON CONFLICT (id) DO UPDATE SET
+       solve = excluded.solve,
+       perfect = excluded.perfect,
+       first = excluded.first,
+       flash = excluded.flash,
+       points = excluded.points`,
   ],
 ];
 

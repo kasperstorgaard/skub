@@ -40,17 +40,19 @@ function getCountedSolves(day: DaySolve[]): DaySolve[] {
 
 /**
  * A week's ranking from each day's best solves, one list per puzzle. A puzzle
- * counts once per player. The name is the one on the player's latest day.
+ * counts once per player. The name is the latest the player solved under, on
+ * any level.
  */
 export function mergeWeeklyHighscore(days: DaySolve[][]): WeeklyEntry[] {
-  const counted = days.map(getCountedSolves);
   const names = new Map<string, string>();
-  for (const day of counted) {
-    for (const solve of day) names.set(solve.playerId, solve.name);
+  for (const { playerId, name } of days.flat()) {
+    if (name) names.set(playerId, name);
   }
 
   const ranking = getHighscore(
-    counted.map((day) => new Map(day.map((s) => [s.playerId, s.stars]))),
+    days.map(
+      (day) => new Map(getCountedSolves(day).map((s) => [s.playerId, s.stars])),
+    ),
   );
   return ranking.map(({ userId, userScore }) => ({
     userId,
