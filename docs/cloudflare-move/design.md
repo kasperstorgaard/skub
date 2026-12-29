@@ -338,7 +338,8 @@ The client and server never diverge on what a request means or where it lands
 5. **JS changes presentation, not outcome.** A JS path may show a pending state
    or animate, but it ends on the same URL and the same page as the no-JS path.
    A difference is a bug. The `mobile` and `desktop-nojs` e2e matrix covers it
-   ([rule 2](rules.md)).
+   ([rule 2](rules.md)). Home's Shuffle swaps server-rendered HTML in place, so
+   anything on a page that depends on the address has to be swapped with it.
 6. **A page's sub-state is a pure function of the URL and player state:**
    `getPuzzleState(url, player)` in `game/`, a state machine, not a dialog
    router ([rule 5](rules.md)). A param holds only what can't be derived.
