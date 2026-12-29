@@ -1420,7 +1420,7 @@ design in [design.md](design.md).
   them (the fewer moves on equal stars: lead's call). Without JS a save is
   offered on any solve not known to be recorded (`?saved=1` says it is), as JS
   posts every solve and the server decides (lead's call). Pioneer is no longer a
-  star but its own icon, earned at the top level within 1 move of perfect by the
+  star but its own icon, earned on every level within 1 move of perfect by the
   first X players on a path by time (X is set by hand in a plain Cloudflare
   variable, starting at 1), judged once and worth 50 points on that level's
   boards, once per puzzle and level. Raising X can reopen a full path and never
@@ -1437,7 +1437,9 @@ design in [design.md](design.md).
 - **Alternatives:** the same stars at every level; X counted from weekly active
   players (max(1, players / 100)).
 - **Why:** an easy solve scored like a hard one. Kasper chose to adjust X by
-  hand rather than count players.
+  hand rather than count players. Pioneer was first for the top level only;
+  Kasper opened it to every level (2026-12-29). New dailies are all hard, so
+  medium and easy players could otherwise only earn it in the archive.
 
 ## 75. Pages load whole, with no client router
 
