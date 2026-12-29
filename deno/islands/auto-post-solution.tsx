@@ -70,6 +70,7 @@ export function AutoPostSolution(
       headers,
       body: JSON.stringify({ name: savedName, moves }),
     }).then(async (response) => {
+      if (!response.ok) throw new Error("Solve not saved");
       completedRef.current = true;
 
       if (response.redirected) {

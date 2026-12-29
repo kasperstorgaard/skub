@@ -31,6 +31,8 @@ export default define.page(function ErrorPage(props) {
     message = "The page you were looking for doesn't exist.";
   }
 
+  if (status === 503) title = "Back in a moment";
+
   if (status === 400) {
     title = "That's not good";
     if (!message) message = "The request doesn't seem to be valid.";
