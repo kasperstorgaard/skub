@@ -1,3 +1,4 @@
+import { readWithRetry } from "@/db/retry.ts";
 import { puzzle } from "@/db/store.ts";
 import { getWeekPuzzleNumbers } from "@/game/date.ts";
 import {
@@ -23,7 +24,12 @@ export async function getWeeklyHighscore(
     .toSorted((a, b) => (a.number ?? 0) - (b.number ?? 0));
 
   const days = await Promise.all(
-    entries.map(({ slug }) => puzzle(slug).listBestSolves(levelsOf(slug))),
+    entries.map(({ slug }) =>
+      readWithRetry(
+        () => puzzle(slug),
+        (stub) => stub.listBestSolves(levelsOf(slug)),
+      ),
+    ),
   );
   return mergeWeeklyHighscore(days);
 }

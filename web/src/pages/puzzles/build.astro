@@ -1,6 +1,7 @@
 ---
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
+import { readWithRetry } from "@/db/retry.ts";
 import { player as playerStore } from "@/db/store.ts";
 import { newPuzzleDraft } from "@/game/draft.ts";
 import { parsePuzzle } from "@/game/parser.ts";
@@ -17,7 +18,10 @@ if (Astro.request.method === "POST") {
   return Astro.redirect("/puzzles/build", 303);
 }
 
-const record = await playerStore(id).getProfile();
+const record = await readWithRetry(
+  () => playerStore(id),
+  (stub) => stub.getProfile(),
+);
 const puzzle = record?.draft ? parsePuzzle(record.draft, { validate: false }) : newPuzzleDraft(Date.now());
 ---
 
