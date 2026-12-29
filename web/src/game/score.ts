@@ -56,21 +56,17 @@ export function getSolveScore(
 }
 
 /**
- * One solve's own stars, as its URL tells them: the level (none in Flash) and
- * the moves played after its start. A new path is the server's to say.
+ * One solve's own stars, as its URL tells them: the level and the moves played
+ * after its start. A new path is the server's to say.
  */
 export function getUrlStars(
   puzzle: Pick<Puzzle, "minMoves">,
-  {
-    moves,
-    level,
-    flash,
-  }: { moves: Move[]; level: Level | null; flash: boolean },
+  { moves, level }: { moves: Move[]; level: Level | null },
 ): ScoreKind[] {
   return getSolveScore(puzzle, level ?? "hard", {
     moves: moves.length,
     isNewPath: false,
-    flash,
+    flash: false,
   });
 }
 

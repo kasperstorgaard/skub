@@ -48,12 +48,7 @@ type PuzzleRootProps = {
   href: string;
   puzzle: Pick<
     Puzzle,
-    | "board"
-    | "flashStart"
-    | "mediumStart"
-    | "easyStart"
-    | "minMoves"
-    | "onboardingLevel"
+    "board" | "mediumStart" | "easyStart" | "minMoves" | "onboardingLevel"
   >;
   /** The level last picked, which the button names where it plays this board. */
   pickedLevel?: Level;
@@ -105,7 +100,7 @@ function getHintTool(
   { play, locked, used }: { play: PlayState; locked: boolean; used: boolean },
 ) {
   return {
-    action: getHintPostHref({ slug, flash: play.flash, level: play.level }),
+    action: getHintPostHref({ slug, level: play.level }),
     used,
     // Nothing to hint from a solved board or a piece circling between portals
     disabled: locked || play.solved,
@@ -149,7 +144,6 @@ function Asides({
           hintUsed={props.hasHintLimit ? hintUsed : undefined}
           action={getHintPostHref({
             slug: props.slug,
-            flash: play.flash,
             level: play.level,
           })}
           {...{ start, minMoves, onNavigate }}
@@ -253,11 +247,11 @@ function useHref(initial: string) {
  */
 function useMoveAnimations(
   start: Board,
-  play: Pick<PlayState, "moves" | "solved" | "flash" | "level">,
+  play: Pick<PlayState, "moves" | "solved" | "level">,
 ) {
   const { moves, solved } = play;
-  // `start` is rebuilt each render; Flash and the level change it
-  const movesKey = `${play.flash}:${play.level}:${encodeMoves(moves)}`;
+  // `start` is rebuilt each render; the level changes it
+  const movesKey = `${play.level}:${encodeMoves(moves)}`;
   const solvedOnArrival = useRef(solved);
   const hasMounted = useRef(false);
   const playedCount = useRef(moves.length);
@@ -443,7 +437,6 @@ function BoardPlay({
         active={decodeStateOrEmpty(href.value).active}
         href={href.value}
         solved={play.solved}
-        flash={play.flash}
         locked={locked}
         onNavigate={onNavigate}
       />

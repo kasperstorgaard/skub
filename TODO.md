@@ -164,12 +164,6 @@ PR finishes only part of an item, trim the item to what is left.
   character from Open Props instead (shapes, borders, shadows, easing, type),
   and tone down how much of the UI Flash takes up.
 
-- **Flash is called what it is.** Flash stays the path for new players, but the
-  name doesn't say what it does. It likely becomes easy mode, or another name
-  that reads as "an easier version of this puzzle". Copy, toggle and the
-  solutions tab follow. "Flash on feels alive" (below) pulls the other way, so
-  decide its fate with the rename.
-
 - **A solution says when it was found.** The solutions page shows who claimed
   each path and how many moves it takes; it doesn't say when.
 
@@ -182,19 +176,15 @@ PR finishes only part of an item, trim the item to what is left.
   on the no-JS pagination. Desktop keeps the month calendar, which still needs a
   visual pass too.
 
-- **Flash on feels alive.** While Flash is on, the bolt in the toolbar gives off
-  a slow trickle of particles. Subtle, never distracting, and off under reduced
-  motion.
-
-- **A solve saves as the variant it was played.** (Fixed by design in the
-  Cloudflare rebuild: decision 28.) Turning Flash on and going back in the
-  browser can bring back the regular board from the back/forward cache, with the
-  Flash cookie set. The solve POST reads the variant from the cookie, puts the
-  Flash start in front of the regular moves, and rejects the solve ("Couldn't
-  save your solution"), or now and then saves it as Flash. Two tabs, one with
-  Flash on, do the same. The page should send the variant it played (JSON field,
-  hidden form input), and the server should build and check the moves from that,
-  using the puzzle's own Flash start.
+- **A solve saves as the variant it was played.** In `deno/`, turning Flash on
+  and going back in the browser can bring back the regular board from the
+  back/forward cache, with the Flash cookie set. The solve POST reads the
+  variant from the cookie, puts the Flash start in front of the regular moves,
+  and rejects the solve ("Couldn't save your solution"), or now and then saves
+  it as Flash. Two tabs, one with Flash on, do the same. The hint POST reads the
+  cookie too. The page should send the variant it played (JSON field, hidden
+  form input), and the server should build and check the moves from that, using
+  the puzzle's own Flash start.
 
 - **Undo and redo are easy to hit with a mouse.** Check whether the desktop
   toolbar's buttons, sized like the editor's, are too small for quick undo/redo,
@@ -241,41 +231,16 @@ PR finishes only part of an item, trim the item to what is left.
   the name form and the celebration become one outcome view: solving as a new
   player asks for a name where the stars would be, instead of a separate form.
 
-- **Flash makes a puzzle noticeably easier.** Flash plays a fixed share of the
-  opening (`getFlashStartLength`: 1 move from 5, 2 from 8, 3 from 10), and on
-  many puzzles that barely helps: the hard part is often later, so a few moves
-  off the front changes little. Check how much easier Flash boards actually are,
-  for example by scoring the board from the Flash start, and play more of the
-  solution where it doesn't help.
-
-- **Flash starts can be chosen by hand.** Today each puzzle's Flash start is
-  generated on promotion: the opening moves of the solver's first optimal
-  solution. Let Kasper or helpers pick a more interesting starting point
-  instead, for example in the editor or on the candidate page.
-
 - **The spot under the board always offers the next step.** One lead-in line and
   one action, picked by state in a fixed order, with one wording per state: new
-  players get the tutorial, stuck players get Flash, a replay of a solved puzzle
-  offers Rate, a fresh solve offers See solutions. The sidebar becomes footer
-  and navigation only. The editor already works this way ("Happy with it? Send
-  it in").
+  players get the tutorial, stuck players get an easier level, a replay of a
+  solved puzzle offers Rate, a fresh solve offers See solutions. The sidebar
+  becomes footer and navigation only. The editor already works this way ("Happy
+  with it? Send it in").
 
 - **Builders send a puzzle in once they've solved it themselves.** The preview
   page offers "Send it in" after the builder solves their own puzzle there, so
   what gets sent is proven playable. The editor's nudge stays as the shortcut.
-
-- **Builders see where Flash starts.** A Flash mode in the editor marks the cell
-  the computed Flash start lands the puck on with a Flash icon, so the builder
-  knows where Flash players begin while shaping the board.
-
-- **Flash solves get stats of their own.** The solutions page's Flash tab lists
-  them by path, worked out from the solves; they still have no stats, so the
-  celebration can't compare a Flash solve against other Flash solves.
-
-- **The Flash tab lists every Flash solve.** It groups the puzzle's solutions
-  read oldest first, up to 1,000, so once a puzzle has more, new Flash solves
-  never show. Flash solves need an index of their own, or a group like full
-  solves have.
 
 - **A player's first stars come with an explainer.** The first celebration a
   player sees says what stars are and how to earn them: how they're earned (see

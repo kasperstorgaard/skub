@@ -26,9 +26,8 @@ export function getNoHintReason(
  */
 export function getStartHint(
   puzzle: Pick<Puzzle, "minMoves" | "mediumStart" | "easyStart">,
-  play: { moves: Move[]; flash: boolean; level: Level | null },
+  play: { moves: Move[]; level: Level | null },
 ): { move: Move; left: number } | undefined {
-  if (play.flash) return undefined;
   // Easy's start is the longer one, and begins with medium's
   const opening = puzzle.easyStart ?? puzzle.mediumStart ?? [];
   const path = [...getLevelStart(puzzle, play.level), ...play.moves];

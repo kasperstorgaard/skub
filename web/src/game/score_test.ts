@@ -155,7 +155,6 @@ test("getUrlStars() gives a shortest solve on the URL's level perfect", () => {
         ],
       ],
       level: "hard",
-      flash: false,
     },
   );
 

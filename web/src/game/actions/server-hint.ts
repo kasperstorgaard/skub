@@ -51,10 +51,7 @@ function solveHint(
  */
 export function getServerHintHref(
   action: HintAction,
-  puzzle: Pick<
-    Puzzle,
-    "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
-  >,
+  puzzle: Pick<Puzzle, "board" | "mediumStart" | "easyStart" | "minMoves">,
   maxStates = SERVER_HINT_MAX_STATES,
 ): string {
   const base = new URL(getHintHref(action), "https://skub.app");
@@ -80,10 +77,7 @@ export function getServerHintHref(
  */
 export function getHintLanding(
   action: HintAction,
-  puzzle: Pick<
-    Puzzle,
-    "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
-  >,
+  puzzle: Pick<Puzzle, "board" | "mediumStart" | "easyStart" | "minMoves">,
   maxStates = SERVER_HINT_MAX_STATES,
 ): { href: string; spent: boolean } {
   if (action.hint) return { href: getHintHref(action), spent: true };
