@@ -29,7 +29,7 @@ import { submitForm } from "@/lib/submit-form.ts";
 
 type OfflinePuzzleProps = {
   name: string | null;
-  progress: Pick<PlayerProgress, "progress" | "score" | "levels" | "bests">;
+  progress: Pick<PlayerProgress, "progress" | "score" | "bests">;
   tutorialDone: boolean;
   /** The level last picked, on the day the page was fetched. */
   pickedLevel?: Level;
