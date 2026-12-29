@@ -2,6 +2,8 @@
 import "temporal-polyfill/global";
 import { handle } from "@astrojs/cloudflare/handler";
 
+import { warmNextDaily } from "@/db/warm-next-daily.ts";
+
 export {
   AuthDO,
   FeedbackDO,
@@ -13,4 +15,7 @@ export {
 
 export default {
   fetch: (request, env, ctx) => handle(request, env, ctx),
+  scheduled: (_controller, _env, ctx) => {
+    ctx.waitUntil(warmNextDaily());
+  },
 } satisfies ExportedHandler<Env>;

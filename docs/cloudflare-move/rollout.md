@@ -317,7 +317,6 @@ conventions. Login seeds a session rather than driving Auth0.
   level; a Flash solve has none and counts where its board maps to.
 - Open: players who never solved or logged in are not in the backup. Moving them
   means reading the bot-heavy `user` records once, before the switch.
-- The cron that creates the next daily's PuzzleDO before release.
 - OTLP tracing.
 - PostHog via `waitUntil`, with the `/ph` proxy kept.
 - Auth0 gets `next.skub.app` as an allowed callback.
@@ -331,8 +330,7 @@ The only step after step 0 that touches production. See
 - One retry when a store's object restarts under a request.
   `/highscore?period=all` answered 500 once as a new version went live,
   then 200. The likely cause is the restart; the logs haven't confirmed it.
-- From step 6: PostHog, the cron that creates the next daily's PuzzleDO, OTLP
-  tracing and Early Hints.
+- From step 6: PostHog, OTLP tracing and Early Hints.
 - On the Deno app: read-only mode, with logging in still allowed, and a `/sw.js`
   that can unregister the new app's service worker ([rollback](#rollback)).
 - Kasper's call on players who never solved or logged in (step 6, open).

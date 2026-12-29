@@ -102,8 +102,8 @@ and the [spike](spikes/entity-dos.md).
 - **PuzzleDO** (one per puzzle slug, `locationHint: "weur"`): the record and the
   single commit point. Tables: solution, path group and first-finder claim, and
   feedback on the puzzle: one row for each message or rating (difficulty, liked)
-  a player sends. The next daily's PuzzleDO is created by cron before release (a
-  mitigation for first-access latency, unmeasured).
+  a player sends. The next daily's PuzzleDO is created by a daily cron at 21:00 UTC,
+  production only, so the first solver doesn't wait for the object.
 - **PlayerDO** (one per player): profile (name, theme, picked level, tutorial
   done, editor draft, linked Auth0 `sub`), auth sessions, and a projection of
   the player's solves and best stars per puzzle, plus which puzzles they've
