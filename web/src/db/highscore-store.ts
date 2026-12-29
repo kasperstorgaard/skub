@@ -159,6 +159,38 @@ export const highscoreMigrations: readonly Migration[] = [
        first = excluded.first,
        points = excluded.points`,
   ],
+  // No Flash. A best that was only ever a Flash solve goes, and a Flash solve
+  // beside a full one stays as the ordinary solve. The unread `best` and
+  // `total` tables go. Totals are recomputed from the stars, each puzzle at its
+  // most points, the higher level on a tie; written out, so later changes
+  // leave this step as it ran.
+  [
+    "DELETE FROM level_best WHERE flash = 1 AND solve = 0",
+    "ALTER TABLE level_best DROP COLUMN flash",
+    "DROP TABLE best",
+    "DROP TABLE total",
+    "UPDATE player SET solve = 0, perfect = 0, first = 0, points = 0",
+    `INSERT INTO player (id, solve, perfect, first, points)
+     SELECT player_id, SUM(MIN(stars, 1)), SUM(MAX(stars - 1, 0)), SUM(pioneer), SUM(points)
+     FROM (
+       SELECT *, ROW_NUMBER() OVER (
+         PARTITION BY player_id, slug ORDER BY points DESC, height DESC
+       ) AS place
+       FROM (
+         SELECT *, (stars + pioneer) * 50 AS points,
+           CASE level WHEN 'easy' THEN 0 WHEN 'medium' THEN 1 WHEN 'hard' THEN 2 END AS height
+         FROM level_best
+       )
+     )
+     WHERE place = 1
+     GROUP BY player_id
+     ON CONFLICT (id) DO UPDATE SET
+       solve = excluded.solve,
+       perfect = excluded.perfect,
+       first = excluded.first,
+       points = excluded.points`,
+    "ALTER TABLE player DROP COLUMN flash",
+  ],
 ];
 
 /**
@@ -204,8 +236,8 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
   const flags = toStarFlags(merged);
   exec(
     `INSERT OR REPLACE INTO level_best
-       (player_id, level, slug, solve, perfect, first, flash, stars, pioneer, rank)
-     VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+       (player_id, level, slug, solve, perfect, first, stars, pioneer, rank)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     playerId,
     level,
     slug,
