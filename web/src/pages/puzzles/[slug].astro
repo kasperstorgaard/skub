@@ -1,8 +1,11 @@
 ---
 import { CelebrationDialog } from "@/components/celebration-dialog.tsx";
+import { Cta } from "@/components/cta.tsx";
 import { EditPuzzle } from "@/components/edit-puzzle.tsx";
 import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
 import { Header } from "@/components/header.tsx";
+import { Icon } from "@/components/icon.tsx";
+import { Ranking } from "@/components/icons/ranking.ts";
 import { LevelDialog } from "@/components/level-dialog.tsx";
 import { Main } from "@/components/main.tsx";
 import { NameDialog } from "@/components/name-dialog.tsx";
@@ -152,6 +155,13 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
       </h1>
 
       {!isTutorialDone(profile, progress) && <TutorialNudge slot="nudge" />}
+      {isSolved(slug!, progress) && state.kind !== "celebrate" && (
+        <Cta slot="nudge" kind="secondary">
+          <a href={`/puzzles/${slug}/solutions${levelQuery(play.level)}`} class="btn">
+            <Icon icon={Ranking} /> See solutions
+          </a>
+        </Cta>
+      )}
       {isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber() && <EditPuzzle slot="nudge" slug={slug!} />}
       {state.kind === "error" && <PuzzleError slot="error" href={getStartOverHref(boardUrl.href)} />}
     </PuzzleRoot>
