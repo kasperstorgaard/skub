@@ -12,8 +12,8 @@ import { getConsentCookie } from "@/server/cookies.ts";
 type Props = {
   title?: string;
   ogImage?: string;
-  /** Adds the panel's "Send feedback" link and its dialog, over this page. */
-  feedback?: boolean;
+  /** Opposite the panel's credits; "feedback" adds its dialog, over this page. */
+  aside?: "builder" | "feedback" | "none";
   /** Offline pages: the banner's answer couldn't be sent. */
   hideCookieBanner?: boolean;
   /** The copy the service worker keeps of a page: it shows as offline until it loads the real one. */
@@ -25,10 +25,11 @@ type Props = {
 // One stylesheet per theme; only the player's is linked.
 const themeCss = import.meta.glob<string>("../styles/themes/*.css", { query: "?url", import: "default", eager: true });
 
-const { title = "Skub", ogImage, feedback, hideCookieBanner, offlineCopy, bare } = Astro.props;
-// An offline copy is stored under another address: its link leads Home, and it has no dialog
-const feedbackFrom = feedback ? (offlineCopy ? "/" : Astro.url.href) : undefined;
-const feedbackStep = feedback && !offlineCopy ? getFeedbackStep(Astro.url) : undefined;
+const { title = "Skub", ogImage, aside = "builder", hideCookieBanner, offlineCopy, bare } = Astro.props;
+// An offline copy has no aside: there may be no script to hide its link
+const asideProps =
+  aside === "feedback" ? { aside, feedbackFrom: Astro.url.href } : { aside: offlineCopy ? ("none" as const) : aside };
+const feedbackStep = aside === "feedback" ? getFeedbackStep(Astro.url) : undefined;
 const bodyClass = [
   "grow grid grid-cols-[minmax(var(--size-fluid-3),auto)_1fr_minmax(var(--size-fluid-3),auto)]",
   "sm:grid-cols-[minmax(var(--size-fluid-3),auto)_max-content_minmax(var(--size-fluid-3),auto)]",
@@ -141,7 +142,7 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     {feedbackStep && <GameFeedback step={feedbackStep} />}
     {
       !bare && (
-        <Panel feedbackFrom={feedbackFrom}>
+        <Panel {...asideProps}>
           {Astro.slots.has("panel") && <slot name="panel" />}
         </Panel>
       )

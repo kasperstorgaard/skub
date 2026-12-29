@@ -1,13 +1,14 @@
 import { clsx } from "clsx/lite";
 import type { ComponentChildren } from "preact";
 
-import { PanelCredits } from "@/components/panel-credits.tsx";
+import {
+  type PanelAsideProps,
+  PanelCredits,
+} from "@/components/panel-credits.tsx";
 
-type PanelProps = {
+type PanelProps = PanelAsideProps & {
   children?: ComponentChildren;
   className?: string;
-  /** The page the feedback dialog opens over; unset, no feedback link. */
-  feedbackFrom?: string;
 };
 
 /**
@@ -15,7 +16,7 @@ type PanelProps = {
  * - Mobile/tablet: bottom panel spanning full width
  * - Large screens: right sidebar
  */
-export function Panel({ children, className, feedbackFrom }: PanelProps) {
+export function Panel({ children, className, ...asideProps }: PanelProps) {
   return (
     <aside
       className={clsx(
@@ -28,7 +29,7 @@ export function Panel({ children, className, feedbackFrom }: PanelProps) {
     >
       {children}
 
-      <PanelCredits className="not-first:mt-fl-4" feedbackFrom={feedbackFrom} />
+      <PanelCredits {...asideProps} className="not-first:mt-fl-4" />
     </aside>
   );
 }

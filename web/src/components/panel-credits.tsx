@@ -3,14 +3,26 @@ import { clsx } from "clsx/lite";
 import { Icon } from "@/components/icon.tsx";
 import { GithubLogo } from "@/components/icons/github-logo.ts";
 import { LinkedinLogo } from "@/components/icons/linkedin-logo.ts";
-import { PencilSimple } from "@/components/icons/pencil-simple.ts";
 import { getFeedbackHref } from "@/game/actions/feedback.ts";
 
-type PanelCreditsProps = {
-  className?: string;
-  /** The page the feedback dialog opens over; unset, no feedback link. */
-  feedbackFrom?: string;
-};
+/** Opposite the credits: the builder link, a feedback link over `feedbackFrom`, or nothing. */
+export type PanelAsideProps =
+  | { aside?: "builder" | "none"; feedbackFrom?: never }
+  | { aside: "feedback"; feedbackFrom: string };
+
+type PanelCreditsProps = PanelAsideProps & { className?: string };
+
+function BuilderLink() {
+  return (
+    // The builder doesn't open offline
+    <p className="print:hidden in-data-offline:hidden m-0 whitespace-nowrap text-right lg:text-left lg:row-start-1">
+      Feeling creative? <br />
+      <a href="/puzzles/new" className="text-2 text-text-1">
+        Build a puzzle
+      </a>
+    </p>
+  );
+}
 
 function FeedbackLink({ from }: { from: string }) {
   return (
@@ -27,10 +39,15 @@ function FeedbackLink({ from }: { from: string }) {
 }
 
 /**
- * The credit, GitHub, LinkedIn and the builder link, on every `Panel`.
+ * The credit, GitHub and LinkedIn, and the builder or feedback link, on every
+ * `Panel`.
  * Mobile: one row at the foot. Desktop: the row dissolves into the panel's grid.
  */
-export function PanelCredits({ className, feedbackFrom }: PanelCreditsProps) {
+export function PanelCredits({
+  aside = "builder",
+  feedbackFrom,
+  className,
+}: PanelCreditsProps) {
   return (
     <div
       className={clsx(
@@ -50,7 +67,7 @@ export function PanelCredits({ className, feedbackFrom }: PanelCreditsProps) {
           </a>
         </p>
 
-        <div className="flex flex-wrap gap-x-2 gap-y-1 lg:flex-col text-2">
+        <div className="flex gap-2 lg:flex-col text-2">
           <a
             href="https://github.com/kasperstorgaard/ricochet"
             className="flex gap-1 text-text-2"
@@ -65,12 +82,10 @@ export function PanelCredits({ className, feedbackFrom }: PanelCreditsProps) {
             <Icon icon={LinkedinLogo} />
             LinkedIn
           </a>
-          <a href="/puzzles/build" className="flex gap-1 text-text-2">
-            <Icon icon={PencilSimple} />
-            Create a puzzle
-          </a>
         </div>
       </footer>
+
+      {aside === "builder" && <BuilderLink />}
 
       {feedbackFrom && <FeedbackLink from={feedbackFrom} />}
     </div>
