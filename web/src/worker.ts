@@ -16,6 +16,8 @@ export {
 export default {
   fetch: (request, env, ctx) => handle(request, env, ctx),
   scheduled: (_controller, _env, ctx) => {
-    ctx.waitUntil(warmNextDaily());
+    ctx.waitUntil(
+      warmNextDaily().catch((error) => console.error("warmNextDaily failed", error)),
+    );
   },
 } satisfies ExportedHandler<Env>;
