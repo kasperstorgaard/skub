@@ -14,7 +14,7 @@ type PanelCreditsProps = {
 
 function FeedbackLink({ from }: { from: string }) {
   return (
-    <p className="print:hidden m-0 text-right lg:text-left lg:row-start-1">
+    <p className="print:hidden m-0 whitespace-nowrap text-right lg:text-left lg:row-start-1">
       Got thoughts? <br />
       <a
         href={getFeedbackHref(from, "ask", "panel")}

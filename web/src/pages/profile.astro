@@ -1,5 +1,4 @@
 ---
-import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
 import { Header } from "@/components/header.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { EnvelopeSimple } from "@/components/icons/envelope-simple.ts";
@@ -9,14 +8,12 @@ import { Main } from "@/components/main.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
 import { ThemeGroup } from "@/components/theme-group.tsx";
 import { player as playerStore } from "@/db/store.ts";
-import { getFeedbackCloseHref, getFeedbackSource, getFeedbackStep } from "@/game/actions/feedback.ts";
 import { parseProfile } from "@/game/actions/profile.ts";
 import { getProgressScore, getTotalScore } from "@/game/score.ts";
 import { computeUserStats } from "@/game/streak.ts";
 import Layout from "@/layouts/layout.astro";
 import { resolveTheme, THEMES, type Theme } from "@/lib/themes.ts";
 import { writeProfileCookie } from "@/server/cookies.ts";
-import { getNextHref } from "@/server/next-href.ts";
 import { withProfileUpdate } from "@/server/player.ts";
 import { getAvailableEntries } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
@@ -47,8 +44,6 @@ const stats = computeUserStats(entries, progress.progress, progress.score);
 const userScore = getProgressScore(progress.score);
 const activeTheme = resolveTheme(profile.theme);
 const inSection = (section: Theme["section"]) => THEMES.filter((theme) => theme.section === section);
-const feedbackStep = getFeedbackStep(Astro.url);
-const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, { daySet: Astro.locals.daySet }) : "/";
 ---
 
 <Layout feedback title="Profile · Skub">
@@ -158,27 +153,9 @@ const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, 
   </Main>
 
   {profile.email && <LogoutDialog />}
-
-  {
-    feedbackStep && (
-      <FeedbackDialog
-        step={feedbackStep}
-        closeHref={getFeedbackCloseHref(Astro.url.href)}
-        source={getFeedbackSource(Astro.url)}
-        id={crypto.randomUUID()}
-        email={profile.email}
-        nextHref={nextHref}
-      />
-    )
-  }
 </Layout>
 
 <script>
-  import { openAsModal } from "@/lib/modal-dialog";
-
-  // The Feedback dialog renders without an island.
-  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
-
   const dialog = document.querySelector<HTMLDialogElement>("#logout-dialog");
   const status = dialog?.querySelector('[role="status"]');
 

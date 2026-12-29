@@ -3,14 +3,16 @@ import "@/styles.css";
 import { CookieBanner } from "@/components/cookie-banner.tsx";
 import { OfflineDialog } from "@/components/offline-dialog.tsx";
 import { Panel } from "@/components/panel.tsx";
+import { getFeedbackStep } from "@/game/actions/feedback.ts";
 import { isSolved } from "@/game/progress.ts";
+import GameFeedback from "@/layouts/game-feedback.astro";
 import { getThemeSection, resolveTheme } from "@/lib/themes.ts";
 import { getConsentCookie } from "@/server/cookies.ts";
 
 type Props = {
   title?: string;
   ogImage?: string;
-  /** Adds the panel's "Send feedback" link, opening over this page. */
+  /** Adds the panel's "Send feedback" link and its dialog, over this page. */
   feedback?: boolean;
   /** Offline pages: the banner's answer couldn't be sent. */
   hideCookieBanner?: boolean;
@@ -24,6 +26,9 @@ type Props = {
 const themeCss = import.meta.glob<string>("../styles/themes/*.css", { query: "?url", import: "default", eager: true });
 
 const { title = "Skub", ogImage, feedback, hideCookieBanner, offlineCopy, bare } = Astro.props;
+// An offline copy is stored under another address: its link leads Home, and it has no dialog
+const feedbackFrom = feedback ? (offlineCopy ? "/" : Astro.url.href) : undefined;
+const feedbackStep = feedback && !offlineCopy ? getFeedbackStep(Astro.url) : undefined;
 const bodyClass = [
   "grow grid grid-cols-[minmax(var(--size-fluid-3),auto)_1fr_minmax(var(--size-fluid-3),auto)]",
   "sm:grid-cols-[minmax(var(--size-fluid-3),auto)_max-content_minmax(var(--size-fluid-3),auto)]",
@@ -133,9 +138,10 @@ const description = "Slide the puck to the target. Fewest moves wins.";
   <body class:list={bodyClass}>
     <slot />
     <OfflineDialog />
+    {feedbackStep && <GameFeedback step={feedbackStep} />}
     {
       !bare && (
-        <Panel feedbackFrom={feedback ? Astro.url.href : undefined}>
+        <Panel feedbackFrom={feedbackFrom}>
           {Astro.slots.has("panel") && <slot name="panel" />}
         </Panel>
       )

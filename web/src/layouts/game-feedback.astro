@@ -1,0 +1,27 @@
+---
+import { FeedbackDialog } from "@/components/feedback-dialog.tsx";
+import { getFeedbackCloseHref, getFeedbackSource, type FeedbackStep } from "@/game/actions/feedback.ts";
+import { getNextHref } from "@/server/next-href.ts";
+
+type Props = { step: FeedbackStep };
+
+const { step } = Astro.props;
+const { profile, progress } = Astro.locals.player;
+const nextHref = step === "sent" ? await getNextHref(profile, progress, { daySet: Astro.locals.daySet }) : "/";
+---
+
+<FeedbackDialog
+  step={step}
+  closeHref={getFeedbackCloseHref(Astro.url.href)}
+  source={getFeedbackSource(Astro.url)}
+  id={crypto.randomUUID()}
+  email={profile.email}
+  nextHref={nextHref}
+/>
+
+<script>
+  import { openAsModal } from "@/lib/modal-dialog";
+
+  // The Feedback dialog renders without an island.
+  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
+</script>
