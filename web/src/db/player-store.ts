@@ -2,7 +2,7 @@ import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
 import type { Level } from "@/game/levels.ts";
 import type { StoredProgress } from "@/game/progress.ts";
-import type { ScoreKind } from "@/game/score.ts";
+import type { Score } from "@/game/score.ts";
 import type { ImportedPlayer } from "@/server/deno-backup.ts";
 
 /** The PlayerDO's schema; `deleteAll()` drops it, and it runs again. */
@@ -228,8 +228,8 @@ export type SolveProjection = {
   flash: boolean;
   /** The level played; unset for Flash solves and solves from before levels. */
   level: Level | null;
-  /** The solution's stars. */
-  stars: ScoreKind[];
+  /** The solution's score. */
+  score: Score;
   /** Epoch ms. */
   at: number;
 };
@@ -239,7 +239,7 @@ export type SolveProjection = {
  * change nothing. Pure on `exec`.
  */
 export function projectSolve(exec: Exec, row: SolveProjection): void {
-  const flags = toStarFlags(row.stars);
+  const flags = toStarFlags(row.score);
   exec(
     `INSERT INTO solve
        (id, slug, move_count, level, solve, perfect, first, flash, rank, created_at)
@@ -252,7 +252,7 @@ export function projectSolve(exec: Exec, row: SolveProjection): void {
     flags.perfect,
     flags.first,
     row.flash ? 1 : 0,
-    toStarRank(row.stars),
+    toStarRank(row.score),
     row.at,
   ).toArray();
 }
@@ -310,7 +310,7 @@ export function readProgress(exec: Exec): StoredProgress {
       slug: row.slug,
       level: row.level,
       moves: row.moves,
-      kinds: fromStarFlags(row),
+      score: fromStarFlags(row),
     })),
     flash: flash.map((row) => row.slug),
     rated: rated.map((row) => row.slug),

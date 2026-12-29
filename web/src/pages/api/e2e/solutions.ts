@@ -19,7 +19,7 @@ type SeedSolution = {
 
 /**
  * Seeds a solve through `PuzzleDO.solve`, so the projections follow from the
- * outbox. Returns `{ id, stars }`; 409 when the player already has that path.
+ * outbox. Returns `{ id, score }`; 409 when the player already has that path.
  */
 export const POST: APIRoute = async ({ request }) => {
   if (!isE2eAuthorized(readEnv().e2eSecret, request)) {
@@ -56,5 +56,5 @@ export const POST: APIRoute = async ({ request }) => {
   // Respond settled: the projections have landed, so a test never races the outbox.
   await puzzleStore(body.puzzleSlug).flushOutbox();
 
-  return Response.json({ id: result.id, stars: result.stars });
+  return Response.json({ id: result.id, score: result.score });
 };

@@ -3,7 +3,7 @@ import {
   getHighscore,
   SCORE_POINTS,
   type HighscoreEntry,
-  type ScoreKind,
+  type Score,
 } from "@/game/score.ts";
 
 /** A player's best solve at one level on one day's puzzle. */
@@ -11,18 +11,19 @@ export type DaySolve = {
   playerId: string;
   name: string;
   level: Level;
-  stars: ScoreKind[];
+  score: Score;
 };
 
 export type WeeklyEntry = HighscoreEntry & { name: string };
 
-function getPoints(stars: ScoreKind[]): number {
-  return stars.reduce((points, kind) => points + SCORE_POINTS[kind], 0);
+function getPoints({ stars, pioneer }: Score): number {
+  const starPoints = stars.reduce((sum, kind) => sum + SCORE_POINTS[kind], 0);
+  return starPoints + (pioneer ? SCORE_POINTS.first : 0);
 }
 
 /** Whether a solve counts over another: more points, or a higher level on a tie. */
 function countsOver(solve: DaySolve, other: DaySolve): boolean {
-  const gain = getPoints(solve.stars) - getPoints(other.stars);
+  const gain = getPoints(solve.score) - getPoints(other.score);
   return gain > 0 || (gain === 0 && isAboveLevel(solve.level, other.level));
 }
 
@@ -51,7 +52,7 @@ export function mergeWeeklyHighscore(days: DaySolve[][]): WeeklyEntry[] {
 
   const ranking = getHighscore(
     days.map(
-      (day) => new Map(getCountedSolves(day).map((s) => [s.playerId, s.stars])),
+      (day) => new Map(getCountedSolves(day).map((s) => [s.playerId, s.score])),
     ),
   );
   return ranking.map(({ userId, userScore }) => ({

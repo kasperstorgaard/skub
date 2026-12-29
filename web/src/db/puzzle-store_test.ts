@@ -57,7 +57,7 @@ test("a solve claims the path and computes its stars", () => {
     id: "s1",
     isNew: true,
     isNewPath: true,
-    stars: ["solve", "perfect", "first"],
+    score: { stars: ["solve", "perfect"], pioneer: true },
   });
 });
 
@@ -172,7 +172,7 @@ test("a second player on the same path does not claim it", () => {
     },
   );
 
-  assertEquals(result.stars, ["solve", "perfect"]);
+  assertEquals(result.score, { stars: ["solve", "perfect"], pioneer: false });
 });
 
 test("the same player finding the same path under a new id changes nothing", () => {
@@ -253,7 +253,7 @@ test("a Flash solve earns one solve star and finds no path", () => {
     id: "s1",
     isNew: true,
     isNewPath: false,
-    stars: ["solve"],
+    score: { stars: ["solve"], pioneer: false },
   });
 });
 
@@ -304,7 +304,7 @@ test("the same player under a new id gets no first", () => {
     id: "s1",
     isNew: false,
     isNewPath: false,
-    stars: ["solve", "perfect"],
+    score: { stars: ["solve", "perfect"], pioneer: false },
   });
 });
 
@@ -504,12 +504,12 @@ test("a player with several solves is listed once, with their best", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "easy",
+    { full: "easy", flash: "easy" },
   );
 
   assertEquals(
-    result.map(({ stars, moveCount }) => ({ stars, moveCount })),
-    [{ stars: ["solve", "perfect", "first"], moveCount: 1 }],
+    result.map(({ score, moveCount }) => ({ score, moveCount })),
+    [{ score: { stars: ["solve", "perfect"], pioneer: true }, moveCount: 1 }],
   );
 });
 
@@ -543,12 +543,12 @@ test("a Flash solve is listed at its stored level", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "easy",
+    { full: "easy", flash: "easy" },
   );
 
   assertEquals(
-    result.map((row) => row.stars),
-    [["solve"]],
+    result.map((row) => row.score),
+    [{ stars: ["solve"], pioneer: false }],
   );
 });
 
@@ -602,10 +602,46 @@ test("each solve is listed at its own level", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "easy",
+    { full: "easy", flash: "easy" },
   ).map((row) => `${row.playerId} ${row.level}`);
 
   assertEquals(result, ["p1 easy", "p2 hard"]);
+});
+
+test("a Flash solve is listed at its mapped level", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: true,
+      at: 1,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = listBestSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { full: "hard", flash: "medium" },
+  ).map((row) => row.level);
+
+  assertEquals(result, ["medium"]);
 });
 
 test("a solve stored without a level is listed at the authored one", () => {
@@ -639,7 +675,7 @@ test("a solve stored without a level is listed at the authored one", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
+    { full: "hard", flash: "medium" },
   ).map((row) => row.level);
 
   assertEquals(result, ["hard"]);
@@ -691,10 +727,10 @@ test("a full solve outranks the same player's Flash solve at a level", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "easy",
-  ).map((row) => row.stars);
+    { full: "easy", flash: "easy" },
+  ).map((row) => row.score);
 
-  assertEquals(result, [["solve", "perfect", "first"]]);
+  assertEquals(result, [{ stars: ["solve", "perfect"], pioneer: true }]);
 });
 
 test("a player on a path another claimed is listed without first", () => {
@@ -743,16 +779,24 @@ test("a player on a path another claimed is listed without first", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "easy",
-  ).map(({ name, claimed, stars }) => ({
+    { full: "easy", flash: "easy" },
+  ).map(({ name, claimed, score }) => ({
     name,
     claimed,
-    stars,
+    score,
   }));
 
   assertEquals(result, [
-    { name: "Ann", claimed: true, stars: ["solve", "perfect", "first"] },
-    { name: "Bo", claimed: false, stars: ["solve", "perfect"] },
+    {
+      name: "Ann",
+      claimed: true,
+      score: { stars: ["solve", "perfect"], pioneer: true },
+    },
+    {
+      name: "Bo",
+      claimed: false,
+      score: { stars: ["solve", "perfect"], pioneer: false },
+    },
   ]);
 });
 
@@ -826,7 +870,7 @@ test("on equal ranks, the earlier solve is the best", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "easy",
+    { full: "easy", flash: "easy" },
   );
 
   assertEquals(
@@ -905,7 +949,7 @@ test("on equal ranks and times, the lower id is the best", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "easy",
+    { full: "easy", flash: "easy" },
   );
 
   assertEquals(
@@ -1052,11 +1096,11 @@ test("a path's solutions carry the stars they earned", () => {
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
     { level: "easy", minMoves: 1 },
-  )[0].solutions.map((solution) => solution.stars);
+  )[0].solutions.map((solution) => solution.score);
 
   assertEquals(result, [
-    ["solve", "perfect", "first"],
-    ["solve", "perfect"],
+    { stars: ["solve", "perfect"], pioneer: true },
+    { stars: ["solve", "perfect"], pioneer: false },
   ]);
 });
 
@@ -1394,14 +1438,14 @@ test("a player's own paths carry their stars, and the latest path its players", 
 
   assertEquals(
     [
-      result.found.map((path) => path.stars),
+      result.found.map((path) => path.score),
       result.latest?.moves,
       result.latest?.count,
     ],
     [
       [
-        ["solve", "first"],
-        ["solve", "perfect", "first"],
+        { stars: ["solve"], pioneer: true },
+        { stars: ["solve", "perfect"], pioneer: true },
       ],
       1,
       2,
@@ -1510,7 +1554,7 @@ test("a solution is read by id with its moves, flash and stars", () => {
     ],
     flash: false,
     level: "easy",
-    stars: ["solve", "perfect", "first"],
+    score: { stars: ["solve", "perfect"], pioneer: true },
   });
 });
 
@@ -1621,7 +1665,7 @@ test("a solve is scored and claimed from after its level's start", () => {
     },
   );
 
-  assertEquals(result.stars, ["solve", "first"]);
+  assertEquals(result.score, { stars: ["solve"], pioneer: true });
 });
 
 test("the same path is claimed once per level", () => {
@@ -2555,11 +2599,15 @@ test("a player's best solve takes the pioneer of another solve at the level", ()
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
-  ).map(({ stars, moveCount, claimed }) => ({ stars, moveCount, claimed }));
+    { full: "hard", flash: "hard" },
+  ).map(({ score, moveCount, claimed }) => ({ score, moveCount, claimed }));
 
   assertEquals(result, [
-    { stars: ["solve", "perfect", "first"], moveCount: 2, claimed: false },
+    {
+      score: { stars: ["solve", "perfect"], pioneer: true },
+      moveCount: 2,
+      claimed: false,
+    },
   ]);
 });
 
@@ -2587,7 +2635,7 @@ test("an easy perfect solve stored before easy-below-top keeps 2 stars; a new on
       moveCount: 10,
       flash: false,
       level: "easy",
-      stars: ["solve", "perfect"],
+      score: { stars: ["solve", "perfect"], pioneer: false },
       at: 1,
     },
   );
@@ -2599,7 +2647,7 @@ test("an easy perfect solve stored before easy-below-top keeps 2 stars; a new on
       playerId: "p1",
       slug: "old",
       level: "easy",
-      stars: ["solve", "perfect"],
+      score: { stars: ["solve", "perfect"], pioneer: false },
     },
   );
 
@@ -2632,7 +2680,7 @@ test("an easy perfect solve stored before easy-below-top keeps 2 stars; a new on
       moveCount: 10,
       flash: false,
       level: "easy",
-      stars: stored.stars,
+      score: stored.score,
       at: 2,
     },
   );
@@ -2644,7 +2692,7 @@ test("an easy perfect solve stored before easy-below-top keeps 2 stars; a new on
       playerId: "p1",
       slug: "new",
       level: "easy",
-      stars: stored.stars,
+      score: stored.score,
     },
   );
 
@@ -2659,7 +2707,7 @@ test("an easy perfect solve stored before easy-below-top keeps 2 stars; a new on
   );
   const live = withSolveResult(
     { progress: {}, score: {}, bests: {}, rated: [] },
-    { slug: "new", level: "easy", moves: 6, stars: stored.stars },
+    { slug: "new", level: "easy", moves: 6, score: stored.score },
   );
   const points = readTop(
     (sql, ...p) => ({
@@ -2670,17 +2718,17 @@ test("an easy perfect solve stored before easy-below-top keeps 2 stars; a new on
 
   assertEquals(
     {
-      stored: stored.stars,
+      stored: stored.score,
       oldCard: rebuilt.score.old,
       newCard: rebuilt.score.new,
       cookieMatchesRebuild: live.score.new,
       points,
     },
     {
-      stored: ["solve", "first"],
-      oldCard: ["solve", "perfect"],
-      newCard: ["solve", "first"],
-      cookieMatchesRebuild: ["solve", "first"],
+      stored: { stars: ["solve"], pioneer: true },
+      oldCard: { stars: ["solve", "perfect"], pioneer: false },
+      newCard: { stars: ["solve"], pioneer: true },
+      cookieMatchesRebuild: { stars: ["solve"], pioneer: true },
       points: [200],
     },
   );
@@ -2773,7 +2821,7 @@ test("with a limit of two a second player claims the path too", () => {
       pathLimit: 2,
     },
   );
-  assertEquals(result.stars, ["solve", "perfect", "first"]);
+  assertEquals(result.score, { stars: ["solve", "perfect"], pioneer: true });
 });
 
 test("with a limit of two a third player does not claim the path", () => {
@@ -2885,7 +2933,7 @@ test("a redelivered claiming solve returns its stored claim", () => {
     id: "s1",
     isNew: false,
     isNewPath: true,
-    stars: ["solve", "perfect", "first"],
+    score: { stars: ["solve", "perfect"], pioneer: true },
   });
 });
 
@@ -3122,7 +3170,7 @@ test("raising the limit leaves the first claimer's pioneer", () => {
     }),
     "s1",
   );
-  assertEquals(result?.stars, ["solve", "perfect", "first"]);
+  assertEquals(result?.score, { stars: ["solve", "perfect"], pioneer: true });
 });
 
 test("an imported first is the path's claim, so a later solve does not claim it", () => {

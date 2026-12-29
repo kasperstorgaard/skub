@@ -1,5 +1,5 @@
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
-import { getLevel, type Level } from "@/game/levels.ts";
+import { getStoredLevels } from "@/game/levels.ts";
 import { configureLoader, getPuzzle } from "@/game/loader.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
@@ -15,12 +15,12 @@ const files = import.meta.glob("../../../deno/static/puzzles/*.md", {
 
 const puzzles: Record<string, string> = {};
 const entries: PuzzleManifestEntry[] = [];
-const storedLevels = new Map<string, Level>();
+const storedLevels = new Map<string, ReturnType<typeof getStoredLevels>>();
 
 for (const markdown of Object.values(files)) {
   const puzzle = parsePuzzle(markdown);
   puzzles[puzzle.slug] = markdown;
-  storedLevels.set(puzzle.slug, getLevel(puzzle.minMoves));
+  storedLevels.set(puzzle.slug, getStoredLevels(puzzle));
   entries.push({
     number: puzzle.number,
     slug: puzzle.slug,
@@ -38,7 +38,7 @@ const isDev = readAppEnvironment() === "development";
 
 configureLoader({ manifest, puzzles }, { isDev });
 
-/** The level of a puzzle's solves stored without one: its authored level. */
+/** The levels of a puzzle's solves stored without one. */
 export function levelsOf(slug: string) {
   return storedLevels.get(slug)!;
 }

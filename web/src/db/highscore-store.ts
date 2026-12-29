@@ -10,7 +10,8 @@ import {
   emptyUserScore,
   mergeScores,
   SCORE_POINTS,
-  type ScoreKind,
+  emptyScore,
+  type Score,
   type UserScore,
 } from "@/game/score.ts";
 import type { ImportedScore } from "@/server/deno-backup.ts";
@@ -149,8 +150,8 @@ export type HighscoreSolve = {
   slug: string;
   /** The level it counts at. */
   level: Level;
-  /** The solution's stars. */
-  stars: ScoreKind[];
+  /** The solution's score. */
+  score: Score;
 };
 
 /**
@@ -160,7 +161,7 @@ export type HighscoreSolve = {
  * nothing. Pure on `exec`.
  */
 export function projectSolve(exec: Exec, row: HighscoreSolve): void {
-  const { playerId, slug, level, stars } = row;
+  const { playerId, slug, level, score } = row;
   const [stored] = exec<StarColumns>(
     `SELECT solve, perfect, first, flash FROM level_best
      WHERE player_id = ? AND level = ? AND slug = ?`,
@@ -169,7 +170,10 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
     slug,
   ).toArray();
 
-  const merged = mergeScores(stored ? fromStarFlags(stored) : [], stars);
+  const merged = mergeScores(
+    stored ? fromStarFlags(stored) : emptyScore,
+    score,
+  );
   const flags = toStarFlags(merged);
   exec(
     `INSERT OR REPLACE INTO level_best
@@ -225,13 +229,13 @@ export function compareScores(
   scores: readonly ImportedScore[],
 ): ScoresCheck {
   const result: ScoresCheck = { lower: [], higher: [] };
-  for (const { playerId, slug, kinds } of scores) {
+  for (const { playerId, slug, score } of scores) {
     const [best] = exec<{ rank: number | null }>(
       "SELECT MAX(rank) AS rank FROM level_best WHERE player_id = ? AND slug = ?",
       playerId,
       slug,
     ).toArray();
-    const expected = toStarRank(kinds);
+    const expected = toStarRank(score);
     if ((best.rank ?? 0) < expected) result.lower.push(playerId);
     if ((best.rank ?? 0) > expected) result.higher.push(playerId);
   }

@@ -2,15 +2,16 @@ import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
 import {
-  decodeScoreKinds,
+  decodeScore,
   emptyUserScore,
-  encodeScoreKinds,
+  encodeScore,
   getHighscore,
   getHighscoreRank,
   getImportedScore,
   getProgressScore,
   getSolveScore,
   getTotalScore,
+  isScored,
   getUrlStars,
   mergeScores,
 } from "@/game/score.ts";
@@ -25,7 +26,7 @@ test("getSolveScore() gives a long solve on a known path just solve", () => {
       isNewPath: false,
       flash: false,
     }),
-    ["solve"],
+    { stars: ["solve"], pioneer: false },
   );
 });
 
@@ -36,7 +37,7 @@ test("getSolveScore() gives a minimum-moves solve perfect on top of solve", () =
       isNewPath: false,
       flash: false,
     }),
-    ["solve", "perfect"],
+    { stars: ["solve", "perfect"], pioneer: false },
   );
 });
 
@@ -47,7 +48,7 @@ test("getSolveScore() gives a new path one move past minimum first", () => {
       isNewPath: true,
       flash: false,
     }),
-    ["solve", "first"],
+    { stars: ["solve"], pioneer: true },
   );
 });
 
@@ -58,7 +59,7 @@ test("getSolveScore() gives a new path two moves past minimum just solve", () =>
       isNewPath: true,
       flash: false,
     }),
-    ["solve"],
+    { stars: ["solve"], pioneer: false },
   );
 });
 
@@ -69,7 +70,7 @@ test("getSolveScore() gives the first perfect solve of a puzzle all three", () =
       isNewPath: true,
       flash: false,
     }),
-    ["solve", "perfect", "first"],
+    { stars: ["solve", "perfect"], pioneer: true },
   );
 });
 
@@ -80,7 +81,7 @@ test("getSolveScore() gives a Flash solve in minimum moves one solve star", () =
       isNewPath: false,
       flash: true,
     }),
-    ["solve"],
+    { stars: ["solve"], pioneer: false },
   );
 });
 
@@ -91,7 +92,7 @@ test("getSolveScore() gives a perfect easy solve of a 10-move puzzle just solve"
     flash: false,
   });
 
-  assertEquals(result, ["solve"]);
+  assertEquals(result, { stars: ["solve"], pioneer: false });
 });
 
 test("getSolveScore() gives a perfect easy solve of a 7-move puzzle just solve", () => {
@@ -101,7 +102,7 @@ test("getSolveScore() gives a perfect easy solve of a 7-move puzzle just solve",
     flash: false,
   });
 
-  assertEquals(result, ["solve"]);
+  assertEquals(result, { stars: ["solve"], pioneer: false });
 });
 
 test("getSolveScore() gives a perfect easy solve of a 5-move puzzle perfect on top of solve", () => {
@@ -111,7 +112,7 @@ test("getSolveScore() gives a perfect easy solve of a 5-move puzzle perfect on t
     flash: false,
   });
 
-  assertEquals(result, ["solve", "perfect"]);
+  assertEquals(result, { stars: ["solve", "perfect"], pioneer: false });
 });
 
 test("getSolveScore() gives a near-perfect new path on easy below the top solve and first", () => {
@@ -121,7 +122,7 @@ test("getSolveScore() gives a near-perfect new path on easy below the top solve 
     flash: false,
   });
 
-  assertEquals(result, ["solve", "first"]);
+  assertEquals(result, { stars: ["solve"], pioneer: true });
 });
 
 test("getSolveScore() gives an easy solve of a 10-move puzzle in 7 moves just solve", () => {
@@ -131,7 +132,7 @@ test("getSolveScore() gives an easy solve of a 10-move puzzle in 7 moves just so
     flash: false,
   });
 
-  assertEquals(result, ["solve"]);
+  assertEquals(result, { stars: ["solve"], pioneer: false });
 });
 
 test("getSolveScore() gives a new path 1 move past an easy level's moves left first", () => {
@@ -141,7 +142,7 @@ test("getSolveScore() gives a new path 1 move past an easy level's moves left fi
     flash: false,
   });
 
-  assertEquals(result, ["solve", "first"]);
+  assertEquals(result, { stars: ["solve"], pioneer: true });
 });
 
 test("getSolveScore() gives a new path 2 moves past an easy level's moves left just solve", () => {
@@ -151,7 +152,7 @@ test("getSolveScore() gives a new path 2 moves past an easy level's moves left j
     flash: false,
   });
 
-  assertEquals(result, ["solve"]);
+  assertEquals(result, { stars: ["solve"], pioneer: false });
 });
 
 test("getSolveScore() gives a medium solve of a 9-move puzzle in 7 moves perfect on top of solve", () => {
@@ -161,7 +162,7 @@ test("getSolveScore() gives a medium solve of a 9-move puzzle in 7 moves perfect
     flash: false,
   });
 
-  assertEquals(result, ["solve", "perfect"]);
+  assertEquals(result, { stars: ["solve", "perfect"], pioneer: false });
 });
 
 test("getImportedScore() keeps the first of a solve two moves past minimum", () => {
@@ -170,7 +171,7 @@ test("getImportedScore() keeps the first of a solve two moves past minimum", () 
     isFirst: true,
   });
 
-  assertEquals(result, ["solve", "first"]);
+  assertEquals(result, { stars: ["solve"], pioneer: true });
 });
 
 test("getUrlStars() gives a shortest solve on the URL's level perfect", () => {
@@ -187,7 +188,7 @@ test("getUrlStars() gives a shortest solve on the URL's level perfect", () => {
     },
   );
 
-  assertEquals(result, ["solve", "perfect"]);
+  assertEquals(result, { stars: ["solve", "perfect"], pioneer: false });
 });
 
 test("getTotalScore() gives 50 points a star", () => {
@@ -200,25 +201,26 @@ test("getHighscoreRank() reads points, then pioneers", () => {
   assertEquals(result, [400, 2]);
 });
 
-test("decodeScoreKinds() reads an old Flash cookie bit as one solve", () => {
-  const result = decodeScoreKinds(8);
+test("decodeScore() reads an old Flash cookie bit as one solve", () => {
+  const result = decodeScore(8);
 
-  assertEquals(result, ["solve"]);
+  assertEquals(result, { stars: ["solve"], pioneer: false });
 });
 
-test("decodeScoreKinds() reads back every kind in display order", () => {
-  assertEquals(
-    decodeScoreKinds(encodeScoreKinds(["first", "perfect", "solve"])),
-    ["solve", "perfect", "first"],
+test("decodeScore() reads back every kind in display order", () => {
+  const result = decodeScore(
+    encodeScore({ stars: ["perfect", "solve"], pioneer: true }),
   );
+
+  assertEquals(result, { stars: ["solve", "perfect"], pioneer: true });
 });
 
 test("getProgressScore() counts each kind across puzzles", () => {
   assertEquals(
     getProgressScore({
-      boxy: ["solve", "perfect"],
-      lone: ["solve", "first"],
-      loke: ["solve"],
+      boxy: { stars: ["solve", "perfect"], pioneer: false },
+      lone: { stars: ["solve"], pioneer: true },
+      loke: { stars: ["solve"], pioneer: false },
     }),
     { solve: 3, perfect: 1, first: 1 },
   );
@@ -226,8 +228,8 @@ test("getProgressScore() counts each kind across puzzles", () => {
 
 test("getHighscore() adds each player's kinds across puzzles", () => {
   const highscore = getHighscore([
-    new Map([["ane", ["solve", "perfect"]]]),
-    new Map([["ane", ["solve"]]]),
+    new Map([["ane", { stars: ["solve", "perfect"], pioneer: false }]]),
+    new Map([["ane", { stars: ["solve"], pioneer: false }]]),
   ]);
 
   assertEquals(highscore, [
@@ -238,8 +240,8 @@ test("getHighscore() adds each player's kinds across puzzles", () => {
 test("getHighscore() ranks players by points", () => {
   const highscore = getHighscore([
     new Map([
-      ["ane", ["solve"]],
-      ["bo", ["solve", "perfect"]],
+      ["ane", { stars: ["solve"], pioneer: false }],
+      ["bo", { stars: ["solve", "perfect"], pioneer: false }],
     ]),
   ]);
 
@@ -253,8 +255,8 @@ test("getHighscore() ranks a tie on points by firsts", () => {
   // 100 each: a first beats a perfect.
   const highscore = getHighscore([
     new Map([
-      ["ane", ["solve", "perfect"]],
-      ["bo", ["solve", "first"]],
+      ["ane", { stars: ["solve", "perfect"], pioneer: false }],
+      ["bo", { stars: ["solve"], pioneer: true }],
     ]),
   ]);
 
@@ -265,13 +267,49 @@ test("getHighscore() ranks a tie on points by firsts", () => {
 });
 
 test("mergeScores keeps the better stars and the pioneer of either", () => {
-  const result = mergeScores(["solve", "first"], ["solve", "perfect"]);
+  const result = mergeScores(
+    { stars: ["solve"], pioneer: true },
+    { stars: ["solve", "perfect"], pioneer: false },
+  );
 
-  assertEquals(result, ["solve", "perfect", "first"]);
+  assertEquals(result, { stars: ["solve", "perfect"], pioneer: true });
 });
 
 test("mergeScores gives the same result in either order", () => {
-  const result = mergeScores(["solve", "perfect"], ["solve", "first"]);
+  const result = mergeScores(
+    { stars: ["solve", "perfect"], pioneer: false },
+    { stars: ["solve"], pioneer: true },
+  );
 
-  assertEquals(result, ["solve", "perfect", "first"]);
+  assertEquals(result, { stars: ["solve", "perfect"], pioneer: true });
+});
+
+test("isScored() is false for no score", () => {
+  const result = isScored(undefined);
+
+  assertEquals(result, false);
+});
+
+test("isScored() is true for a score of one star", () => {
+  const result = isScored({ stars: ["solve"], pioneer: false });
+
+  assertEquals(result, true);
+});
+
+test("isScored() is true for a pioneer alone", () => {
+  const result = isScored({ stars: [], pioneer: true });
+
+  assertEquals(result, true);
+});
+
+test("isScored() is false for no stars and no pioneer", () => {
+  const result = isScored({ stars: [], pioneer: false });
+
+  assertEquals(result, false);
+});
+
+test("decodeScore() reads the first bit as a pioneer beside the stars", () => {
+  const result = decodeScore(5);
+
+  assertEquals(result, { stars: ["solve"], pioneer: true });
 });

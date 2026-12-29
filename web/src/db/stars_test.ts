@@ -2,10 +2,10 @@ import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
 import { fromStarFlags, toStarFlags, toStarRank } from "./stars.ts";
-import type { ScoreKind } from "@/game/score.ts";
+import type { Score } from "@/game/score.ts";
 
 test("toStarFlags() sets a column per kind", () => {
-  const result = toStarFlags(["solve", "first"]);
+  const result = toStarFlags({ stars: ["solve"], pioneer: true });
 
   assertEquals(result, { solve: 1, perfect: 0, first: 1 });
 });
@@ -13,21 +13,21 @@ test("toStarFlags() sets a column per kind", () => {
 test("fromStarFlags() gives the kinds back in display order", () => {
   const result = fromStarFlags({ solve: 1, perfect: 1, first: 1, flash: 0 });
 
-  assertEquals(result, ["solve", "perfect", "first"]);
+  assertEquals(result, { stars: ["solve", "perfect"], pioneer: true });
 });
 
 test("fromStarFlags() reads a stored Flash star as one solve", () => {
   const result = fromStarFlags({ solve: 0, perfect: 0, first: 0, flash: 1 });
 
-  assertEquals(result, ["solve"]);
+  assertEquals(result, { stars: ["solve"], pioneer: false });
 });
 
 test("toStarRank() orders the four kind sets, best highest", () => {
-  const sets: ScoreKind[][] = [
-    ["solve"],
-    ["solve", "perfect"],
-    ["solve", "first"],
-    ["solve", "perfect", "first"],
+  const sets: Score[] = [
+    { stars: ["solve"], pioneer: false },
+    { stars: ["solve", "perfect"], pioneer: false },
+    { stars: ["solve"], pioneer: true },
+    { stars: ["solve", "perfect"], pioneer: true },
   ];
 
   const result = sets.map(toStarRank);

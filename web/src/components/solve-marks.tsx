@@ -13,15 +13,14 @@ type Props = {
 
 /** What the solve just made earned: its stars, and pioneer left of them. */
 export function SolveMarks({ puzzle, solve, isPioneer, draw }: Props) {
-  const kinds = getUrlStars(puzzle, solve);
-  const count = kinds.filter((kind) => kind !== "first").length;
+  const score = getUrlStars(puzzle, solve);
   return (
     <span
       className="flex shrink-0 items-center gap-2 text-[calc(var(--text-fl-2)*1.25)]"
-      style={{ "--n": count }}
+      style={{ "--n": score.stars.length }}
     >
       {isPioneer && <PioneerMark className="text-ui-1" draw={draw} />}
-      <Stars kinds={kinds} draw={draw} />
+      <Stars score={score} draw={draw} />
     </span>
   );
 }

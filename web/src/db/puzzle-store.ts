@@ -14,11 +14,7 @@ import {
   type PathSolution,
   type PathSummary,
 } from "@/game/path-list.ts";
-import {
-  getImportedScore,
-  getSolveScore,
-  type ScoreKind,
-} from "@/game/score.ts";
+import { getImportedScore, getSolveScore, type Score } from "@/game/score.ts";
 import {
   decodeMoves,
   encodeMoves,
@@ -119,8 +115,8 @@ export type SolveResult = {
   isNew: boolean;
   /** This solve claimed its path. */
   isNewPath: boolean;
-  /** This solve's stars, for the progress cookie. */
-  stars: ScoreKind[];
+  /** This solve's score, for the progress cookie. */
+  score: Score;
 };
 
 type StoredSolution = { id: string; claimed: number } & StarColumns;
@@ -142,19 +138,19 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
   // Decided here, once: `first` is an event the player has already seen.
   const claimed =
     !flash && countClaims(exec, level, path) < (input.pathLimit ?? 1);
-  const stars = getSolveScore(puzzle, input.level, {
+  const score = getSolveScore(puzzle, input.level, {
     moves: played.length,
     isNewPath: claimed,
     flash,
   });
-  const inserted = insertSolution(exec, input, { level, path, claimed, stars });
+  const inserted = insertSolution(exec, input, { level, path, claimed, score });
 
   if (inserted) {
     return {
       id,
       isNew: true,
       isNewPath: claimed,
-      stars,
+      score,
     };
   }
 
@@ -165,7 +161,7 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
     id: stored.id,
     isNew: false,
     isNewPath: isRedelivery && stored.claimed === 1,
-    stars: isRedelivery
+    score: isRedelivery
       ? fromStarFlags(stored)
       : getSolveScore(puzzle, input.level, {
           moves: played.length,
@@ -186,12 +182,12 @@ function insertSolution(
     level: Level | null;
     path: string;
     claimed: boolean;
-    stars: ScoreKind[];
+    score: Score;
   },
 ): boolean {
-  const { level, path, claimed, stars } = decided;
+  const { level, path, claimed, score } = decided;
   const { id, playerId, name, moves, at, flash } = input;
-  const flags = toStarFlags(stars);
+  const flags = toStarFlags(score);
   return (
     exec(
       `INSERT INTO solution
@@ -209,7 +205,7 @@ function insertSolution(
       flags.perfect,
       flags.first,
       flash ? 1 : 0,
-      toStarRank(stars),
+      toStarRank(score),
       claimed ? 1 : 0,
       at,
     ).toArray().length > 0
@@ -276,14 +272,14 @@ function importSolve(
   // A full solve has the puzzle's own level, which has no start to leave out.
   const path = getCanonicalMoveKey(moves);
   // `first` is the old app's: the player has already seen it.
-  const stars = getImportedScore(puzzle, { moves: moves.length, isFirst });
+  const score = getImportedScore(puzzle, { moves: moves.length, isFirst });
   // One each: under a shared id, a second solve of a path would be dropped
   const playerId = imported.playerId ?? `unknown:${id}`;
   if (isFirst) dropRepeat(exec, { id, playerId, level, path });
   const inserted = insertSolution(
     exec,
     { ...imported, playerId, flash: false },
-    { level, path, claimed: false, stars },
+    { level, path, claimed: false, score },
   );
   if (!inserted) return false;
 
@@ -466,7 +462,7 @@ export type BestSolve = {
   playerId: string;
   name: string;
   level: Level;
-  stars: ScoreKind[];
+  score: Score;
   claimed: boolean;
   rank: number;
   moveCount: number;
@@ -476,9 +472,12 @@ export type BestSolve = {
  * Each player's best solve on this puzzle at each level they solved: most
  * stars without pioneer (worth 5 of `rank`), the earlier on a tie, with the
  * pioneer of any solve at that level. `stored` places the solves without a
- * level. The SQL mirrors `getSolveLevel`.
+ * level, Flash ones included. The SQL mirrors `getSolveLevel`.
  */
-export function listBestSolves(exec: Exec, stored: Level): BestSolve[] {
+export function listBestSolves(
+  exec: Exec,
+  stored: { full: Level; flash: Level },
+): BestSolve[] {
   const rows = exec<
     {
       player_id: string;
@@ -490,7 +489,7 @@ export function listBestSolves(exec: Exec, stored: Level): BestSolve[] {
     } & StarColumns
   >(
     `WITH leveled AS (
-       SELECT *, COALESCE(level, ?) AS at_level
+       SELECT *, COALESCE(level, CASE flash WHEN 1 THEN ? ELSE ? END) AS at_level
        FROM solution
      ), placed AS (
        SELECT *, ROW_NUMBER() OVER (
@@ -502,13 +501,14 @@ export function listBestSolves(exec: Exec, stored: Level): BestSolve[] {
      SELECT player_id, name, at_level, solve, perfect, any_first AS first, flash,
             claimed, rank + 5 * (any_first - first) AS rank, move_count
      FROM placed WHERE place = 1`,
-    stored,
+    stored.flash,
+    stored.full,
   ).toArray();
   return rows.map((row) => ({
     playerId: row.player_id,
     name: row.name,
     level: row.at_level,
-    stars: fromStarFlags(row),
+    score: fromStarFlags(row),
     claimed: row.claimed === 1,
     rank: row.rank,
     moveCount: row.move_count,
@@ -531,7 +531,7 @@ function toPathSolution(
     id: row.id,
     playerId: row.player_id,
     name: row.name,
-    stars: fromStarFlags(row),
+    score: fromStarFlags(row),
   };
 }
 
@@ -612,7 +612,7 @@ export function readOwnPaths(
     playerId,
   )
     .toArray()
-    .map((row) => ({ canonicalKey: row.path, stars: fromStarFlags(row) }));
+    .map((row) => ({ canonicalKey: row.path, score: fromStarFlags(row) }));
   const [latest] = found.length
     ? listPathRows(exec, board, { path: found.at(-1)?.canonicalKey, paths: 1 })
     : [];
@@ -659,7 +659,7 @@ export type StoredSolve = {
   flash: boolean;
   /** Null for a Flash solve, and for a row from before levels: the authored one. */
   level: Level | null;
-  stars: ScoreKind[];
+  score: Score;
 };
 
 /** One solution by id, or `undefined` when there is none. */
@@ -685,6 +685,6 @@ export function readSolution(exec: Exec, id: string): StoredSolve | undefined {
     moves: decodeMoves(row.moves),
     flash: row.flash === 1,
     level: row.level,
-    stars: fromStarFlags(row),
+    score: fromStarFlags(row),
   };
 }

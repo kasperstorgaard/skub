@@ -6,8 +6,8 @@ import { getLevel, type Level } from "@/game/levels.ts";
 import {
   getImportedScore,
   mergeScores,
-  SCORE_KINDS,
-  type ScoreKind,
+  type Score,
+  STAR_KINDS,
 } from "@/game/score.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
@@ -62,7 +62,7 @@ export function listRatings(feedback: ImportedFeedback[]) {
 export type ImportedScore = {
   playerId: string;
   slug: string;
-  kinds: ScoreKind[];
+  score: Score;
 };
 
 export type Backup = {
@@ -262,9 +262,11 @@ function readScores(
     const [, playerId, slug] = key as string[];
     if (!known.has(slug)) continue;
     const stored = value as string[];
-    const kinds = SCORE_KINDS.filter((kind) => stored.includes(kind));
-    if (!kinds.length) continue;
-    scores.set(`${playerId}\n${slug}`, { playerId, slug, kinds });
+    const stars = STAR_KINDS.filter((kind) => stored.includes(kind));
+    const pioneer = stored.includes("first");
+    if (!stars.length && !pioneer) continue;
+    const score = { stars, pioneer };
+    scores.set(`${playerId}\n${slug}`, { playerId, slug, score });
   }
 
   for (const [key, derived] of getSolveScores(solves, puzzles)) {
@@ -272,9 +274,9 @@ function readScores(
     scores.set(key, {
       playerId: derived.playerId,
       slug: derived.slug,
-      kinds: current
-        ? mergeScores(current.kinds, derived.kinds)
-        : derived.kinds,
+      score: current
+        ? mergeScores(current.score, derived.score)
+        : derived.score,
     });
   }
   return [...scores.values()];
@@ -290,14 +292,14 @@ function getSolveScores(
   for (const solve of solves) {
     const { playerId, slug } = solve;
     if (playerId === null) continue;
-    const kinds = getImportedScore(
+    const score = getImportedScore(
       { minMoves: minMoves.get(slug) ?? 0 },
       { moves: solve.moves.length, isFirst: solve.isFirst },
     );
     const key = `${playerId}\n${slug}`;
     const current = scores.get(key);
-    if (current) current.kinds = mergeScores(current.kinds, kinds);
-    else scores.set(key, { playerId, slug, kinds });
+    if (current) current.score = mergeScores(current.score, score);
+    else scores.set(key, { playerId, slug, score });
   }
   return scores;
 }

@@ -14,6 +14,7 @@ import {
   getSolutionsTabs,
   getSolveLevel,
   getStartLength,
+  getStoredLevels,
   getStarts,
   isAboveLevel,
 } from "@/game/levels.ts";
@@ -385,14 +386,26 @@ test("getMovesLabel() gives the count alone without a level", () => {
   assertEquals(result, "1 move");
 });
 
+test("a full solve without a level sits on the authored board's level", () => {
+  const result = getStoredLevels({ minMoves: 10 }).full;
+
+  assertEquals(result, "hard");
+});
+
 test("a solve counts at its own level", () => {
-  const result = getSolveLevel({ level: "easy" }, "hard");
+  const result = getSolveLevel(
+    { level: "easy", flash: false },
+    { full: "hard", flash: "medium" },
+  );
 
   assertEquals(result, "easy");
 });
 
-test("a solve stored without a level counts at the authored one", () => {
-  const result = getSolveLevel({ level: null }, "hard");
+test("a full solve stored without a level counts at the authored one", () => {
+  const result = getSolveLevel(
+    { level: null, flash: false },
+    { full: "hard", flash: "medium" },
+  );
 
   assertEquals(result, "hard");
 });
