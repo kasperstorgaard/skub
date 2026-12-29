@@ -315,10 +315,10 @@ conventions. Login seeds a session rather than driving Auth0.
   ([decision 85](decisions.md#85-the-import-is-run-by-hand)), about once a day
   while testing. The import also lands history on levels
   ([levels.md](levels.md), item 8): a full solve is stored with the authored
-  level; a Flash solve has none and counts where its board maps to.
+  level; Flash solves are left out (decision 95).
 - Open: players who never solved or logged in are not in the backup. Moving them
   means reading the bot-heavy `user` records once, before the switch.
-- OTLP tracing.
+- Workers tracing: on in the Worker config; the dashboard check is Kasper's.
 - PostHog via `waitUntil`, with the `/ph` proxy kept. Done: `puzzle_solved`,
   `hint_requested` (a new spend only) and `tutorial_completed` (once per player)
   (`server/analytics.ts`, `POSTHOG_API_KEY` in previews and production, events
@@ -336,8 +336,8 @@ The only step after step 0 that touches production. See
   doesn't promise the call didn't run, so retrying writes is pending a decision.
   `/highscore?period=all` answered 500 once as a new version went live, then
   200; the logs haven't confirmed the restart as the cause.
-- From step 6: PostHog and OTLP tracing. Early Hints are built; the zone setting
-  is Kasper's.
+- From step 6: PostHog and Workers tracing. Early Hints are built; the zone
+  setting is Kasper's.
 - On the Deno app: read-only mode, with logging in still allowed, and a `/sw.js`
   that can unregister the new app's service worker ([rollback](#rollback)).
 - Kasper's call on players who never solved or logged in (step 6, open).
@@ -492,7 +492,8 @@ while Deno Deploy runs (until ~April 2027).
 
 The new app's service worker stays on players' devices after a switch back, and
 would go on serving its cached pages on `skub.app`. So turn on the Deno app's
-removing `/sw.js` with the DNS change: the browser picks it up on the next
+removing `/sw.js` (set `REMOVE_SW=1` in the Deno Deploy console, unset it to
+turn it off) with the DNS change: the browser picks it up on the next
 navigation, and it unregisters itself and clears the caches. Solves still
 waiting on a device stay there, and are sent when the player next opens the new
 app.

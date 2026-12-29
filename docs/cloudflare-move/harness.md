@@ -39,7 +39,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 | [Offline e2e](#offline-e2e)                                                                      | 5        |
 | [Deno cookie fixtures](#deno-cookie-fixtures)                                                    | 2        |
 | [Cookie continuity check](#cookie-continuity-check)                                              | before 7 |
-| [OTLP export](#otlp-export)                                                                      | 6        |
+| [Workers tracing](#workers-tracing)                                                              | 6        |
 | [Read-only mode on the Deno app](#read-only-mode-on-the-deno-app)                                | before 7 |
 | [Dev-only authoring integration](#dev-only-authoring-integration)                                | 4        |
 
@@ -374,14 +374,15 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **When:** step 5.
 - **Done when:** every scenario passes on the preview.
 
-## OTLP export
+## Workers tracing
 
-- **What:** Workers OTLP export (HTTP/JSON) to an external backend (open).
-  PostHog accepts logs only, not traces.
+- **What:** Cloudflare's built-in Workers tracing, switched on in the Worker
+  config. No external backend, no `@opentelemetry/api`.
 - **Why:** off Deno Deploy, `@opentelemetry/api` silently no-ops. The perf work
   reads these traces.
 - **When:** step 6.
-- **Done when:** a page request and a solve show up as traces with their spans.
+- **Done when:** a page request and a solve show up as traces with their spans
+  in the Cloudflare dashboard.
 
 ## Read-only mode on the Deno app
 

@@ -11,7 +11,7 @@ import type { Move, Puzzle } from "@/game/types.ts";
 export const SCORE_KINDS = ["solve", "perfect", "first"] as const;
 export type ScoreKind = (typeof SCORE_KINDS)[number];
 
-const STAR_KINDS = ["solve", "perfect"] as const;
+export const STAR_KINDS = ["solve", "perfect"] as const;
 
 /** A kind that is a star; first is the pioneer mark, never among the stars. */
 export type StarKind = (typeof STAR_KINDS)[number];
@@ -87,10 +87,8 @@ export function getUrlStars(
  */
 export function getImportedScore(
   puzzle: Pick<Puzzle, "minMoves">,
-  solve: { moves: number; isFirst: boolean; flash: boolean },
+  solve: { moves: number; isFirst: boolean },
 ): Score {
-  if (solve.flash) return { stars: ["solve"], pioneer: false };
-
   const stars: StarKind[] = ["solve"];
   if (solve.moves <= puzzle.minMoves) stars.push("perfect");
   const pioneer = solve.isFirst && solve.moves <= puzzle.minMoves + 2;

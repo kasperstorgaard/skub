@@ -215,10 +215,10 @@ difference), and design.md and rollout.md where it changes what they say.
    highest level solved, with its moves and stars there; the rebuild from the
    store follows. About 4–8.
 8. **History lands on a level.** Lands with the KV import (rollout step 6). A
-   full solve is stored with the authored level. A Flash solve is stored without
-   one, and `getSolveLevel` places it, so no mapper is needed. The per-level
-   all-time rows follow from the outbox. The import sets `tutorialDone` for a
-   player who had a skill level; solves cover the rest by themselves.
+   full solve is stored with the authored level; the import leaves Flash solves
+   out (decision 95). The per-level all-time rows follow from the outbox. The
+   import sets `tutorialDone` for a player who had a skill level; solves cover
+   the rest by themselves.
 9. **A puzzle plays at a level.** `?level=` replaces `?variant=flash` across the
    puzzle page, the solve descriptor and queued solve, the celebration and name
    dialogs, and the e2e helpers. From here until PR 12, the Flash switch lands
@@ -261,10 +261,10 @@ difference), and design.md and rollout.md where it changes what they say.
     their e2e. Mostly deletion. It leaves no level control in the toolbar: a
     player changes level by opening the puzzle again (until
     [A rolling level](#a-rolling-level), decision 76). Landed. `?variant=flash`,
-    stored Flash solves stay, each one ordinary star (decision 93); the
-    Flash-to-level mapping (`getFlashLevel`, `getOfferedFlashLevel`) went with
-    its only caller, so item 10 brings the mapper back: it redirects
-    `?variant=flash` to its level. About 4.
+    the import leaves stored Flash solves out (decision 95); the Flash-to-level
+    mapping (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller,
+    so item 10 brings the mapper back: it redirects `?variant=flash` to its
+    level. About 4.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. Landed. About 8.
 14. **Hard mode on the profile page.** The switch. Landed. About 4.
