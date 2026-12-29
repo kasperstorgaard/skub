@@ -9,6 +9,8 @@ export type ServerEnv = {
   importSecret: string | undefined;
   /** Set in previews and production, and only once the variable is: unset, analytics is a no-op. */
   posthogApiKey: string | undefined;
+  /** How many players claim a path: the build variable when a positive integer, else 1. */
+  pioneerPathLimit: number;
   /** Cookies are Secure everywhere but development. */
   secure: boolean;
 };
@@ -43,6 +45,7 @@ export function resolveAppEnvironment(raw: {
  * @param raw.e2eSecret - the `E2E_SECRET` Worker secret; dropped in production
  * @param raw.importSecret - the `IMPORT_SECRET` Worker secret, usually unset
  * @param raw.posthogApiKey - the `POSTHOG_API_KEY` build variable; dropped in development
+ * @param raw.pioneerPathLimit - the `PIONEER_PATH_LIMIT` build variable; production only
  * @throws outside development when the secret is missing; it never falls back to the dev key
  */
 export function resolveEnv(raw: {
@@ -52,6 +55,7 @@ export function resolveEnv(raw: {
   e2eSecret?: string;
   importSecret?: string;
   posthogApiKey?: string;
+  pioneerPathLimit?: string;
 }): ServerEnv {
   const appEnvironment = resolveAppEnvironment(raw);
 
@@ -62,6 +66,7 @@ export function resolveEnv(raw: {
       e2eSecret: raw.e2eSecret || undefined,
       importSecret: raw.importSecret || undefined,
       posthogApiKey: undefined,
+      pioneerPathLimit: 1,
       secure: false,
     };
   }
@@ -75,6 +80,16 @@ export function resolveEnv(raw: {
       appEnvironment === "preview" ? raw.e2eSecret || undefined : undefined,
     importSecret: raw.importSecret || undefined,
     posthogApiKey: raw.posthogApiKey || undefined,
+    pioneerPathLimit:
+      appEnvironment === "production"
+        ? parsePathLimit(raw.pioneerPathLimit)
+        : 1,
     secure: true,
   };
+}
+
+/** A positive whole number; anything else is the default, one. */
+function parsePathLimit(value: string | undefined): number {
+  const limit = Number(value);
+  return Number.isInteger(limit) && limit >= 1 ? limit : 1;
 }

@@ -10,9 +10,9 @@ export function gzippedKb(text: string | Uint8Array): number {
   return gzipSync(text).length / 1024;
 }
 
-/** Astro hashes asset names (`index.DlDiAXv5.css`); the entry is the `index` chunk, or the `layout` chunk once pages share it. */
+/** Astro hashes asset names (`index.DlDiAXv5.css`); the entry is the `index` chunk, or the `layout` (`styles`, once its URL is imported) chunk once pages share it. */
 export function isEntryCss(path: string): boolean {
-  return /(^|\/)(index|layout)\.[\w-]+\.css$/.test(path);
+  return /(^|\/)(index|layout|styles)\.[\w-]+\.css$/.test(path);
 }
 
 export function findUnresolvedVars(css: string, source: string): string[] {

@@ -177,10 +177,11 @@ and the [spike](spikes/entity-dos.md).
   One store accessor reaches all of them; page and route code never names an
   object.
 - **Solve:** one transaction in the PuzzleDO, in one synchronous turn: decide
-  the path claim (no non-Flash solution on that path at the level yet), compute
-  the solve's stars with the existing `game/` score functions, then one insert
-  with the final values (unique on the client-made id, `ON CONFLICT DO NOTHING`,
-  never `INSERT OR IGNORE`, which swallows NOT NULL violations), flagged for the
+  the path claim (fewer than `PIONEER_PATH_LIMIT` claims on that path at the
+  level, one when unset, counted in the same transaction), compute the solve's
+  stars with the existing `game/` score functions, then one insert with the
+  final values (unique on the client-made id, `ON CONFLICT DO NOTHING`, never
+  `INSERT OR IGNORE`, which swallows NOT NULL violations), flagged for the
   outbox, and arm the alarm (no awaited `getAlarm` first). The claim is decided
   once and stored on the row, never recomputed: the `first` star is an event the
   player saw. A new path earns it within 1 move of the level's moves left. Stars
@@ -585,7 +586,12 @@ was.
   and each puzzle's path groups. A solve is visible on the next read.
 - They add the viewer's own row (from cookies) or solutions (a direct PuzzleDO
   read).
-- Early Hints for CSS and fonts.
+- Early Hints for CSS and fonts: middleware sets a `Link: rel=preload` header on
+  200 HTML pages, naming the build's own stylesheet and the font (`?url`
+  imports, never typed). Not the theme stylesheet: the edge caches the hint per
+  URL, so only what is the same for every player is hinted. The edge replays it
+  as a 103 from the second request on; needs Early Hints on in the zone, so it
+  can't be seen on `workers.dev`.
 - **The next page loads ahead**
   ([decision 79](decisions.md#79-the-service-worker-loads-the-next-page-ahead)):
   when a link is hovered or touched, the page tells the service worker, which

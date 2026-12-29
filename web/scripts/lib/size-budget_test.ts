@@ -14,6 +14,11 @@ test("isEntryCss accepts the stylesheet pages share through the layout", () => {
   assertEquals(result, true);
 });
 
+test("isEntryCss accepts the shared stylesheet named for its URL import", () => {
+  const result = isEntryCss("assets/_astro/styles.DJulBHRQ.css");
+  assertEquals(result, true);
+});
+
 test("isEntryCss rejects a theme stylesheet", () => {
   const result = isEntryCss("assets/_astro/skub.DUdIhgHj.css");
   assertEquals(result, false);
