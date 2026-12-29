@@ -108,12 +108,10 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
 </Layout>
 
 <script>
-  import { openAsModal } from "@/lib/modal-dialog";
-
-  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
-
   // The replay's dialog is invisible until it fades in: it takes no focus before
   document.querySelectorAll<HTMLDialogElement>("dialog[data-replay]").forEach((dialog) => {
+    // Already faded in: `animationend` won't come again
+    if (getComputedStyle(dialog).opacity === "1") return;
     dialog.inert = true;
     dialog.addEventListener("animationend", (event) => {
       if (event.target === dialog) dialog.inert = false;
