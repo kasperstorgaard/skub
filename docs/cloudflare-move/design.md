@@ -385,8 +385,9 @@ Spike: [offline-sw](spikes/offline-sw.md).
   stores it.
 - **Puzzle files:** `/api/puzzles/<slug>` is what a board is made from: the same
   for every player and build, released puzzles only. The device keeps them in
-  one cache that every build shares, fetched once and never again, as a released
-  puzzle doesn't change. The cache's name carries the file's shape.
+  one cache that every build shares, and fetched once per cache name. Changing
+  the file's shape or a shipped puzzle's file means bumping the name's version:
+  the new worker drops the old cache and the puzzles are saved again.
 - **Offline puzzle page:** one document for any puzzle URL. In the browser it
   takes the puzzle from the address, reads its file and shows the board the
   address describes, with the player's name and results as the page carries

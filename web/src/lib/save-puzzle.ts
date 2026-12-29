@@ -1,6 +1,6 @@
 import { getPuzzleFileHref, PUZZLE_CACHE } from "@/lib/offline.ts";
 
-/** Keeps a puzzle's file on the device; a saved one never changes. Rejects without a connection. */
+/** Keeps a puzzle's file on the device; a saved one isn't fetched again. Rejects without a connection. */
 export async function savePuzzle(slug: string) {
   const cache = await caches.open(PUZZLE_CACHE);
   const href = getPuzzleFileHref(slug);

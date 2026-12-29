@@ -98,7 +98,7 @@ test("getStartLength() leaves 5 moves of a 7-move puzzle at easy", () => {
   assertEquals(result, 2);
 });
 
-test("getStartLength() leaves 6 moves of a 8-move puzzle at easy", () => {
+test("getStartLength() leaves 6 moves of an 8-move puzzle at easy", () => {
   const result = getStartLength(8, "easy");
 
   assertEquals(result, 2);
