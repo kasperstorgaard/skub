@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { addUserCookie, seedUser, uniqueName } from "../../../e2e/helpers.ts";
 
-for (const path of ["/highscore", "/profile"]) {
+for (const path of ["/", "/highscore", "/profile"]) {
   test(`a player sends feedback about the game from ${path} and is thanked`, async ({
     page,
     context,
