@@ -44,19 +44,14 @@ export function placeAllTimeViewer(
   return isListed || getTotalScore(viewer.userScore) <= 0 ? null : viewer;
 }
 
-const BREAKDOWN = [
-  { kind: "solve", label: "Solved" },
-  { kind: "perfect", label: "Perfect" },
-  { kind: "first", label: "Pioneer" },
-] as const;
-
-/** What a score is made of, in order, without the empty kinds; Flash counts as Solved. */
-export function getBreakdown(
-  userScore: UserScore,
-): { label: string; count: number }[] {
-  const counts = { ...userScore, solve: userScore.solve + userScore.flash };
-  return BREAKDOWN.map(({ kind, label }) => ({
-    label,
-    count: counts[kind],
-  })).filter(({ count }) => count > 0);
+/**
+ * What a score is made of: its stars, Flash among them, and its pioneers. A
+ * point is 50 for either, so a row adds up to its points.
+ */
+export function getRowCounts(userScore: UserScore): {
+  stars: number;
+  pioneers: number;
+} {
+  const { solve, perfect, flash, first } = userScore;
+  return { stars: solve + perfect + flash, pioneers: first };
 }
