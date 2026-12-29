@@ -72,35 +72,39 @@ const { onboardingLevel } = recommendedPuzzle;
     </div>
 
     <div class="grid content-start gap-fl-2">
-      <ul class="grid grid-cols-[repeat(2,1fr)] gap-fl-4 list-none pl-0">
-        <li class="list-none pl-0 min-w-0">
-          <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} />
+      {/* Two shared rows keep the cards level; no row gap, so an empty top row takes no space */}
+      <ul class="grid grid-cols-[repeat(2,1fr)] gap-x-fl-4 list-none pl-0">
+        <li class="grid row-span-2 grid-rows-subgrid list-none pl-0 min-w-0">
+          <div class="row-start-2">
+            <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} />
+          </div>
         </li>
 
-        <li class="list-none pl-0 min-w-0">
-          {!tutorialDone && <TutorialCard />}
-          {tutorialDone && (
-            <PuzzleCard
-              puzzle={recommendedPuzzle}
-              tagline={onboardingLevel ? getOnboardingLabel(onboardingLevel) : "Random puzzle"}
-              score={onboardingLevel ? undefined : progress.score[recommendedPuzzle.slug]}
-            />
+        <li class="grid row-span-2 grid-rows-subgrid list-none pl-0 min-w-0">
+          {/* Offline there is one stored Home, with one puzzle */}
+          {tutorialDone && !onboardingLevel && (
+            <a href={`/?not=${recommendedPuzzle.slug}`} class="icon-btn row-start-1 justify-self-end mb-fl-2 in-data-offline:hidden" aria-label="Shuffle" title="Shuffle">
+              <Icon icon={Shuffle} />
+            </a>
           )}
+          <div class="row-start-2">
+            {!tutorialDone && <TutorialCard />}
+            {tutorialDone && (
+              <PuzzleCard
+                puzzle={recommendedPuzzle}
+                tagline={onboardingLevel ? getOnboardingLabel(onboardingLevel) : "Random puzzle"}
+                score={onboardingLevel ? undefined : progress.score[recommendedPuzzle.slug]}
+              />
+            )}
+          </div>
         </li>
       </ul>
 
-      {/* Each under its card and as wide on a phone, or stacked where that is too narrow */}
-      <div class="grid grid-cols-[repeat(auto-fill,minmax(max(8.5rem,40%),1fr))] gap-x-fl-4 gap-y-fl-2">
+      {/* Under the first card, and as wide on a phone */}
+      <div class="grid grid-cols-2 gap-x-fl-4">
         <a href="/puzzles" class="btn lg:place-self-start max-lg:min-w-0 max-lg:px-2 max-lg:text-2" data-size="lg">
           All puzzles <Icon icon={ArrowRight} />
         </a>
-
-        {/* Offline there is one stored Home, with one puzzle */}
-        {tutorialDone && !onboardingLevel && (
-          <a href={`/?not=${recommendedPuzzle.slug}`} class="btn lg:place-self-start max-lg:min-w-0 max-lg:px-2 max-lg:text-2 in-data-offline:hidden" data-size="lg" data-variant="quiet">
-            <Icon icon={Shuffle} /> Shuffle
-          </a>
-        )}
       </div>
     </div>
 
