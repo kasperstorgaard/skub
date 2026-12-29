@@ -4,12 +4,11 @@ import { Icon } from "@/components/icon.tsx";
 import { ArrowRight } from "@/components/icons/arrow-right.ts";
 import { ChatCircleDots } from "@/components/icons/chat-circle-dots.ts";
 import { Ranking } from "@/components/icons/ranking.ts";
+import { SolveMarks } from "@/components/solve-marks.tsx";
 import { SolvedDismiss } from "@/components/solved-dismiss.tsx";
-import { Stars } from "@/components/stars.tsx";
 import type { CelebrationAction } from "@/game/celebration.ts";
 import type { Level } from "@/game/levels.ts";
-import type { ScoreKind } from "@/game/score.ts";
-import type { Move } from "@/game/types.ts";
+import type { Move, Puzzle } from "@/game/types.ts";
 import {
   getCelebrationCloseHref,
   levelQuery,
@@ -19,7 +18,11 @@ import {
 type Props = {
   slug: string;
   href: string;
-  stars: ScoreKind[];
+  puzzle: Pick<Puzzle, "minMoves">;
+  /** This solve's moves, after the start: its stars and what a save posts. */
+  moves: Move[];
+  /** The server said this solve took a new path. */
+  isPioneer: boolean;
   isPerfect: boolean;
   /** A Flash solve: saved with `?variant=flash`. */
   flash?: boolean;
@@ -31,8 +34,8 @@ type Props = {
   nextHref: string;
   /** The player has rated this puzzle. */
   isRated: boolean;
-  /** Set when the solve isn't recorded yet: a form that posts it, in place of the stars. */
-  save?: { id: string; name: string; moves: Move[] };
+  /** Set when the solve isn't recorded yet: a form posts it. */
+  save?: { id: string; name: string };
 };
 
 function getRateHref(href: string) {
@@ -42,17 +45,17 @@ function getRateHref(href: string) {
   return url.href;
 }
 
-function getHeadline(isPerfect: boolean, stars: ScoreKind[]) {
+function getHeadline(isPerfect: boolean, isPioneer: boolean) {
   if (!isPerfect) return "Solved!";
-  return stars.includes("first") ? "Amazing!" : "Perfect!";
+  return isPioneer ? "Amazing!" : "Perfect!";
 }
 
 export function CelebrationDialog(props: Props) {
-  const { slug, href, stars, isPerfect, flash, level, action, isRated, save } =
-    props;
+  const { slug, href, puzzle, moves, isPioneer, flash, level, save } = props;
+  const { isPerfect, action, isRated } = props;
   // Rate holds the main slot until it's rated; then the link is enough
   const isRatePrimary = action === "rate" && !isRated;
-  const headline = getHeadline(isPerfect, stars);
+  const headline = getHeadline(isPerfect, isPioneer);
 
   return (
     <Dialog closeHref={save ? undefined : getCelebrationCloseHref(href)}>
@@ -60,16 +63,16 @@ export function CelebrationDialog(props: Props) {
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-fl-2 font-semibold text-text-1">{headline}</h2>
 
-          <Outcome
-            slug={slug}
-            flash={flash}
-            level={level}
-            stars={stars}
-            save={save}
+          <SolveMarks
+            puzzle={puzzle}
+            solve={{ moves, level: level ?? null, flash: !!flash }}
+            isPioneer={isPioneer}
           />
         </div>
 
         <p className="text-3 text-text-2">Thanks for playing. What's next?</p>
+
+        {save && <SaveForm {...{ slug, flash, level, moves, save }} />}
       </div>
 
       {/* No way out while the solve is unrecorded */}
@@ -128,19 +131,12 @@ function SecondAction({
   );
 }
 
-type OutcomeProps = Pick<Props, "slug" | "flash" | "level" | "stars" | "save">;
+type SaveFormProps = Pick<Props, "slug" | "flash" | "level" | "moves"> & {
+  save: NonNullable<Props["save"]>;
+};
 
-// The stars once the solve is recorded; until then the form that records it.
-function Outcome({ slug, flash, level, stars, save }: OutcomeProps) {
-  if (!save) {
-    return (
-      <Stars
-        kinds={stars}
-        className="shrink-0 text-[calc(var(--text-fl-2)*1.25)]"
-      />
-    );
-  }
-
+// Records a solve the server doesn't have yet.
+function SaveForm({ slug, flash, level, moves, save }: SaveFormProps) {
   return (
     <form
       action={`/puzzles/${slug}${variantQuery({ flash, level })}`}
@@ -148,7 +144,7 @@ function Outcome({ slug, flash, level, stars, save }: OutcomeProps) {
     >
       <input type="hidden" name="name" value={save.name} />
       <input type="hidden" name="id" value={save.id} />
-      <input type="hidden" name="moves" value={JSON.stringify(save.moves)} />
+      <input type="hidden" name="moves" value={JSON.stringify(moves)} />
       <button className="btn" type="submit">
         Save solve
       </button>

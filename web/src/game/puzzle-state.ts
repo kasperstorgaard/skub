@@ -2,7 +2,6 @@ import { getFeedbackStep, type FeedbackStep } from "@/game/actions/feedback.ts";
 import { isLooped, isValidSolution, resolveMoves } from "@/game/board.ts";
 import { getLevelStart } from "@/game/level-start.ts";
 import { getPlayedLevel, type Level } from "@/game/levels.ts";
-import type { ScoreKind } from "@/game/score.ts";
 import { decodeMoves } from "@/game/strings.ts";
 import type { Board, Move, Puzzle } from "@/game/types.ts";
 import {
@@ -142,13 +141,14 @@ export type PuzzleState =
   | { kind: "name" }
   /** The level picker: asked for by `?dialog=level`, or on a bare URL. */
   | { kind: "pick"; closable: boolean }
-  /** `save`: the URL doesn't say the solve is recorded. */
-  | { kind: "celebrate"; stars: ScoreKind[]; save: boolean };
+  /**
+   * `save`: the URL doesn't say the solve is recorded. `isPioneer`: the server
+   * said, in the URL, that this solve took a new path.
+   */
+  | { kind: "celebrate"; save: boolean; isPioneer: boolean };
 
 type StatePlayer = {
   name: string | null;
-  /** The stars earned on this puzzle. */
-  stars: ScoreKind[];
 };
 
 /**
@@ -177,7 +177,8 @@ export function getPuzzleState(
     if (!player.name) return { kind: "name" };
     if (url.searchParams.get("closed") === "1") return { kind: "play" };
     const save = url.searchParams.get("saved") !== "1";
-    return { kind: "celebrate", stars: player.stars, save };
+    const isPioneer = url.searchParams.get("pioneer") === "1";
+    return { kind: "celebrate", save, isPioneer };
   }
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };
   const { choice } = play;

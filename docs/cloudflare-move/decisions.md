@@ -1349,8 +1349,9 @@ design in [design.md](design.md).
   cookie at two bytes per puzzle and the pages as they are.
 - **Amended 2026-12-25:** the level is stored but not shown, on the board or on
   cards, until a design works (levels.md, Non-goals).
-- **Amended by [74](#74-stars-reward-the-harder-levels):** a puzzle's best stars
-  count, not the highest level's, with the moves of the solve that earned them.
+- **Superseded in part by [74](#74-stars-reward-the-harder-levels):** a puzzle's
+  best stars count, not the highest level's, with the moves of the solve that
+  earned them.
 - **Amended by [76](#76-the-level-is-a-rolling-preference):** the board names
   the level on a button that switches it. Cards still don't.
 
@@ -1756,3 +1757,17 @@ design in [design.md](design.md).
 - **Why:** Kasper asked for a longer search over the undo copy. Of the 501
   positions one wrong move in that 500k states missed, 2M finds 395 and peaks
   near 100 MB.
+
+## 91. "Solved!" shows the solve just made
+
+- **Date:** 2026-12-29
+- **Decision:** the "Solved!" dialog, and the name form before it, show the
+  stars of the solve just made, worked out from the URL's level and moves: the
+  same with and without JS, offline, after a reload and before a save. Pioneer
+  is not one of them: it has its own icon beside them, shown where the landing
+  after a save says so (`?pioneer=1`). It is cosmetic, so a typed URL may lie. A
+  repeat of a path under a new solve earns nothing new and shows no pioneer.
+  Cards, the board button and the profile keep the puzzle's best.
+- **Alternatives:** the puzzle's best stars, from the progress cookie.
+- **Why:** Kasper: the dialog is about what you just did, and being first is a
+  pioneer thing, not a stars thing.

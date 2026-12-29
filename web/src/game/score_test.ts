@@ -7,10 +7,11 @@ import {
   encodeScoreKinds,
   getHighscore,
   getHighscoreRank,
+  getImportedScore,
   getProgressScore,
   getSolveScore,
   getTotalScore,
-  withEarned,
+  getUrlStars,
 } from "@/game/score.ts";
 
 // A 7-move puzzle: perfect is 7.
@@ -38,10 +39,10 @@ test("getSolveScore() gives a minimum-moves solve perfect on top of solve", () =
   );
 });
 
-test("getSolveScore() gives a new path two moves past minimum first", () => {
+test("getSolveScore() gives a new path one move past minimum first", () => {
   assertEquals(
     getSolveScore(puzzle, "medium", {
-      moves: 9,
+      moves: 8,
       isNewPath: true,
       flash: false,
     }),
@@ -49,10 +50,10 @@ test("getSolveScore() gives a new path two moves past minimum first", () => {
   );
 });
 
-test("getSolveScore() gives a new path three moves past minimum just solve", () => {
+test("getSolveScore() gives a new path two moves past minimum just solve", () => {
   assertEquals(
     getSolveScore(puzzle, "medium", {
-      moves: 10,
+      moves: 9,
       isNewPath: true,
       flash: false,
     }),
@@ -102,9 +103,9 @@ test("getSolveScore() gives an easy solve of a 10-move puzzle in 7 moves just so
   assertEquals(result, ["solve"]);
 });
 
-test("getSolveScore() gives a new path 2 moves past an easy level's moves left first", () => {
+test("getSolveScore() gives a new path 1 move past an easy level's moves left first", () => {
   const result = getSolveScore({ minMoves: 10 }, "easy", {
-    moves: 8,
+    moves: 7,
     isNewPath: true,
     flash: false,
   });
@@ -112,9 +113,9 @@ test("getSolveScore() gives a new path 2 moves past an easy level's moves left f
   assertEquals(result, ["solve", "first"]);
 });
 
-test("getSolveScore() gives a new path 3 moves past an easy level's moves left just solve", () => {
+test("getSolveScore() gives a new path 2 moves past an easy level's moves left just solve", () => {
   const result = getSolveScore({ minMoves: 10 }, "easy", {
-    moves: 9,
+    moves: 8,
     isNewPath: true,
     flash: false,
   });
@@ -132,19 +133,32 @@ test("getSolveScore() gives a medium solve of a 9-move puzzle in 7 moves perfect
   assertEquals(result, ["solve", "perfect"]);
 });
 
-test("withEarned() keeps a first solution over a perfect one", () => {
-  assertEquals(withEarned(["solve", "first"], ["solve", "perfect"]), [
-    "solve",
-    "first",
-  ]);
+test("getImportedScore() keeps the first of a solve two moves past minimum", () => {
+  const result = getImportedScore(puzzle, {
+    moves: 9,
+    isFirst: true,
+    flash: false,
+  });
+
+  assertEquals(result, ["solve", "first"]);
 });
 
-test("withEarned() swaps Flash for solve, keeping three kinds at most", () => {
-  assertEquals(withEarned(["flash"], ["solve", "perfect", "first"]), [
-    "solve",
-    "perfect",
-    "first",
-  ]);
+test("getUrlStars() gives a shortest solve on the URL's level perfect", () => {
+  const result = getUrlStars(
+    { minMoves: 1 },
+    {
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      level: "hard",
+      flash: false,
+    },
+  );
+
+  assertEquals(result, ["solve", "perfect"]);
 });
 
 test("getTotalScore() gives 50 points a star", () => {

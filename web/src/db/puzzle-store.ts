@@ -9,7 +9,11 @@ import {
   type PathSolution,
   type PathSummary,
 } from "@/game/path-list.ts";
-import { getSolveScore, type ScoreKind } from "@/game/score.ts";
+import {
+  getImportedScore,
+  getSolveScore,
+  type ScoreKind,
+} from "@/game/score.ts";
 import {
   decodeMoves,
   encodeMoves,
@@ -103,10 +107,8 @@ export type SolveResult = {
   isNew: boolean;
   /** This solve claimed its path. */
   isNewPath: boolean;
-  /** This solve's stars, for the celebration. */
+  /** This solve's stars, for the progress cookie. */
   stars: ScoreKind[];
-  /** The player's best stars on the puzzle, for the score cookie. */
-  score: ScoreKind[];
 };
 
 type StoredSolution = { id: string; claimed: number } & Record<
@@ -119,7 +121,7 @@ type StoredSolution = { id: string; claimed: number } & Record<
  * `exec`: the caller wraps it in `transactionSync` and arms the alarm.
  */
 export function solve(exec: Exec, input: SolveInput): SolveResult {
-  const { id, playerId, flash, puzzle } = input;
+  const { id, flash, puzzle } = input;
   const level = flash ? null : input.level;
   // Scored and claimed from after the level's start; a Flash solve is whole.
   const played = flash
@@ -143,7 +145,6 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
       isNew: true,
       isNewPath: claimed,
       stars,
-      score: bestStars(exec, playerId, input.level),
     };
   }
 
@@ -161,7 +162,6 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
           isNewPath: false,
           flash,
         }),
-    score: bestStars(exec, playerId, input.level),
   };
 }
 
@@ -264,9 +264,9 @@ function importSolve(
   // A full solve has the puzzle's own level, which has no start to leave out.
   const path = getCanonicalMoveKey(moves);
   // `first` is the old app's: the player has already seen it.
-  const stars = getSolveScore(puzzle, level ?? getLevel(puzzle.minMoves), {
+  const stars = getImportedScore(puzzle, {
     moves: moves.length,
-    isNewPath: isFirst,
+    isFirst,
     flash,
   });
   // One each: under a shared id, a second solve of a path would be dropped
@@ -371,21 +371,6 @@ function findSolution(
     id,
   ).toArray();
   return stored;
-}
-
-/**
- * A player's best stars on this puzzle at a level: their best single
- * solution's. Flash solves count until Flash goes.
- */
-function bestStars(exec: Exec, playerId: string, level: Level): ScoreKind[] {
-  const [best] = exec<Record<ScoreKind, number>>(
-    `SELECT solve, perfect, first, flash FROM solution
-     WHERE player_id = ? AND (level = ? OR flash = 1)
-     ORDER BY rank DESC LIMIT 1`,
-    playerId,
-    level,
-  ).toArray();
-  return fromStarFlags(best);
 }
 
 export type FeedbackInput = Rating & {

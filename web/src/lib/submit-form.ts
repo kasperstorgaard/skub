@@ -1,8 +1,8 @@
 /** Where a submitted write ended up: its result page, or the device's queue. */
 export type SubmitResult =
   | { kind: "landed"; href: string }
-  /** `answered` settles when it is sent: whether the server took it. */
-  | { kind: "queued"; answered: Promise<boolean> };
+  /** `answered` settles when it is sent: where that landed, false when refused. */
+  | { kind: "queued"; answered: Promise<string | false> };
 
 // Tunnels hang rather than fail: past this, a write counts as offline
 const TIMEOUT = 5000;

@@ -11,7 +11,7 @@ import { getFeedbackCloseHref, getFeedbackSource, getFeedbackStep } from "@/game
 import { getOfferedFlashLevel, getPlayedLevel, getSolutionsLevel, getSolutionsTabs, isAboveLevel } from "@/game/levels.ts";
 import { getOldSolutionsHref } from "@/game/old-link.ts";
 import { listOwnPaths, selectPaths } from "@/game/path-list.ts";
-import { isSolved } from "@/game/progress.ts";
+import { getTopSolvedLevel, isSolved } from "@/game/progress.ts";
 import { getLevelParam, levelQuery } from "@/game/url.ts";
 import Layout from "@/layouts/layout.astro";
 import { getNextHref } from "@/server/next-href.ts";
@@ -35,7 +35,7 @@ if (oldLink) return Astro.redirect(oldLink, 303);
 const store = puzzleStore(slug!);
 const readOwnFlash = () => store.readOwnFlashPaths(id, flashStart!.length);
 const asked = getLevelParam(Astro.url.searchParams);
-const solved = progress.levels[slug!];
+const solved = getTopSolvedLevel(progress.bests[slug!]);
 // The cookie marks Flash solves only until a level is solved; past that, only the store knows.
 const mayOutrank = !asked && flashLevel && solved && isAboveLevel(flashLevel, solved);
 const earlyFlash = mayOutrank ? await readOwnFlash() : undefined;

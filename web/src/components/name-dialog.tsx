@@ -1,13 +1,15 @@
 import { DialogActions } from "@/components/dialog-actions.tsx";
 import { Dialog } from "@/components/dialog.tsx";
 import { DISMISS } from "@/components/dismiss.ts";
+import { SolveMarks } from "@/components/solve-marks.tsx";
 import type { Level } from "@/game/levels.ts";
-import type { Move } from "@/game/types.ts";
+import type { Move, Puzzle } from "@/game/types.ts";
 import { variantQuery } from "@/game/url.ts";
 
 export type NameSubmitEvent = SubmitEvent & { currentTarget: HTMLFormElement };
 
 type Props = {
+  puzzle: Pick<Puzzle, "minMoves">;
   slug: string;
   /** The solve's client-made id, minted when the form is rendered. */
   id: string;
@@ -25,6 +27,7 @@ type Props = {
 };
 
 export function NameDialog({
+  puzzle,
   slug,
   id,
   moves,
@@ -37,7 +40,7 @@ export function NameDialog({
   return (
     <Dialog>
       <div className="flex flex-col gap-fl-2 text-text-2">
-        <h2 className="text-fl-2 font-semibold text-text-1">Solved!</h2>
+        <SolvedTitle {...{ puzzle, moves, level, flash }} />
 
         <p>Pick a good name. Other players see it next to your solutions.</p>
       </div>
@@ -69,6 +72,21 @@ export function NameDialog({
         </button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+function SolvedTitle({
+  puzzle,
+  moves,
+  level = null,
+  flash = false,
+}: Pick<Props, "puzzle" | "moves" | "level" | "flash">) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="text-fl-2 font-semibold text-text-1">Solved!</h2>
+
+      <SolveMarks puzzle={puzzle} solve={{ moves, level, flash }} />
+    </div>
   );
 }
 

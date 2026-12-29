@@ -32,6 +32,14 @@ export class HomePage {
     return this.page.getByRole("link", { name: /quick puzzle/i });
   }
 
+  get randomPuzzleLink() {
+    return this.page.getByRole("link", { name: /random puzzle/i });
+  }
+
+  get shuffleLink() {
+    return this.page.getByRole("link", { name: "Shuffle", exact: true });
+  }
+
   get streak() {
     return this.page.getByRole("group", { name: "Streak" });
   }
