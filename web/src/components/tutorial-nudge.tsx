@@ -11,7 +11,7 @@ export function TutorialNudge() {
         puck <PieceIcon piece="puck" /> mid-slide
       </p>
 
-      <a href={TUTORIAL_PATH} className="btn" data-variant="quiet">
+      <a href={TUTORIAL_PATH} className="btn">
         Learn the basics
       </a>
     </Cta>
