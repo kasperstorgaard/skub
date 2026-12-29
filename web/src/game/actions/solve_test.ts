@@ -268,3 +268,12 @@ test("getSavedHref lands on the solved board marked saved", () => {
 
   assertEquals(result, "/puzzles/karla?level=easy&saved=1");
 });
+
+test("getSavedHref says when the solve took a new path", () => {
+  const result = getSavedHref(
+    { slug: "karla", moves: [], level: "easy" },
+    { isPioneer: true },
+  );
+
+  assertEquals(result, "/puzzles/karla?level=easy&saved=1&pioneer=1");
+});

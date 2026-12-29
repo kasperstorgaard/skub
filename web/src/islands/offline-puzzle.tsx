@@ -15,7 +15,7 @@ import {
   getRememberedHref,
   type PlayState,
 } from "@/game/puzzle-state.ts";
-import { getOnboardingLabel } from "@/game/recommendation.ts";
+import { getOnboardingLabel } from "@/game/tutorial.ts";
 import { getBackLink, getStartOverHref } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import { showQueued } from "@/islands/show-queued.tsx";
@@ -29,7 +29,7 @@ import { submitForm } from "@/lib/submit-form.ts";
 
 type OfflinePuzzleProps = {
   name: string | null;
-  progress: Pick<PlayerProgress, "progress" | "score" | "levels" | "bests">;
+  progress: Pick<PlayerProgress, "progress" | "score" | "bests">;
   tutorialDone: boolean;
   /** The level last picked, on the day the page was fetched. */
   pickedLevel?: Level;
@@ -127,11 +127,12 @@ async function saveNamed(
  */
 function NameForm({
   url,
+  puzzle,
   slug,
   name,
   play,
   backHref,
-}: Pick<Found, "slug" | "name"> & {
+}: Pick<Found, "puzzle" | "slug" | "name"> & {
   url: URL;
   play: PlayState;
   backHref: string;
@@ -144,8 +145,7 @@ function NameForm({
     const { searchParams } = url;
     if (name || !play.solved || play.error) return;
     if (searchParams.has("saved") || searchParams.has("closed")) return;
-    const { moves, level } = play;
-    const solve = { slug, moves, level };
+    const solve = { ...play, puzzle, slug };
     const id = crypto.randomUUID();
 
     const ask = async (hasFailed = false) => {
@@ -209,7 +209,7 @@ function Play({
         error={<PuzzleError href={getStartOverHref(url.href)} />}
       />
 
-      <NameForm {...{ url, slug, name, play, backHref }} />
+      <NameForm {...{ url, puzzle, slug, name, play, backHref }} />
     </>
   );
 }

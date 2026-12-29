@@ -6,7 +6,7 @@ import type { Profile } from "@/server/cookies.ts";
 /** Where "Play one more" goes: the recommended puzzle, or home. */
 export async function getNextHref(
   profile: Pick<Profile, "tutorialDone">,
-  solved: Pick<PlayerProgress, "progress" | "levels" | "score">,
+  solved: Pick<PlayerProgress, "progress" | "bests" | "score">,
   picks: { daySet: string[]; current?: string },
 ): Promise<string> {
   try {

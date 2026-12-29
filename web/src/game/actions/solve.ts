@@ -80,12 +80,17 @@ export function getSolveHref(
   return `/puzzles/${action.slug}${query ? `?${query}` : ""}`;
 }
 
-/** Where a stored solve lands: the solved board, marked saved so it offers no save again. */
+/**
+ * Where a stored solve lands: the solved board, marked saved so it offers no
+ * save again, and pioneer where the store gave it that.
+ */
 export function getSavedHref(
   action: Pick<SolveAction, "slug" | "moves" | "level">,
+  { isPioneer = false } = {},
 ): string {
   const params = getSolveParams(action);
   params.set("saved", "1");
+  if (isPioneer) params.set("pioneer", "1");
   return `/puzzles/${action.slug}?${params}`;
 }
 

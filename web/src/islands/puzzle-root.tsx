@@ -1,14 +1,10 @@
 import { type Signal, useSignal } from "@preact/signals";
 import { clsx } from "clsx/lite";
-import type {
-  ComponentChildren,
-  ComponentProps,
-  RefObject,
-  VNode,
-} from "preact";
+import type { ComponentChildren, ComponentProps, VNode } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { useArrowKeys } from "@/client/keyboard.ts";
+import { useLiftInert } from "@/client/lift-inert.ts";
 import { replaceLocation, useLocation } from "@/client/location.ts";
 import {
   calculateMoveSpeed,
@@ -161,13 +157,6 @@ function Asides({
   );
 }
 
-/** The board can act now: lift the inert the page set for JS. */
-function useLiftInert(boardRef: RefObject<HTMLElement>) {
-  useEffect(() => {
-    if (boardRef.current) boardRef.current.inert = false;
-  }, []);
-}
-
 /**
  * Arrow keys slide the selected piece, a swipe the piece it starts on: the
  * move goes into the URL. The swipe's speed sets the slide's.
@@ -305,7 +294,10 @@ function useMoveAnimations(
   };
 }
 
-type AutosaveProps = Pick<PuzzleRootProps, "slug" | "name" | "keepsSolves">;
+type AutosaveProps = Pick<
+  PuzzleRootProps,
+  "slug" | "puzzle" | "name" | "keepsSolves"
+>;
 
 /** Waits for the slide and the ripple to play out, unless motion is reduced. */
 function waitForRipple({ destination }: Board) {
@@ -325,10 +317,11 @@ function waitForRipple({ destination }: Board) {
  * solve stays in place, and its dialog is returned.
  */
 function useAutosave(
-  { solved, moves, level, board }: PlayState,
-  { slug, name, keepsSolves }: AutosaveProps,
+  play: PlayState,
+  { slug, puzzle, name, keepsSolves }: AutosaveProps,
   isPreview = false, // a draft is never saved, nor reloaded
 ) {
+  const { solved, moves, board } = play;
   const [offlineDialog, setOfflineDialog] = useState<VNode>();
   const wasSolved = useRef(solved);
   useEffect(() => {
@@ -346,21 +339,19 @@ function useAutosave(
       location.replace(href);
     };
 
+    const solve = { ...play, puzzle, slug };
     const save = async () => {
       // No name yet: the server answers with the name form.
       if (!name) return land(location.href);
 
       try {
         const form = getSolveForm({ id: crypto.randomUUID(), name, moves });
-        const result = await submitForm(
-          getSolvePostHref({ slug, level }),
-          form,
-          { queue: keepsSolves },
-        );
+        const result = await submitForm(getSolvePostHref(solve), form, {
+          queue: keepsSolves,
+        });
         if (result.kind === "landed") return await land(result.href);
 
         await rippled;
-        const solve = { slug, moves, level };
         setOfflineDialog(await showQueued(solve, result.answered));
       } catch {
         // Unrecorded, the celebration offers to save it.

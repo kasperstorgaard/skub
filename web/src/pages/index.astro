@@ -7,11 +7,11 @@ import { Main } from "@/components/main.tsx";
 import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
 import { TutorialCard } from "@/components/tutorial-card.tsx";
-import { getOnboardingLabel, pickRecommendedPuzzle } from "@/game/recommendation.ts";
+import { pickRecommendedPuzzle } from "@/game/recommendation.ts";
 import { getProgressScore } from "@/game/score.ts";
 import { getStatCounts } from "@/game/stat-counts.ts";
 import { computeUserStats } from "@/game/streak.ts";
-import { isTutorialDone } from "@/game/tutorial.ts";
+import { getOnboardingLabel, isTutorialDone } from "@/game/tutorial.ts";
 import Layout from "@/layouts/layout.astro";
 import { AHEAD_HEADER } from "@/lib/offline.ts";
 import { getSeenStats, setSeenStats } from "@/server/cookies.ts";
@@ -74,7 +74,7 @@ const { onboardingLevel } = recommendedPuzzle;
 
       {/* Offline there is one stored Home, with one puzzle */}
       {tutorialDone && !onboardingLevel && !offlineCopy && (
-        <a href={`/?not=${recommendedPuzzle.slug}`} class="icon-btn shrink-0 in-data-offline:hidden" aria-label="Shuffle" title="Shuffle">
+        <a href={`/?not=${recommendedPuzzle.slug}`} class="icon-btn shrink-0 in-data-offline:hidden" data-shuffle aria-label="Shuffle" title="Shuffle">
           <Icon icon={Shuffle} />
         </a>
       )}
@@ -86,7 +86,7 @@ const { onboardingLevel } = recommendedPuzzle;
           <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} />
         </li>
 
-        <li class="list-none pl-0 min-w-0">
+        <li class="list-none pl-0 min-w-0" data-shuffle-card>
           {!tutorialDone && <TutorialCard />}
           {tutorialDone && (
             <PuzzleCard
@@ -114,3 +114,34 @@ const { onboardingLevel } = recommendedPuzzle;
     </div>
   )}
 </Layout>
+
+<script>
+  import { AHEAD_HEADER } from "@/lib/offline.ts";
+
+  // Swaps in the card the link's page has, without leaving this one
+  const shuffle = document.querySelector<HTMLAnchorElement>("a[data-shuffle]");
+  const listening = new AbortController();
+  let isShuffling = false;
+
+  shuffle?.addEventListener("click", async (event) => {
+    event.preventDefault();
+    if (isShuffling) return;
+    isShuffling = true;
+    const url = shuffle.href;
+    try {
+      // The stats in that page are never shown, so they are not marked seen
+      const response = await fetch(url, { headers: { [AHEAD_HEADER]: "1" }, signal: AbortSignal.timeout(5000) });
+      if (!response.ok) throw new Error(`${url}: ${response.status}`);
+      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      const href = page.querySelector("a[data-shuffle]")!.getAttribute("href")!;
+      const card = page.querySelector("[data-shuffle-card]")!;
+      document.querySelector("[data-shuffle-card]")!.replaceChildren(...card.childNodes);
+      shuffle.setAttribute("href", href);
+      history.replaceState(history.state, "", url);
+    } catch {
+      // The player may be leaving, so no navigating here: the link is a plain one from now on
+      listening.abort();
+    }
+    isShuffling = false;
+  }, { signal: listening.signal });
+</script>

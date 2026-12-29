@@ -4,6 +4,7 @@ import type { ComponentChildren, Ref } from "preact";
 import { BoardFallingPiece } from "@/components/board-falling-piece.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { X } from "@/components/icons/x.ts";
+import { InertUntilHydrated } from "@/components/inert-until-hydrated.tsx";
 import { PortalRings } from "@/components/portal-rings.tsx";
 import { getGrid, isPositionSame } from "@/game/board.ts";
 import { getGuides, type Guide } from "@/game/guides.ts";
@@ -124,7 +125,7 @@ export function Board(props: BoardProps) {
 
         <BoardPieces {...props} state={state} />
       </div>
-      <script dangerouslySetInnerHTML={{ __html: INERT_UNTIL_HYDRATED }} />
+      <InertUntilHydrated />
     </BoardSwipeRegion>
   );
 }
@@ -143,10 +144,6 @@ function getBoardGuides({
   const hint = decodeStateOrEmpty(href).hint?.move;
   return getGuides(board, { active, hint });
 }
-
-// With JS the board can't act until the island hydrates; the island lifts this
-const INERT_UNTIL_HYDRATED =
-  "document.currentScript.previousElementSibling.inert=true";
 
 /**
  * Wraps the board for touch swipes: a pointer-coarse region reaching `fl-4`
