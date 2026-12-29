@@ -646,16 +646,21 @@ was.
 Budgets, lower on low-end devices. Positions over the budget say "No hint
 available from here":
 
-| Use             | States | Cost                                                                                    |
-| --------------- | ------ | --------------------------------------------------------------------------------------- |
-| Hint, phone     | 500k   | ~0.6–1 s, ~40 MB on a phone; covers ~93% of start and off-track positions, all mid-game |
-| Hint, desktop   | 3M     | ~1.5–2 s, ~165 MB; ~99%                                                                 |
-| Editor, desktop | 3M     | ~1.5 s, ~160 MB                                                                         |
-| Editor, phone   | 1M     | ~70 MB                                                                                  |
+| Use             | States | Cost                                                                |
+| --------------- | ------ | ------------------------------------------------------------------- |
+| Hint, phone     | 2M     | ~1.5 s on a desktop core, a few times that on a phone; ~100 MB peak |
+| Hint, desktop   | 3M     | up to ~4 s; ~170 MB peak                                            |
+| Editor, desktop | 3M     | ~1.5 s, ~160 MB                                                     |
+| Editor, phone   | 500k   | ~40 MB                                                              |
 
-The server's no-JS budget is under Hint controls without JS above. The page also
-stops the worker after ~1.5 s, so slow devices give up on time rather than state
-count. The old 7M hint budget is dropped.
+The server's no-JS budget is under Hint controls without JS above. A hint's
+Worker is stopped after 5 s, so slow devices give up on time rather than state
+count. A hint shows after 3 s at the earliest; "No hint from here" can show
+sooner. The editor waits 60 s. The old 7M hint budget is dropped.
+
+With one wrong first move on a board of 7 moves or more, about 2% of positions
+are over the phone's state limit; a slow phone that hits 5 s first misses more
+([decision 90](decisions.md#90-a-hint-searches-longer-on-phones)).
 
 - **Big boards may fail.** The state key is exact only up to 8 pieces: Ulf (28
   pieces) hits the time stop and Nis (15) may get an approximate hint. Accepted
