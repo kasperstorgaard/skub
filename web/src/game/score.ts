@@ -67,15 +67,6 @@ export function getScoreRank(kinds: ScoreKind[]): number {
   );
 }
 
-/** The better of two solutions' kinds, in display order; the earlier on a tie. */
-export function withEarned(
-  earned: ScoreKind[],
-  kinds: ScoreKind[],
-): ScoreKind[] {
-  const best = getScoreRank(kinds) > getScoreRank(earned) ? kinds : earned;
-  return SCORE_KINDS.filter((kind) => best.includes(kind));
-}
-
 /**
  * Points per star: 150 at most per puzzle. Stars alone would make a week's
  * best 21; 1,050 reads like the high score it is.
