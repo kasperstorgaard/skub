@@ -248,10 +248,10 @@ test, the assertion, and why.
   replaces Deno's moves over shortest badge on every puzzle and the tutorial,
   and opens the picker at `?dialog=level` with the picked level checked where it
   plays the board, else the board's. It reads your best at the level until you
-  move, then the count. All three levels are offered, with your best under each;
-  one the puzzle lacks plays the board it equals. A solution's page has the same
-  frame with its moves alone (`solutions_test.ts`). No e2e covers picking from
-  the button.
+  move, then the count. All three levels are offered, the names alone; one the
+  puzzle lacks plays the board it equals. A solution's page has the same frame
+  with its moves alone (`solutions_test.ts`). No e2e covers picking from the
+  button.
 - Old links (levels item 10), new in web/: a puzzle URL with moves and no
   `?level=` 303s to the authored level, moves kept, and `?variant=flash` 303s to
   its level without them (`puzzle_test.ts`).

@@ -11,12 +11,8 @@ import {
 import type { UserStats } from "@/game/streak.ts";
 import { formatNumber } from "@/lib/format.ts";
 
-const STAR_LABELS = {
-  solve: "Solved",
-  perfect: "Perfect",
-  first: "Pioneer",
-} as const;
-const STAR_KINDS = ["solve", "perfect", "first"] as const;
+const EARNED_LABELS = { stars: "Stars", first: "Pathfinders" } as const;
+const EARNED_KINDS = ["stars", "first"] as const;
 
 type Props = {
   stats: Pick<UserStats, "currentStreak">;
@@ -30,7 +26,7 @@ type Props = {
 export function StatsSummary({ stats, userScore, seen, className }: Props) {
   const counts = getStatCounts(stats, userScore);
   const ups = seen ? getCountUps(counts, seen) : {};
-  const stars = STAR_KINDS.filter((kind) => counts[kind] > 0);
+  const earned = EARNED_KINDS.filter((kind) => counts[kind] > 0);
 
   return (
     <div
@@ -44,16 +40,16 @@ export function StatsSummary({ stats, userScore, seen, className }: Props) {
         <dt className="text-2 text-text-2">Streak</dt>
       </dl>
 
-      {stars.length > 0 && (
+      {earned.length > 0 && (
         <dl className="flex gap-fl-2 m-0 items-end">
-          {stars.map((kind) => (
+          {earned.map((kind) => (
             <div key={kind} className="flex flex-col">
               <Count
                 value={counts[kind]}
                 up={ups[kind]}
                 className="text-text-1"
               />
-              <dt className="text-2 text-text-2">{STAR_LABELS[kind]}</dt>
+              <dt className="text-2 text-text-2">{EARNED_LABELS[kind]}</dt>
             </div>
           ))}
         </dl>

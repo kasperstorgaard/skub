@@ -44,7 +44,7 @@ const COOKIES = {
   hint: { name: "hint_used", maxAge: DAY, httpOnly: false },
   // Signed `{day, slugs}`: the day's puzzles.
   daySet: { name: "day_set", maxAge: DAY, httpOnly: true },
-  // The stats Home last showed: "streak.solved.perfect.pioneer".
+  // The stats Home last showed: "streak.stars.pathfinders".
   seenStats: { name: "seen_stats", maxAge: YEAR, httpOnly: true },
 } as const;
 

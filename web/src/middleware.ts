@@ -1,6 +1,7 @@
 import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
 
+import { readWithRetry } from "@/db/retry.ts";
 import { auth, newPlayerId, player } from "@/db/store.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { buildProgress, mergeProgress } from "@/game/progress.ts";
@@ -57,9 +58,13 @@ async function identify(request: Request, secret: string) {
       userId,
     },
     {
-      findLegacySession: (id) => auth().findLegacySession(id),
+      findLegacySession: (id) =>
+        readWithRetry(auth, (stub) => stub.findLegacySession(id)),
       hasSession: async (playerId, id) =>
-        (await player(playerId).getSession(id)) !== null,
+        (await readWithRetry(
+          () => player(playerId),
+          (stub) => stub.getSession(id),
+        )) !== null,
       newPlayerId,
     },
   );
@@ -68,8 +73,10 @@ async function identify(request: Request, secret: string) {
 
 /** Both halves of the player's record, in one round trip. */
 function readRecord(playerId: string) {
-  const stub = player(playerId);
-  return Promise.all([stub.getProfile(), stub.readProgress()]);
+  return readWithRetry(
+    () => player(playerId),
+    (stub) => Promise.all([stub.getProfile(), stub.readProgress()]),
+  );
 }
 
 /**

@@ -10,7 +10,7 @@ const STAR_ORDER: ScoreKind[] = ["solve", "perfect"];
 const LABELS: Record<ScoreKind, string> = {
   solve: "Solved",
   perfect: "Perfect",
-  first: "Pioneer: first to find this path",
+  first: "Pathfinder: first to find this path",
 };
 
 // A touch slimmer than Phosphor's regular, and the gap the knock-out cuts.
@@ -21,15 +21,17 @@ type StarsProps = {
   /** Earned kinds. Nothing earned renders nothing. */
   kinds: ScoreKind[];
   className?: string;
+  /** Draws the stars in, rightmost first (celebration only). */
+  draw?: boolean;
 };
 
 /**
- * Earned stars in the theme's puck colour, then the pioneer mark, stacked with
+ * The pioneer mark, then earned stars in the theme's puck colour, stacked with
  * an overlap, each over the one to its right. Drawn right to left, so each star after the rightmost
  * cuts a gap out of the one behind in `--star-knockout`, which the container
  * sets to its own background; the page surface otherwise.
  */
-export function Stars({ kinds, className }: StarsProps) {
+export function Stars({ kinds, className, draw }: StarsProps) {
   if (kinds.length === 0) return null;
   const stars = kinds
     .filter((kind) => kind !== "first")
@@ -48,19 +50,19 @@ export function Stars({ kinds, className }: StarsProps) {
         className,
       )}
     >
-      {/* Right to left in the DOM, laid out reversed, so the left star is on top. */}
-      <span className="inline-flex flex-row-reverse justify-end items-center">
-        {stars.toReversed().map((kind) => (
-          <Star key={kind} />
-        ))}
-      </span>
       {/* Pioneer is its own mark, never one of the stars. */}
       {kinds.includes("first") && <Icon icon={Path} />}
+      {/* Right to left in the DOM, laid out reversed, so the left star is on top. */}
+      <span className="inline-flex flex-row-reverse justify-end items-center">
+        {stars.toReversed().map((kind, i) => (
+          <Star key={kind} index={draw ? i : undefined} />
+        ))}
+      </span>
     </span>
   );
 }
 
-function Star() {
+function Star({ index }: { index?: number }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -80,13 +82,23 @@ function Star() {
         stroke="var(--star-knockout, var(--color-surface-1))"
         stroke-width={STROKE + KNOCKOUT}
       />
-      <path
-        d={STAR_PATH}
-        fill="none"
-        stroke="currentColor"
-        stroke-width={STROKE}
-        stroke-linecap="round"
-      />
+      <StarPath index={index} />
     </svg>
+  );
+}
+
+function StarPath({ index }: { index?: number }) {
+  return (
+    <path
+      d={STAR_PATH}
+      fill="none"
+      stroke="currentColor"
+      stroke-width={STROKE}
+      stroke-linecap="round"
+      pathLength={1}
+      // Index from the right drives the stagger in CSS.
+      data-star-draw={index === undefined ? undefined : ""}
+      style={index === undefined ? undefined : { "--i": index }}
+    />
   );
 }

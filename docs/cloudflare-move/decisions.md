@@ -1691,11 +1691,10 @@ design in [design.md](design.md).
   cookie's version is bumped, so each device rebuilds once from the store. The
   level and the moves are one button beside the puzzle's name: the level, then
   your best at it until you move, then the count. The puzzle's shortest isn't
-  shown there, and a solution's page shows its moves alone. The picker shows
-  your best under each level. It offers all three on every puzzle and, amending
+  shown there, and a solution's page shows its moves alone. The picker shows the
+  levels alone. It offers all three on every puzzle and, amending
   [76](#76-the-level-is-a-rolling-preference), says nothing about the ones that
-  share a board on an older puzzle: they play the same board and show the same
-  best.
+  share a board on an older puzzle: they play the same board.
 - **Alternatives:** showing the top level's best on every board, which compares
   a shorter board with a longer one; a score beside the name and a level control
   of its own.
