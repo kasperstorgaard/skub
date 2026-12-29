@@ -15,7 +15,7 @@ The game logic is the soul of the app, and is relatively easy to reason about
 and test. It should be 100% covered, and using realistic scenarios that can end
 up catching refactor bugs. vs dummy code that only tests one specific util case.
 Every `src/game/` module has a sibling test, and the coverage gate checks each
-file.
+file, apart from those grandfathered in `web/bunfig.toml`.
 
 ## What to skip
 
