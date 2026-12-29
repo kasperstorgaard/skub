@@ -318,7 +318,8 @@ conventions. Login seeds a session rather than driving Auth0.
 - Open: players who never solved or logged in are not in the backup. Moving them
   means reading the bot-heavy `user` records once, before the switch.
 - OTLP tracing.
-- PostHog via `waitUntil`, with the `/ph` proxy kept. Done: `puzzle_solved`
+- PostHog via `waitUntil`, with the `/ph` proxy kept. Done: `puzzle_solved`,
+  `hint_requested` (a new spend only) and `tutorial_completed` (once per player)
   (`server/analytics.ts`, `POSTHOG_API_KEY` in production). Open: the other
   events and the proxy.
 - Auth0 gets `next.skub.app` as an allowed callback.
