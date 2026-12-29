@@ -120,6 +120,7 @@ const { onboardingLevel } = recommendedPuzzle;
 
   // Swaps in the card the link's page has, without leaving this one
   const shuffle = document.querySelector<HTMLAnchorElement>("a[data-shuffle]");
+  const listening = new AbortController();
   let isShuffling = false;
 
   shuffle?.addEventListener("click", async (event) => {
@@ -129,7 +130,7 @@ const { onboardingLevel } = recommendedPuzzle;
     const url = shuffle.href;
     try {
       // The stats in that page are never shown, so they are not marked seen
-      const response = await fetch(url, { headers: { [AHEAD_HEADER]: "1" } });
+      const response = await fetch(url, { headers: { [AHEAD_HEADER]: "1" }, signal: AbortSignal.timeout(5000) });
       if (!response.ok) throw new Error(`${url}: ${response.status}`);
       const page = new DOMParser().parseFromString(await response.text(), "text/html");
       const href = page.querySelector("a[data-shuffle]")!.getAttribute("href")!;
@@ -138,8 +139,9 @@ const { onboardingLevel } = recommendedPuzzle;
       shuffle.setAttribute("href", href);
       history.replaceState(history.state, "", url);
     } catch {
-      location.assign(url);
+      // The player may be leaving, so no navigating here: the link is a plain one from now on
+      listening.abort();
     }
     isShuffling = false;
-  });
+  }, { signal: listening.signal });
 </script>
