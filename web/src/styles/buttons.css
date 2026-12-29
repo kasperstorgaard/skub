@@ -112,8 +112,8 @@
       }
 
       /* Solid mixes into the page colour, not transparency, so buttons look
-         the same on the page and on the darker sidebar. The doubled class
-         outranks the current-page fill above. */
+         the same on the page and on the darker sidebar */
+      /* `&.btn` stays as built, so specificity doesn't change */
       &.btn {
         background-color: color-mix(
           in srgb,
