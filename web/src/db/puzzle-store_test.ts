@@ -1,7 +1,14 @@
+// oxlint-disable skub/test-unit-imports -- scenario across the stores that hold a solve's stars
 import { assertEquals } from "@std/assert";
 import { Database } from "bun:sqlite";
 import { test } from "bun:test";
 
+import { migrateHighscore, projectSolve, readTop } from "./highscore-store.ts";
+import {
+  migratePlayer,
+  projectSolve as projectPlayerSolve,
+  readProgress,
+} from "./player-store.ts";
 import {
   importSolves,
   listBestSolves,
@@ -15,6 +22,7 @@ import {
   checkSolves,
   importFeedback,
 } from "./puzzle-store.ts";
+import { buildProgress, withSolveResult } from "@/game/progress.ts";
 import type { Move } from "@/game/types.ts";
 
 test("a solve claims the path and computes its stars", () => {
@@ -1648,7 +1656,7 @@ test("a solve is scored and claimed from after its level's start", () => {
     },
   );
 
-  assertEquals(result.stars, ["solve", "perfect", "first"]);
+  assertEquals(result.stars, ["solve", "first"]);
 });
 
 test("the same path is claimed once per level", () => {
@@ -2601,4 +2609,127 @@ test("a player's best solve takes the pioneer of another solve at the level", ()
   assertEquals(result, [
     { stars: ["solve", "perfect", "first"], moveCount: 2, claimed: false },
   ]);
+});
+
+test("an easy perfect solve stored before easy-below-top keeps 2 stars; a new one stores 1; the cookie matches the rebuild", () => {
+  const puzzleDb = new Database(":memory:");
+  const playerDb = new Database(":memory:");
+  const scoreDb = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => puzzleDb.query<never, typeof p>(sql).all(...p),
+  }));
+  migratePlayer((sql, ...p) => ({
+    toArray: () => playerDb.query<never, typeof p>(sql).all(...p),
+  }));
+  migrateHighscore((sql, ...p) => ({
+    toArray: () => scoreDb.query<never, typeof p>(sql).all(...p),
+  }));
+  // Stored by the old rule, as the production rows are.
+  projectPlayerSolve(
+    (sql, ...p) => ({
+      toArray: () => playerDb.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "old",
+      slug: "old",
+      moveCount: 10,
+      flash: false,
+      level: "easy",
+      stars: ["solve", "perfect"],
+      at: 1,
+    },
+  );
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => scoreDb.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      playerId: "p1",
+      slug: "old",
+      level: "easy",
+      stars: ["solve", "perfect"],
+    },
+  );
+
+  // A 10-move puzzle at easy: 4 moves of the start, then 6 played.
+  const stored = solve(
+    (sql, ...p) => ({
+      toArray: () => puzzleDb.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "new",
+      playerId: "p1",
+      name: "Ann",
+      moves: Array.from({ length: 10 }, (_, i) => [
+        { x: 0, y: i % 8 },
+        { x: 1, y: i % 8 },
+      ]),
+      flash: false,
+      at: 2,
+      level: "easy",
+      puzzle: { minMoves: 10 },
+    },
+  );
+  projectPlayerSolve(
+    (sql, ...p) => ({
+      toArray: () => playerDb.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "new",
+      slug: "new",
+      moveCount: 10,
+      flash: false,
+      level: "easy",
+      stars: stored.stars,
+      at: 2,
+    },
+  );
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => scoreDb.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      playerId: "p1",
+      slug: "new",
+      level: "easy",
+      stars: stored.stars,
+    },
+  );
+
+  const rebuilt = buildProgress(
+    readProgress((sql, ...p) => ({
+      toArray: () => playerDb.query<never, typeof p>(sql).all(...p),
+    })),
+    [
+      { slug: "old", minMoves: 10 },
+      { slug: "new", minMoves: 10 },
+    ],
+  );
+  const live = withSolveResult(
+    { progress: {}, score: {}, bests: {}, rated: [] },
+    { slug: "new", level: "easy", moves: 6, stars: stored.stars },
+  );
+  const points = readTop(
+    (sql, ...p) => ({
+      toArray: () => scoreDb.query<never, typeof p>(sql).all(...p),
+    }),
+    10,
+  ).map((row) => row.points);
+
+  assertEquals(
+    {
+      stored: stored.stars,
+      oldCard: rebuilt.score.old,
+      newCard: rebuilt.score.new,
+      cookieMatchesRebuild: live.score.new,
+      points,
+    },
+    {
+      stored: ["solve", "first"],
+      oldCard: ["solve", "perfect"],
+      newCard: ["solve", "first"],
+      cookieMatchesRebuild: ["solve", "first"],
+      points: [200],
+    },
+  );
 });

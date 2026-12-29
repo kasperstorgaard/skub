@@ -1,4 +1,4 @@
-import { getMovesLeft, type Level } from "@/game/levels.ts";
+import { getLevel, getMovesLeft, type Level } from "@/game/levels.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
 /**
@@ -36,8 +36,10 @@ export const FIRST_MAX_EXTRA_MOVES = 1;
 /**
  * The kinds a solve scores at a level, earned or not. Perfect is solving in
  * the level's moves left, and first needs a new path within
- * {@link FIRST_MAX_EXTRA_MOVES} of it, or any detour would find one. A Flash
- * solve earns Flash in place of solve, until Flash goes.
+ * {@link FIRST_MAX_EXTRA_MOVES} of it, or any detour would find one. Easy
+ * below the puzzle's top level is one star, never perfect; first still goes by
+ * the level's moves left. A Flash solve earns Flash in place of solve, until
+ * Flash goes.
  */
 export function getSolveScore(
   puzzle: Pick<Puzzle, "minMoves">,
@@ -48,7 +50,9 @@ export function getSolveScore(
 
   const left = getMovesLeft(puzzle.minMoves, level);
   const kinds: ScoreKind[] = ["solve"];
-  if (solve.moves <= left) kinds.push("perfect");
+  const isEasyBelowTop =
+    level === "easy" && getLevel(puzzle.minMoves) !== "easy";
+  if (solve.moves <= left && !isEasyBelowTop) kinds.push("perfect");
   if (solve.isNewPath && solve.moves <= left + FIRST_MAX_EXTRA_MOVES)
     kinds.push("first");
   return kinds;

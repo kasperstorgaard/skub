@@ -84,14 +84,44 @@ test("getSolveScore() gives a Flash solve in minimum moves only Flash", () => {
   );
 });
 
-test("getSolveScore() gives an easy solve of a 10-move puzzle in 6 moves perfect on top of solve", () => {
+test("getSolveScore() gives a perfect easy solve of a 10-move puzzle just solve", () => {
   const result = getSolveScore({ minMoves: 10 }, "easy", {
     moves: 6,
     isNewPath: false,
     flash: false,
   });
 
+  assertEquals(result, ["solve"]);
+});
+
+test("getSolveScore() gives a perfect easy solve of a 7-move puzzle just solve", () => {
+  const result = getSolveScore({ minMoves: 7 }, "easy", {
+    moves: 4,
+    isNewPath: false,
+    flash: false,
+  });
+
+  assertEquals(result, ["solve"]);
+});
+
+test("getSolveScore() gives a perfect easy solve of a 5-move puzzle perfect on top of solve", () => {
+  const result = getSolveScore({ minMoves: 5 }, "easy", {
+    moves: 5,
+    isNewPath: false,
+    flash: false,
+  });
+
   assertEquals(result, ["solve", "perfect"]);
+});
+
+test("getSolveScore() gives a near-perfect new path on easy below the top solve and first", () => {
+  const result = getSolveScore({ minMoves: 10 }, "easy", {
+    moves: 6,
+    isNewPath: true,
+    flash: false,
+  });
+
+  assertEquals(result, ["solve", "first"]);
 });
 
 test("getSolveScore() gives an easy solve of a 10-move puzzle in 7 moves just solve", () => {
