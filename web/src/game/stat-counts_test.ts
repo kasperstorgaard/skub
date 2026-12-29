@@ -8,30 +8,34 @@ import {
   parseStatCounts,
 } from "@/game/stat-counts.ts";
 
-test("getStatCounts() counts a Flash solve as solved", () => {
+test("getStatCounts() sums solve, flash and perfect into stars", () => {
   const result = getStatCounts(
     { currentStreak: 3 },
     { solve: 5, flash: 2, perfect: 4, first: 1 },
   );
 
-  assertEquals(result, { streak: 3, solve: 7, perfect: 4, first: 1 });
+  assertEquals(result.stars, 11);
+});
+
+test("getStatCounts() keeps first out of the stars", () => {
+  const result = getStatCounts(
+    { currentStreak: 3 },
+    { solve: 0, flash: 0, perfect: 0, first: 6 },
+  );
+
+  assertEquals(result, { streak: 3, stars: 0, first: 6 });
 });
 
 test("encodeStatCounts() keeps the counts in the order shown", () => {
-  const result = encodeStatCounts({
-    streak: 3,
-    solve: 7,
-    perfect: 4,
-    first: 1,
-  });
+  const result = encodeStatCounts({ streak: 3, stars: 11, first: 1 });
 
-  assertEquals(result, "3.7.4.1");
+  assertEquals(result, "3.11.1");
 });
 
 test("parseStatCounts() reads encoded counts back", () => {
-  const result = parseStatCounts("3.7.4.1");
+  const result = parseStatCounts("3.11.1");
 
-  assertEquals(result, { streak: 3, solve: 7, perfect: 4, first: 1 });
+  assertEquals(result, { streak: 3, stars: 11, first: 1 });
 });
 
 test("parseStatCounts() is nothing for another string", () => {
@@ -40,22 +44,28 @@ test("parseStatCounts() is nothing for another string", () => {
   assertEquals(result, undefined);
 });
 
+test("parseStatCounts() is nothing for the old four counts", () => {
+  const result = parseStatCounts("3.7.4.1");
+
+  assertEquals(result, undefined);
+});
+
 test("getCountUps() plays the counts that went up one after the other", () => {
   const result = getCountUps(
-    { streak: 3, solve: 9, perfect: 4, first: 1 },
-    { streak: 3, solve: 7, perfect: 3, first: 1 },
+    { streak: 3, stars: 13, first: 2 },
+    { streak: 3, stars: 11, first: 1 },
   );
 
   assertEquals(result, {
-    solve: { from: 7, delay: 400, duration: 400 },
-    perfect: { from: 3, delay: 1100, duration: 200 },
+    stars: { from: 11, delay: 400, duration: 400 },
+    first: { from: 1, delay: 1100, duration: 200 },
   });
 });
 
 test("getCountUps() leaves a count that went down", () => {
   const result = getCountUps(
-    { streak: 0, solve: 7, perfect: 4, first: 1 },
-    { streak: 3, solve: 7, perfect: 4, first: 1 },
+    { streak: 0, stars: 11, first: 1 },
+    { streak: 3, stars: 11, first: 1 },
   );
 
   assertEquals(result, {});
@@ -63,9 +73,9 @@ test("getCountUps() leaves a count that went down", () => {
 
 test("getCountUps() counts many steps faster", () => {
   const result = getCountUps(
-    { streak: 0, solve: 80, perfect: 0, first: 0 },
-    { streak: 0, solve: 2, perfect: 0, first: 0 },
+    { streak: 0, stars: 80, first: 0 },
+    { streak: 0, stars: 2, first: 0 },
   );
 
-  assertEquals(result, { solve: { from: 2, delay: 400, duration: 1200 } });
+  assertEquals(result, { stars: { from: 2, delay: 400, duration: 1200 } });
 });
