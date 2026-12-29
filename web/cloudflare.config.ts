@@ -1,4 +1,4 @@
-import { bindings, defineConfig, exports } from "@cloudflare/config";
+import { bindings, defineConfig, exports, triggers } from "@cloudflare/config";
 
 // Plain vars (Auth0's domain and client ID, the submissions inbox) live in Workers Builds
 // build variables (decision 69), read here at build time. Unset (the CI build
@@ -25,6 +25,10 @@ export default defineConfig((ctx) => {
         PuzzleDO: exports.durableObject({ storage: "sqlite" }),
         RegistryDO: exports.durableObject({ storage: "sqlite" }),
       },
+      // Production only. 21:00 UTC, three hours before the next day's puzzle is released.
+      triggers: ctx.isPreview
+        ? []
+        : [triggers.scheduled({ schedule: "0 21 * * *" })],
       env: {
         // isPreview is true under `cf previews deploy`; see server/env.ts.
         APP_ENV: bindings.text(ctx.isPreview ? "preview" : "production"),
@@ -39,6 +43,10 @@ export default defineConfig((ctx) => {
               RESEND_API_KEY: bindings.secret(),
               SUBMISSIONS_EMAIL: buildVar("SUBMISSIONS_EMAIL"),
             }),
+        // Optional: unset, no binding, and analytics is a no-op.
+        ...(!ctx.isPreview && process.env.POSTHOG_API_KEY
+          ? { POSTHOG_API_KEY: bindings.text(process.env.POSTHOG_API_KEY) }
+          : {}),
         // Previews only: production has no such binding, so the e2e endpoints can't open there.
         ...(ctx.isPreview ? { E2E_SECRET: bindings.secret() } : {}),
       },

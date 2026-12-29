@@ -1,14 +1,10 @@
 import { type Signal, useSignal } from "@preact/signals";
 import { clsx } from "clsx/lite";
-import type {
-  ComponentChildren,
-  ComponentProps,
-  RefObject,
-  VNode,
-} from "preact";
+import type { ComponentChildren, ComponentProps, VNode } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { useArrowKeys } from "@/client/keyboard.ts";
+import { useLiftInert } from "@/client/lift-inert.ts";
 import { replaceLocation, useLocation } from "@/client/location.ts";
 import {
   calculateMoveSpeed,
@@ -165,13 +161,6 @@ function Asides({
       )}
     </>
   );
-}
-
-/** The board can act now: lift the inert the page set for JS. */
-function useLiftInert(boardRef: RefObject<HTMLElement>) {
-  useEffect(() => {
-    if (boardRef.current) boardRef.current.inert = false;
-  }, []);
 }
 
 /**

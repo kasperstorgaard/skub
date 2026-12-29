@@ -2,6 +2,7 @@ import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
 import {
+  getOnboardingLabel,
   getTutorialHref,
   getTutorialReplayHref,
   getTutorialStep,
@@ -173,4 +174,22 @@ test("isTutorialDone() is false for a player with neither", () => {
   const result = isTutorialDone({}, { score: {} });
 
   assertEquals(result, false);
+});
+
+test("getOnboardingLabel — the tutorial teaches the basics", () => {
+  const result = getOnboardingLabel(1);
+
+  assertEquals(result, "Learn the basics");
+});
+
+test("getOnboardingLabel — the second is a starter", () => {
+  const result = getOnboardingLabel(2);
+
+  assertEquals(result, "Starter puzzle");
+});
+
+test("getOnboardingLabel — later ones are quick", () => {
+  const result = getOnboardingLabel(3);
+
+  assertEquals(result, "Quick puzzle");
 });

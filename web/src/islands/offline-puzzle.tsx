@@ -15,7 +15,7 @@ import {
   getRememberedHref,
   type PlayState,
 } from "@/game/puzzle-state.ts";
-import { getOnboardingLabel } from "@/game/recommendation.ts";
+import { getOnboardingLabel } from "@/game/tutorial.ts";
 import { getBackLink, getStartOverHref } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import { showQueued } from "@/islands/show-queued.tsx";

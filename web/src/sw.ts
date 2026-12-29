@@ -60,6 +60,8 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
   if (origin !== location.origin) return;
+  // Analytics is no write: it must not drop the page ahead or mark pages stale
+  if (pathname.startsWith("/ph/")) return;
   // Writes end in a navigation, so the copy is refreshed on the next page
   if (request.method !== "GET" || pathname.startsWith("/auth/")) {
     dropAhead();
