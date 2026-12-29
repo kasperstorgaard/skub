@@ -46,10 +46,10 @@ new app's preview. The switch needs every row ported or marked not kept.
 
 ## Flash
 
-| Flow                      | Routes                       | No-JS behaviour                                                                                  | E2E today                      | Keep? | Ported | Passes on next | Notes                                                                                                                                                                                             |
-| ------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------ | ----- | ------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Turn Flash on, or not now | `POST /puzzles/[slug]/flash` | Form POST 303s back.                                                                             | `flash_test.ts` (web: removed) | no    | yes    | yes            | Removed by levels (item 12): the dialog, nudge, toolbar switch, route and cookies are gone. A `GET` with `?variant=flash` 303s to the level its Flash solves map to, without the moves (item 10). |
-| Solve with Flash          | `POST /puzzles/[slug]`       | As a regular solve; 303 to `?tab=flash`. On next: 303 to the solved board with `?variant=flash`. | `flash_test.ts` (web: removed) | no    | yes    | yes            | Removed by levels (item 12): the dialog, nudge, toolbar switch, route and cookies are gone. A `GET` with `?variant=flash` 303s to the level its Flash solves map to, without the moves (item 10). |
+| Flow                      | Routes                       | No-JS behaviour                                                                                  | E2E today                      | Keep? | Ported | Passes on next | Notes                                                                                                                                                                                                        |
+| ------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------ | ----- | ------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Turn Flash on, or not now | `POST /puzzles/[slug]/flash` | Form POST 303s back.                                                                             | `flash_test.ts` (web: removed) | no    | yes    | yes            | Removed by levels (item 12): the dialog, nudge, toolbar switch, route and cookies are gone. A `GET` with `?variant=flash` 303s to the authored level, without the moves (item 10); it reads no `flashStart`. |
+| Solve with Flash          | `POST /puzzles/[slug]`       | As a regular solve; 303 to `?tab=flash`. On next: 303 to the solved board with `?variant=flash`. | `flash_test.ts` (web: removed) | no    | yes    | yes            | Removed by levels (item 12): the dialog, nudge, toolbar switch, route and cookies are gone. A `GET` with `?variant=flash` 303s to the authored level, without the moves (item 10); it reads no `flashStart`. |
 
 ## Solutions
 
@@ -254,12 +254,12 @@ test, the assertion, and why.
   button.
 - Old links (levels item 10), new in web/: a puzzle URL with moves and no
   `?level=` 303s to the authored level, moves kept, and `?variant=flash` 303s to
-  its level without them (`puzzle_test.ts`).
+  the authored level without them (`puzzle_test.ts`).
 - `flash_test.ts` is removed by levels (item 12): the dialog, nudge, toolbar
   switch, `POST /puzzles/[slug]/flash`, `flash_on` and `flash_explained` are
   gone, with no level control left in the toolbar. A puzzle URL with
-  `?variant=flash` now 303s to its level (item 10); stored Flash solves stay,
-  each one ordinary star (decision 93).
+  `?variant=flash` now 303s to its authored level (item 10); web reads no
+  `flashStart` and promotion writes none (decision 95).
 - `puzzle_test.ts`, the JS celebration and duplicate-solve tests: the heading
   assertion is dropped and the "See solutions" link kept, since the headline
   varies (Solved!, Perfect!, Amazing!) while the link only shows on a

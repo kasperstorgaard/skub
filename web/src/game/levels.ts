@@ -79,32 +79,12 @@ export function getMovesLabel({
   return level ? `Level: ${LEVEL_NAMES[level]}. ${text}` : text;
 }
 
-const FLASH_MEDIUM_LEFT = 7;
-
-/**
- * The level Flash's board maps to: by the moves left after its start, easy or
- * medium, never hard. Fewer than 7 left, 4 included, counts as easy.
- */
-export function getFlashLevel(minMoves: number, flashStart: Move[]): Level {
-  return minMoves - flashStart.length >= FLASH_MEDIUM_LEFT ? "medium" : "easy";
-}
-
-/** The levels of solves stored without one: full ones on the authored board, Flash ones by moves left. */
-export function getStoredLevels(
-  puzzle: Pick<Puzzle, "minMoves" | "flashStart">,
-): { full: Level; flash: Level } {
-  return {
-    full: getLevel(puzzle.minMoves),
-    flash: getFlashLevel(puzzle.minMoves, puzzle.flashStart ?? []),
-  };
-}
-
-/** The level a solve counts at: its own, else where one stored without it sits. */
+/** The level a solve counts at: its own, else the authored one, where one stored without it sits. */
 export function getSolveLevel(
-  solve: { level: Level | null; flash: boolean },
-  stored: { full: Level; flash: Level },
+  solve: { level: Level | null },
+  authored: Level,
 ): Level {
-  return solve.level ?? (solve.flash ? stored.flash : stored.full);
+  return solve.level ?? authored;
 }
 
 /**
@@ -148,18 +128,6 @@ export function getSolutionsTabs(
 /** Whether a level is above another. */
 export function isAboveLevel(level: Level, other: Level): boolean {
   return LEVELS.indexOf(level) > LEVELS.indexOf(other);
-}
-
-/** Where a Flash solve shows: the level its board maps to, or the next one up on offer. */
-export function getOfferedFlashLevel(
-  levels: Level[],
-  { minMoves, flashStart }: { minMoves: number; flashStart: Move[] },
-): Level {
-  const mapped = getFlashLevel(minMoves, flashStart);
-  // The authored level is always on offer, and never below Flash's.
-  return levels.find(
-    (level) => LEVELS.indexOf(level) >= LEVELS.indexOf(mapped),
-  )!;
 }
 
 /** The levels a puzzle offers: its authored level and every one below it. */

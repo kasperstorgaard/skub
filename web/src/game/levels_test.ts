@@ -4,19 +4,16 @@ import { test } from "bun:test";
 import {
   generateStarts,
   getLevel,
-  getFlashLevel,
   getLevels,
   getMovesLabel,
   getOfferedLevels,
   getNamedLevel,
   getMovesLeft,
-  getOfferedFlashLevel,
   getPlayedLevel,
   getSolutionsLevel,
   getSolutionsTabs,
   getSolveLevel,
   getStartLength,
-  getStoredLevels,
   getStarts,
   isAboveLevel,
 } from "@/game/levels.ts";
@@ -388,111 +385,16 @@ test("getMovesLabel() gives the count alone without a level", () => {
   assertEquals(result, "1 move");
 });
 
-test("getFlashLevel() maps 7 moves left to medium", () => {
-  const result = getFlashLevel(10, [
-    [
-      { x: 0, y: 0 },
-      { x: 1, y: 0 },
-    ],
-    [
-      { x: 1, y: 0 },
-      { x: 2, y: 0 },
-    ],
-    [
-      { x: 2, y: 0 },
-      { x: 3, y: 0 },
-    ],
-  ]);
-
-  assertEquals(result, "medium");
-});
-
-test("getFlashLevel() clamps a long puzzle to medium, never hard", () => {
-  const result = getFlashLevel(12, [
-    [
-      { x: 0, y: 0 },
-      { x: 1, y: 0 },
-    ],
-  ]);
-
-  assertEquals(result, "medium");
-});
-
-test("getFlashLevel() maps 6 moves left to easy", () => {
-  const result = getFlashLevel(8, [
-    [
-      { x: 0, y: 0 },
-      { x: 1, y: 0 },
-    ],
-    [
-      { x: 1, y: 0 },
-      { x: 2, y: 0 },
-    ],
-  ]);
-
-  assertEquals(result, "easy");
-});
-
-test("getFlashLevel() counts 4 moves left as easy", () => {
-  const result = getFlashLevel(5, [
-    [
-      { x: 0, y: 0 },
-      { x: 1, y: 0 },
-    ],
-  ]);
-
-  assertEquals(result, "easy");
-});
-
-test("a full solve without a level sits on the authored board's level", () => {
-  const result = getStoredLevels({ minMoves: 10 }).full;
-
-  assertEquals(result, "hard");
-});
-
-test("a Flash solve without a level sits where its start's moves left map", () => {
-  const result = getStoredLevels({
-    minMoves: 8,
-    flashStart: [
-      [
-        { x: 0, y: 0 },
-        { x: 0, y: 5 },
-      ],
-      [
-        { x: 1, y: 0 },
-        { x: 1, y: 5 },
-      ],
-    ],
-  }).flash;
-
-  assertEquals(result, "easy");
-});
-
 test("a solve counts at its own level", () => {
-  const result = getSolveLevel(
-    { level: "easy", flash: false },
-    { full: "hard", flash: "medium" },
-  );
+  const result = getSolveLevel({ level: "easy" }, "hard");
 
   assertEquals(result, "easy");
 });
 
-test("a full solve stored without a level counts at the authored one", () => {
-  const result = getSolveLevel(
-    { level: null, flash: false },
-    { full: "hard", flash: "medium" },
-  );
+test("a solve stored without a level counts at the authored one", () => {
+  const result = getSolveLevel({ level: null }, "hard");
 
   assertEquals(result, "hard");
-});
-
-test("a Flash solve stored without a level counts at Flash's mapped one", () => {
-  const result = getSolveLevel(
-    { level: null, flash: true },
-    { full: "hard", flash: "medium" },
-  );
-
-  assertEquals(result, "medium");
 });
 
 test("the solutions show the level asked for", () => {
@@ -521,42 +423,6 @@ test("the solutions default to the top level for a viewer who has not solved it"
 
 test("a level the puzzle lacks shows the top one", () => {
   const result = getSolutionsLevel(["easy", "medium"], { asked: "hard" });
-
-  assertEquals(result, "medium");
-});
-
-test("a Flash solve shows at the level its board maps to", () => {
-  const result = getOfferedFlashLevel(["easy", "medium", "hard"], {
-    minMoves: 10,
-    flashStart: [
-      [
-        { x: 0, y: 0 },
-        { x: 0, y: 5 },
-      ],
-      [
-        { x: 0, y: 5 },
-        { x: 3, y: 5 },
-      ],
-      [
-        { x: 3, y: 5 },
-        { x: 3, y: 0 },
-      ],
-    ],
-  });
-
-  assertEquals(result, "medium");
-});
-
-test("a Flash solve shows one level up when its own is not offered", () => {
-  const result = getOfferedFlashLevel(["medium"], {
-    minMoves: 7,
-    flashStart: [
-      [
-        { x: 0, y: 0 },
-        { x: 0, y: 5 },
-      ],
-    ],
-  });
 
   assertEquals(result, "medium");
 });

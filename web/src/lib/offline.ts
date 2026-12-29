@@ -26,7 +26,6 @@ export type PuzzleFile = Pick<
   | "onboardingLevel"
   | "board"
   | "minMoves"
-  | "flashStart"
   | "mediumStart"
   | "easyStart"
 > & {

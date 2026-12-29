@@ -504,7 +504,7 @@ test("a player with several solves is listed once, with their best", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { full: "easy", flash: "easy" },
+    "easy",
   );
 
   assertEquals(
@@ -543,7 +543,7 @@ test("a Flash solve is listed at its stored level", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { full: "easy", flash: "easy" },
+    "easy",
   );
 
   assertEquals(
@@ -602,46 +602,10 @@ test("each solve is listed at its own level", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { full: "easy", flash: "easy" },
+    "easy",
   ).map((row) => `${row.playerId} ${row.level}`);
 
   assertEquals(result, ["p1 easy", "p2 hard"]);
-});
-
-test("a Flash solve is listed at its mapped level", () => {
-  const db = new Database(":memory:");
-  migratePuzzle((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  solve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
-      id: "s1",
-      playerId: "p1",
-      name: "Ann",
-      moves: [
-        [
-          { x: 0, y: 0 },
-          { x: 0, y: 5 },
-        ],
-      ],
-      flash: true,
-      at: 1,
-      level: "easy" as const,
-      puzzle: { minMoves: 1 },
-    },
-  );
-
-  const result = listBestSolves(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { full: "hard", flash: "medium" },
-  ).map((row) => row.level);
-
-  assertEquals(result, ["medium"]);
 });
 
 test("a solve stored without a level is listed at the authored one", () => {
@@ -675,7 +639,7 @@ test("a solve stored without a level is listed at the authored one", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { full: "hard", flash: "medium" },
+    "hard",
   ).map((row) => row.level);
 
   assertEquals(result, ["hard"]);
@@ -727,7 +691,7 @@ test("a full solve outranks the same player's Flash solve at a level", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { full: "easy", flash: "easy" },
+    "easy",
   ).map((row) => row.stars);
 
   assertEquals(result, [["solve", "perfect", "first"]]);
@@ -779,7 +743,7 @@ test("a player on a path another claimed is listed without first", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { full: "easy", flash: "easy" },
+    "easy",
   ).map(({ name, claimed, stars }) => ({
     name,
     claimed,
@@ -862,7 +826,7 @@ test("on equal ranks, the earlier solve is the best", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { full: "easy", flash: "easy" },
+    "easy",
   );
 
   assertEquals(
@@ -941,7 +905,7 @@ test("on equal ranks and times, the lower id is the best", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { full: "easy", flash: "easy" },
+    "easy",
   );
 
   assertEquals(
@@ -2591,7 +2555,7 @@ test("a player's best solve takes the pioneer of another solve at the level", ()
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { full: "hard", flash: "hard" },
+    "hard",
   ).map(({ stars, moveCount, claimed }) => ({ stars, moveCount, claimed }));
 
   assertEquals(result, [

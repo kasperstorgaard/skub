@@ -476,12 +476,9 @@ export type BestSolve = {
  * Each player's best solve on this puzzle at each level they solved: most
  * stars without pioneer (worth 5 of `rank`), the earlier on a tie, with the
  * pioneer of any solve at that level. `stored` places the solves without a
- * level, Flash ones included. The SQL mirrors `getSolveLevel`.
+ * level. The SQL mirrors `getSolveLevel`.
  */
-export function listBestSolves(
-  exec: Exec,
-  stored: { full: Level; flash: Level },
-): BestSolve[] {
+export function listBestSolves(exec: Exec, stored: Level): BestSolve[] {
   const rows = exec<
     {
       player_id: string;
@@ -493,7 +490,7 @@ export function listBestSolves(
     } & StarColumns
   >(
     `WITH leveled AS (
-       SELECT *, COALESCE(level, CASE flash WHEN 1 THEN ? ELSE ? END) AS at_level
+       SELECT *, COALESCE(level, ?) AS at_level
        FROM solution
      ), placed AS (
        SELECT *, ROW_NUMBER() OVER (
@@ -505,8 +502,7 @@ export function listBestSolves(
      SELECT player_id, name, at_level, solve, perfect, any_first AS first, flash,
             claimed, rank + 5 * (any_first - first) AS rank, move_count
      FROM placed WHERE place = 1`,
-    stored.flash,
-    stored.full,
+    stored,
   ).toArray();
   return rows.map((row) => ({
     playerId: row.player_id,

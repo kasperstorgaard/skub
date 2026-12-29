@@ -1,6 +1,5 @@
 import { type Candidate, stripVariant } from "@/game/candidates.ts";
 import { slugify } from "@/game/draft.ts";
-import { generateFlashStart } from "@/game/flash.ts";
 import { generateStarts } from "@/game/levels.ts";
 import { getDanishNames } from "@/game/names.ts";
 import type { Puzzle, PuzzleManifestEntry } from "@/game/types.ts";
@@ -86,7 +85,7 @@ export function promoteErrorHref(
   return `${page}?${params}`;
 }
 
-/** The plain puzzle a candidate ships as: only `Puzzle` fields, plus a generated Flash start. */
+/** The plain puzzle a candidate ships as: only `Puzzle` fields, plus generated level starts. */
 export function buildPuzzle(
   candidate: Pick<Candidate, "difficulty" | "minMoves" | "board">,
   shipping: { number: number; name: string; slug: string; createdAt: Date },
@@ -99,7 +98,6 @@ export function buildPuzzle(
   };
   return {
     ...puzzle,
-    flashStart: generateFlashStart(puzzle),
     ...generateStarts(puzzle),
   };
 }

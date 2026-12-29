@@ -201,7 +201,7 @@ export class PuzzleDO extends StoreObject {
     return this.write((exec) => puzzle.sendFeedback(exec, input));
   }
 
-  listBestSolves(stored: { full: Level; flash: Level }) {
+  listBestSolves(stored: Level) {
     return this.read([], (exec) => puzzle.listBestSolves(exec, stored));
   }
 
@@ -635,7 +635,7 @@ async function deliverSolution(
       store.highscore().projectSolve({
         playerId,
         slug,
-        level: getSolveLevel({ level, flash }, levelsOf(slug)),
+        level: getSolveLevel({ level }, levelsOf(slug)),
         stars,
         name: String(row.name),
       }),

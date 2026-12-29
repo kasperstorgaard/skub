@@ -485,6 +485,31 @@ easyStart: H3H8-A8-A6
   });
 });
 
+test("parsePuzzle - ignores the Flash start an older file carries", () => {
+  const markdown = `---
+name: Old
+slug: old
+minMoves: 9
+flashStart: H3H8
+---
+
++ A B C D E F G H +
+1 @               |
+2                 |
+3                 |
+4                 |
+5                 |
+6                 |
+7                 |
+8       X         |
++-----------------+
+`;
+
+  const result = Object.keys(parsePuzzle(markdown)).toSorted();
+
+  assertEquals(result, ["board", "minMoves", "name", "slug"]);
+});
+
 test("parsePuzzle - reads a puzzle with only an easy start", () => {
   const markdown = `---
 name: Easy Only
