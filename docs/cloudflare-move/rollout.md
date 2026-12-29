@@ -305,8 +305,8 @@ conventions. Login seeds a session rather than driving Auth0.
 
 ### 6. Platform
 
-- Early Hints for CSS and fonts: built (`Link` header from middleware); the
-  103 shows once the zone's Early Hints setting is on.
+- Early Hints for CSS and fonts: built (`Link` header from middleware); the 103
+  shows once the zone's Early Hints setting is on.
 - The KV import, a replay through the outbox: backup JSONL → SQL, bots dropped,
   one of the four solution copies read, scores rebuilt, `auth` sub→playerId and
   sessions into the PlayerDO, editor drafts into the player's profile. Batched

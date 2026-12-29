@@ -16,11 +16,10 @@ export function themeStylesheet(theme: string): string {
   return themeUrls[`../styles/themes/${theme}.css`];
 }
 
-/** What every layout page loads first, as the build named it. */
-export function pageAssets(theme: string): HintedAsset[] {
+/** What every player's page loads, as the build named it; the edge caches hints per URL, so no theme. */
+export const sharedAssets: HintedAsset[] = (() => {
   return [
     { url: globalStylesheet, as: "style" },
-    { url: themeStylesheet(theme), as: "style" },
     { url: fontUrl, as: "font", type: "font/woff2" },
   ];
-}
+})();
