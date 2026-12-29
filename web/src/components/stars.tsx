@@ -23,15 +23,17 @@ type StarsProps = {
   /** Earned kinds. Nothing earned renders nothing. */
   kinds: ScoreKind[];
   className?: string;
+  /** Draws the stars in, rightmost first (celebration only). */
+  draw?: boolean;
 };
 
 /**
- * Earned stars in the theme's puck colour, then the pioneer mark, stacked with
+ * The pioneer mark, then earned stars in the theme's puck colour, stacked with
  * an overlap, each over the one to its right. Drawn right to left, so each star after the rightmost
  * cuts a gap out of the one behind in `--star-knockout`, which the container
  * sets to its own background; the page surface otherwise.
  */
-export function Stars({ kinds, className }: StarsProps) {
+export function Stars({ kinds, className, draw }: StarsProps) {
   const id = useId();
   if (kinds.length === 0) return null;
   // Flash stands in for solve, so it takes the solve star's place.
@@ -52,19 +54,27 @@ export function Stars({ kinds, className }: StarsProps) {
         className,
       )}
     >
-      {/* Right to left in the DOM, laid out reversed, so the left star is on top. */}
-      <span className="inline-flex flex-row-reverse justify-end items-center">
-        {stars.toReversed().map((kind) => (
-          <Star key={kind} kind={kind} id={id} />
-        ))}
-      </span>
       {/* Pioneer is its own mark, never one of the stars. */}
       {kinds.includes("first") && <Icon icon={Path} />}
+      {/* Right to left in the DOM, laid out reversed, so the left star is on top. */}
+      <span className="inline-flex flex-row-reverse justify-end items-center">
+        {stars.toReversed().map((kind, i) => (
+          <Star key={kind} kind={kind} id={id} index={draw ? i : undefined} />
+        ))}
+      </span>
     </span>
   );
 }
 
-function Star({ kind, id }: { kind: ScoreKind; id: string }) {
+function Star({
+  kind,
+  id,
+  index,
+}: {
+  kind: ScoreKind;
+  id: string;
+  index?: number;
+}) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -84,17 +94,29 @@ function Star({ kind, id }: { kind: ScoreKind; id: string }) {
         stroke="var(--star-knockout, var(--color-surface-1))"
         stroke-width={STROKE + KNOCKOUT}
       />
-      <StarPath kind={kind} id={id} />
+      <StarPath kind={kind} id={id} index={index} />
     </svg>
   );
 }
 
-function StarPath({ kind, id }: { kind: ScoreKind; id: string }) {
+function StarPath({
+  kind,
+  id,
+  index,
+}: {
+  kind: ScoreKind;
+  id: string;
+  index?: number;
+}) {
   const props = {
     d: STAR_PATH,
     stroke: "currentColor",
     "stroke-width": STROKE,
     "stroke-linecap": "round" as const,
+    pathLength: 1,
+    // Index from the right drives the stagger in CSS.
+    "data-star-draw": index === undefined ? undefined : "",
+    style: index === undefined ? undefined : { "--i": index },
   };
 
   if (kind !== "flash") return <path {...props} fill="none" />;
