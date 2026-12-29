@@ -66,10 +66,8 @@ on an optimal solution.
 - **`?level=hard|medium|easy` is the board,** always explicit on a board URL,
   and replaces `?variant=flash`. A solve is scored at the level in its URL, and
   the og-image draws the board at that level.
-- **Old Flash links:** a puzzle URL with `?variant=flash` 303s to the puzzle at
-  its authored level, dropping its moves since the boards differ. The solutions
-  page's old Flash tab link 303s to a level tab; Flash replays keep
-  `?variant=flash`.
+- **Old Flash links** get no redirect of their own; `?variant=flash` is ignored
+  (decision 95).
 - **A URL with moves and no level is an old link:** its moves are on the
   authored board, so it 303s to the authored board's level with the moves kept.
   Old shared links and replays keep working even after a puzzle gains a hard
@@ -259,8 +257,8 @@ difference), and design.md and rollout.md where it changes what they say.
     the import leaves stored Flash solves out (decision 95); the Flash-to-level
     mapping (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller,
     so item 10 brought the mapper back, and the promotion that drops Flash
-    starts and every read of `flashStart` took it out again: `?variant=flash`
-    now redirects to the authored level. About 4.
+    starts and every read of `flashStart` took it out again, with the
+    `?variant=flash` redirects. About 4.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. Landed. About 8.
 14. **Hard mode on the profile page.** The switch. Landed. About 4.
