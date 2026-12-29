@@ -226,19 +226,21 @@ test, the assertion, and why.
   (levels.md). A solve on a level board is scored and stored at that level; a
   solve at any level counts as having done the tutorial, and every board shows
   the top level's result.
-- The level picker has no Deno counterpart (levels.md). A bare puzzle URL on a
-  puzzle with two or more levels shows it as a dialog (`puzzle_test.ts`: a
-  player picks a level and lands on that board, run with and without JS); its
-  Play is a POST that 303s to `?level=`. The page object's `goto` opens the
-  authored level's `?level=` so every other puzzle test lands on a board;
-  `gotoBare` is the bare URL, which the picker test needs.
+- The level picker has no Deno counterpart (levels.md). A bare puzzle URL shows
+  it as a dialog while no level is picked, onboarding puzzles aside; its Play is
+  a POST that remembers the pick and 303s to `?level=`. From then on a bare URL
+  303s to that level (`e2e/level-journey_test.ts`, run with and without JS). The
+  page object's `goto` opens the authored level's `?level=` so every other
+  puzzle test lands on a board; `gotoBare` is the bare URL, which the level
+  journey needs.
 - The level and moves button (levels.md, "A rolling level"), new in web/: it
   replaces Deno's moves over shortest badge on every puzzle and the tutorial,
-  and opens the picker at `?dialog=level` with the board's level checked. It
-  reads your best at the level until you move, then the count. All three levels
-  are offered, with your best under each; one the puzzle lacks plays the board
-  it equals. A solution's page has the same frame with its moves alone
-  (`solutions_test.ts`). No e2e covers the picking flow.
+  and opens the picker at `?dialog=level` with the picked level checked where it
+  plays the board, else the board's. It reads your best at the level until you
+  move, then the count. All three levels are offered, with your best under each;
+  one the puzzle lacks plays the board it equals. A solution's page has the same
+  frame with its moves alone (`solutions_test.ts`). No e2e covers picking from
+  the button.
 - Hard mode (levels items 13 and 14), new in web/: set from the picker, it sends
   a bare puzzle URL straight to the top level (`puzzle_test.ts`); switched off
   on the profile page, the picker is back (`e2e/hard-mode-journey_test.ts`).

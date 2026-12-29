@@ -6,7 +6,7 @@ import {
   derivePlayState,
   getBoardUrl,
   getPuzzleState,
-  getHardModeHref,
+  getRememberedHref,
 } from "@/game/puzzle-state.ts";
 import type { Move } from "@/game/types.ts";
 
@@ -595,25 +595,35 @@ test("getPuzzleState offers no save once the URL says the solve is saved", () =>
   assertEquals(result, { kind: "celebrate", stars: [], save: false });
 });
 
-test("getPuzzleState: a bare URL with levels on offer is the picker", () => {
+test("getPuzzleState: a bare URL with no level picked is the picker", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
     { name: "Ada", stars: [] },
     {
       solved: false,
       error: null,
-      levels: ["easy", "hard"],
+      choice: {},
     },
   );
 
   assertEquals(result, { kind: "pick", closable: false });
 });
 
-test("getPuzzleState: a puzzle with one level is play", () => {
+test("getPuzzleState: a picked level is play, not the picker", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x"),
     { name: "Ada", stars: [] },
-    { solved: false, error: null, levels: ["hard"] },
+    { solved: false, error: null, choice: { picked: "hard" } },
+  );
+
+  assertEquals(result, { kind: "play" });
+});
+
+test("getPuzzleState: an onboarding puzzle is play, not the picker", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x"),
+    { name: "Ada", stars: [] },
+    { solved: false, error: null, choice: { onboardingLevel: 1 } },
   );
 
   assertEquals(result, { kind: "play" });
@@ -623,7 +633,7 @@ test("getPuzzleState: a URL with a param is play, not the picker", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?level=easy"),
     { name: "Ada", stars: [] },
-    { solved: false, error: null, levels: ["easy", "hard"] },
+    { solved: false, error: null, choice: {} },
   );
 
   assertEquals(result, { kind: "play" });
@@ -699,40 +709,61 @@ test("getBoardUrl leaves a Flash board without a level", () => {
   assertEquals(result.href, "https://skub.app/puzzles/x?variant=flash");
 });
 
-test("getHardModeHref sends a bare URL to the top level on offer", () => {
-  const result = getHardModeHref(
+test("getRememberedHref() sends a bare URL to the remembered level", () => {
+  const result = getRememberedHref(
     new URL("https://skub.app/puzzles/x"),
-    { hardMode: true },
-    ["easy", "medium"],
+    { level: "medium" },
+    { minMoves: 8 },
   );
 
   assertEquals(result, "https://skub.app/puzzles/x?level=medium");
 });
 
-test("getHardModeHref leaves a bare URL without hard mode", () => {
-  const result = getHardModeHref(new URL("https://skub.app/puzzles/x"), {}, [
-    "easy",
-    "hard",
-  ]);
+test("getRememberedHref() names the board a level the puzzle lacks plays", () => {
+  const result = getRememberedHref(
+    new URL("https://skub.app/puzzles/x"),
+    { level: "hard" },
+    { minMoves: 8 },
+  );
 
-  assertEquals(result, null);
+  assertEquals(result, "https://skub.app/puzzles/x?level=medium");
 });
 
-test("getHardModeHref leaves a URL with a param", () => {
-  const result = getHardModeHref(
-    new URL("https://skub.app/puzzles/x?level=easy"),
-    { hardMode: true },
-    ["easy", "hard"],
+test("getRememberedHref() goes to the top level in hard mode", () => {
+  const result = getRememberedHref(
+    new URL("https://skub.app/puzzles/x"),
+    { level: "easy", hardMode: true },
+    { minMoves: 9 },
+  );
+
+  assertEquals(result, "https://skub.app/puzzles/x?level=hard");
+});
+
+test("getRememberedHref() stays with nothing remembered", () => {
+  const result = getRememberedHref(
+    new URL("https://skub.app/puzzles/x"),
+    {},
+    { minMoves: 9 },
   );
 
   assertEquals(result, null);
 });
 
-test("getHardModeHref leaves a puzzle with no levels on offer", () => {
-  const result = getHardModeHref(
+test("getRememberedHref() leaves a URL with a param", () => {
+  const result = getRememberedHref(
+    new URL("https://skub.app/puzzles/x?level=easy"),
+    { level: "hard" },
+    { minMoves: 9 },
+  );
+
+  assertEquals(result, null);
+});
+
+test("getRememberedHref() leaves an onboarding puzzle as authored", () => {
+  const result = getRememberedHref(
     new URL("https://skub.app/puzzles/x"),
-    { hardMode: true },
-    [],
+    { level: "hard" },
+    { minMoves: 5, onboardingLevel: 1 },
   );
 
   assertEquals(result, null);

@@ -104,16 +104,17 @@ and the [spike](spikes/entity-dos.md).
   feedback on the puzzle, with each player's latest rating (difficulty, liked)
   per puzzle. The next daily's PuzzleDO is created by cron before release (a
   mitigation for first-access latency, unmeasured).
-- **PlayerDO** (one per player): profile (name, theme, hard mode, tutorial done,
-  editor draft, linked Auth0 `sub`), auth sessions, and a projection of the
-  player's solves and best stars per puzzle, plus which puzzles they've rated
-  (for the cookie rebuild). The session cookie is signed and carries
-  `{sessionId, playerId}`; the middleware reaches the PlayerDO by player id, and
-  the session record lives there (revocable). New players get `newUniqueId()`
-  (no global name check: ~76 ms vs ~208 ms first access); imported Deno players
-  get `idFromName(legacyId)`, created by the import. Placement: a `locationHint`
-  from the request's continent where it matters. Measured: a hint made no
-  latency difference from Denmark; untested from other continents (open).
+- **PlayerDO** (one per player): profile (name, theme, picked level, hard mode,
+  tutorial done, editor draft, linked Auth0 `sub`), auth sessions, and a
+  projection of the player's solves and best stars per puzzle, plus which
+  puzzles they've rated (for the cookie rebuild). The session cookie is signed
+  and carries `{sessionId, playerId}`; the middleware reaches the PlayerDO by
+  player id, and the session record lives there (revocable). New players get
+  `newUniqueId()` (no global name check: ~76 ms vs ~208 ms first access);
+  imported Deno players get `idFromName(legacyId)`, created by the import.
+  Placement: a `locationHint` from the request's continent where it matters.
+  Measured: a hint made no latency difference from Denmark; untested from other
+  continents (open).
 - **HighscoreDO** (one): the all-time ranking per level, a projection of each
   player's best stars per puzzle and level. The weekly high score is computed
   from that week's seven daily PuzzleDOs on every request, not edge-cached
@@ -343,8 +344,9 @@ The client and server never diverge on what a request means or where it lands
    state (the name form, first stars, the celebration) are derived from the
    board and the player, never params. The level picker is asked for by
    `?dialog=level`, the button beside the puzzle's name with its level and
-   moves; it wins over a solved board, and Close returns to the same board. It
-   also shows by itself on a bare URL. The function returns one sub-state at a
+   moves; it wins over a solved board, and Close returns to the same board. A
+   bare URL 303s to the picked level; while none is picked it shows the picker
+   by itself, onboarding puzzles aside. The function returns one sub-state at a
    time and the server evaluates it on every render, so a reloaded solved board
    shows the right state. Offline, the page evaluates it from the progress it
    carries plus the solve it just made. Whether a sub-state renders as a dialog
@@ -394,8 +396,9 @@ Spike: [offline-sw](spikes/offline-sw.md).
   the new worker drops the old cache and the puzzles are saved again.
 - **Offline puzzle page:** one document for any puzzle URL. In the browser it
   takes the puzzle from the address, reads its file and shows the board the
-  address describes, with the player's name and results as the page carries
-  them. It shows no level choice and no rating.
+  address describes, with the player's name, results and picked level as the
+  page carries them: a bare address opens at that level. It shows no level
+  choice and no rating.
 - **Offline set:** a pure function in `game/` picks the puzzle slugs a visit
   saves, from the released puzzles and the progress cookie; it only ever holds
   released puzzles, in dev too. Chosen by the middleware on the first page load

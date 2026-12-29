@@ -8,7 +8,7 @@ import {
   getLevels,
   getMovesLabel,
   getOfferedLevels,
-  getPickerLevels,
+  getNamedLevel,
   getMovesLeft,
   getOfferedFlashLevel,
   getPlayedLevel,
@@ -324,16 +324,44 @@ test("getOfferedLevels() leaves out a lower level without a start", () => {
   assertEquals(result, ["hard"]);
 });
 
-test("getPickerLevels() offers an ordinary puzzle's levels", () => {
-  const result = getPickerLevels({ minMoves: 9 });
+test("getNamedLevel() names the level picked where it plays the board", () => {
+  const result = getNamedLevel({ minMoves: 8 }, "medium", "hard");
 
-  assertEquals(result, ["hard"]);
+  assertEquals(result, "hard");
 });
 
-test("getPickerLevels() offers an onboarding puzzle none", () => {
-  const result = getPickerLevels({ minMoves: 9, onboardingLevel: 1 });
+test("getNamedLevel() names the board's level where the pick plays another", () => {
+  const result = getNamedLevel(
+    {
+      minMoves: 9,
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+    "easy",
+    "hard",
+  );
 
-  assertEquals(result, []);
+  assertEquals(result, "easy");
+});
+
+test("getNamedLevel() names the board's level with nothing picked", () => {
+  const result = getNamedLevel({ minMoves: 8 }, null);
+
+  assertEquals(result, "medium");
+});
+
+test("getNamedLevel() keeps an onboarding board's own level", () => {
+  const result = getNamedLevel(
+    { minMoves: 5, onboardingLevel: 2 },
+    null,
+    "hard",
+  );
+
+  assertEquals(result, "easy");
 });
 
 test("getMovesLabel() names the level and the moves played", () => {

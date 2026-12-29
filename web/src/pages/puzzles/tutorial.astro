@@ -31,15 +31,14 @@ if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
   const headers = new Headers({ location: "/" });
 
-  // The picker's Play: one board whatever the level, so it only starts over.
+  // The picker's Play: the pick is remembered; one board whatever the level, so it starts over.
   if (form.has("level")) {
-    const { hardMode } = parseLevelPick(form);
+    const { level, hardMode } = parseLevelPick(form);
     headers.set("location", getTutorialHref("solve"));
-    if (hardMode) {
-      await playerStore(id).patchProfile({ hardMode });
-      const { cookieSigningKey: secret, secure } = readEnv();
-      await writeProfileCookie(headers, withProfileUpdate(profile, { hardMode }), { secret, secure });
-    }
+    const update = { level, ...(hardMode && { hardMode }) };
+    await playerStore(id).patchProfile(update);
+    const { cookieSigningKey: secret, secure } = readEnv();
+    await writeProfileCookie(headers, withProfileUpdate(profile, update), { secret, secure });
     return new Response(null, { status: 303, headers });
   }
 

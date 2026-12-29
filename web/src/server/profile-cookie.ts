@@ -1,5 +1,6 @@
 import { deleteCookie, getCookies, setCookie } from "@std/http/cookie";
 
+import type { Level } from "@/game/levels.ts";
 import { signValue, verifyValue } from "@/server/signed-cookie.ts";
 
 const PROFILE_KEY = "profile";
@@ -14,6 +15,8 @@ type User = {
   theme?: string;
   email?: string;
   name?: string;
+  /** The level last picked; absent until one is. */
+  level?: Level;
   /** Absent in cookies written before it, which is off. */
   hardMode?: boolean;
   /** Absent until the tutorial is finished. */
@@ -63,7 +66,7 @@ async function readProfile(
 /** JSON payload for `profile`, keys in a fixed order so equal profiles compare equal. */
 export function encodeProfile(profile: Profile): string {
   const { id, sessionId, syncedAt, theme, name, email } = profile;
-  const { hardMode, tutorialDone } = profile;
+  const { level, hardMode, tutorialDone } = profile;
   return JSON.stringify({
     v: 1,
     id,
@@ -72,6 +75,7 @@ export function encodeProfile(profile: Profile): string {
     theme,
     name,
     email,
+    level,
     hardMode,
     tutorialDone,
   });

@@ -16,6 +16,7 @@ const { score, levels, bests } = progress;
     <OfflinePuzzle
       client:load
       name={profile.name ?? null}
+      pickedLevel={profile.level}
       progress={{ progress: progress.progress, score, levels, bests }}
       tutorialDone={isTutorialDone(profile, progress)}
       today={getTodaysPuzzleNumber()}

@@ -1699,9 +1699,10 @@ design in [design.md](design.md).
 - **Date:** 2026-12-29
 - **Decision:** the solutions tabs are one per board, naming every level that
   plays it: "Medium + Hard" on a 7-8 move puzzle, "All", a lone tab, on a puzzle
-  with one board. The picker and the board's button still take and name the
-  levels separately. What a solve is stored as doesn't change: the board's
-  level, as do claims, scoring and the high score.
+  with one board. The picker and the board's button still offer and name the
+  levels separately: they name the level you picked when it plays the board, and
+  the board's level otherwise. What a solve is stored as doesn't change: the
+  board's level, as do claims, scoring and the high score.
 - **Alternatives:** three tabs on every puzzle, listing a shared board twice;
   only the board's own level, which leaves a player who picked Hard with no Hard
   to look for.

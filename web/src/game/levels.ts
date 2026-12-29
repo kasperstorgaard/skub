@@ -46,14 +46,18 @@ export function getOfferedLevels(
   );
 }
 
-/** The levels the picker asks about: onboarding puzzles play as authored. */
-export function getPickerLevels(
+/** What a board is called: the level picked when it plays it, else its own. Onboarding boards keep theirs. */
+export function getNamedLevel(
   puzzle: Pick<
     Puzzle,
     "minMoves" | "mediumStart" | "easyStart" | "onboardingLevel"
   >,
-): Level[] {
-  return puzzle.onboardingLevel ? [] : getOfferedLevels(puzzle);
+  asked: Level | null,
+  picked?: Level,
+): Level {
+  const board = getPlayedLevel(puzzle, asked);
+  if (!picked || puzzle.onboardingLevel) return board;
+  return getPlayedLevel(puzzle, picked) === board ? picked : board;
 }
 
 function countMoves(count: number) {
