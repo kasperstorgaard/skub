@@ -29,7 +29,7 @@ if (!puzzle || (!isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber())) {
 }
 
 const { id, profile, progress } = Astro.locals.player;
-// A board has one tab, so a puzzle with one board has no switch.
+// One tab per board, a lone one too.
 const tabs = getSolutionsTabs(puzzle);
 const levels = tabs.map((tab) => tab.level);
 const flashStart = puzzle.flashStart;
@@ -71,18 +71,14 @@ const flashPaths = listOwnPaths(ownFlash);
         <PuzzleName puzzle={puzzle} lead="Solutions" />
       </h1>
 
-      {
-        levels.length > 1 && (
-          <PillSwitch
-            label="Level"
-            items={tabs.map((tab) => ({
-              label: tab.label,
-              href: `/puzzles/${slug}/solutions${levelQuery(tab.level)}`,
-              isActive: tab.level === level,
-            }))}
-          />
-        )
-      }
+      <PillSwitch
+        label="Level"
+        items={tabs.map((tab) => ({
+          label: tab.label,
+          href: `/puzzles/${slug}/solutions${levelQuery(tab.level)}`,
+          isActive: tab.level === level,
+        }))}
+      />
     </div>
 
     <div class="grid content-start gap-fl-4">

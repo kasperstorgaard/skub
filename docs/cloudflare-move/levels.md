@@ -157,8 +157,8 @@ earns, which stars a puzzle shows and where pioneer goes
   and show only in the player's own solutions.
 - Solutions get level tabs (`?level=`), replacing `?tab=flash`, one per board:
   levels that share a board are joined ("Medium + Hard" on a 7–8 move puzzle),
-  and a puzzle with one board has no tabs. `?level=` for any of them opens the
-  joined tab
+  and a puzzle with one board has the one tab, "All". `?level=` for any of them
+  opens the joined tab
   ([decision 87](decisions.md#87-solutions-name-the-levels-that-share-a-board)).
   The bare URL shows the highest level the viewer has solved, counting Flash
   solves at their mapped level, else the puzzle's top one. A player's own Flash
