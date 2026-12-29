@@ -8,6 +8,7 @@ import { Panel } from "#/components/panel.tsx";
 import { define } from "#/core.ts";
 import { isDev } from "#/lib/env.ts";
 import { posthog } from "#/lib/posthog.ts";
+import { READ_ONLY_MESSAGE } from "#/lib/read-only.ts";
 
 export default define.page(function ErrorPage(props) {
   const error = props.error;
@@ -31,6 +32,8 @@ export default define.page(function ErrorPage(props) {
     message = "The page you were looking for doesn't exist.";
   }
 
+  if (status === 503) title = "Back in a moment";
+
   if (status === 400) {
     title = "That's not good";
     if (!message) message = "The request doesn't seem to be valid.";
@@ -42,8 +45,8 @@ export default define.page(function ErrorPage(props) {
     status,
   };
 
-  // Track error to posthog, but not locally
-  if (!isDev) {
+  // Track error to posthog, but not locally, and not a read-only refusal
+  if (!isDev && message !== READ_ONLY_MESSAGE) {
     posthog?.captureException(error, trackingId, trackingData);
   }
 
