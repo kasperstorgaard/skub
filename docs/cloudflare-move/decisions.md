@@ -1827,8 +1827,12 @@ design in [design.md](design.md).
   as a sequence of PRs: the solutions pages' Flash list, tab and replay; Flash
   starts at promotion and every read of `flashStart`; the stored `flash`
   columns. Old Flash links get no redirect of their own: an unknown `variant` is
-  ignored. The parser ignores a `flashStart` in a puzzle file and the formatter
-  never writes one. Supersedes the kept history in
+  ignored. The stored `flash` columns go one store at a time; the high score
+  store's migration deletes the Flash-only bests, recomputes every player's
+  totals and drops the column, so a test deployment loses those 50 points, and a
+  Flash solve delivered since the stars change stays one ordinary star until the
+  final import rebuilds the high score. The parser ignores a `flashStart` in a
+  puzzle file and the formatter never writes one. Supersedes the kept history in
   [92](#92-flash-cant-be-played) (stored Flash solves, their list and replay)
   and the import mapping in [93](#93-an-old-flash-solve-is-one-ordinary-star).
 - **Alternatives:** keeping each Flash solve as one ordinary star.

@@ -84,6 +84,14 @@ export const puzzleMigrations: readonly Migration[] = [
     "ALTER TABLE solution ADD COLUMN pioneer INTEGER NOT NULL DEFAULT 0",
     "UPDATE solution SET stars = MAX(solve, flash) + perfect, pioneer = first",
   ],
+  // The old Flash solves are gone, with the column that flagged them. They never
+  // claimed a path, so nothing else here derives from them.
+  [
+    "DELETE FROM solution WHERE flash = 1",
+    "DROP INDEX solution_by_player_path",
+    "ALTER TABLE solution DROP COLUMN flash",
+    "CREATE UNIQUE INDEX solution_by_player_path ON solution (player_id, COALESCE(level, ''), path)",
+  ],
 ];
 
 /**
@@ -107,10 +115,9 @@ export type SolveInput = {
   id: string;
   playerId: string;
   name: string;
-  /** The whole solve: a Flash start's moves included. */
+  /** The whole solve, the level's start's moves included. */
   moves: Move[];
-  flash: boolean;
-  /** The level played; its start's moves lead `moves`. Flash solves have none. */
+  /** The level played; its start's moves lead `moves`. */
   level: Level;
   /** Epoch ms. */
   at: number;
@@ -136,22 +143,18 @@ type StoredSolution = { id: string; claimed: number } & StarCount;
  * `exec`: the caller wraps it in `transactionSync` and arms the alarm.
  */
 export function solve(exec: Exec, input: SolveInput): SolveResult {
-  const { id, flash, puzzle } = input;
-  const level = flash ? null : input.level;
-  // Scored and claimed from after the level's start; a Flash solve is whole.
-  const played = flash
-    ? input.moves
-    : input.moves.slice(getStartLength(puzzle.minMoves, input.level));
+  const { id, level, puzzle } = input;
+  // Scored and claimed from after the level's start.
+  const played = input.moves.slice(getStartLength(puzzle.minMoves, level));
   const path = getCanonicalMoveKey(played);
-  if (!flash) setLegacyLevel(exec, getLevel(puzzle.minMoves));
+  setLegacyLevel(exec, getLevel(puzzle.minMoves));
 
   // Decided here, once: `first` is an event the player has already seen.
-  const claimed =
-    !flash && countClaims(exec, level, path) < (input.pathLimit ?? 1);
-  const score = getSolveScore(puzzle, input.level, {
+  const claimed = countClaims(exec, level, path) < (input.pathLimit ?? 1);
+  const score = getSolveScore(puzzle, level, {
     moves: played.length,
     isNewPath: claimed,
-    flash,
+    flash: false,
   });
   const inserted = insertSolution(exec, input, { level, path, claimed, score });
 
@@ -173,10 +176,10 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
     isNewPath: isRedelivery && stored.claimed === 1,
     score: isRedelivery
       ? fromStarRow(stored)
-      : getSolveScore(puzzle, input.level, {
+      : getSolveScore(puzzle, level, {
           moves: played.length,
           isNewPath: false,
-          flash,
+          flash: false,
         }),
   };
 }
@@ -184,10 +187,7 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
 /** False when the id or the player's path is already stored. */
 function insertSolution(
   exec: Exec,
-  input: Pick<
-    SolveInput,
-    "id" | "playerId" | "name" | "moves" | "at" | "flash"
-  >,
+  input: Pick<SolveInput, "id" | "playerId" | "name" | "moves" | "at">,
   decided: {
     level: Level | null;
     path: string;
@@ -196,14 +196,14 @@ function insertSolution(
   },
 ): boolean {
   const { level, path, claimed, score } = decided;
-  const { id, playerId, name, moves, at, flash } = input;
+  const { id, playerId, name, moves, at } = input;
   const flags = toStarFlags(score);
   const stars = score.stars;
   return (
     exec(
       `INSERT INTO solution
-         (id, player_id, name, moves, move_count, level, path, solve, perfect, first, flash, rank, claimed, created_at, stars, pioneer)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         (id, player_id, name, moves, move_count, level, path, solve, perfect, first, rank, claimed, created_at, stars, pioneer)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT DO NOTHING RETURNING id`,
       id,
       playerId,
@@ -215,7 +215,6 @@ function insertSolution(
       flags.solve,
       flags.perfect,
       flags.first,
-      flash ? 1 : 0,
       toStarRank(score),
       claimed ? 1 : 0,
       at,
@@ -264,7 +263,7 @@ export function checkSolves(
   for (const { id, playerId, moves, level } of solves) {
     const [stored] = exec<{ id: string }>(
       `SELECT id FROM solution
-       WHERE player_id = ? AND level IS ? AND path = ? AND flash = 0`,
+       WHERE player_id = ? AND level IS ? AND path = ?`,
       playerId ?? `unknown:${id}`,
       level,
       getCanonicalMoveKey(moves),
@@ -291,7 +290,7 @@ function importSolve(
   if (isFirst) dropRepeat(exec, { id, playerId, level, path });
   const inserted = insertSolution(
     exec,
-    { ...imported, playerId, flash: false },
+    { ...imported, playerId },
     { level, path, claimed: false, score },
   );
   if (!inserted) return false;
@@ -319,7 +318,7 @@ function dropRepeat(
 ): void {
   exec(
     `DELETE FROM solution
-     WHERE player_id = ? AND level = ? AND path = ? AND flash = 0
+     WHERE player_id = ? AND level = ? AND path = ?
        AND pioneer = 0 AND claimed = 0
        AND NOT EXISTS (SELECT 1 FROM solution WHERE id = ?)`,
     playerId,
@@ -354,10 +353,7 @@ function claimPath(
 
 /** Rows from before levels were the authored board's: give them its level. */
 function setLegacyLevel(exec: Exec, level: Level): void {
-  exec(
-    "UPDATE solution SET level = ? WHERE level IS NULL AND flash = 0",
-    level,
-  ).toArray();
+  exec("UPDATE solution SET level = ? WHERE level IS NULL", level).toArray();
 }
 
 /** The solves that have claimed this path at the level. */
@@ -375,16 +371,15 @@ function findSolution(
   input: SolveInput,
   { level, path }: { level: Level | null; path: string },
 ): StoredSolution {
-  const { id, playerId, flash } = input;
+  const { id, playerId } = input;
   const [stored] = exec<StoredSolution>(
     `SELECT id, claimed, stars, pioneer FROM solution
-     WHERE id = ? OR (player_id = ? AND level IS ? AND path = ? AND flash = ?)
+     WHERE id = ? OR (player_id = ? AND level IS ? AND path = ?)
      ORDER BY id = ? DESC LIMIT 1`,
     id,
     playerId,
     level,
     path,
-    flash ? 1 : 0,
     id,
   ).toArray();
   return stored;
@@ -484,13 +479,10 @@ export type BestSolve = {
 /**
  * Each player's best solve on this puzzle at each level they solved: most
  * stars without pioneer (worth 5 of `rank`), the earlier on a tie, with the
- * pioneer of any solve at that level. `stored` places the solves without a
- * level, Flash ones included. The SQL mirrors `getSolveLevel`.
+ * pioneer of any solve at that level. `authored` places the solves without a
+ * level. The SQL mirrors `getSolveLevel`.
  */
-export function listBestSolves(
-  exec: Exec,
-  stored: { full: Level; flash: Level },
-): BestSolve[] {
+export function listBestSolves(exec: Exec, authored: Level): BestSolve[] {
   const rows = exec<
     {
       player_id: string;
@@ -502,7 +494,7 @@ export function listBestSolves(
     } & StarCount
   >(
     `WITH leveled AS (
-       SELECT *, COALESCE(level, CASE flash WHEN 1 THEN ? ELSE ? END) AS at_level
+       SELECT *, COALESCE(level, ?) AS at_level
        FROM solution
      ), placed AS (
        SELECT *, ROW_NUMBER() OVER (
@@ -514,8 +506,7 @@ export function listBestSolves(
      SELECT player_id, name, at_level, stars, any_first AS pioneer,
             claimed, rank + 5 * (any_first - pioneer) AS rank, move_count
      FROM placed WHERE place = 1`,
-    stored.flash,
-    stored.full,
+    authored,
   ).toArray();
   return rows.map((row) => ({
     playerId: row.player_id,
@@ -550,7 +541,7 @@ function toPathSolution(
 
 /** Full solves at a level; a row from before levels counts at the authored one. */
 function levelPredicate(level: Level, minMoves: number): string {
-  return `flash = 0 AND COALESCE(level, '${getLevel(minMoves)}') = '${level}'`;
+  return `COALESCE(level, '${getLevel(minMoves)}') = '${level}'`;
 }
 
 /** A level's board: its solves, and the start moves left out of their count. */
@@ -632,45 +623,13 @@ export function readOwnPaths(
   return { found, latest: latest ?? null };
 }
 
-/**
- * A player's own Flash solves as one-player paths, shortest first. `skip` is
- * the Flash start's length, left out of the count.
- */
-export function readOwnFlashPaths(
-  exec: Exec,
-  { playerId, skip }: { playerId: string; skip: number },
-): PathSummary<PathSolution>[] {
-  return exec<
-    {
-      id: string;
-      player_id: string;
-      name: string;
-      path: string;
-      move_count: number;
-    } & StarCount
-  >(
-    `SELECT id, player_id, name, path, move_count, stars, pioneer
-     FROM solution WHERE player_id = ? AND flash = 1
-     ORDER BY move_count, created_at, id`,
-    playerId,
-  )
-    .toArray()
-    .map((row) => ({
-      canonicalKey: row.path,
-      moves: row.move_count - skip,
-      count: 1,
-      solutions: [toPathSolution(row)],
-    }));
-}
-
 export type StoredSolve = {
   id: string;
   playerId: string;
   name: string;
-  /** The whole solve: a Flash start's moves included. */
+  /** The whole solve, the level's start's moves included. */
   moves: Move[];
-  flash: boolean;
-  /** Null for a Flash solve, and for a row from before levels: the authored one. */
+  /** Null for a row from before levels: the authored one. */
   level: Level | null;
   score: Score;
 };
@@ -684,10 +643,9 @@ export function readSolution(exec: Exec, id: string): StoredSolve | undefined {
       name: string;
       moves: string;
       level: Level | null;
-      flash: number;
     } & StarCount
   >(
-    `SELECT id, player_id, name, moves, level, stars, pioneer, flash
+    `SELECT id, player_id, name, moves, level, stars, pioneer
      FROM solution WHERE id = ?`,
     id,
   ).toArray();
@@ -697,7 +655,6 @@ export function readSolution(exec: Exec, id: string): StoredSolve | undefined {
     playerId: row.player_id,
     name: row.name,
     moves: decodeMoves(row.moves),
-    flash: row.flash === 1,
     level: row.level,
     score: fromStarRow(row),
   };

@@ -29,7 +29,7 @@ import {
   gameFeedbackEmail,
   puzzleFeedbackEmail,
 } from "@/server/feedback-email.ts";
-import { getPuzzle, levelsOf } from "@/server/puzzles.ts";
+import { authoredLevelOf, getPuzzle } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 import { sendEmail, type OutgoingEmail } from "@/server/resend.ts";
 import { submissionEmail } from "@/server/submission-email.ts";
@@ -200,8 +200,8 @@ export class PuzzleDO extends StoreObject {
     return this.write((exec) => puzzle.sendFeedback(exec, input));
   }
 
-  listBestSolves(stored: { full: Level; flash: Level }) {
-    return this.read([], (exec) => puzzle.listBestSolves(exec, stored));
+  listBestSolves(authored: Level) {
+    return this.read([], (exec) => puzzle.listBestSolves(exec, authored));
   }
 
   listPathGroups(board: puzzle.LevelBoard) {
@@ -211,12 +211,6 @@ export class PuzzleDO extends StoreObject {
   readOwnPaths(playerId: string, board: puzzle.LevelBoard) {
     return this.read({ found: [], latest: null }, (exec) =>
       puzzle.readOwnPaths(exec, { playerId, ...board }),
-    );
-  }
-
-  readOwnFlashPaths(playerId: string, skip: number) {
-    return this.read([], (exec) =>
-      puzzle.readOwnFlashPaths(exec, { playerId, skip }),
     );
   }
 
@@ -614,7 +608,6 @@ async function deliverSolution(
   });
 
   const level = row.level === null ? null : (String(row.level) as Level);
-  const flash = row.flash === 1;
 
   await Promise.all([
     withTimeout(
@@ -622,7 +615,8 @@ async function deliverSolution(
         id: String(row.id),
         slug,
         moveCount: Number(row.move_count),
-        flash,
+        // The player store still has its Flash column.
+        flash: false,
         level,
         score,
         at: Number(row.created_at),
@@ -632,7 +626,7 @@ async function deliverSolution(
       store.highscore().projectSolve({
         playerId,
         slug,
-        level: getSolveLevel({ level, flash }, levelsOf(slug)),
+        level: getSolveLevel({ level }, authoredLevelOf(slug)),
         score,
         name: String(row.name),
       }),

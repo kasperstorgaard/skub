@@ -633,8 +633,8 @@ test("a row stored before pioneer was kept takes a later pioneer", () => {
   }));
   db.run(
     `INSERT INTO level_best
-       (player_id, level, slug, solve, perfect, first, flash, stars, rank)
-     VALUES ('p1', 'hard', 'ada', 1, 1, 0, 0, 2, 8)`,
+       (player_id, level, slug, solve, perfect, first, stars, rank)
+     VALUES ('p1', 'hard', 'ada', 1, 1, 0, 2, 8)`,
   );
   projectSolve(
     (sql, ...p) => ({
@@ -733,15 +733,11 @@ test("the stars migration counts an old flash solve and a perfect as stars", () 
   for (const migration of highscoreMigrations.slice(0, 4)) {
     for (const statement of migration) db.run(statement);
   }
-  db.run("CREATE TABLE schema_version (version INTEGER NOT NULL)");
-  db.run("INSERT INTO schema_version (version) VALUES (4)");
   db.run(
     `INSERT INTO level_best (player_id, level, slug, solve, perfect, first, flash, rank)
      VALUES ('p1', 'easy', 'a', 0, 0, 0, 1, 4), ('p1', 'hard', 'b', 1, 1, 1, 0, 8)`,
   );
-  migrateHighscore((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
+  for (const statement of highscoreMigrations[4]) db.run(statement);
 
   const result = db
     .query("SELECT slug, stars, pioneer FROM level_best ORDER BY slug")
@@ -758,15 +754,11 @@ test("the stars migration recomputes a player's totals from the stars", () => {
   for (const migration of highscoreMigrations.slice(0, 4)) {
     for (const statement of migration) db.run(statement);
   }
-  db.run("CREATE TABLE schema_version (version INTEGER NOT NULL)");
-  db.run("INSERT INTO schema_version (version) VALUES (4)");
   db.run(
     `INSERT INTO level_best (player_id, level, slug, solve, perfect, first, flash, rank)
      VALUES ('p1', 'easy', 'a', 0, 0, 0, 1, 4), ('p1', 'hard', 'b', 1, 1, 1, 0, 8)`,
   );
-  migrateHighscore((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
+  for (const statement of highscoreMigrations[4]) db.run(statement);
 
   const result = readPlayer(
     (sql, ...p) => ({
@@ -803,4 +795,31 @@ test("a new best is stored with its stars", () => {
   const result = db.query("SELECT stars, pioneer FROM level_best").all();
 
   assertEquals(result, [{ stars: 2, pioneer: 1 }]);
+});
+
+test("the flash migration removes a flash-only best and keeps an ordinary one", () => {
+  const db = new Database(":memory:");
+  for (const migration of highscoreMigrations.slice(0, 5)) {
+    for (const statement of migration) db.run(statement);
+  }
+  db.run(
+    `INSERT INTO level_best
+       (player_id, level, slug, solve, perfect, first, flash, stars, pioneer, rank)
+     VALUES
+       ('p1', 'easy', 'a', 0, 0, 0, 1, 1, 0, 4),
+       ('p1', 'hard', 'b', 1, 0, 0, 0, 1, 0, 4)`,
+  );
+  db.run(
+    "INSERT INTO player (id, solve, flash, points) VALUES ('p1', 2, 1, 100)",
+  );
+
+  for (const statement of highscoreMigrations[5]) db.run(statement);
+  const result = readPlayer(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "p1",
+  )?.points;
+
+  assertEquals(result, 50);
 });
