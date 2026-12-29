@@ -101,8 +101,8 @@ and the [spike](spikes/entity-dos.md).
 
 - **PuzzleDO** (one per puzzle slug, `locationHint: "weur"`): the record and the
   single commit point. Tables: solution, path group and first-finder claim, and
-  feedback on the puzzle, with each player's latest rating (difficulty, liked)
-  per puzzle. The next daily's PuzzleDO is created by cron before release (a
+  feedback on the puzzle: one row for each message or rating (difficulty, liked)
+  a player sends. The next daily's PuzzleDO is created by cron before release (a
   mitigation for first-access latency, unmeasured).
 - **PlayerDO** (one per player): profile (name, theme, picked level, tutorial
   done, editor draft, linked Auth0 `sub`), auth sessions, and a projection of
@@ -125,7 +125,8 @@ and the [spike](spikes/entity-dos.md).
   score, profile and sidebar links. Low volume: an inbox, written once per
   message and emailed through its outbox.
 - **RegistryDO** (one): the PlayerDO's outbox appends each new player once
-  (append-only, off the request path). The preview reset finds players from it.
+  (append-only, off the request path). Nothing reads it yet; it is the one list
+  of players.
 - **Auth:** one AuthDO, a directory: indexed tables of Auth0 `sub` → player id
   (set once; a lost race gets the existing id; only the import overwrites it)
   and legacy session id → player id, written by the import
