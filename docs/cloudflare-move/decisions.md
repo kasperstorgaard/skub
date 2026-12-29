@@ -1782,7 +1782,8 @@ design in [design.md](design.md).
   History stays: stored Flash solves, their star, their replay, the redirects
   from old Flash links, and `flashStart` on puzzles. Amends
   [28](#28-the-flash-variant-lives-in-the-url). Superseded in part by
-  [93](#93-an-old-flash-solve-is-one-ordinary-star): their star.
+  [93](#93-an-old-flash-solve-is-one-ordinary-star): their star, and by
+  [95](#95-flash-goes-entirely): stored Flash solves, their list and replay.
 - **Alternatives:** keeping the play path for a hand-made or stale POST.
 - **Why:** Kasper: "Flash is dead". Levels replaced it
   ([67](#67-levels-replace-flash-and-skill-before-the-switch)) and nothing
@@ -1797,7 +1798,8 @@ design in [design.md](design.md).
   replaces it. The Deno backup import and its continuity check read a Flash
   solve the same way. The stored `flash` columns stay and keep meaning "played
   from the Flash start", so those moves stay out of bests and path claims.
-  Supersedes the "their star" part of [92](#92-flash-cant-be-played).
+  Supersedes the "their star" part of [92](#92-flash-cant-be-played). Superseded
+  in part by [95](#95-flash-goes-entirely): the import mapping.
 - **Alternatives:** keeping the pearl star as history; migrating the stored rows
   to solve stars.
 - **Why:** Kasper: "flash stars should die, I have seen basically 0 adoption".
@@ -1813,3 +1815,21 @@ design in [design.md](design.md).
 - **Alternatives:** OTLP export to an external backend, never chosen.
 - **Why:** Kasper: Cloudflare has tracing built in. Handler, fetch, binding and
   Durable Object calls get spans with no code.
+
+## 95. Flash goes entirely
+
+- **Date:** 2026-12-29
+- **Decision:** `web/` keeps no Flash concept. Old Flash solves are not carried
+  in: the Deno backup import and its continuity check leave them out on both
+  sides, and so do the old app's stored Flash scores. A player loses 50 points
+  for each puzzle they only ever solved in Flash; a puzzle solved both ways is
+  unaffected, as the full solve already replaced the Flash one. The rest lands
+  as a sequence of PRs: the solutions pages' Flash list, tab and replay; Flash
+  starts at promotion and every read of `flashStart`; the stored `flash`
+  columns. Old links to a Flash solution or the Flash list keep redirecting to
+  the puzzle's solutions page, as link hygiene. Supersedes the kept history in
+  [92](#92-flash-cant-be-played) (stored Flash solves, their list and replay)
+  and the import mapping in [93](#93-an-old-flash-solve-is-one-ordinary-star).
+- **Alternatives:** keeping each Flash solve as one ordinary star.
+- **Why:** Kasper: "Existing flash solves can go, it is an acceptable loss." and
+  "Flash goes entirely."

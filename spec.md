@@ -1,6 +1,7 @@
 # The import leaves Flash solves behind
 
-Kasper: "Existing flash solves can go, it is an acceptable loss." Decision 94.
+Kasper: "Existing flash solves can go, it is an acceptable loss." and "Flash
+goes entirely." Decision 95.
 
 ## Approach
 
@@ -17,6 +18,6 @@ Flash one.
 
 ## Not here
 
-The Flash list and replays on the solutions pages, the redirects for old Flash
-links, the stored `flash` columns, `flashStart` and its generation at promotion.
-The pages come in the next PR; the rest waits for a later cleanup.
+Step 1 of removing Flash from `web/`. Later PRs: the solutions pages' Flash
+list and replay; Flash starts at promotion and `flashStart` reads; the stored
+`flash` columns. Old Flash links keep redirecting to the solutions page.
