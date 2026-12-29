@@ -182,8 +182,9 @@ and the [spike](spikes/entity-dos.md).
   never `INSERT OR IGNORE`, which swallows NOT NULL violations), flagged for the
   outbox, and arm the alarm (no awaited `getAlarm` first). The claim is decided
   once and stored on the row, never recomputed: the `first` star is an event the
-  player saw. Stars are 0/1 columns plus a comparable `rank`; bits exist only in
-  the cookie. The store exposes the solve only as that operation.
+  player saw. A new path earns it within 1 move of the level's moves left. Stars
+  are 0/1 columns plus a comparable `rank`; bits exist only in the cookie. The
+  store exposes the solve only as that operation.
 - **Projections** into the PlayerDO and HighscoreDO are idempotent on the
   solution id and monotonic (max, recomputed sums, upserts that only rise),
   never increments, so redelivery and reordering are harmless. A rating adds its

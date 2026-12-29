@@ -32,7 +32,7 @@ export const emptyUserScore: UserScore = {
 };
 
 /** How far past a level's moves left a new path still earns first. */
-export const FIRST_MAX_EXTRA_MOVES = 2;
+export const FIRST_MAX_EXTRA_MOVES = 1;
 
 /**
  * The kinds a solve scores at a level, earned or not. Perfect is solving in
@@ -52,6 +52,22 @@ export function getSolveScore(
   if (solve.moves <= left) kinds.push("perfect");
   if (solve.isNewPath && solve.moves <= left + FIRST_MAX_EXTRA_MOVES)
     kinds.push("first");
+  return kinds;
+}
+
+/**
+ * The stars the old app gave a solve, at the puzzle's own level. Written out,
+ * first up to two moves over: past stars stay as earned.
+ */
+export function getImportedScore(
+  puzzle: Pick<Puzzle, "minMoves">,
+  solve: { moves: number; isFirst: boolean; flash: boolean },
+): ScoreKind[] {
+  if (solve.flash) return ["flash"];
+
+  const kinds: ScoreKind[] = ["solve"];
+  if (solve.moves <= puzzle.minMoves) kinds.push("perfect");
+  if (solve.isFirst && solve.moves <= puzzle.minMoves + 2) kinds.push("first");
   return kinds;
 }
 

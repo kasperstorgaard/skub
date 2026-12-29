@@ -1,7 +1,11 @@
-# A solve no longer reads back stars nothing uses
+# Pioneer takes a near-perfect path
 
-A solve also returned the player's best stars on the puzzle, for the progress
-cookie. The cookie now records the solve's own stars, so that field, the query
-behind it and `withEarned` have no readers and are removed.
+Item 3 of [stars.md](docs/cloudflare-move/stars.md).
 
-Nothing a player sees changes.
+A new path earns pioneer only within 1 move of the level's moves left (was 2),
+on every level, each with its own paths. It still counts as a star.
+
+Pioneers already earned stay. The import scores the old app's solves by its own
+rule, written out, so its pioneers two moves over stay too.
+
+Non-goals: the pioneer icon, more than one pioneer per path.

@@ -226,6 +226,8 @@ test, the assertion, and why.
   (levels.md). A solve on a level board is scored and stored at that level; a
   solve at any level counts as having done the tutorial, and every board shows
   the puzzle's result: the solve with the most stars, at any level.
+- A new path earns the pioneer star only within 1 move of the level's moves
+  left; Deno allows 2. Pioneers already earned stay, imported ones too.
 - The level picker has no Deno counterpart (levels.md). A bare puzzle URL shows
   it as a dialog while no level is picked, onboarding puzzles aside; its Play is
   a POST that remembers the pick and 303s to `?level=`. From then on a bare URL
