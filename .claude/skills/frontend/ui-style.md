@@ -75,5 +75,5 @@ solutions page. Never place one ad hoc.
 
 - `kind="primary"`: the page's next step. A full `.btn`, directly after the
   content.
-- `kind="secondary"`: a nudge ("How was it? Rate it"). A quiet `.btn`
-  (`data-variant="quiet"`) under a short faded divider (`.cta-divider`).
+- `kind="secondary"`: a nudge ("How was it? Rate it"). A normal `.btn` under a
+  short faded divider (`.cta-divider`).
