@@ -40,7 +40,10 @@ export const gameFeedbackMigrations: readonly Migration[] = [
   ],
 ];
 
-/** Bring a FeedbackDO's tables up to date. */
+/**
+ * Bring a FeedbackDO's tables up to date.
+ * @lintignore Its store test builds the tables with it.
+ */
 export function migrateGameFeedback(exec: Exec): void {
   migrate(exec, gameFeedbackMigrations);
 }
