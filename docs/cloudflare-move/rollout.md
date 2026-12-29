@@ -487,7 +487,7 @@ while Deno Deploy runs (until ~April 2027).
 
 The new app's service worker stays on players' devices after a switch back, and
 would go on serving its cached pages on `skub.app`. So turn on the Deno app's
-removing `/sw.js` with the DNS change: the browser picks it up on the next
+removing `/sw.js` (set `REMOVE_SW=1` in the Deno Deploy console, unset it to turn it off) with the DNS change: the browser picks it up on the next
 navigation, and it unregisters itself and clears the caches. Solves still
 waiting on a device stay there, and are sent when the player next opens the new
 app.
