@@ -155,10 +155,14 @@ earns, which stars a puzzle shows and where pioneer goes
   board differs from their level's (a 10-move puzzle's Flash leaves 7, its
   medium leaves 8), so they stay out of path claims and board-grouped solutions,
   and show only in the player's own solutions.
-- Solutions get level tabs (`?level=`), replacing `?tab=flash`. The bare URL
-  shows the highest level the viewer has solved, counting Flash solves at their
-  mapped level, else the puzzle's top one. A player's own Flash solves are
-  listed apart, on the tab their Flash board maps to.
+- Solutions get level tabs (`?level=`), replacing `?tab=flash`, one per board:
+  levels that share a board are joined ("Medium + Hard" on a 7–8 move puzzle),
+  and a puzzle with one board has no tabs. `?level=` for any of them opens the
+  joined tab
+  ([decision 87](decisions.md#87-solutions-name-the-levels-that-share-a-board)).
+  The bare URL shows the highest level the viewer has solved, counting Flash
+  solves at their mapped level, else the puzzle's top one. A player's own Flash
+  solves are listed apart, on the tab their Flash board maps to.
 - The hint stays one per puzzle across levels; hint code is untouched.
 
 ### Skill and the difficulty label are retired
@@ -338,9 +342,9 @@ changed from there.
    and the solve is stored at that board's level, so scoring and the high score
    don't change: that board is the puzzle's top one, which already earns full
    stars. Only older puzzles are affected: new dailies aim at 9+ moves, so they
-   have all three levels. So a "Hard" pick on such a puzzle shows under Medium
-   in the solutions tabs and high score, with no merged "Hard · Medium" display:
-   players rarely notice the two are equal on a day.
+   have all three levels. So a "Hard" pick on such a puzzle shows under the
+   joined "Medium + Hard" tab in the solutions, and counts as medium on the high
+   score.
 7. **Switching mid-puzzle starts the new board fresh.** The switch happens in
    the picker, and its Continue (wording open) is the confirmation; there is no
    separate one.

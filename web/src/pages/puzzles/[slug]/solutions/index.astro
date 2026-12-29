@@ -9,7 +9,7 @@ import { SolutionPaths } from "@/components/solution-paths.tsx";
 import { puzzle as puzzleStore } from "@/db/store.ts";
 import { getFeedbackCloseHref, getFeedbackSource, getFeedbackStep } from "@/game/actions/feedback.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
-import { getLevel, getOfferedFlashLevel, getPickerLevels, getSolutionsLevel, isAboveLevel, LEVEL_NAMES } from "@/game/levels.ts";
+import { getOfferedFlashLevel, getPlayedLevel, getSolutionsLevel, getSolutionsTabs, isAboveLevel } from "@/game/levels.ts";
 import { getOldSolutionsHref } from "@/game/old-link.ts";
 import { listOwnPaths, selectPaths } from "@/game/path-list.ts";
 import { isSolved } from "@/game/progress.ts";
@@ -29,9 +29,9 @@ if (!puzzle || (!isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber())) {
 }
 
 const { id, profile, progress } = Astro.locals.player;
-// Onboarding puzzles play as authored: one tab, so no switch.
-const offered = getPickerLevels(puzzle);
-const levels = offered.length ? offered : [getLevel(puzzle.minMoves)];
+// A board has one tab, so a puzzle with one board has no switch.
+const tabs = getSolutionsTabs(puzzle);
+const levels = tabs.map((tab) => tab.level);
 const flashStart = puzzle.flashStart;
 const flashLevel = flashStart && getOfferedFlashLevel(levels, { minMoves: puzzle.minMoves, flashStart });
 const oldLink = flashLevel && getOldSolutionsHref(Astro.url, flashLevel);
@@ -45,7 +45,7 @@ const solved = progress.levels[slug!];
 const mayOutrank = !asked && flashLevel && solved && isAboveLevel(flashLevel, solved);
 const earlyFlash = mayOutrank ? await readOwnFlash() : undefined;
 const hasFlash = earlyFlash ? earlyFlash.length > 0 : !solved && progress.score[slug!]?.includes("flash");
-const level = getSolutionsLevel(levels, { asked, solved, flash: hasFlash ? flashLevel : undefined });
+const level = getSolutionsLevel(levels, { asked: asked && getPlayedLevel(puzzle, asked), solved, flash: hasFlash ? flashLevel : undefined });
 const feedbackStep = getFeedbackStep(Astro.url);
 const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, { daySet: Astro.locals.daySet, current: slug }) : "/";
 // A solver who hasn't rated it is asked how it was.
@@ -75,10 +75,10 @@ const flashPaths = listOwnPaths(ownFlash);
         levels.length > 1 && (
           <PillSwitch
             label="Level"
-            items={levels.map((item) => ({
-              label: LEVEL_NAMES[item],
-              href: `/puzzles/${slug}/solutions${levelQuery(item)}`,
-              isActive: item === level,
+            items={tabs.map((tab) => ({
+              label: tab.label,
+              href: `/puzzles/${slug}/solutions${levelQuery(tab.level)}`,
+              isActive: tab.level === level,
             }))}
           />
         )

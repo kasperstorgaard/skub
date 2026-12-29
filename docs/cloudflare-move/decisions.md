@@ -1694,6 +1694,20 @@ design in [design.md](design.md).
   button keeps the level, and the way to change it, next to the number it
   explains.
 
+## 87. Solutions name the levels that share a board
+
+- **Date:** 2026-12-29
+- **Decision:** the solutions tabs are one per board, naming every level that
+  plays it: "Medium + Hard" on a 7-8 move puzzle, "All" (so no tabs) on a puzzle
+  with one board. The picker and the board's button still take and name the
+  levels separately. What a solve is stored as doesn't change: the board's
+  level, as do claims, scoring and the high score.
+- **Alternatives:** three tabs on every puzzle, listing a shared board twice;
+  only the board's own level, which leaves a player who picked Hard with no Hard
+  to look for.
+- **Why:** someone who picked Hard should find their solve under Hard, and no
+  list should show twice.
+
 ## 88. Easy is always two moves shorter than medium
 
 - **Date:** 2026-12-29

@@ -13,6 +13,7 @@ import {
   getOfferedFlashLevel,
   getPlayedLevel,
   getSolutionsLevel,
+  getSolutionsTabs,
   getSolveLevel,
   getStartLength,
   getStoredLevels,
@@ -565,4 +566,68 @@ test("medium is above easy", () => {
   const result = isAboveLevel("medium", "easy");
 
   assertEquals(result, true);
+});
+
+test("getSolutionsTabs() gives a tab per level when all three boards differ", () => {
+  const result = getSolutionsTabs({
+    minMoves: 9,
+    mediumStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+    ],
+    easyStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+    ],
+  });
+
+  assertEquals(result, [
+    { level: "easy", label: "Easy" },
+    { level: "medium", label: "Medium" },
+    { level: "hard", label: "Hard" },
+  ]);
+});
+
+test("getSolutionsTabs() joins hard to the medium board", () => {
+  const result = getSolutionsTabs({
+    minMoves: 8,
+    easyStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+    ],
+  });
+
+  assertEquals(result, [
+    { level: "easy", label: "Easy" },
+    { level: "medium", label: "Medium + Hard" },
+  ]);
+});
+
+test("getSolutionsTabs() calls a puzzle's one board All", () => {
+  const result = getSolutionsTabs({ minMoves: 4 });
+
+  assertEquals(result, [{ level: "easy", label: "All" }]);
+});
+
+test("getSolutionsTabs() joins a level with no start to the board it plays", () => {
+  const result = getSolutionsTabs({
+    minMoves: 9,
+    easyStart: [
+      [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+    ],
+  });
+
+  assertEquals(result, [
+    { level: "easy", label: "Easy" },
+    { level: "hard", label: "Medium + Hard" },
+  ]);
 });

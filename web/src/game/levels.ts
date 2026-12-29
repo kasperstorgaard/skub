@@ -122,6 +122,25 @@ export function getSolutionsLevel(
   );
 }
 
+/**
+ * The solutions tabs, lowest first: one per board on offer, at the board's
+ * level, naming every level that plays it; "All" when there is one board.
+ */
+export function getSolutionsTabs(
+  puzzle: Pick<Puzzle, "minMoves" | "mediumStart" | "easyStart">,
+): { level: Level; label: string }[] {
+  return getOfferedLevels(puzzle).map((board) => {
+    const playing = LEVELS.filter(
+      (level) => getPlayedLevel(puzzle, level) === board,
+    );
+    const label =
+      playing.length === LEVELS.length
+        ? "All"
+        : playing.map((level) => LEVEL_NAMES[level]).join(" + ");
+    return { level: board, label };
+  });
+}
+
 /** Whether a level is above another. */
 export function isAboveLevel(level: Level, other: Level): boolean {
   return LEVELS.indexOf(level) > LEVELS.indexOf(other);
