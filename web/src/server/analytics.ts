@@ -12,23 +12,27 @@ function sendInBackground(
     ctx: { distinctId: string; accepted: boolean },
   ) => Promise<void>,
 ): void {
-  const apiKey = readEnv().posthogApiKey;
-  if (!apiKey) return;
+  try {
+    const apiKey = readEnv().posthogApiKey;
+    if (!apiKey) return;
 
-  const choice = getConsentCookie(request.headers);
-  const accepted = !!choice && choice !== "declined";
-  const client = new PostHog(apiKey, { host: "https://eu.i.posthog.com" });
-  const run = async () => {
-    try {
-      await send(client, {
-        distinctId: accepted ? choice : crypto.randomUUID(),
-        accepted,
-      });
-    } catch {
-      // Analytics never fails a request.
-    }
-  };
-  waitUntil(run());
+    const choice = getConsentCookie(request.headers);
+    const accepted = !!choice && choice !== "declined";
+    const client = new PostHog(apiKey, { host: "https://eu.i.posthog.com" });
+    const run = async () => {
+      try {
+        await send(client, {
+          distinctId: accepted ? choice : crypto.randomUUID(),
+          accepted,
+        });
+      } catch {
+        // Analytics never fails a request.
+      }
+    };
+    waitUntil(run());
+  } catch {
+    // Setup failing (env, cookies) never fails a request either.
+  }
 }
 
 /**
