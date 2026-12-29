@@ -1,4 +1,5 @@
 import type { Level } from "@/game/levels.ts";
+import { parsePuzzle } from "@/game/parser.ts";
 import type { ProgressCookie, Profile } from "@/server/cookies.ts";
 import type { Identity } from "@/server/identity.ts";
 
@@ -64,6 +65,16 @@ export function isProfileFor(
   playerId: string,
 ): profile is Profile {
   return profile?.id === playerId;
+}
+
+/** Saves the editor's posted draft, however unfinished. */
+export async function saveDraft(
+  request: Pick<Request, "formData">,
+  store: { patchProfile(patch: { draft: string }): Promise<unknown> },
+): Promise<void> {
+  const markdown = String((await request.formData()).get("markdown"));
+  parsePuzzle(markdown, { validate: false });
+  await store.patchProfile({ draft: markdown });
 }
 
 /** The profile after an update; the same object when there is nothing to set. */

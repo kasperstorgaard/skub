@@ -6,14 +6,13 @@ import { newPuzzleDraft } from "@/game/draft.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import { EditorRoot } from "@/islands/editor-root.tsx";
 import Layout from "@/layouts/layout.astro";
+import { saveDraft } from "@/server/player.ts";
 
 const { id, profile } = Astro.locals.player;
 
-// Autosave: the draft is stored as it is, however unfinished.
+// Autosave
 if (Astro.request.method === "POST") {
-  const markdown = String((await Astro.request.formData()).get("markdown"));
-  parsePuzzle(markdown, { validate: false });
-  await playerStore(id).patchProfile({ draft: markdown });
+  await saveDraft(Astro.request, playerStore(id));
   return Astro.redirect("/puzzles/build", 303);
 }
 
