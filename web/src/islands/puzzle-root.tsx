@@ -53,13 +53,13 @@ type PuzzleRootProps = {
     Puzzle,
     "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
   >;
-  /** The player has solved before: the target shows, not a dash. */
+  /** The player has solved before: the hint may name the shortest. */
   hasSolved: boolean;
   /** The puzzle's hint is spent (never in dev). */
   hintUsed: boolean;
   /** Dev has no hint limit: nothing marks the hint spent. */
   hasHintLimit: boolean;
-  /** The player's best, in place of the shortest. */
+  /** The player's best at the board's level. */
   bestMoves?: number;
   /** The board shows but takes no moves, as the tutorial's does until it is tried. */
   readonly?: boolean;
@@ -128,8 +128,11 @@ function Asides({
   hintUsed: Signal<boolean>;
 }) {
   // The URL asks for it, in place or from the server; a solved or errored board has its own state
+  const { searchParams } = new URL(href.value);
+  // A dialog asked for by the URL wins over the hint: one at a time
   const isHintOpen =
-    new URL(href.value).searchParams.get("hint") === "1" &&
+    searchParams.get("hint") === "1" &&
+    !searchParams.has("dialog") &&
     !props.preview &&
     !play.solved &&
     !play.error;
@@ -367,7 +370,7 @@ function useAutosave(
   return solved && offlineDialog;
 }
 
-/** The puzzle's name, and its score beside it. */
+/** The puzzle's name, and the level button beside it. */
 function TitleRow({
   title,
   badge,

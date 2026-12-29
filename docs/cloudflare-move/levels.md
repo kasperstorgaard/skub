@@ -365,7 +365,7 @@ a way to change it.
 1. **A player changes level from the board.** The button, the picker opened from
    it as a page sub-state (decision 59) with all three levels offered, and the
    new level's board. Nothing is remembered yet: the pick's POST only 303s to
-   `?level=`, and the button names the board's level. About 8. Needs the sketch.
+   `?level=`, and the button names the board's level. About 8.
 2. **The next puzzle opens at your level.** A pick is remembered, a bare URL
    goes to it, the button and picker name it, and the picker pops up only when
    nothing is remembered, medium preselected. Until item 3, hard mode still

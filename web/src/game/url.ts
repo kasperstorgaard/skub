@@ -233,6 +233,8 @@ export function getHintResultHref(
 /** The same board with the hint dialog open. */
 export function getHintOpenHref(href: string) {
   const url = new URL(href);
+  // A picker closed in place (offline) leaves its param in the href
+  url.searchParams.delete("dialog");
   url.searchParams.set("hint", "1");
   return url.href;
 }

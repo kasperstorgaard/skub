@@ -50,7 +50,14 @@ function Segment({
       {LEVEL_NAMES[level]}
       {best !== undefined && (
         <span className="text-0 text-text-3 tabular-nums">
-          {best === null ? "–" : `best ${best}`}
+          {best === null ? (
+            <>
+              <span aria-hidden="true">–</span>
+              <span className="sr-only">Not solved yet</span>
+            </>
+          ) : (
+            `best ${best}`
+          )}
         </span>
       )}
     </label>
