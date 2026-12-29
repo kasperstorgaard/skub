@@ -224,18 +224,82 @@ test("readBackup() turns a feedback date into epoch ms", () => {
   assertEquals(result.feedback[0].at, 1000);
 });
 
-test("readBackup() reads a player's stars on a known puzzle", () => {
+test("readBackup() expects a pioneer solve and a perfect solve as both", () => {
+  const move = [
+    { x: 0, y: 0 },
+    { x: 0, y: 1 },
+  ];
+  const lines = [
+    {
+      key: ["solutions_by_puzzle", "ada", "a"],
+      value: {
+        id: "a",
+        puzzleSlug: "ada",
+        name: "A",
+        userId: "u1",
+        first: true,
+        moves: [move, move, move],
+      },
+    },
+    {
+      key: ["solutions_by_puzzle", "ada", "b"],
+      value: {
+        id: "b",
+        puzzleSlug: "ada",
+        name: "A",
+        userId: "u1",
+        moves: [move],
+      },
+    },
+  ];
+
+  const result = readBackup(lines, [{ slug: "ada", minMoves: 1 }]);
+
+  assertEquals(result.scores, [
+    { playerId: "u1", slug: "ada", kinds: ["solve", "perfect", "first"] },
+  ]);
+});
+
+test("readBackup() expects the old app's stars merged with a perfect solve", () => {
+  const move = [
+    { x: 0, y: 0 },
+    { x: 0, y: 1 },
+  ];
   const lines = [
     {
       key: ["solution_score_by_user_puzzle", "u1", "ada"],
-      value: ["first", "solve"],
+      value: ["solve", "first"],
     },
-    { key: ["solution_score_by_user_puzzle", "u1", "gone"], value: ["solve"] },
+    {
+      key: ["solutions_by_puzzle", "ada", "b"],
+      value: {
+        id: "b",
+        puzzleSlug: "ada",
+        name: "A",
+        userId: "u1",
+        moves: [move],
+      },
+    },
   ];
 
-  const result = readBackup(lines, [{ slug: "ada", minMoves: 8 }]);
+  const result = readBackup(lines, [{ slug: "ada", minMoves: 1 }]);
 
   assertEquals(result.scores, [
-    { playerId: "u1", slug: "ada", kinds: ["solve", "first"] },
+    { playerId: "u1", slug: "ada", kinds: ["solve", "perfect", "first"] },
+  ]);
+});
+
+test("readBackup() keeps an old star the solves don't produce", () => {
+  const lines = [
+    {
+      key: ["solution_score_by_user_puzzle", "u1", "ada"],
+      value: ["solve", "perfect"],
+    },
+  ];
+
+  const result = readBackup(lines, [{ slug: "ada", minMoves: 1 }]);
+
+  assertEquals(result.scores, [
+    { playerId: "u1", slug: "ada", kinds: ["solve", "perfect"] },
   ]);
 });
