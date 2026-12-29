@@ -143,10 +143,10 @@ earns, which stars a puzzle shows and where pioneer goes
   the better solution's stars, a lower one changes only its own best
   ([decision 86](decisions.md#86-a-board-shows-your-best-at-its-own-level)).
   Listings show stars at the top level.
-- **Each level has its own high score,** as first built;
-  [decision 89](decisions.md#89-one-high-score-for-every-level) makes it one
-  shared list. It was a second row of links beside week/all time
-  (`/highscore?level=easy|medium|hard`), defaulting to hard.
+- **One high score for every level**
+  ([decision 89](decisions.md#89-one-high-score-for-every-level)). As first
+  built, each level had its own, picked from a second row of links
+  (`/highscore?level=easy|medium|hard`); such a link now shows the shared list.
 - **History is sorted by moves left,** never deleted (rule 12). A past full
   solve goes to the level of its authored board (a 7–8 move puzzle's solves land
   on medium). A past Flash solve goes by the moves left after its Flash start,

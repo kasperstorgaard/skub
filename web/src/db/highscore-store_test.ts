@@ -29,7 +29,6 @@ test("a projected solve shows up in the ranking", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
     10,
   );
 
@@ -64,7 +63,6 @@ test("a redelivered solve changes nothing", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
     10,
   );
 
@@ -78,7 +76,6 @@ test("a redelivered solve changes nothing", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
     10,
   );
 
@@ -112,7 +109,6 @@ test("a worse solve arriving late doesn't lower a total", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
     10,
   );
 
@@ -152,7 +148,6 @@ test("a total sums the best of each puzzle", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
     10,
   );
 
@@ -199,14 +194,13 @@ test("players rank by points, then first, then perfect, then id", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
     10,
   ).map((row) => row.playerId);
 
   assertEquals(result, ["d", "c", "b", "a"]);
 });
 
-test("a player is read with their total at the level", () => {
+test("a player is read with their total across levels", () => {
   const db = new Database(":memory:");
   migrateHighscore((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -229,10 +223,9 @@ test("a player is read with their total at the level", () => {
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
     "p1",
-    "hard",
   )?.points;
 
-  assertEquals(result, 100);
+  assertEquals(result, 150);
 });
 
 test("a first name shows on earlier rows", () => {
@@ -258,7 +251,6 @@ test("a first name shows on earlier rows", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
     10,
   );
 
@@ -295,7 +287,6 @@ test("a name stands once set", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
     10,
   );
 
@@ -324,7 +315,6 @@ test("a full solve replaces a Flash one", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
     10,
   );
 
@@ -357,14 +347,13 @@ test("an empty name is no name", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
     10,
   );
 
   assertEquals(result[0].name, null);
 });
 
-test("a level ranks only its own solves", () => {
+test("a puzzle counts once, at the level with the most points", () => {
   const db = new Database(":memory:");
   migrateHighscore((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -373,24 +362,23 @@ test("a level ranks only its own solves", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "a", level: "easy", stars: ["solve"] },
+    { playerId: "p1", slug: "a", level: "easy", stars: ["solve", "perfect"] },
   );
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p2", slug: "a", level: "hard", stars: ["solve"] },
+    { playerId: "p1", slug: "a", level: "hard", stars: ["solve"] },
   );
 
   const result = readTop(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    "hard",
     10,
-  ).map((row) => row.playerId);
+  ).map((row) => row.points);
 
-  assertEquals(result, ["p2"]);
+  assertEquals(result, [100]);
 });
 
 test("an imported name replaces the ranking's", () => {

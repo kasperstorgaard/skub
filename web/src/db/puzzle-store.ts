@@ -484,6 +484,7 @@ export function latestRating(exec: Exec, playerId: string): Rating | undefined {
 export type BestSolve = {
   playerId: string;
   name: string;
+  level: Level;
   stars: ScoreKind[];
   claimed: boolean;
   rank: number;
@@ -491,40 +492,43 @@ export type BestSolve = {
 };
 
 /**
- * Each player's best solve on this puzzle at a level: most stars, the earlier on
- * a tie. `stored` places the solves without a level, Flash ones included.
- * The SQL mirrors `getSolveLevel`.
+ * Each player's best solve on this puzzle at each level they solved: most
+ * stars, the earlier on a tie. `stored` places the solves without a level,
+ * Flash ones included. The SQL mirrors `getSolveLevel`.
  */
 export function listBestSolves(
   exec: Exec,
-  level: Level,
   stored: { full: Level; flash: Level },
 ): BestSolve[] {
   const rows = exec<
     {
       player_id: string;
       name: string;
+      at_level: Level;
       claimed: number;
       rank: number;
       move_count: number;
     } & Record<ScoreKind, number>
   >(
-    `SELECT s.player_id, s.name, s.solve, s.perfect, s.first, s.flash,
-            s.claimed, s.rank, s.move_count
-     FROM solution s
-     WHERE s.id = (
-       SELECT t.id FROM solution t
-       WHERE t.player_id = s.player_id
-         AND COALESCE(t.level, CASE t.flash WHEN 1 THEN ? ELSE ? END) = ?
-       ORDER BY t.rank DESC, t.created_at ASC, t.id ASC LIMIT 1
-     )`,
+    `WITH leveled AS (
+       SELECT *, COALESCE(level, CASE flash WHEN 1 THEN ? ELSE ? END) AS at_level
+       FROM solution
+     ), placed AS (
+       SELECT *, ROW_NUMBER() OVER (
+         PARTITION BY player_id, at_level ORDER BY rank DESC, created_at, id
+       ) AS place
+       FROM leveled
+     )
+     SELECT player_id, name, at_level, solve, perfect, first, flash, claimed,
+            rank, move_count
+     FROM placed WHERE place = 1`,
     stored.flash,
     stored.full,
-    level,
   ).toArray();
   return rows.map((row) => ({
     playerId: row.player_id,
     name: row.name,
+    level: row.at_level,
     stars: fromStarFlags(row),
     claimed: row.claimed === 1,
     rank: row.rank,
