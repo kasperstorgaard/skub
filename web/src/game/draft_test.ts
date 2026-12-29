@@ -33,18 +33,26 @@ test("slugify - drops accents and edge punctuation", () => {
   assertEquals(result, "cafe-creme");
 });
 
-test("remixDraft - renames the puzzle", () => {
+test("remixDraft - renames the puzzle outside dev", () => {
   const puzzle = { name: "Karla", createdAt: new Date(0), minMoves: 5 };
 
-  const result = remixDraft(puzzle, 1_000);
+  const result = remixDraft(puzzle, 1_000, { isDev: false });
 
   assertEquals(result.name, "Untitled");
+});
+
+test("remixDraft - keeps the name in dev", () => {
+  const puzzle = { name: "Karla", createdAt: new Date(0), minMoves: 5 };
+
+  const result = remixDraft(puzzle, 1_000, { isDev: true });
+
+  assertEquals(result.name, "Karla");
 });
 
 test("remixDraft - is created at the time given", () => {
   const puzzle = { name: "Karla", createdAt: new Date(0), minMoves: 5 };
 
-  const result = remixDraft(puzzle, 1_000);
+  const result = remixDraft(puzzle, 1_000, { isDev: false });
 
   assertEquals(result.createdAt, new Date(1_000));
 });
@@ -52,7 +60,7 @@ test("remixDraft - is created at the time given", () => {
 test("remixDraft - forgets the moves it was solved in", () => {
   const puzzle = { name: "Karla", createdAt: new Date(0), minMoves: 5 };
 
-  const result = remixDraft(puzzle, 1_000);
+  const result = remixDraft(puzzle, 1_000, { isDev: false });
 
   assertEquals(result.minMoves, 0);
 });
@@ -65,7 +73,7 @@ test("remixDraft - keeps the rest of the puzzle", () => {
     slug: "karla",
   };
 
-  const result = remixDraft(puzzle, 1_000);
+  const result = remixDraft(puzzle, 1_000, { isDev: false });
 
   assertEquals(result.slug, "karla");
 });
