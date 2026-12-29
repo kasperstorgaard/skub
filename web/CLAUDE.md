@@ -1,15 +1,18 @@
 # Skub — web app
 
-The new Bun + Astro + Cloudflare app (no app code yet). Run everything here from `web/`. Repo-wide rules are in the root `CLAUDE.md`; the plan is in `docs/cloudflare-move/`.
+The new Bun + Astro + Cloudflare app. Run everything here from `web/`. Repo-wide rules are in the root `CLAUDE.md`; the plan is in `docs/cloudflare-move/`.
 
 ## Commands
 
 ```bash
 bun install --frozen-lockfile
 bun run fmt          # Oxfmt owns all of web/
-bun run check        # fmt:check + lint + typecheck + test + check:islands
-bun run test         # bun test src + node --test plugins (RuleTester refuses Bun; never e2e/)
+bun run check        # fmt:check + lint + typecheck + test + check:islands + check:starts
+bun run test         # bun test src scripts + node --test plugins (RuleTester refuses Bun; never e2e/)
 bun run check:islands # at most one hydrated island per page (a page and the .astro files it imports)
+bun run check:starts # every puzzle has its easy and medium starts
+bun run build        # production build
+bun run check:size   # size budgets; run after build
 E2E_BASE_URL=<url> bun run e2e   # Playwright, mobile + desktop-nojs
 bun run score-corpus      # corpus score report (web/scoring/reports/)
 bun run check-calibration # ratings vs composite score (web/scoring/reports/)
@@ -30,7 +33,7 @@ bun run check-calibration # ratings vs composite score (web/scoring/reports/)
 - Every `src/game/` module with runtime exports has a sibling `_test.ts` (`game-has-test`).
 - `src/` file names are kebab-case.
 - `components/`, `layouts/` and `islands/` files have exactly one runtime export (types don't count), named after the file (`PuzzleCard` -> `puzzle-card.tsx`).
-- `src/game/**` needs 100% line and function coverage per file (`bunfig.toml`); `game-has-test` plus a test importing its own module keep every file measured.
+- `src/game/**` needs 100% line and function coverage per file, except those grandfathered in `bunfig.toml`; `game-has-test` plus a test importing its own module keep the rest measured.
 - These are Oxlint rules (`plugins/skub.ts`), enforced by `bun run lint`.
 
 ## Layers
@@ -50,7 +53,7 @@ Each `src/` folder imports only the layers listed (`import type` is always fine;
 | `authoring/` (dev-only tool pages, injected by `integrations/authoring.ts`) | authoring, components, islands, layouts, lib, game, server |
 | `pages/`, `layouts/`, `worker.ts`, `middleware.ts` | anything except `pages/` and `authoring/` |
 
-Only `pages/`, `middleware.ts` and `db/` import `db/store.ts` (`skub/no-store-import`). `import/no-cycle` is on; complexity limits are Oxlint's defaults. A new rule grandfathers existing violations by file (see `docs/cloudflare-move/harness.md#grandfathering`). Every `oxlint-disable` in `src/` needs `-- <why>`.
+Only `pages/`, `middleware.ts` and `db/` import `db/store.ts` (`skub/no-store-import`). `import/no-cycle` is on; complexity limits are Oxlint's defaults. A new rule grandfathers existing violations by file, in a list that only shrinks (see `docs/cloudflare-move/harness.md#grandfathering`). Every `oxlint-disable` in `src/` needs `-- <why>`.
 
 ## E2E
 
@@ -60,5 +63,3 @@ Only `pages/`, `middleware.ts` and `db/` import `db/store.ts` (`skub/no-store-im
 - A failed or flaky attempt leaves its trace and screenshot in the CI artifact `e2e-test-results` (7 days): `gh run download <id>`, then `bunx playwright show-trace <trace.zip>`.
 - Seed calls send `x-e2e-secret` only via Node `fetch` in `e2e/helpers.ts`, never `page.request`, `context.request` or `extraHTTPHeaders`: traces are public artifacts.
 - `bun run select-e2e` prints the tests a branch can break (config: `e2e/blast-radius.config.ts`; unclassified files fail).
-
-New lint rules grandfather existing violations in a per-file `overrides` entry that only shrinks (see `docs/cloudflare-move/harness.md#grandfathering`).

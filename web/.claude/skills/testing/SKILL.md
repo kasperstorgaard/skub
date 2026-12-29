@@ -15,7 +15,7 @@ The game logic is the soul of the app, and is relatively easy to reason about
 and test. It should be 100% covered, and using realistic scenarios that can end
 up catching refactor bugs. vs dummy code that only tests one specific util case.
 Every `src/game/` module has a sibling test, and the coverage gate checks each
-file.
+file, apart from those grandfathered in `web/bunfig.toml`.
 
 ## What to skip
 
@@ -79,9 +79,9 @@ name (icon buttons, etc.), add an `aria-label` to the component.
 ### No mocking
 
 Never mock API calls, services, or the database: no `page.route`, no fake
-clock. Tests run against the branch preview with its own database, wiped before
-each run. Offline emulation (`setOffline`) is the browser's own switch and is
-fine.
+clock. Tests run against a fresh preview per push, which starts with empty
+storage; there is no reset. Offline emulation (`setOffline`) is the browser's
+own switch and is fine.
 
 ### Shared state
 
