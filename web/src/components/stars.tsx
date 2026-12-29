@@ -55,7 +55,7 @@ export function Stars({ kinds, className, draw }: StarsProps) {
       )}
     >
       {/* Pioneer is its own mark, never one of the stars. */}
-      {kinds.includes("first") && <Icon icon={Path} className="text-ui-3" />}
+      {kinds.includes("first") && <Icon icon={Path} className="text-ui-1" />}
       {/* Right to left in the DOM, laid out reversed, so the left star is on top. */}
       <span className="inline-flex flex-row-reverse justify-end items-center">
         {stars.toReversed().map((kind, i) => (

@@ -20,7 +20,7 @@ export function SolveMarks({ puzzle, solve, isPioneer, draw }: Props) {
       className="flex shrink-0 items-center gap-2 text-[calc(var(--text-fl-2)*1.25)]"
       style={{ "--n": count }}
     >
-      {isPioneer && <PioneerMark className="text-ui-3" draw={draw} />}
+      {isPioneer && <PioneerMark className="text-ui-1" draw={draw} />}
       <Stars kinds={kinds} draw={draw} />
     </span>
   );
