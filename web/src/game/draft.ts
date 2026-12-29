@@ -19,11 +19,12 @@ export function newPuzzleDraft(now: number): Puzzle {
   };
 }
 
-/** A copy of a puzzle to build on: renamed, dated now, and not yet solved. */
+/** A copy of a puzzle to build on: dated now, not yet solved, and renamed unless in dev. */
 export function remixDraft<
   T extends Pick<Puzzle, "name" | "createdAt" | "minMoves">,
->(puzzle: T, now: number): T {
-  return { ...puzzle, name: "Untitled", createdAt: new Date(now), minMoves: 0 };
+>(puzzle: T, now: number, options: { isDev: boolean }): T {
+  const name = options.isDev ? puzzle.name : "Untitled";
+  return { ...puzzle, name, createdAt: new Date(now), minMoves: 0 };
 }
 
 /** A name's url-safe form: lowercase words joined by dashes. */
