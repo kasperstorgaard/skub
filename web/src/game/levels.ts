@@ -7,6 +7,12 @@ export type Level = "easy" | "medium" | "hard";
 // Lowest first.
 export const LEVELS: Level[] = ["easy", "medium", "hard"];
 
+export const LEVEL_NAMES: Record<Level, string> = {
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+};
+
 const EASY_LEFT_MAX = 6;
 const MEDIUM_LEFT_MAX = 8;
 
@@ -50,11 +56,23 @@ export function getPickerLevels(
   return puzzle.onboardingLevel ? [] : getOfferedLevels(puzzle);
 }
 
-const LEVEL_LINES = ["The full puzzle.", "A little shorter.", "A quick one."];
+function countMoves(count: number) {
+  return count === 1 ? "1 move" : `${count} moves`;
+}
 
-/** What a level is, by its place among the levels on offer: the top one is the full puzzle. */
-export function getLevelLine(levels: Level[], level: Level): string {
-  return LEVEL_LINES[levels.length - 1 - levels.indexOf(level)];
+/** The level and moves button's accessible name: the moves played, else the best. */
+export function getMovesLabel({
+  level,
+  moves,
+  best,
+}: {
+  level?: Level;
+  moves: number;
+  best?: number;
+}): string {
+  const unplayed = best ? `Your best: ${countMoves(best)}` : "Not solved yet";
+  const text = moves ? countMoves(moves) : unplayed;
+  return level ? `Level: ${LEVEL_NAMES[level]}. ${text}` : text;
 }
 
 const FLASH_MEDIUM_LEFT = 7;

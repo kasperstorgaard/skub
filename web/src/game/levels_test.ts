@@ -6,7 +6,7 @@ import {
   getLevel,
   getFlashLevel,
   getLevels,
-  getLevelLine,
+  getMovesLabel,
   getOfferedLevels,
   getPickerLevels,
   getMovesLeft,
@@ -335,22 +335,28 @@ test("getPickerLevels() offers an onboarding puzzle none", () => {
   assertEquals(result, []);
 });
 
-test("getLevelLine() calls the top level on offer the full puzzle", () => {
-  const result = getLevelLine(["easy", "medium"], "medium");
+test("getMovesLabel() names the level and the moves played", () => {
+  const result = getMovesLabel({ level: "medium", moves: 3, best: 9 });
 
-  assertEquals(result, "The full puzzle.");
+  assertEquals(result, "Level: Medium. 3 moves");
 });
 
-test("getLevelLine() calls the next one down a little shorter", () => {
-  const result = getLevelLine(["easy", "medium", "hard"], "medium");
+test("getMovesLabel() names the best before the first move", () => {
+  const result = getMovesLabel({ level: "medium", moves: 0, best: 9 });
 
-  assertEquals(result, "A little shorter.");
+  assertEquals(result, "Level: Medium. Your best: 9 moves");
 });
 
-test("getLevelLine() calls the one below that a quick one", () => {
-  const result = getLevelLine(["easy", "medium", "hard"], "easy");
+test("getMovesLabel() says a level without a best isn't solved", () => {
+  const result = getMovesLabel({ level: "hard", moves: 0 });
 
-  assertEquals(result, "A quick one.");
+  assertEquals(result, "Level: Hard. Not solved yet");
+});
+
+test("getMovesLabel() gives the count alone without a level", () => {
+  const result = getMovesLabel({ moves: 1 });
+
+  assertEquals(result, "1 move");
 });
 
 test("getFlashLevel() maps 7 moves left to medium", () => {

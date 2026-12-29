@@ -97,16 +97,12 @@ picker shows, where it is opened from and which levels it offers.
   Picking a level needs a connection
   ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)).
 - **A small dialog, styled like the rating dialog:** a title, one row of
-  segments (Easy, Medium, Hard, in the rating's teal, violet and orange), one
-  line of explainer below that follows the selection, and Play. The segments are
-  radios in one form; CSS shows the checked level's line, so it works without
-  JS. All three levels always show; one the puzzle lacks is disabled and dimmed.
-  The highest level on offer is preselected.
-- **The explainer says what the level is, never its move count,** by its place
-  among the levels on offer: the top one is the full puzzle, the next a little
-  shorter, the one below a quick one. Wording is a placeholder, tuned in the PR
-  ("The full puzzle.", "A little shorter.", "A quick one."). No grading, no "the
-  puzzle you always played".
+  segments (Easy, Medium, Hard, in the rating's teal, violet and orange) and
+  Play. The segments are radios in one form, so it works without JS. All three
+  levels are offered. Under each name is the player's best at that level, left
+  out while they have none on the puzzle.
+- **No explainer.** The picker says nothing about what a level is or which
+  levels share a board.
 - **Minimal UI:** the toolbar's Flash switch goes with Flash (item 12) and
   leaves no level control in the toolbar. The Flash dialog, the stuck-player
   nudge, and the `flash_on` and `flash_explained` cookies go too. A nudge toward
@@ -328,14 +324,14 @@ changed from there.
    tutorial or onboarding puzzles: there it opens only from the button.
 4. **A button on every puzzle, solved boards included, names the level** and
    opens the picker. This is the only other way the picker shows, and it works
-   without JS. The tutorial and the onboarding puzzles have it too and name
-   their own board, so the tutorial shows itself as easy. On a link opened at
-   another level it names that board's level, and the remembered one stays (the
-   lead's default, not asked).
-5. **The picker always offers all three levels.** None is disabled. Where two
-   are the same board on a puzzle (under 9 moves, hard is the full board, as
-   medium is on a 7–8 move one), a quiet hint in the picker says they're equal;
-   with one level, all three are. It is never a warning or a correction.
+   without JS. It stands beside the puzzle's name and carries the moves too:
+   your best at the level until you move, then the count, a dash where you
+   haven't solved it. The tutorial and the onboarding puzzles have it too and
+   name their own board, so the tutorial shows itself as easy. On a link opened
+   at another level it names that board's level, and the remembered one stays
+   (the lead's default, not asked).
+5. **All three levels are always offered;** on older puzzles some play the same
+   board, and nothing says so.
 6. **The chosen level is what's named,** on the button and in the picker: a
    player who picks hard reads "Hard", even when that board equals medium that
    day. Whoever wants to think it's hard may. The pick plays the board it equals
@@ -369,7 +365,7 @@ a way to change it.
 1. **A player changes level from the board.** The button, the picker opened from
    it as a page sub-state (decision 59) with all three levels offered, and the
    new level's board. Nothing is remembered yet: the pick's POST only 303s to
-   `?level=`, and the button names the board's level. About 8. Needs the sketch.
+   `?level=`, and the button names the board's level. About 8.
 2. **The next puzzle opens at your level.** A pick is remembered, a bare URL
    goes to it, the button and picker name it, and the picker pops up only when
    nothing is remembered, medium preselected. Until item 3, hard mode still
@@ -377,14 +373,6 @@ a way to change it.
    as no real player has it. About 8.
 3. **Hard mode is gone.** The checkbox, the profile switch and the field, with
    no migration. About 8.
-
-### Open
-
-- **A sketch for the button and the equal-levels hint** (item 1). The button
-  sits in the header and score badge spot, where earlier level labels failed
-  (TODO.md, "The board and the cards show the level played"), and would finish
-  that item. It only covers the board: whether the cards still need a label is
-  settled with it.
 
 ### Non-goals
 

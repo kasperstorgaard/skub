@@ -2,9 +2,12 @@ import { useEffect, useRef } from "preact/hooks";
 
 import type { Direction } from "@/game/types.ts";
 
-/** Keys typed into a field are text, not moves. */
-function isTyping({ target }: KeyboardEvent) {
-  return (target as HTMLElement).closest?.("input, textarea") != null;
+/** No board key acts while typing in a field or while a modal dialog is open. */
+export function isKeyIgnored({ target }: KeyboardEvent) {
+  const field = (target as HTMLElement).closest?.(
+    "input, textarea, [contenteditable]",
+  );
+  return field != null || document.querySelector("dialog:modal") !== null;
 }
 
 type UseArrowKeysOptions = {
@@ -18,7 +21,7 @@ export function useArrowKeys({ isEnabled, onArrowKey }: UseArrowKeysOptions) {
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (isTyping(event)) return;
+      if (isKeyIgnored(event)) return;
 
       switch (event.key) {
         case "ArrowUp":
@@ -55,7 +58,7 @@ type GameShortcutsOptions = {
  * - U → reset
  * - r → redo
  *
- * Shortcuts are suppressed while typing in a field.
+ * Shortcuts are suppressed while typing in a field or a modal dialog is open.
  */
 export function useGameShortcuts({
   onUndo,
@@ -67,7 +70,7 @@ export function useGameShortcuts({
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (isTyping(event)) return;
+      if (isKeyIgnored(event)) return;
 
       switch (event.key) {
         case "u":

@@ -2,6 +2,7 @@ import type { Signal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 
 import { useEditor } from "@/client/editor.ts";
+import { isKeyIgnored } from "@/client/keyboard.ts";
 import type { Position, Puzzle } from "@/game/types.ts";
 
 type Props = {
@@ -19,7 +20,7 @@ export function EditorKeyboardShortcuts({ puzzle, active }: Props) {
     if (!active) return;
 
     const onKeyUp = (event: KeyboardEvent) => {
-      if (isTyping(event.target as HTMLElement)) return;
+      if (isKeyIgnored(event)) return;
       switch (event.key) {
         case "w":
           return editor.current.cycleWall();
@@ -38,8 +39,3 @@ export function EditorKeyboardShortcuts({ puzzle, active }: Props) {
 
   return null;
 }
-
-const isTyping = (target: HTMLElement) =>
-  target.isContentEditable ||
-  target.tagName === "TEXTAREA" ||
-  target.tagName === "INPUT";

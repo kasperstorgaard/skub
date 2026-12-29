@@ -152,19 +152,9 @@ PR finishes only part of an item, trim the item to what is left.
   Email Routing, since DNS is there), set up before the switch (rollout.md,
   switch runbook).
 
-- **The board and the cards show the level played** (plan for the board:
-  [A rolling level](docs/cloudflare-move/levels.md#a-rolling-level)). Nothing on
-  the board says which level is played, and a solved puzzle's card (archive,
-  calendar, home) doesn't name the level its stars are from. A plain label
-  beside the score badge looked wrong, and the moves / best counter isn't in a
-  good spot either, so the two get one design pass together (a sketch first),
-  folding in "The score badge reads at a glance" below. On the board the level
-  is planned as a button that opens the picker (decision 76). Tried and
-  rejected: a muted label, a stat line under the title, a bar under the board,
-  and a smaller label-over-badge column; closest was the label over the badge
-  with the target raised like a price's cents. Parked work: #497, #498. Not now
-  for the cards (2026-12-25): no design worked, so they name no level; the
-  board's button waits on a sketch.
+- **The cards show the level played.** A solved puzzle's card (archive,
+  calendar, home) doesn't name the level its stars are from. Not now
+  (2026-12-25): no design worked, so they name no level.
 
 - **The hint dialog reads as tight as the rest.** Its wording grew per state and
   drifted: "You've gone a bit off track" grades the play, "(optimal is N)" reads
@@ -214,15 +204,8 @@ PR finishes only part of an item, trim the item to what is left.
 
 - **A celebration that feels like a win.** The stars now fly in as the payoff;
   the wording is what's left (factual, never grading the play). A solve longer
-  than the shortest gets a soft line that also teaches the score badge, e.g. "If
-  you're curious, the shortest possible path is 4 moves", so "6/4" reads right
-  from then on.
-
-- **The score badge reads at a glance.** It shows moves played over your best
-  (`3/9`). Figure out whether it reads better flipped, your best first and the
-  live count on the right, beside the stars you've earned. Flipped, the slash
-  reads as a ratio, so it likely needs another shape, e.g. a small "best 9" by
-  the stars. The celebration item's "6/4" example assumes the old badge.
+  than the shortest gets a soft line, e.g. "If you're curious, the shortest
+  possible path is 4 moves".
 
 - **A puzzle grows into its page.** Clicking a puzzle card makes its board into
   the full page's board. Native cross-document view transitions

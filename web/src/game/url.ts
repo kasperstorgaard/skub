@@ -233,6 +233,8 @@ export function getHintResultHref(
 /** The same board with the hint dialog open. */
 export function getHintOpenHref(href: string) {
   const url = new URL(href);
+  // A picker closed in place (offline) leaves its param in the href
+  url.searchParams.delete("dialog");
   url.searchParams.set("hint", "1");
   return url.href;
 }
@@ -270,6 +272,29 @@ export function getCelebrationCloseHref(href: string) {
   const url = new URL(href);
   url.searchParams.set("closed", "1");
   return url.href;
+}
+
+/** The same board with the level picker open (`?dialog=level`). */
+export function getLevelOpenHref(href: string) {
+  const url = new URL(href);
+  // A hint or a reported error would take the picker's place
+  for (const key of ["hint", "hint_none", "from", "error"]) {
+    url.searchParams.delete(key);
+  }
+  url.searchParams.set("dialog", "level");
+  return url.href;
+}
+
+/** The same board with the level picker closed. */
+export function getLevelCloseHref(href: string) {
+  const url = new URL(href);
+  url.searchParams.delete("dialog");
+  return url.href;
+}
+
+/** Whether the URL asks for the level picker. */
+export function isLevelPickerAsked(url: URL): boolean {
+  return url.searchParams.get("dialog") === "level";
 }
 
 /** Whether the URL asks for the Flash variant (`?variant=flash`). */

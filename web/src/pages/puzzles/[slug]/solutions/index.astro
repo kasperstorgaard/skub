@@ -9,7 +9,7 @@ import { SolutionPaths } from "@/components/solution-paths.tsx";
 import { puzzle as puzzleStore } from "@/db/store.ts";
 import { getFeedbackCloseHref, getFeedbackSource, getFeedbackStep } from "@/game/actions/feedback.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
-import { getLevel, getOfferedFlashLevel, getPickerLevels, getSolutionsLevel, isAboveLevel } from "@/game/levels.ts";
+import { getLevel, getOfferedFlashLevel, getPickerLevels, getSolutionsLevel, isAboveLevel, LEVEL_NAMES } from "@/game/levels.ts";
 import { getOldSolutionsHref } from "@/game/old-link.ts";
 import { listOwnPaths, selectPaths } from "@/game/path-list.ts";
 import { isSolved } from "@/game/progress.ts";
@@ -21,8 +21,6 @@ import { readEnv } from "@/server/read-env.ts";
 
 const { slug } = Astro.params;
 const puzzle = await getPuzzle(slug!);
-
-const LEVEL_LABELS = { easy: "Easy", medium: "Medium", hard: "Hard" };
 
 // Unreleased puzzles 404, except in dev.
 const isDev = readEnv().appEnvironment === "development";
@@ -78,7 +76,7 @@ const flashPaths = listOwnPaths(ownFlash);
           <PillSwitch
             label="Level"
             items={levels.map((item) => ({
-              label: LEVEL_LABELS[item],
+              label: LEVEL_NAMES[item],
               href: `/puzzles/${slug}/solutions${levelQuery(item)}`,
               isActive: item === level,
             }))}

@@ -21,7 +21,7 @@ import { getBoardResult, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getBoardUrl, getHardModeHref, getPuzzleState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { isTutorialDone } from "@/game/tutorial.ts";
-import { getBackLink, getLevelParam, getPuzzleArchiveHref, getStartOverHref, levelQuery } from "@/game/url.ts";
+import { getBackLink, getLevelCloseHref, getLevelParam, getPuzzleArchiveHref, getStartOverHref, levelQuery } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { clearProgressCookie, isHintUsed, setProgressCookie, signProgress, writeProfileCookie } from "@/server/cookies.ts";
@@ -45,7 +45,8 @@ if (Astro.request.method === "POST") {
   // The picker's Play: the level goes in the URL, and only hard mode is stored.
   if (form.has("level")) {
     const { level, hardMode } = parseLevelPick(form);
-    const headers = new Headers({ location: `/puzzles/${slug}${levelQuery(level)}` });
+    // A level the puzzle lacks is the board it equals.
+    const headers = new Headers({ location: `/puzzles/${slug}${levelQuery(getPlayedLevel(puzzle, level))}` });
     if (hardMode) {
       await playerStore(id).patchProfile({ hardMode });
       const { cookieSigningKey: secret, secure } = readEnv();
@@ -165,7 +166,15 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
 
   {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} level={play.level} moves={play.moves} backHref={back.href} />}
 
-  {state.kind === "pick" && <LevelDialog slug={slug!} levels={state.levels} />}
+  {state.kind === "pick" && (
+    <LevelDialog
+      slug={slug!}
+      puzzle={puzzle}
+      bests={progress.bests[slug!]}
+      selected={getPlayedLevel(puzzle, play.level)}
+      closeHref={state.closable ? getLevelCloseHref(url.href) : undefined}
+    />
+  )}
 
   {state.kind === "feedback" && (
     <FeedbackDialog

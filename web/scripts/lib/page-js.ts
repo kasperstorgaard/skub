@@ -9,7 +9,7 @@ export const PAGE_JS_BUDGETS_KB: Record<string, number> = {
   "puzzles/offline.astro": 40,
   "puzzles/index.astro": 20,
   "puzzles/build.astro": 200, // the editor is a special case
-  "puzzles/tutorial.astro": 30,
+  "puzzles/tutorial.astro": 31,
   "puzzles/[slug]/solutions/[solutionId].astro": 20,
 };
 

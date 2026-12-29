@@ -1679,10 +1679,20 @@ design in [design.md](design.md).
   [70](#70-a-player-sees-the-highest-level-solved) for the board's best only,
   and leaves stars, listings and what counts as solved unchanged. Levels that
   share a board share its best, as a solve is stored at the board's level. The
-  cookie's version is bumped, so each device rebuilds once from the store.
+  cookie's version is bumped, so each device rebuilds once from the store. The
+  level and the moves are one button beside the puzzle's name: the level, then
+  your best at it until you move, then the count. The puzzle's shortest isn't
+  shown there, and a solution's page shows its moves alone. The picker shows
+  your best under each level. It offers all three on every puzzle and, amending
+  [76](#76-the-level-is-a-rolling-preference), says nothing about the ones that
+  share a board on an older puzzle: they play the same board and show the same
+  best.
 - **Alternatives:** showing the top level's best on every board, which compares
-  a shorter board with a longer one.
-- **Why:** a best only means something against the board being played.
+  a shorter board with a longer one; a score beside the name and a level control
+  of its own.
+- **Why:** a best only means something against the board being played. One
+  button keeps the level, and the way to change it, next to the number it
+  explains.
 
 ## 88. Easy is always two moves shorter than medium
 

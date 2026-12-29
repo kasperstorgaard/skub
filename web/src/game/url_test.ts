@@ -10,6 +10,9 @@ import {
   getStartOverHref,
   getCelebrationCloseHref,
   getHintCloseHref,
+  getLevelCloseHref,
+  getLevelOpenHref,
+  isLevelPickerAsked,
   getHintNoneHref,
   getHintOpenHref,
   getHighscoreHref,
@@ -441,6 +444,12 @@ test("getHintOpenHref() opens the hint on the same board", () => {
   assertEquals(result, "http://example.com/p?moves=A1A6&cursor=1&hint=1");
 });
 
+test("getHintOpenHref() drops a dialog left in the URL", () => {
+  const result = getHintOpenHref("http://example.com/p?dialog=level");
+
+  assertEquals(result, "http://example.com/p?hint=1");
+});
+
 test("getCelebrationCloseHref() keeps the solved board", () => {
   const result = getCelebrationCloseHref(
     "https://skub.app/puzzles/alice?moves=abc",
@@ -588,4 +597,32 @@ test("getStartOverHref() drops the moves and the reported error", () => {
   );
 
   assertEquals(result, "https://skub.app/puzzles/x?level=hard");
+});
+
+test("getLevelOpenHref() asks for the picker, moves kept", () => {
+  const result = getLevelOpenHref("https://skub.app/puzzles/x?moves=A1A8");
+
+  assertEquals(result, "https://skub.app/puzzles/x?moves=A1A8&dialog=level");
+});
+
+test("getLevelOpenHref() drops an open hint", () => {
+  const result = getLevelOpenHref("https://skub.app/puzzles/x?hint=1");
+
+  assertEquals(result, "https://skub.app/puzzles/x?dialog=level");
+});
+
+test("getLevelCloseHref() returns to the same board", () => {
+  const result = getLevelCloseHref(
+    "https://skub.app/puzzles/x?moves=A1A8&dialog=level",
+  );
+
+  assertEquals(result, "https://skub.app/puzzles/x?moves=A1A8");
+});
+
+test("isLevelPickerAsked() reads ?dialog=level", () => {
+  const result = isLevelPickerAsked(
+    new URL("https://skub.app/puzzles/x?dialog=level"),
+  );
+
+  assertEquals(result, true);
 });

@@ -606,7 +606,7 @@ test("getPuzzleState: a bare URL with levels on offer is the picker", () => {
     },
   );
 
-  assertEquals(result, { kind: "pick", levels: ["easy", "hard"] });
+  assertEquals(result, { kind: "pick", closable: false });
 });
 
 test("getPuzzleState: a puzzle with one level is play", () => {
@@ -627,6 +627,26 @@ test("getPuzzleState: a URL with a param is play, not the picker", () => {
   );
 
   assertEquals(result, { kind: "play" });
+});
+
+test("getPuzzleState: ?dialog=level is the picker, closable", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x?level=easy&dialog=level"),
+    { name: "Ada", stars: [] },
+    { solved: false, error: null },
+  );
+
+  assertEquals(result, { kind: "pick", closable: true });
+});
+
+test("getPuzzleState: an asked picker wins over a solved board", () => {
+  const result = getPuzzleState(
+    new URL("https://skub.app/puzzles/x?dialog=level"),
+    { name: "Ada", stars: [] },
+    { solved: true, error: null },
+  );
+
+  assertEquals(result, { kind: "pick", closable: true });
 });
 
 test("getBoardUrl names the authored level on a bare URL", () => {

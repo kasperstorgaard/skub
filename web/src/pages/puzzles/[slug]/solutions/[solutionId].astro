@@ -1,7 +1,6 @@
 ---
-import { signal } from "@preact/signals";
-
 import { Header } from "@/components/header.tsx";
+import { LevelBadge } from "@/components/level-badge.tsx";
 import { Main } from "@/components/main.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { Stars } from "@/components/stars.tsx";
@@ -9,7 +8,6 @@ import { puzzle as puzzleStore } from "@/db/store.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { getLevelStart } from "@/game/level-start.ts";
 import { getLevel, getOfferedFlashLevel, getOfferedLevels } from "@/game/levels.ts";
-import { derivePlayRules, derivePlayState } from "@/game/puzzle-state.ts";
 import {
   getReplayLandingHref,
   getReplayMoves,
@@ -17,7 +15,6 @@ import {
 } from "@/game/solution-replay.ts";
 import { getLevelParam } from "@/game/url.ts";
 import { ReplayRoot } from "@/islands/replay-root.tsx";
-import { ScoreBadge } from "@/islands/score-badge.tsx";
 import Layout from "@/layouts/layout.astro";
 import { getPuzzle } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
@@ -55,8 +52,6 @@ const listLevel = flash
   ? getOfferedFlashLevel(getOfferedLevels(puzzle), { minMoves: puzzle.minMoves, flashStart: puzzle.flashStart! })
   : level;
 
-const play = derivePlayState(url, puzzle);
-const { start, minMoves } = derivePlayRules(puzzle, play);
 ---
 
 <Layout title={`Solution by ${solution.name} · ${puzzle.name} · Skub`}>
@@ -70,16 +65,7 @@ const { start, minMoves } = derivePlayRules(puzzle, play);
 
       <div class="flex items-center gap-2">
         <Stars kinds={solution.stars} className="text-3" />
-        <div
-          role="group"
-          aria-label={`${replayMoves.length} moves, shortest ${minMoves}`}
-        >
-          <ScoreBadge
-            href={signal(url.href)}
-            moves={replayMoves.length}
-            minMoves={minMoves}
-          />
-        </div>
+        <LevelBadge moves={replayMoves.length} />
       </div>
     </div>
 

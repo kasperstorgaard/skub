@@ -12,9 +12,9 @@ export class SolutionPage {
     return this.page.getByRole("heading", { level: 1 });
   }
 
-  // The replayed moves against the shortest, e.g. "8 moves, shortest 8"
-  moveScore(moves: number, minMoves: number) {
-    return this.page.getByLabel(`${moves} moves, shortest ${minMoves}`);
+  // The solution's moves, e.g. "8 moves"
+  moveCount(moves: number) {
+    return this.page.getByLabel(`${moves} moves`, { exact: true });
   }
 
   get watchAgain() {

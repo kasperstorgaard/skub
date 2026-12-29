@@ -16,9 +16,11 @@ import {
   useSwipe,
 } from "@/client/swipe.ts";
 import { Board as BoardView } from "@/components/board.tsx";
+import { LevelBadge } from "@/components/level-badge.tsx";
 import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
+import { getPlayedLevel } from "@/game/levels.ts";
 import {
   type FallingPiece,
   getFallingPiece,
@@ -37,7 +39,6 @@ import type { Board, Direction, Move, Position, Puzzle } from "@/game/types.ts";
 import { decodeStateOrEmpty, getActiveHref, getMovesHref } from "@/game/url.ts";
 import { HintDialog } from "@/islands/hint-dialog.tsx";
 import { PlayControls } from "@/islands/play-controls.tsx";
-import { ScoreBadge } from "@/islands/score-badge.tsx";
 import { showQueued } from "@/islands/show-queued.tsx";
 import { getBoardRippleDuration } from "@/lib/board-ripple.ts";
 import { submitForm } from "@/lib/submit-form.ts";
@@ -52,13 +53,13 @@ type PuzzleRootProps = {
     Puzzle,
     "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
   >;
-  /** The player has solved before: the target shows, not a dash. */
+  /** The player has solved before: the hint may name the shortest. */
   hasSolved: boolean;
   /** The puzzle's hint is spent (never in dev). */
   hintUsed: boolean;
   /** Dev has no hint limit: nothing marks the hint spent. */
   hasHintLimit: boolean;
-  /** The player's best, in place of the shortest. */
+  /** The player's best at the board's level. */
   bestMoves?: number;
   /** The board shows but takes no moves, as the tutorial's does until it is tried. */
   readonly?: boolean;
@@ -127,8 +128,11 @@ function Asides({
   hintUsed: Signal<boolean>;
 }) {
   // The URL asks for it, in place or from the server; a solved or errored board has its own state
+  const { searchParams } = new URL(href.value);
+  // A dialog asked for by the URL wins over the hint: one at a time
   const isHintOpen =
-    new URL(href.value).searchParams.get("hint") === "1" &&
+    searchParams.get("hint") === "1" &&
+    !searchParams.has("dialog") &&
     !props.preview &&
     !play.solved &&
     !play.error;
@@ -366,7 +370,7 @@ function useAutosave(
   return solved && offlineDialog;
 }
 
-/** The puzzle's name, and its score beside it. */
+/** The puzzle's name, and the level button beside it. */
 function TitleRow({
   title,
   badge,
@@ -379,6 +383,24 @@ function TitleRow({
       {title}
       {badge}
     </div>
+  );
+}
+
+/** The level and moves button; the editor's draft has no level to change. */
+function getBadge(
+  { puzzle, preview, bestMoves }: PuzzleRootProps,
+  play: PlayState,
+  href: string,
+) {
+  return (
+    <LevelBadge
+      {...(!preview && {
+        level: getPlayedLevel(puzzle, play.level),
+        href,
+      })}
+      moves={play.moves.length}
+      best={bestMoves}
+    />
   );
 }
 
@@ -445,14 +467,13 @@ function BoardPlay({
  * the links do without JS.
  */
 export function PuzzleRoot(props: PuzzleRootProps) {
-  const { slug, puzzle, hasSolved, bestMoves, title, error } = props;
+  const { slug, puzzle, title, error } = props;
   const { href, onNavigate } = useHref(props.href);
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
   const rules = derivePlayRules(puzzle, play);
   const { start, minMoves } = rules;
   const locked = rules.locked || !!props.readonly;
-  const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
   const replay = useReplay(start, play.moves, isHydrated && !!props.replay);
   // Spent in place: the page's flag is stale until it reloads
@@ -465,7 +486,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
 
   return (
     <>
-      <TitleRow title={title} badge={<ScoreBadge {...badge} href={href} />} />
+      <TitleRow title={title} badge={getBadge(props, play, href.value)} />
 
       {play.error && error}
 

@@ -71,12 +71,13 @@ export function needsConnection(
   // Moves within the page
   const isAnchor =
     to.hash && to.pathname === here.pathname && to.search === here.search;
-  // No stored page has this dialog
-  const isFeedback = to.searchParams.get("dialog") === "feedback";
+  // No stored page has these dialogs
+  const dialog = to.searchParams.get("dialog");
+  const isServerDialog = dialog === "feedback" || dialog === "level";
   return (
     to.origin === here.origin &&
     !isAnchor &&
-    (isFeedback || !canOpenOffline(to.pathname, saved))
+    (isServerDialog || !canOpenOffline(to.pathname, saved))
   );
 }
 
