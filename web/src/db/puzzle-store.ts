@@ -466,7 +466,9 @@ export type BestSolve = {
 
 /**
  * Each player's best solve on this puzzle at each level they solved: most
- * stars, the earlier on a tie. `stored` places the solves without a level,
+ * stars without pioneer (worth 5 of `rank`), the earlier on a tie, with the
+ * pioneer of any solve at that level. `stored` places the solves without a
+ * level,
  * Flash ones included. The SQL mirrors `getSolveLevel`.
  */
 export function listBestSolves(
@@ -488,12 +490,13 @@ export function listBestSolves(
        FROM solution
      ), placed AS (
        SELECT *, ROW_NUMBER() OVER (
-         PARTITION BY player_id, at_level ORDER BY rank DESC, created_at, id
-       ) AS place
+         PARTITION BY player_id, at_level ORDER BY rank - 5 * first DESC, created_at, id
+       ) AS place,
+       MAX(first) OVER (PARTITION BY player_id, at_level) AS any_first
        FROM leveled
      )
-     SELECT player_id, name, at_level, solve, perfect, first, flash, claimed,
-            rank, move_count
+     SELECT player_id, name, at_level, solve, perfect, any_first AS first, flash,
+            claimed, rank + 5 * (any_first - first) AS rank, move_count
      FROM placed WHERE place = 1`,
     stored.flash,
     stored.full,

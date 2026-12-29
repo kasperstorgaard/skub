@@ -461,3 +461,108 @@ test("level bests from before one list are totalled, the higher level on a tie",
 
   assertEquals(result, { solve: 2, perfect: 1, first: 0, flash: 0 });
 });
+
+test("a pioneer solve then a better solve keeps both", () => {
+  const db = new Database(":memory:");
+  migrateHighscore((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", slug: "ada", level: "hard", stars: ["solve", "first"] },
+  );
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", slug: "ada", level: "hard", stars: ["solve", "perfect"] },
+  );
+
+  const result = readPlayer(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "p1",
+  )?.points;
+
+  assertEquals(result, 150);
+});
+
+test("a better solve then a pioneer solve keeps both", () => {
+  const db = new Database(":memory:");
+  migrateHighscore((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", slug: "ada", level: "hard", stars: ["solve", "perfect"] },
+  );
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", slug: "ada", level: "hard", stars: ["solve", "first"] },
+  );
+
+  const result = readPlayer(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "p1",
+  )?.userScore;
+
+  assertEquals(result, { solve: 1, perfect: 1, first: 1, flash: 0 });
+});
+
+test("a single imported-style solve passes the import's score check", () => {
+  const db = new Database(":memory:");
+  migrateHighscore((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", slug: "ada", level: "hard", stars: ["solve", "first"] },
+  );
+
+  const result = compareScores(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [{ playerId: "p1", slug: "ada", kinds: ["solve", "first"] }],
+  );
+
+  assertEquals(result, { lower: [], higher: [] });
+});
+
+test("a row stored before pioneer was kept takes a later pioneer", () => {
+  const db = new Database(":memory:");
+  migrateHighscore((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  db.run(
+    `INSERT INTO level_best
+       (player_id, level, slug, solve, perfect, first, flash, rank)
+     VALUES ('p1', 'hard', 'ada', 1, 1, 0, 0, 8)`,
+  );
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", slug: "ada", level: "hard", stars: ["solve", "first"] },
+  );
+
+  const result = readPlayer(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    "p1",
+  )?.points;
+
+  assertEquals(result, 150);
+});
