@@ -36,26 +36,6 @@ test("parseHint has no moves or cursor on a bare form", () => {
   assertEquals([result.moves, result.cursor], [null, null]);
 });
 
-test("parseHint reads the variant from the URL", () => {
-  const result = parseHint(
-    "karla",
-    new FormData(),
-    new URL("https://skub.app/x?variant=flash"),
-  );
-
-  assertEquals(result.flash, true);
-});
-
-test("parseHint is Regular without ?variant=flash", () => {
-  const result = parseHint(
-    "karla",
-    new FormData(),
-    new URL("https://skub.app/x"),
-  );
-
-  assertEquals(result.flash, false);
-});
-
 test("getHintForm carries the moves", () => {
   const result = getHintForm({ moves: "A1B2", cursor: null, hint: null });
 
@@ -75,15 +55,9 @@ test("getHintForm leaves out what isn't there", () => {
 });
 
 test("getHintPostHref posts to the puzzle's hint", () => {
-  const result = getHintPostHref({ slug: "karla", flash: false, level: null });
+  const result = getHintPostHref({ slug: "karla", level: null });
 
   assertEquals(result, "/puzzles/karla/hint");
-});
-
-test("getHintPostHref keeps the Flash variant", () => {
-  const result = getHintPostHref({ slug: "karla", flash: true, level: null });
-
-  assertEquals(result, "/puzzles/karla/hint?variant=flash");
 });
 
 test("getHintHref opens the hint on the same board", () => {
@@ -91,15 +65,11 @@ test("getHintHref opens the hint on the same board", () => {
     slug: "karla",
     moves: "A1B2",
     cursor: "1",
-    flash: true,
     level: null,
     hint: null,
   });
 
-  assertEquals(
-    result,
-    "/puzzles/karla?moves=A1B2&cursor=1&variant=flash&hint=1",
-  );
+  assertEquals(result, "/puzzles/karla?moves=A1B2&cursor=1&hint=1");
 });
 
 test("getHintHref on a fresh board is just the hint", () => {
@@ -107,7 +77,6 @@ test("getHintHref on a fresh board is just the hint", () => {
     slug: "karla",
     moves: null,
     cursor: null,
-    flash: false,
     level: null,
     hint: null,
   });
@@ -153,7 +122,6 @@ test("getHintHref carries a posted hint", () => {
     slug: "karla",
     moves: null,
     cursor: null,
-    flash: false,
     level: null,
     hint: { move: "A1D1", left: "3" },
   });
@@ -164,7 +132,6 @@ test("getHintHref carries a posted hint", () => {
 test("getHintPostHref keeps the level", () => {
   const result = getHintPostHref({
     slug: "karla",
-    flash: false,
     level: "easy",
   });
 
@@ -176,7 +143,6 @@ test("getHintHref keeps the level", () => {
     slug: "karla",
     moves: null,
     cursor: null,
-    flash: false,
     level: "medium",
     hint: null,
   });

@@ -103,8 +103,7 @@ function withResult(
 
 /**
  * The cookie after a solve, which keeps the best at its level and, where it is
- * the better one, becomes the puzzle's result. A Flash solve has no level: it
- * leaves a Flash star, until a full solve takes its place.
+ * the better one, becomes the puzzle's result.
  */
 export function withSolveResult(
   current: PlayerProgress,
@@ -113,17 +112,11 @@ export function withSolveResult(
     level: Level;
     /** Moves played after the level's start. */
     moves: number;
-    flash: boolean;
     /** This solve's stars, as the store counted them. */
     stars: ScoreKind[];
   },
 ): PlayerProgress {
-  const { slug, level, moves, flash, stars } = solve;
-  if (flash) {
-    if (slug in current.progress) return current;
-    return { ...current, score: { ...current.score, [slug]: ["flash"] } };
-  }
-
+  const { slug, level, moves, stars } = solve;
   const bests = withBest(current.bests, { slug, level, moves });
   return withResult({ ...current, bests }, { slug, moves, stars });
 }
@@ -294,7 +287,6 @@ export function buildProgress(
       slug,
       level: at,
       moves: Math.max(moves - getStartLength(minMoves, at), 1),
-      flash: false,
       stars: kinds,
     });
   }

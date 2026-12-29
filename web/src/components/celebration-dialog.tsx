@@ -9,11 +9,7 @@ import { SolvedDismiss } from "@/components/solved-dismiss.tsx";
 import type { CelebrationAction } from "@/game/celebration.ts";
 import type { Level } from "@/game/levels.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
-import {
-  getCelebrationCloseHref,
-  levelQuery,
-  variantQuery,
-} from "@/game/url.ts";
+import { getCelebrationCloseHref, levelQuery } from "@/game/url.ts";
 
 type Props = {
   slug: string;
@@ -24,8 +20,6 @@ type Props = {
   /** The server said this solve took a new path. */
   isPioneer: boolean;
   isPerfect: boolean;
-  /** A Flash solve: saved with `?variant=flash`. */
-  flash?: boolean;
   /** The level played: saved with `?level=`, and its solutions tab. */
   level?: Level | null;
   /** The second call to action: picked by the server per player and puzzle. */
@@ -51,7 +45,7 @@ function getHeadline(isPerfect: boolean, isPioneer: boolean) {
 }
 
 export function CelebrationDialog(props: Props) {
-  const { slug, href, puzzle, moves, isPioneer, flash, level, save } = props;
+  const { slug, href, puzzle, moves, isPioneer, level, save } = props;
   const { isPerfect, action, isRated } = props;
   // Rate holds the main slot until it's rated; then the link is enough
   const isRatePrimary = action === "rate" && !isRated;
@@ -65,14 +59,14 @@ export function CelebrationDialog(props: Props) {
 
           <SolveMarks
             puzzle={puzzle}
-            solve={{ moves, level: level ?? null, flash: !!flash }}
+            solve={{ moves, level: level ?? null }}
             isPioneer={isPioneer}
           />
         </div>
 
         <p className="text-3 text-text-2">Thanks for playing. What's next?</p>
 
-        {save && <SaveForm {...{ slug, flash, level, moves, save }} />}
+        {save && <SaveForm {...{ slug, level, moves, save }} />}
       </div>
 
       {/* No way out while the solve is unrecorded */}
@@ -131,17 +125,14 @@ function SecondAction({
   );
 }
 
-type SaveFormProps = Pick<Props, "slug" | "flash" | "level" | "moves"> & {
+type SaveFormProps = Pick<Props, "slug" | "level" | "moves"> & {
   save: NonNullable<Props["save"]>;
 };
 
 // Records a solve the server doesn't have yet.
-function SaveForm({ slug, flash, level, moves, save }: SaveFormProps) {
+function SaveForm({ slug, level, moves, save }: SaveFormProps) {
   return (
-    <form
-      action={`/puzzles/${slug}${variantQuery({ flash, level })}`}
-      method="post"
-    >
+    <form action={`/puzzles/${slug}${levelQuery(level)}`} method="post">
       <input type="hidden" name="name" value={save.name} />
       <input type="hidden" name="id" value={save.id} />
       <input type="hidden" name="moves" value={JSON.stringify(moves)} />

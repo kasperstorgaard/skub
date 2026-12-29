@@ -242,10 +242,10 @@ export function isHintNone(href: string) {
   return new URL(href).searchParams.get("hint_none") === "1";
 }
 
-/** Whether two URLs describe the same board: same moves, cursor, variant and level. */
+/** Whether two URLs describe the same board: same moves, cursor and level. */
 export function isSameBoard(a: string, b: string) {
   const [first, second] = [new URL(a).searchParams, new URL(b).searchParams];
-  return ["moves", "cursor", "variant", "level"].every(
+  return ["moves", "cursor", "level"].every(
     (key) => first.get(key) === second.get(key),
   );
 }
@@ -295,31 +295,9 @@ export function isFlashVariant(params: URLSearchParams): boolean {
   return params.get("variant") === "flash";
 }
 
-/** The query string for a board: Flash's variant, else the level, or empty. */
-export function variantQuery(board: {
-  flash?: boolean;
-  level?: Level | null;
-}): string {
-  return board.flash ? flashQuery(true) : levelQuery(board.level);
-}
-
-/** Marks the params with a board's Flash variant, or else its level. */
-export function setVariant(
-  params: URLSearchParams,
-  board: { flash?: boolean; level?: Level | null },
-): void {
-  if (board.flash) setFlashVariant(params);
-  else if (board.level) params.set("level", board.level);
-}
-
-/** Marks the params as the Flash variant. */
-export function setFlashVariant(params: URLSearchParams): void {
-  params.set("variant", "flash");
-}
-
-/** The query string that keeps the Flash variant, or empty. */
-export function flashQuery(flash?: boolean): string {
-  return flash ? "?variant=flash" : "";
+/** Marks the params with a board's level, if it has one. */
+export function setLevel(params: URLSearchParams, level?: Level | null): void {
+  if (level) params.set("level", level);
 }
 
 // Reads the `replay_speed` search param from a URL

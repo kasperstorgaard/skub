@@ -122,6 +122,12 @@ export const highscoreMigrations: readonly Migration[] = [
        flash = excluded.flash,
        points = excluded.points`,
   ],
+  // Rank order: points, then pioneers, then id. Equal points and pioneers are
+  // equal stars, so stars need no term; `perfect` is out of the order.
+  [
+    "DROP INDEX player_by_rank",
+    "CREATE INDEX player_by_rank ON player (points DESC, first DESC, id DESC)",
+  ],
 ];
 
 /**
@@ -279,7 +285,7 @@ function toRow(row: TotalRow): HighscoreRow {
 export function readTop(exec: Exec, limit: number): HighscoreRow[] {
   return exec<TotalRow>(
     `${SELECT_TOTALS} WHERE points > 0
-     ORDER BY points DESC, first DESC, perfect DESC, id DESC
+     ORDER BY points DESC, first DESC, id DESC
      LIMIT ?`,
     limit,
   )

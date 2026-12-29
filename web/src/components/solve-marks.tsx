@@ -6,7 +6,7 @@ import type { Move, Puzzle } from "@/game/types.ts";
 
 type Props = {
   puzzle: Pick<Puzzle, "minMoves">;
-  solve: { moves: Move[]; level: Level | null; flash: boolean };
+  solve: { moves: Move[]; level: Level | null };
   isPioneer?: boolean;
 };
 

@@ -198,7 +198,7 @@ test("getStartHint() gives the start's first move on the untouched board", () =>
         ],
       ],
     },
-    { moves: [], flash: false, level: null },
+    { moves: [], level: null },
   );
 
   assertEquals(result, {
@@ -231,7 +231,7 @@ test("getStartHint() carries on from a level's start into the longer one", () =>
         ],
       ],
     },
-    { moves: [], flash: false, level: "medium" },
+    { moves: [], level: "medium" },
   );
 
   assertEquals(result, {
@@ -265,7 +265,6 @@ test("getStartHint() is undefined once play leaves the start", () => {
           { x: 0, y: 7 },
         ],
       ],
-      flash: false,
       level: null,
     },
   );
@@ -284,24 +283,7 @@ test("getStartHint() is undefined past the end of the start", () => {
         ],
       ],
     },
-    { moves: [], flash: false, level: "easy" },
-  );
-
-  assertEquals(result, undefined);
-});
-
-test("getStartHint() leaves Flash to the search", () => {
-  const result = getStartHint(
-    {
-      minMoves: 9,
-      easyStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-    },
-    { moves: [], flash: true, level: null },
+    { moves: [], level: "easy" },
   );
 
   assertEquals(result, undefined);
@@ -339,7 +321,6 @@ test("getStartHint() follows a move played past the level's own start", () => {
           { x: 7, y: 7 },
         ],
       ],
-      flash: false,
       level: "medium",
     },
   );

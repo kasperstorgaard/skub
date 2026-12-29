@@ -22,7 +22,6 @@ import {
   getActiveHref,
   getMovesHref,
   getReplaySpeed,
-  setFlashVariant,
 } from "@/game/url.ts";
 import {
   getWallShapes,
@@ -70,8 +69,6 @@ type BoardProps = {
   /** The page's URL: every link is this with the next state in its query. */
   href: string;
   solved: boolean;
-  /** Flash is on: every link keeps `?variant=flash`. */
-  flash?: boolean;
   /** A piece circles between portals: no moves until it is undone. */
   locked?: boolean;
   /** With JS the links play in place: it gets each link's href instead of a navigation. */
@@ -184,7 +181,6 @@ type BoardPiecesProps = Pick<
   | "moves"
   | "active"
   | "href"
-  | "flash"
   | "solved"
   | "locked"
   | "onNavigate"
@@ -200,7 +196,6 @@ function BoardPieces({
   moves,
   active,
   href,
-  flash,
   solved,
   locked,
   onNavigate,
@@ -214,7 +209,7 @@ function BoardPieces({
           {...piece}
           warp={warp?.id === piece.id ? warp : undefined}
           loop={loop?.id === piece.id ? loop : undefined}
-          href={withFlash(getActiveHref(piece, { ...state, href }), flash)}
+          href={getActiveHref(piece, { ...state, href })}
           isActive={!!active && isPositionSame(piece, active)}
           isReadonly={solved || locked}
           replay={replay && "piece"}
@@ -264,39 +259,26 @@ function BoardReplay({
   );
 }
 
-type BoardGuidesProps = Pick<BoardProps, "href" | "flash" | "onNavigate"> & {
+type BoardGuidesProps = Pick<BoardProps, "href" | "onNavigate"> & {
   guides: Guide[];
   state: GameState;
 };
 
-function BoardGuides({
-  guides,
-  state,
-  href,
-  flash,
-  onNavigate,
-}: BoardGuidesProps) {
+function BoardGuides({ guides, state, href, onNavigate }: BoardGuidesProps) {
   return guides.map((guide) => (
     <MoveGuide
       {...guide}
-      href={withFlash(
+      href={
         // The board's moves are the played ones, so they end at the cursor.
         getMovesHref([guide.move], {
           ...state,
           cursor: state.moves.length,
           href,
-        }),
-        flash,
-      )}
+        })
+      }
       onNavigate={onNavigate}
     />
   ));
-}
-
-function withFlash(href: string, flash?: boolean) {
-  const url = new URL(href);
-  if (flash) setFlashVariant(url.searchParams);
-  return url.href;
 }
 
 function getReplayStyle(moveCount: number, href: string) {
