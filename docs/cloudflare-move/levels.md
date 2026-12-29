@@ -145,9 +145,8 @@ earns, which stars a puzzle shows and where pioneer goes
   Listings show stars at the top level.
 - **Each level has its own high score,** as first built;
   [decision 89](decisions.md#89-one-high-score-for-every-level) makes it one
-  shared list. Weekly and all-time: a second row of links beside week/all time,
-  `/highscore?level=easy|medium|hard`, defaulting to hard. Server-rendered,
-  works without JS.
+  shared list. It was a second row of links beside week/all time
+  (`/highscore?level=easy|medium|hard`), defaulting to hard.
 - **History is sorted by moves left,** never deleted (rule 12). A past full
   solve goes to the level of its authored board (a 7–8 move puzzle's solves land
   on medium). A past Flash solve goes by the moves left after its Flash start,
@@ -345,8 +344,7 @@ changed from there.
    don't change: that board is the puzzle's top one, which already earns full
    stars. Only older puzzles are affected: new dailies aim at 9+ moves, so they
    have all three levels. So a "Hard" pick on such a puzzle shows under the
-   joined "Medium + Hard" tab in the solutions, and counts as medium on the high
-   score.
+   joined "Medium + Hard" tab in the solutions.
 7. **Switching mid-puzzle starts the new board fresh.** The switch happens in
    the picker, and its Continue (wording open) is the confirmation; there is no
    separate one.

@@ -1232,6 +1232,8 @@ design in [design.md](design.md).
   [28](#28-the-flash-variant-lives-in-the-url) (`?level=` replaces
   `?variant=flash`; the cookie still only picks where the player is sent). The
   Deno app is unchanged. Details in [levels.md](levels.md).
+- **Superseded in part by [89](#89-one-high-score-for-every-level):** the high
+  score is one shared list.
 - **Alternatives:** ship it after the switch; port Flash and skill only as they
   are.
 - **Why:** Kasper wants difficulty to be a choice made up front rather than an
@@ -1422,8 +1424,8 @@ design in [design.md](design.md).
   posts every solve and the server decides (lead's call). Pioneer is no longer a
   star but its own icon, earned on every level within 1 move of perfect by the
   first X players on a path by time (X is set by hand in a plain Cloudflare
-  variable, starting at 1), judged once and worth 50 points, once per puzzle and
-  level. The high score is one list for every level
+  variable, starting at 1), judged once and worth 50 of its level's points. The
+  high score is one list for every level
   ([89](#89-one-high-score-for-every-level)). Raising X can reopen a full path
   and never takes a pioneer away. High scores count Stars and Pioneer, and so do
   the profile and home stats (lead's call). Ties break on most pioneers, then

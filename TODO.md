@@ -26,9 +26,9 @@ PR finishes only part of an item, trim the item to what is left.
     move of perfect. The first X players on a path earn it. X is set by hand (a
     plain Cloudflare variable, decision 69), starting at 1, so today it is still
     unique. Judged once, when the solve is stored, and never taken back. Worth
-    50 points. Its icon is Phosphor's `path`, redrawn as a stroke so it draws in
-    (`stroke-dashoffset`, CSS only, after the stars land; drawn at once under
-    reduced motion).
+    50 of its level's points. Its icon is Phosphor's `path`, redrawn as a stroke
+    so it draws in (`stroke-dashoffset`, CSS only, after the stars land; drawn
+    at once under reduced motion).
   - **One high score for every level** (decision 89): a puzzle counts once per
     player, at the level that gives the most points, up to 200 at the top level,
     150 on a medium below it and 100 on an easy below it.
@@ -148,12 +148,12 @@ PR finishes only part of an item, trim the item to what is left.
 
 - **A launch banner says what changed.** When the new app goes live, a
   dismissible banner lists what returning players will notice: levels replace
-  Flash, the high score is per level, the retro themes are gone, and a few
-  puzzles play offline. It gives an email address to report issues to, for what
-  the feedback dialog can't carry (a page that won't load, a lost solve).
-  skub.app has no inbound mail yet, so the address needs one first (Cloudflare
-  Email Routing, since DNS is there), set up before the switch (rollout.md,
-  switch runbook).
+  Flash, everyone shares one high score where harder levels give more, the retro
+  themes are gone, and a few puzzles play offline. It gives an email address to
+  report issues to, for what the feedback dialog can't carry (a page that won't
+  load, a lost solve). skub.app has no inbound mail yet, so the address needs
+  one first (Cloudflare Email Routing, since DNS is there), set up before the
+  switch (rollout.md, switch runbook).
 
 - **The cards show the level played.** A solved puzzle's card (archive,
   calendar, home) doesn't name the level its stars are from. Not now

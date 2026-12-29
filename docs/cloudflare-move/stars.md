@@ -65,8 +65,9 @@ it offers). Perfect is solving in the level's moves left.
 - Judged once, when the solve is stored, and never taken back.
 - Raising X counts the players already on a path among its first X, so a full
   path can reopen. It never takes a pioneer away.
-- Worth 50 points, once per puzzle and level, however many paths. A player's
-  repeat on a path counts once towards X.
+- Worth 50 of its level's points, however many paths, so it reaches the high
+  score when that level is the one that counts. A player's repeat on a path
+  counts once towards X.
 - Marks the puzzle whichever level earned it, even when another level has the
   better stars.
 - Shows in the celebration, the solutions list (every pioneered path marked),
@@ -101,11 +102,11 @@ lands last, item 8 as listed, deletes the TODO item.
    of perfect, on every level. It still shows as a star until item 4. About 4.
 4. **Pioneer has its own mark.** It is the `path` icon and no longer a star, old
    pioneer stars included, and a better-starred solve without it no longer drops
-   it, from the puzzle's result or the high score. The high score, profile and
-   home stats count Stars and Pioneer. A puzzle tops out at 2 stars until
-   item 7. About 16, possibly 32: the three stores, the cookie and the pages
-   change, and splitting the storage from the mark would leave halves. Over
-   budget, approved by Kasper.
+   it from the puzzle's result, nor from its own level's points. The high score,
+   profile and home stats count Stars and Pioneer. A puzzle tops out at 2 stars
+   until item 7. About 16, possibly 32: the three stores, the cookie and the
+   pages change, and splitting the storage from the mark would leave halves.
+   Over budget, approved by Kasper.
 5. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
    after the celebration's stars land. About 4.
 6. **Easy below the top is one star.** About 4.
