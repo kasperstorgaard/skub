@@ -265,6 +265,12 @@ export class PlayerDO extends StoreObject {
     return isSet;
   }
 
+  /** Names are permanent: the name that stands, which is `name` for a player without one. */
+  async claimName(name: string): Promise<string | undefined> {
+    if (await this.setName(name)) return name;
+    return this.getProfile()?.name ?? undefined;
+  }
+
   /** Drops the record, for the e2e suite's teardown; the next write starts over. */
   wipe(): Promise<void> {
     return this.ctx.storage.deleteAll();

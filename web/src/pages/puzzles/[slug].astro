@@ -83,15 +83,8 @@ if (Astro.request.method === "POST") {
   const { cookieSigningKey: secret, secure } = readEnv();
   await writeProgressCookie(headers, next, { userId: id, secret, manifest: await getPuzzleManifest(), secure });
 
-  // Names are permanent: a player without one is named, and a stored name wins.
-  let nextProfile = profile;
-  if (!profile.name && action.name) {
-    const named = (await playerStore(id).setName(action.name))
-      ? action.name
-      : (await playerStore(id).getProfile())?.name;
-    if (named) nextProfile = { ...nextProfile, name: named };
-  }
-
+  const named = !profile.name && action.name ? await playerStore(id).claimName(action.name) : undefined;
+  const nextProfile = withProfileUpdate(profile, { name: named });
   if (nextProfile !== profile) await writeProfileCookie(headers, nextProfile, { secret, secure });
   return new Response(null, { status: 303, headers });
 }

@@ -23,11 +23,7 @@ const { id, profile, progress } = Astro.locals.player;
 if (Astro.request.method === "POST") {
   const { name, theme } = parseProfile(await Astro.request.formData());
 
-  // Names are permanent: a player without one is named, and a stored name wins.
-  let named: string | undefined;
-  if (name && !profile.name) {
-    named = (await playerStore(id).setName(name)) ? name : (await playerStore(id).getProfile())?.name ?? undefined;
-  }
+  const named = name && !profile.name ? await playerStore(id).claimName(name) : undefined;
   if (theme) await playerStore(id).patchProfile({ theme });
 
   const headers = new Headers({ location: "/profile" });
