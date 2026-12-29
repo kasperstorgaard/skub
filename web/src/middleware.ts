@@ -11,7 +11,6 @@ import {
   type ProgressCookie,
   type Profile,
   clearProfileCookie,
-  clearProgressCookie,
   encodeProfile,
   getDaySetCookie,
   getLegacyAuthSessionId,
@@ -23,10 +22,9 @@ import {
   setLegacyAuthSessionId,
   setLegacyUserId,
   setProfileCookie,
-  setProgressCookie,
   setSessionCookie,
   signProfile,
-  signProgress,
+  writeProgressCookie,
 } from "@/server/cookies.ts";
 import { type Identity, resolveIdentity } from "@/server/identity.ts";
 import {
@@ -137,9 +135,10 @@ async function writeCookies(
     else clearProfileCookie(out);
   }
   if (!had.progress) {
-    const signed = await signProgress(current.progress, current.id, keys);
-    if (signed) setProgressCookie(out, signed, secure);
-    else clearProgressCookie(out);
+    await writeProgressCookie(out, current.progress, {
+      ...keys,
+      userId: current.id,
+    });
   }
 }
 

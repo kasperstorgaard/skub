@@ -14,6 +14,7 @@ import {
 import {
   type Keys,
   type ProgressCookie,
+  signProgress,
   verifyProgress,
 } from "@/server/progress-cookie.ts";
 import { signValue, verifyValue } from "@/server/signed-cookie.ts";
@@ -152,7 +153,7 @@ export async function getProgressCookie(
 }
 
 /** Sets the `progress` cookie to a value from {@link signProgress}. */
-export function setProgressCookie(
+function setProgressCookie(
   headers: Headers,
   value: string,
   secure: boolean,
@@ -162,6 +163,22 @@ export function setProgressCookie(
 
 export function clearProgressCookie(headers: Headers): void {
   clear(headers, COOKIES.progress);
+}
+
+/** Signs and sets the `progress` cookie; one too big to sign clears it. */
+export async function writeProgressCookie(
+  headers: Headers,
+  progress: ProgressCookie,
+  {
+    userId,
+    secret,
+    manifest,
+    secure,
+  }: Keys & { userId: string; secure: boolean },
+): Promise<void> {
+  const signed = await signProgress(progress, userId, { secret, manifest });
+  if (signed) setProgressCookie(headers, signed, secure);
+  else clearProgressCookie(headers);
 }
 
 /** The Deno app's raw `user_id`: the player id of anonymous players. */
