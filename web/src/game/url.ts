@@ -289,6 +289,8 @@ export function getLevelOpenHref(href: string) {
 export function getLevelCloseHref(href: string) {
   const url = new URL(href);
   url.searchParams.delete("dialog");
+  // Else the hint would open unasked
+  url.searchParams.delete("hint");
   return url.href;
 }
 

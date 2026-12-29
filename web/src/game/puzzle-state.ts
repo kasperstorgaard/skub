@@ -115,17 +115,21 @@ export function derivePlayRules(
 }
 
 /**
- * Where hard mode sends a bare URL instead of showing a board: the top of the
- * levels on offer. Null when it stays, as on onboarding puzzles (none on offer).
+ * Where a bare URL goes instead of showing a board: the remembered level, or the
+ * board that level plays here. Hard mode wins. Null on onboarding puzzles.
  */
-export function getHardModeHref(
+export function getRememberedHref(
   url: URL,
-  profile: { hardMode?: boolean },
-  levels: Level[],
+  profile: { level?: Level; hardMode?: boolean },
+  puzzle: Pick<
+    Puzzle,
+    "minMoves" | "mediumStart" | "easyStart" | "onboardingLevel"
+  >,
 ): string | null {
-  if (!profile.hardMode || url.search !== "" || !levels.length) return null;
+  const level = profile.hardMode ? "hard" : profile.level;
+  if (!level || url.search !== "" || puzzle.onboardingLevel) return null;
   const next = new URL(url);
-  next.searchParams.set("level", levels[levels.length - 1]);
+  next.searchParams.set("level", getPlayedLevel(puzzle, level));
   return next.href;
 }
 
@@ -154,7 +158,7 @@ type StatePlayer = {
  * too; the level picker asked for by `?dialog=level`; a solved board, as the name form for a player without a name, and the
  * celebration for one with, which offers to save until `?saved=1` says the
  * solve is recorded, or play when `?closed=1` closed it; the hint asked for by
- * `?hint=1`; the level picker on a bare URL, which can't be closed; otherwise
+ * `?hint=1`; the level picker on a bare URL with no level picked, which can't be closed; otherwise
  * play. Solved is derived from the board, never from a param, so a reload lands
  * on the same state.
  */
@@ -162,8 +166,8 @@ export function getPuzzleState(
   url: URL,
   player: StatePlayer,
   play: Pick<PlayState, "solved" | "error"> & {
-    /** The levels on offer; with two or more, a bare URL asks which to play. */
-    levels?: Level[];
+    /** Set where the player may be asked: a bare URL does, with no level picked. */
+    choice?: { picked?: Level; onboardingLevel?: number };
   },
 ): PuzzleState {
   if (play.error) return { kind: "error", message: play.error };
@@ -177,7 +181,8 @@ export function getPuzzleState(
     return { kind: "celebrate", stars: player.stars, save };
   }
   if (url.searchParams.get("hint") === "1") return { kind: "hint" };
-  if (url.search === "" && play.levels && play.levels.length > 1)
+  const { choice } = play;
+  if (url.search === "" && choice && !choice.picked && !choice.onboardingLevel)
     return { kind: "pick", closable: false };
   return { kind: "play" };
 }

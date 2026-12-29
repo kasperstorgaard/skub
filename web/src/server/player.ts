@@ -1,3 +1,4 @@
+import type { Level } from "@/game/levels.ts";
 import type { ProgressCookie, Profile } from "@/server/cookies.ts";
 import type { Identity } from "@/server/identity.ts";
 
@@ -12,6 +13,7 @@ type PlayerRecord = {
   name: string | null;
   theme: string;
   email: string | null;
+  level: Level | null;
   hardMode: boolean;
   tutorialDone: boolean;
 };
@@ -52,6 +54,7 @@ export function buildProfile(
     theme: record.theme,
     name: record.name ?? undefined,
     email: record.email ?? undefined,
+    level: record.level ?? undefined,
     hardMode: record.hardMode,
     tutorialDone: record.tutorialDone,
   };
@@ -71,18 +74,21 @@ export function withProfileUpdate(
   update: {
     name?: string;
     theme?: string;
+    level?: Level;
     hardMode?: boolean;
     tutorialDone?: boolean;
   },
 ): Profile {
-  const { name, theme, hardMode, tutorialDone } = update;
-  if (!name && !theme && hardMode === undefined && tutorialDone === undefined) {
+  const { name, theme, level, hardMode, tutorialDone } = update;
+  const isEmpty = !name && !theme && !level;
+  if (isEmpty && hardMode === undefined && tutorialDone === undefined) {
     return profile;
   }
   return {
     ...profile,
     ...(name && { name }),
     ...(theme && { theme }),
+    ...(level && { level }),
     ...(hardMode !== undefined && { hardMode }),
     ...(tutorialDone !== undefined && { tutorialDone }),
   };

@@ -619,6 +619,14 @@ test("getLevelCloseHref() returns to the same board", () => {
   assertEquals(result, "https://skub.app/puzzles/x?moves=A1A8");
 });
 
+test("getLevelCloseHref() drops a hint the URL asked for", () => {
+  const result = getLevelCloseHref(
+    "https://skub.app/puzzles/x?dialog=level&hint=1",
+  );
+
+  assertEquals(result, "https://skub.app/puzzles/x");
+});
+
 test("isLevelPickerAsked() reads ?dialog=level", () => {
   const result = isLevelPickerAsked(
     new URL("https://skub.app/puzzles/x?dialog=level"),

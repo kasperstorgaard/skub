@@ -21,6 +21,11 @@ test("withProfileUpdate() sets the name and theme", () => {
   });
 });
 
+test("withProfileUpdate() sets the picked level", () => {
+  const result = withProfileUpdate({ id: "p" }, { level: "easy" });
+  assertEquals(result, { id: "p", level: "easy" });
+});
+
 test("withProfileUpdate() turns hard mode on", () => {
   const result = withProfileUpdate({ id: "p" }, { hardMode: true });
   assertEquals(result, { id: "p", hardMode: true });
@@ -65,6 +70,7 @@ test("buildProfile() copies the record, nulls dropped, stamped with now", () => 
       name: "Ada",
       theme: "skub",
       email: null,
+      level: "hard",
       hardMode: true,
       tutorialDone: true,
     },
@@ -77,6 +83,7 @@ test("buildProfile() copies the record, nulls dropped, stamped with now", () => 
     theme: "skub",
     name: "Ada",
     email: undefined,
+    level: "hard",
     hardMode: true,
     tutorialDone: true,
   });

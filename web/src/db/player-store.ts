@@ -53,6 +53,7 @@ export const playerMigrations: readonly Migration[] = [
   ["ALTER TABLE profile ADD COLUMN hard_mode INTEGER NOT NULL DEFAULT 0"],
   // `skill` is left unread until cleanup.
   ["ALTER TABLE profile ADD COLUMN tutorial_done INTEGER NOT NULL DEFAULT 0"],
+  ["ALTER TABLE profile ADD COLUMN level TEXT"],
 ];
 
 /** Bring a PlayerDO's tables up to date. */
@@ -64,6 +65,8 @@ export type Profile = {
   name: string | null;
   theme: string;
   email: string | null;
+  /** The level last picked: a bare puzzle URL opens at it. */
+  level: Level | null;
   /** A bare puzzle URL goes straight to the top level. */
   hardMode: boolean;
   /** Set by the tutorial, on a solve or on "I'm ready". */
@@ -78,10 +81,12 @@ export function getProfile(exec: Exec): Profile {
     theme: string;
     email: string | null;
     draft: string | null;
+    level: Level | null;
     hard_mode: number;
     tutorial_done: number;
   }>(
-    "SELECT name, theme, email, draft, hard_mode, tutorial_done FROM profile",
+    `SELECT name, theme, email, draft, level, hard_mode, tutorial_done
+     FROM profile`,
   ).toArray();
   const { hard_mode, tutorial_done, ...rest } = row;
   return {
@@ -92,17 +97,21 @@ export function getProfile(exec: Exec): Profile {
 }
 
 export type ProfilePatch = Partial<
-  Pick<Profile, "theme" | "email" | "draft" | "hardMode" | "tutorialDone">
+  Pick<
+    Profile,
+    "theme" | "email" | "draft" | "level" | "hardMode" | "tutorialDone"
+  >
 >;
 
 /** Sets the given fields; the rest stay. Names have their own operation. */
 export function patchProfile(exec: Exec, patch: ProfilePatch): void {
-  const { theme, email, draft, hardMode, tutorialDone } = patch;
+  const { theme, email, draft, level, hardMode, tutorialDone } = patch;
   exec(
     `UPDATE profile SET
        theme = COALESCE(?, theme),
        email = CASE WHEN ? THEN ? ELSE email END,
        draft = CASE WHEN ? THEN ? ELSE draft END,
+       level = COALESCE(?, level),
        hard_mode = COALESCE(?, hard_mode),
        tutorial_done = COALESCE(?, tutorial_done)`,
     theme ?? null,
@@ -110,6 +119,7 @@ export function patchProfile(exec: Exec, patch: ProfilePatch): void {
     email ?? null,
     draft !== undefined ? 1 : 0,
     draft ?? null,
+    level ?? null,
     hardMode === undefined ? null : Number(hardMode),
     tutorialDone === undefined ? null : Number(tutorialDone),
   ).toArray();

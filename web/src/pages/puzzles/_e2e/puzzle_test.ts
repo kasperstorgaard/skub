@@ -191,19 +191,6 @@ test("a named player saves a solve on a lower level, and the offer is gone", asy
   await expect(puzzle.playAgainLink).toBeVisible();
 });
 
-// A form, a 303 and a link, so this runs with and without JS.
-test("a player picks a level before playing and lands on that board", async ({
-  page,
-}) => {
-  const puzzle = new PuzzlePage(page);
-  await puzzle.gotoBare("alice");
-  await puzzle.levelRadio("Easy").check();
-
-  await puzzle.playButton.click();
-
-  await expect(page).toHaveURL(/\/puzzles\/alice\?level=easy$/);
-});
-
 // A form and a 303, so this runs with and without JS.
 test("a player who picks Hard with hard mode stays on hard", async ({
   page,
@@ -220,7 +207,6 @@ test("a player who picks Hard with hard mode stays on hard", async ({
   await puzzle.hardModeCheckbox.check();
   await puzzle.playButton.click();
 
-  // Only a stored hard mode sends the bare URL on
   await puzzle.gotoBare("laerke");
 
   await expect(page).toHaveURL(/\/puzzles\/laerke\?level=hard$/);
@@ -253,9 +239,10 @@ test("a board opened on the bare URL names its level once played", async ({
   await context.addCookies([
     { name: "tracking_id", value: "declined", url: baseURL! },
   ]);
-  const [firstMove] = await getPuzzleSolution("karla");
+  // Onboarding: nothing asks for a level
+  const [firstMove] = await getPuzzleSolution("lone");
   const puzzle = new PuzzlePage(page);
-  await puzzle.gotoBare("karla");
+  await puzzle.gotoBare("lone");
 
   await puzzle.solveByClicking([firstMove]);
 

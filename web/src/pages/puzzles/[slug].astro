@@ -15,10 +15,10 @@ import { parseLevelPick } from "@/game/actions/level.ts";
 import { getSavedHref, getSolveErrorHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
-import { getPickerLevels, getPlayedLevel, getStartLength } from "@/game/levels.ts";
+import { getNamedLevel, getPlayedLevel, getStartLength } from "@/game/levels.ts";
 import { getOldLinkHref } from "@/game/old-link.ts";
 import { getBoardResult, isSolved, withSolveResult } from "@/game/progress.ts";
-import { derivePlayRules, derivePlayState, getBoardUrl, getHardModeHref, getPuzzleState } from "@/game/puzzle-state.ts";
+import { derivePlayRules, derivePlayState, getBoardUrl, getPuzzleState, getRememberedHref } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
 import { isTutorialDone } from "@/game/tutorial.ts";
 import { getBackLink, getLevelCloseHref, getLevelParam, getPuzzleArchiveHref, getStartOverHref, levelQuery } from "@/game/url.ts";
@@ -42,16 +42,15 @@ const { id, profile, progress } = Astro.locals.player;
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
 
-  // The picker's Play: the level goes in the URL, and only hard mode is stored.
+  // The picker's Play: the pick is remembered, and its level goes in the URL.
   if (form.has("level")) {
     const { level, hardMode } = parseLevelPick(form);
     // A level the puzzle lacks is the board it equals.
     const headers = new Headers({ location: `/puzzles/${slug}${levelQuery(getPlayedLevel(puzzle, level))}` });
-    if (hardMode) {
-      await playerStore(id).patchProfile({ hardMode });
-      const { cookieSigningKey: secret, secure } = readEnv();
-      await writeProfileCookie(headers, withProfileUpdate(profile, { hardMode }), { secret, secure });
-    }
+    const update = { level, ...(hardMode && { hardMode }) };
+    await playerStore(id).patchProfile(update);
+    const { cookieSigningKey: secret, secure } = readEnv();
+    await writeProfileCookie(headers, withProfileUpdate(profile, update), { secret, secure });
     return new Response(null, { status: 303, headers });
   }
 
@@ -103,9 +102,8 @@ if (Astro.request.method === "POST") {
 const oldLink = getOldLinkHref(url, puzzle);
 if (oldLink) return Astro.redirect(oldLink, 303);
 
-const levels = getPickerLevels(puzzle);
-const hardModeHref = getHardModeHref(url, profile, levels);
-if (hardModeHref) return Astro.redirect(hardModeHref, 303);
+const rememberedHref = getRememberedHref(url, profile, puzzle);
+if (rememberedHref) return Astro.redirect(rememberedHref, 303);
 
 // Links and forms are built from this, so they all name the level.
 const boardUrl = getBoardUrl(url, puzzle);
@@ -117,7 +115,7 @@ const { stars, ...result } = getBoardResult(slug!, progress, play);
 const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.
 const hintUsed = !isDev && hintAsked;
-const state = getPuzzleState(url, { name, stars }, { ...play, levels });
+const state = getPuzzleState(url, { name, stars }, { ...play, choice: { picked: profile.level, onboardingLevel: puzzle.onboardingLevel } });
 
 const back = getBackLink(isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle));
 
@@ -144,7 +142,8 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
       name={name}
       {...result}
       href={boardUrl.href}
-      puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves }}
+      puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves, onboardingLevel: puzzle.onboardingLevel }}
+      pickedLevel={profile.level}
       hintUsed={hintUsed}
       hasHintLimit={!isDev}
       keepsSolves
@@ -171,7 +170,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
       slug={slug!}
       puzzle={puzzle}
       bests={progress.bests[slug!]}
-      selected={getPlayedLevel(puzzle, play.level)}
+      selected={state.closable ? getNamedLevel(puzzle, play.level, profile.level) : "medium"}
       closeHref={state.closable ? getLevelCloseHref(url.href) : undefined}
     />
   )}

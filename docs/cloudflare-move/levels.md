@@ -374,7 +374,7 @@ a way to change it.
    goes to it, the button and picker name it, and the picker pops up only when
    nothing is remembered, medium preselected. Until item 3, hard mode still
    wins: a player with it on opens at hard whatever they last picked. Accepted,
-   as no real player has it. About 8.
+   as no real player has it. Landed. About 8.
 3. **Hard mode is gone.** The checkbox, the profile switch and the field, with
    no migration. About 8.
 

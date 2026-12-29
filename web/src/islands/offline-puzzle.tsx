@@ -6,11 +6,13 @@ import type { NameSubmitEvent } from "@/components/name-dialog.tsx";
 import { PuzzleError } from "@/components/puzzle-error.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { TutorialNudge } from "@/components/tutorial-nudge.tsx";
+import type { Level } from "@/game/levels.ts";
 import { getOldLinkHref } from "@/game/old-link.ts";
 import { getBoardResult, type PlayerProgress } from "@/game/progress.ts";
 import {
   derivePlayState,
   getBoardUrl,
+  getRememberedHref,
   type PlayState,
 } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel } from "@/game/recommendation.ts";
@@ -29,6 +31,8 @@ type OfflinePuzzleProps = {
   name: string | null;
   progress: Pick<PlayerProgress, "progress" | "score" | "levels" | "bests">;
   tutorialDone: boolean;
+  /** The level last picked, on the day the page was fetched. */
+  pickedLevel?: Level;
   /** Today's puzzle number, on the day the page was fetched. */
   today: number;
   /** Dev has no hint limit. */
@@ -66,7 +70,7 @@ function hasHintCookie() {
  * The address's puzzle, from its saved file (home when there is none), with the
  * player's name and used hint, which may still be waiting on the device.
  */
-function usePuzzleFile(playerName: string | null) {
+function usePuzzleFile(playerName: string | null, level?: Level) {
   const [found, setFound] = useState<Found>();
 
   useEffect(() => {
@@ -76,8 +80,12 @@ function usePuzzleFile(playerName: string | null) {
       if (!response.ok) return location.replace("/");
 
       const puzzle: PuzzleFile = await response.json();
-      const oldLink = getOldLinkHref(new URL(location.href), puzzle);
-      if (oldLink) history.replaceState(null, "", oldLink);
+      // Where the server would redirect to
+      const url = new URL(location.href);
+      const href =
+        getOldLinkHref(url, puzzle) ??
+        getRememberedHref(url, { level }, puzzle);
+      if (href) history.replaceState(null, "", href);
       document.title = `${puzzle.name} · Skub`;
       const waiting = await readWaiting(slug);
       setFound({
@@ -170,6 +178,7 @@ function Play({
   progress,
   tutorialDone,
   hasHintLimit,
+  pickedLevel,
   backHref,
 }: Omit<OfflinePuzzleProps, "name"> & Found & { backHref: string }) {
   const url = getBoardUrl(new URL(location.href), puzzle);
@@ -187,6 +196,7 @@ function Play({
         href={url.href}
         puzzle={puzzle}
         keepsSolves
+        pickedLevel={pickedLevel}
         {...getBoardResult(slug, progress, play)}
         hintUsed={hasHintLimit && hintUsed}
         hasHintLimit={hasHintLimit}
@@ -209,7 +219,7 @@ function Play({
  * comes from the address and everything about it is made in the browser.
  */
 export function OfflinePuzzle(props: OfflinePuzzleProps) {
-  const found = usePuzzleFile(props.name);
+  const found = usePuzzleFile(props.name, props.pickedLevel);
   const isToday = found?.puzzle.number === props.today;
   const back = getBackLink(
     isToday ? null : (found?.puzzle.archiveHref ?? null),
