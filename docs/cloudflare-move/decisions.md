@@ -426,6 +426,8 @@ design in [design.md](design.md).
 ## 28. The Flash variant lives in the URL
 
 - **Date:** 2026-11-24
+- **Amended by [91](#91-flash-cant-be-played):** `web/` no longer plays, hints
+  or saves the variant.
 - **Decision:** the Flash variant is `?variant=flash` in the URL and is sent
   with the solve. The server never reads the Flash cookie to decide what a URL
   or a solve means; a Flash cookie may remember the mode, to choose which URL
@@ -1756,3 +1758,16 @@ design in [design.md](design.md).
 - **Why:** Kasper asked for a longer search over the undo copy. Of the 501
   positions one wrong move in that 500k states missed, 2M finds 395 and peaks
   near 100 MB.
+
+## 91. Flash can't be played
+
+- **Date:** 2026-12-29
+- **Decision:** `web/` has no Flash play: nothing plays, hints or saves under
+  `?variant=flash`, and a POST that carries it is handled as if it didn't.
+  History stays: stored Flash solves, their star, their replay, the redirects
+  from old Flash links, and `flashStart` on puzzles. Amends
+  [28](#28-the-flash-variant-lives-in-the-url).
+- **Alternatives:** keeping the play path for a hand-made or stale POST.
+- **Why:** Kasper: "Flash is dead". Levels replaced it
+  ([67](#67-levels-replace-flash-and-skill-before-the-switch)) and nothing
+  reached the play path.

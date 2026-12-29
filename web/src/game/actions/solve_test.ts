@@ -36,15 +36,9 @@ test("getSolveForm carries the moves as JSON", () => {
 });
 
 test("getSolvePostHref posts to the puzzle", () => {
-  const result = getSolvePostHref({ slug: "x", flash: false, level: null });
+  const result = getSolvePostHref({ slug: "x", level: null });
 
   assertEquals(result, "/puzzles/x");
-});
-
-test("getSolvePostHref keeps the Flash variant", () => {
-  const result = getSolvePostHref({ slug: "x", flash: true, level: null });
-
-  assertEquals(result, "/puzzles/x?variant=flash");
 });
 
 test("parseSolve reads id, moves and name from the form", () => {
@@ -68,23 +62,8 @@ test("parseSolve reads id, moves and name from the form", () => {
     id: "abc",
     name: "Ada",
     moves: [right, down],
-    flash: false,
     level: null,
   });
-});
-
-test("parseSolve takes the variant from ?variant=flash", () => {
-  const form = new FormData();
-  form.set("id", "abc");
-  form.set("moves", "[]");
-
-  const result = parseSolve(
-    "x",
-    form,
-    new URL("https://skub.app/puzzles/x?variant=flash"),
-  );
-
-  assertEquals(result.flash, true);
 });
 
 test("parseSolve leaves the name empty and cuts a long one", () => {
@@ -144,8 +123,8 @@ test("getSolveMoves returns the moves of a solving replay", () => {
     { x: 7, y: 7 },
   ];
   const result = getSolveMoves(
-    { moves: [right, down], flash: false, level: null },
-    { board, flashStart: undefined },
+    { moves: [right, down], level: null },
+    { board },
   );
 
   assertEquals(result, [right, down]);
@@ -163,10 +142,7 @@ test("getSolveMoves rejects moves that don't solve", () => {
     { x: 0, y: 0 },
     { x: 7, y: 0 },
   ];
-  const result = getSolveMoves(
-    { moves: [right], flash: false, level: null },
-    { board, flashStart: undefined },
-  );
+  const result = getSolveMoves({ moves: [right], level: null }, { board });
 
   assertEquals(result, null);
 });
@@ -183,58 +159,7 @@ test("getSolveMoves rejects moves that don't play", () => {
     { x: 7, y: 0 },
     { x: 7, y: 7 },
   ];
-  const result = getSolveMoves(
-    { moves: [down], flash: false, level: null },
-    { board, flashStart: undefined },
-  );
-
-  assertEquals(result, null);
-});
-
-test("getSolveMoves puts the Flash start first", () => {
-  const board: Board = {
-    destination: { x: 7, y: 7 },
-    walls: [],
-    pieces: [{ x: 0, y: 0, type: "puck" }],
-    holes: [],
-    portals: [],
-  };
-  const right: Move = [
-    { x: 0, y: 0 },
-    { x: 7, y: 0 },
-  ];
-  const down: Move = [
-    { x: 7, y: 0 },
-    { x: 7, y: 7 },
-  ];
-  const result = getSolveMoves(
-    { moves: [down], flash: true, level: null },
-    { board, flashStart: [right] },
-  );
-
-  assertEquals(result, [right, down]);
-});
-
-test("getSolveMoves rejects Flash on a puzzle without a Flash start", () => {
-  const board: Board = {
-    destination: { x: 7, y: 7 },
-    walls: [],
-    pieces: [{ x: 0, y: 0, type: "puck" }],
-    holes: [],
-    portals: [],
-  };
-  const right: Move = [
-    { x: 0, y: 0 },
-    { x: 7, y: 0 },
-  ];
-  const down: Move = [
-    { x: 7, y: 0 },
-    { x: 7, y: 7 },
-  ];
-  const result = getSolveMoves(
-    { moves: [right, down], flash: true, level: null },
-    { board, flashStart: undefined },
-  );
+  const result = getSolveMoves({ moves: [down], level: null }, { board });
 
   assertEquals(result, null);
 });
@@ -251,33 +176,16 @@ test("getSolveHref keeps the moves in the URL", () => {
   const result = getSolveHref({
     slug: "x",
     moves: [right, down],
-    flash: false,
     level: null,
   });
 
   assertEquals(result, "/puzzles/x?moves=A1H1-H8");
 });
 
-test("getSolveHref keeps Flash", () => {
-  const down: Move = [
-    { x: 7, y: 0 },
-    { x: 7, y: 7 },
-  ];
-  const result = getSolveHref({
-    slug: "x",
-    moves: [down],
-    flash: true,
-    level: null,
-  });
-
-  assertEquals(result, "/puzzles/x?moves=H1H8&variant=flash");
-});
-
 test("getSolveHref without moves has no query", () => {
   const result = getSolveHref({
     slug: "x",
     moves: [],
-    flash: false,
     level: null,
   });
 
@@ -285,15 +193,9 @@ test("getSolveHref without moves has no query", () => {
 });
 
 test("getSolveErrorHref reports the error", () => {
-  const result = getSolveErrorHref({ slug: "x", flash: false, level: null });
+  const result = getSolveErrorHref({ slug: "x", level: null });
 
   assertEquals(result, "/puzzles/x?error=invalid+solve");
-});
-
-test("getSolveErrorHref keeps Flash", () => {
-  const result = getSolveErrorHref({ slug: "x", flash: true, level: null });
-
-  assertEquals(result, "/puzzles/x?error=invalid+solve&variant=flash");
 });
 
 test("parseSolve reads the level from the URL", () => {
@@ -303,19 +205,6 @@ test("parseSolve reads the level from the URL", () => {
   const result = parseSolve("karla", form, new URL("http://x/p?level=easy"));
 
   assertEquals(result.level, "easy");
-});
-
-test("parseSolve lets Flash win over a level", () => {
-  const form = new FormData();
-  form.set("id", "abc");
-  form.set("moves", "[]");
-  const result = parseSolve(
-    "karla",
-    form,
-    new URL("http://x/p?variant=flash&level=easy"),
-  );
-
-  assertEquals(result.level, null);
 });
 
 test("getSolveMoves puts a level's start in front", () => {
@@ -335,7 +224,7 @@ test("getSolveMoves puts a level's start in front", () => {
     { x: 7, y: 7 },
   ];
   const result = getSolveMoves(
-    { moves: [down], flash: false, level: "easy" },
+    { moves: [down], level: "easy" },
     { board, easyStart: [right] },
   );
 
@@ -346,7 +235,6 @@ test("getSolveHref keeps the level", () => {
   const result = getSolveHref({
     slug: "karla",
     moves: [],
-    flash: false,
     level: "medium",
   });
 
@@ -356,7 +244,6 @@ test("getSolveHref keeps the level", () => {
 test("getSolvePostHref keeps the level", () => {
   const result = getSolvePostHref({
     slug: "karla",
-    flash: false,
     level: "easy",
   });
 
@@ -366,7 +253,6 @@ test("getSolvePostHref keeps the level", () => {
 test("getSolveErrorHref keeps the level", () => {
   const result = getSolveErrorHref({
     slug: "karla",
-    flash: false,
     level: "easy",
   });
 
@@ -377,7 +263,6 @@ test("getSavedHref lands on the solved board marked saved", () => {
   const result = getSavedHref({
     slug: "karla",
     moves: [],
-    flash: false,
     level: "easy",
   });
 

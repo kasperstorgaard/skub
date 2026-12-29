@@ -4,16 +4,14 @@ import { Board } from "@/components/board.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { Play } from "@/components/icons/play.ts";
 import { getReplay, trackPieces } from "@/game/move-animation.ts";
-import { derivePlayRules, derivePlayState } from "@/game/puzzle-state.ts";
+import { derivePlayState } from "@/game/puzzle-state.ts";
 import type { Puzzle } from "@/game/types.ts";
 
 type ReplayRootProps = {
   /** The replay's URL: its moves are the ones played. */
   href: string;
-  puzzle: Pick<
-    Puzzle,
-    "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
-  >;
+  /** `board` is where the replay opens: after the solve's start. */
+  puzzle: Pick<Puzzle, "board" | "minMoves">;
 };
 
 /**
@@ -22,7 +20,6 @@ type ReplayRootProps = {
  */
 export function ReplayRoot({ href, puzzle }: ReplayRootProps) {
   const play = derivePlayState(new URL(href), puzzle);
-  const { start } = derivePlayRules(puzzle, play);
   const [isHydrated, setIsHydrated] = useState(false);
   // A new key remounts the board, which restarts the animation
   const [run, setRun] = useState(0);
@@ -35,11 +32,10 @@ export function ReplayRoot({ href, puzzle }: ReplayRootProps) {
         key={run}
         board={play.board}
         moves={play.moves}
-        pieces={trackPieces(start, play.moves)}
-        replay={isHydrated ? getReplay(start, play.moves) : undefined}
+        pieces={trackPieces(puzzle.board, play.moves)}
+        replay={isHydrated ? getReplay(puzzle.board, play.moves) : undefined}
         href={href}
         solved={play.solved}
-        flash={play.flash}
         locked
       />
 

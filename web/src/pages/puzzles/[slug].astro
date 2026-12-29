@@ -65,18 +65,16 @@ if (Astro.request.method === "POST") {
     // Names are permanent: one typed again offline doesn't replace it
     name: profile.name ?? action.name,
     moves,
-    flash: action.flash,
+    flash: false,
     level,
     at: Date.now(),
     puzzle,
   });
 
-  // Flash has no level: your best and level stay the full solve's.
   const next = withSolveResult(progress, {
     slug: slug!,
     level,
     moves: moves.length - getStartLength(puzzle.minMoves, level),
-    flash: action.flash,
     stars: result.score,
   });
   const headers = new Headers({ location: getSavedHref(action) });
@@ -132,7 +130,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
       name={name}
       {...result}
       href={boardUrl.href}
-      puzzle={{ board: puzzle.board, flashStart: puzzle.flashStart, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves, onboardingLevel: puzzle.onboardingLevel }}
+      puzzle={{ board: puzzle.board, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves, onboardingLevel: puzzle.onboardingLevel }}
       pickedLevel={profile.level}
       hintUsed={hintUsed}
       hasHintLimit={!isDev}
@@ -153,7 +151,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
     </PuzzleRoot>
   </Main>
 
-  {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} level={play.level} moves={play.moves} backHref={back.href} />}
+  {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} level={play.level} moves={play.moves} backHref={back.href} />}
 
   {state.kind === "pick" && (
     <LevelDialog
@@ -183,7 +181,6 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
       href={boardUrl.href}
       stars={state.stars}
       isPerfect={play.moves.length === minMoves}
-      flash={play.flash}
       level={play.level}
       action={celebrationAction}
       nextHref={nextHref}

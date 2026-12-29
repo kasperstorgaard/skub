@@ -5,9 +5,8 @@ import type { Move, Puzzle } from "@/game/types.ts";
 import {
   encodeState,
   getLevelParam,
-  isFlashVariant,
-  setVariant,
-  variantQuery,
+  levelQuery,
+  setLevel,
 } from "@/game/url.ts";
 
 const NAME_MAX = 30;
@@ -18,16 +17,15 @@ export type SolveAction = {
   /** Made by the client, so a redelivered solve is the same solve. */
   id: string;
   name: string;
-  /** The moves played, after the Flash or level start when either is on. */
+  /** The moves played, after the level's start when one is on. */
   moves: Move[];
-  flash: boolean;
-  /** A lower level's board; always null with Flash on. */
+  /** A lower level's board. */
   level: Level | null;
 };
 
 /**
  * The solve a form post carries: `id`, `moves` (JSON) and optional `name`
- * fields, and the variant from the URL's `?variant=flash` or `?level=`. Malformed fields throw.
+ * fields, and the level from the URL's `?level=`. Malformed fields throw.
  */
 export function parseSolve(
   slug: string,
@@ -40,33 +38,24 @@ export function parseSolve(
   const moves: Move[] = JSON.parse(form.get("moves")?.toString() ?? "");
   const name = form.get("name")?.toString().trim().slice(0, NAME_MAX) ?? "";
 
-  const flash = isFlashVariant(url.searchParams);
   return {
     slug,
     id,
     name,
     moves,
-    flash,
-    level: flash ? null : getLevelParam(url.searchParams),
+    level: getLevelParam(url.searchParams),
   };
 }
 
 /**
- * The whole solve, Flash or level start first, when the moves replay to a
- * solved board; otherwise `null`. Flash needs a puzzle that has a Flash start.
- * A level's start is checked the same way.
+ * The whole solve, level start first, when the moves replay to a solved board;
+ * otherwise `null`.
  */
 export function getSolveMoves(
-  action: Pick<SolveAction, "moves" | "flash" | "level">,
-  puzzle: Pick<Puzzle, "board" | "flashStart" | "mediumStart" | "easyStart">,
+  action: Pick<SolveAction, "moves" | "level">,
+  puzzle: Pick<Puzzle, "board" | "mediumStart" | "easyStart">,
 ): Move[] | null {
-  if (action.flash && !puzzle.flashStart) return null;
-  const moves = [
-    ...(action.flash
-      ? (puzzle.flashStart ?? [])
-      : getLevelStart(puzzle, action.level)),
-    ...action.moves,
-  ];
+  const moves = [...getLevelStart(puzzle, action.level), ...action.moves];
   try {
     return isValidSolution(resolveMoves(puzzle.board, moves)) ? moves : null;
   } catch {
@@ -76,17 +65,16 @@ export function getSolveMoves(
 
 function getSolveParams({
   moves,
-  flash,
   level,
-}: Pick<SolveAction, "moves" | "flash" | "level">): URLSearchParams {
+}: Pick<SolveAction, "moves" | "level">): URLSearchParams {
   const params = new URLSearchParams(encodeState({ moves }));
-  setVariant(params, { flash, level });
+  setLevel(params, level);
   return params;
 }
 
-/** Where a recorded solve lands: the solved board, same moves, same variant. */
+/** Where a recorded solve lands: the solved board, same moves, same level. */
 export function getSolveHref(
-  action: Pick<SolveAction, "slug" | "moves" | "flash" | "level">,
+  action: Pick<SolveAction, "slug" | "moves" | "level">,
 ): string {
   const query = getSolveParams(action).toString();
   return `/puzzles/${action.slug}${query ? `?${query}` : ""}`;
@@ -94,7 +82,7 @@ export function getSolveHref(
 
 /** Where a stored solve lands: the solved board, marked saved so it offers no save again. */
 export function getSavedHref(
-  action: Pick<SolveAction, "slug" | "moves" | "flash" | "level">,
+  action: Pick<SolveAction, "slug" | "moves" | "level">,
 ): string {
   const params = getSolveParams(action);
   params.set("saved", "1");
@@ -114,22 +102,20 @@ export function getSolveForm({
   return form;
 }
 
-/** Where a solve posts: the puzzle, with the variant. */
+/** Where a solve posts: the puzzle, with the level. */
 export function getSolvePostHref({
   slug,
-  flash,
   level,
-}: Pick<SolveAction, "slug" | "flash" | "level">): string {
-  return `/puzzles/${slug}${variantQuery({ flash, level })}`;
+}: Pick<SolveAction, "slug" | "level">): string {
+  return `/puzzles/${slug}${levelQuery(level)}`;
 }
 
 /** Where a solve that doesn't replay goes: the puzzle, with the error. */
 export function getSolveErrorHref({
   slug,
-  flash,
   level,
-}: Pick<SolveAction, "slug" | "flash" | "level">): string {
+}: Pick<SolveAction, "slug" | "level">): string {
   const params = new URLSearchParams({ error: "invalid solve" });
-  setVariant(params, { flash, level });
+  setLevel(params, level);
   return `/puzzles/${slug}?${params}`;
 }

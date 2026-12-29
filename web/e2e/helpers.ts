@@ -31,7 +31,6 @@ export type SeedSolutionInput = {
   userId: string;
   name: string;
   moves: Move[];
-  flash?: boolean;
   /** A lower level's solve: `moves` are the ones played after its start. */
   level?: Level;
 };

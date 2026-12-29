@@ -10,7 +10,7 @@ import {
 } from "@/game/puzzle-state.ts";
 import type { Move } from "@/game/types.ts";
 
-test("derivePlayRules: Flash starts from the board after the Flash start", () => {
+test("derivePlayRules: the shortest path is the puzzle's on the authored board", () => {
   const result = derivePlayRules(
     {
       board: {
@@ -20,63 +20,9 @@ test("derivePlayRules: Flash starts from the board after the Flash start", () =>
         holes: [],
         portals: [],
       },
-      flashStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
       minMoves: 5,
     },
-    { moves: [], flash: true, level: null },
-  );
-
-  assertEquals(result.start.pieces, [{ x: 7, y: 0, type: "puck" }]);
-});
-
-test("derivePlayRules: Flash's shortest path leaves out the Flash start", () => {
-  const result = derivePlayRules(
-    {
-      board: {
-        destination: { x: 0, y: 7 },
-        walls: [],
-        pieces: [{ x: 0, y: 0, type: "puck" }],
-        holes: [],
-        portals: [],
-      },
-      flashStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-      minMoves: 5,
-    },
-    { moves: [], flash: true, level: null },
-  );
-
-  assertEquals(result.minMoves, 4);
-});
-
-test("derivePlayRules: the shortest path is the puzzle's when Flash is off", () => {
-  const result = derivePlayRules(
-    {
-      board: {
-        destination: { x: 0, y: 7 },
-        walls: [],
-        pieces: [{ x: 0, y: 0, type: "puck" }],
-        holes: [],
-        portals: [],
-      },
-      flashStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-      minMoves: 5,
-    },
-    { moves: [], flash: false, level: null },
+    { moves: [], level: null },
   );
 
   assertEquals(result.minMoves, 5);
@@ -104,7 +50,6 @@ test("derivePlayRules: a move into a portal loop locks the board", () => {
           { x: 5, y: 0 },
         ],
       ],
-      flash: false,
       level: null,
     },
   );
@@ -134,7 +79,6 @@ test("derivePlayState: no moves is the start board, unsolved", () => {
       portals: [],
     },
     solved: false,
-    flash: false,
     level: null,
     error: null,
   });
@@ -300,96 +244,6 @@ test("derivePlayState: ?error= is reported as the error", () => {
   );
 
   assertEquals(result.error, "boom");
-});
-
-test("derivePlayState: ?variant=flash starts the board after the Flash start", () => {
-  const result = derivePlayState(
-    new URL("https://skub.app/puzzles/x?variant=flash"),
-    {
-      board: {
-        destination: { x: 7, y: 7 },
-        walls: [],
-        pieces: [{ x: 0, y: 0, type: "puck" }],
-        holes: [],
-        portals: [],
-      },
-      minMoves: 8,
-      flashStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 0, y: 7 },
-        ],
-      ],
-    },
-  );
-
-  assertEquals(result.board.pieces, [{ x: 0, y: 7, type: "puck" }]);
-});
-
-test("derivePlayState: ?variant=flash turns Flash on", () => {
-  const result = derivePlayState(
-    new URL("https://skub.app/puzzles/x?variant=flash"),
-    {
-      board: {
-        destination: { x: 7, y: 7 },
-        walls: [],
-        pieces: [{ x: 0, y: 0, type: "puck" }],
-        holes: [],
-        portals: [],
-      },
-      minMoves: 8,
-      flashStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 0, y: 7 },
-        ],
-      ],
-    },
-  );
-
-  assertEquals(result.flash, true);
-});
-
-test("derivePlayState: ?variant=flash is ignored without a Flash start", () => {
-  const result = derivePlayState(
-    new URL("https://skub.app/puzzles/x?variant=flash"),
-    {
-      board: {
-        destination: { x: 7, y: 7 },
-        walls: [],
-        pieces: [{ x: 0, y: 0, type: "puck" }],
-        holes: [],
-        portals: [],
-      },
-      minMoves: 8,
-    },
-  );
-
-  assertEquals(result.flash, false);
-});
-
-test("derivePlayState: an invalid move under Flash starts from the Flash start", () => {
-  const result = derivePlayState(
-    new URL("https://skub.app/puzzles/x?variant=flash&moves=A8D4"),
-    {
-      board: {
-        destination: { x: 7, y: 7 },
-        walls: [],
-        pieces: [{ x: 0, y: 0, type: "puck" }],
-        holes: [],
-        portals: [],
-      },
-      minMoves: 8,
-      flashStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 0, y: 7 },
-        ],
-      ],
-    },
-  );
-
-  assertEquals(result.board.pieces, [{ x: 0, y: 7, type: "puck" }]);
 });
 
 test("getPuzzleState: an unsolved board is play", () => {
@@ -569,7 +423,7 @@ test("derivePlayRules: a level's shortest path leaves out its start", () => {
       ],
       minMoves: 5,
     },
-    { moves: [], flash: false, level: "easy" },
+    { moves: [], level: "easy" },
   );
 
   assertEquals(result.minMoves, 4);
@@ -690,23 +544,6 @@ test("getBoardUrl names the authored level in place of one with no start", () =>
   });
 
   assertEquals(result.href, "https://skub.app/puzzles/x?level=medium");
-});
-
-test("getBoardUrl leaves a Flash board without a level", () => {
-  const result = getBoardUrl(
-    new URL("https://skub.app/puzzles/x?variant=flash"),
-    {
-      minMoves: 8,
-      flashStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-    },
-  );
-
-  assertEquals(result.href, "https://skub.app/puzzles/x?variant=flash");
 });
 
 test("getRememberedHref() sends a bare URL to the remembered level", () => {

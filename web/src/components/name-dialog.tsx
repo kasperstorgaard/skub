@@ -3,7 +3,7 @@ import { Dialog } from "@/components/dialog.tsx";
 import { DISMISS } from "@/components/dismiss.ts";
 import type { Level } from "@/game/levels.ts";
 import type { Move } from "@/game/types.ts";
-import { variantQuery } from "@/game/url.ts";
+import { levelQuery } from "@/game/url.ts";
 
 export type NameSubmitEvent = SubmitEvent & { currentTarget: HTMLFormElement };
 
@@ -12,8 +12,6 @@ type Props = {
   /** The solve's client-made id, minted when the form is rendered. */
   id: string;
   moves: Move[];
-  /** Flash is on: the solve is posted with `?variant=flash`. */
-  flash?: boolean;
   /** A lower level is on: the solve is posted with `?level=`. */
   level?: Level | null;
   /** Where "Not now" goes: the page's back link */
@@ -28,7 +26,6 @@ export function NameDialog({
   slug,
   id,
   moves,
-  flash,
   level,
   backHref,
   onSubmit,
@@ -45,7 +42,7 @@ export function NameDialog({
       <form
         id="solution"
         className="flex flex-col gap-fl-2"
-        action={`/puzzles/${slug}${variantQuery({ flash, level })}`}
+        action={`/puzzles/${slug}${levelQuery(level)}`}
         method="post"
         onSubmit={onSubmit}
         // Answered in place only with a handler

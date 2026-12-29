@@ -79,8 +79,7 @@ function withBest(
 /**
  * The cookie after a solve, which keeps the best at its level. A higher level
  * replaces the puzzle's result; the same level keeps the fewer moves and the
- * better solution's stars; a lower one changes neither. A Flash solve has no level: it leaves a Flash star, until a full
- * solve takes its place.
+ * better solution's stars; a lower one changes neither.
  */
 export function withSolveResult(
   current: PlayerProgress,
@@ -89,17 +88,11 @@ export function withSolveResult(
     level: Level;
     /** Moves played after the level's start. */
     moves: number;
-    flash: boolean;
     /** The stars at the level, as the store counted them. */
     stars: ScoreKind[];
   },
 ): PlayerProgress {
-  const { slug, level, moves, flash, stars } = solve;
-  if (flash) {
-    if (slug in current.levels) return current;
-    return { ...current, score: { ...current.score, [slug]: ["flash"] } };
-  }
-
+  const { slug, level, moves, stars } = solve;
   const bests = withBest(current.bests, { slug, level, moves });
   const diff = rank(level) - rank(current.levels[slug]);
   if (diff < 0) return { ...current, bests };
@@ -132,7 +125,6 @@ export function mergeProgress(
       slug,
       level,
       moves: stored.progress[slug],
-      flash: false,
       stars: stored.score[slug] ?? [],
     });
   }
@@ -322,7 +314,6 @@ export function buildProgress(
       slug,
       level,
       moves,
-      flash: false,
       stars: kinds,
     });
   }

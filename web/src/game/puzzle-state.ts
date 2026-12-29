@@ -5,12 +5,7 @@ import { getPlayedLevel, type Level } from "@/game/levels.ts";
 import type { ScoreKind } from "@/game/score.ts";
 import { decodeMoves } from "@/game/strings.ts";
 import type { Board, Move, Puzzle } from "@/game/types.ts";
-import {
-  decodeCursor,
-  getLevelParam,
-  isFlashVariant,
-  isLevelPickerAsked,
-} from "@/game/url.ts";
+import { decodeCursor, getLevelParam, isLevelPickerAsked } from "@/game/url.ts";
 
 /** The board a URL describes, derived from the moves in it. */
 export type PlayState = {
@@ -19,9 +14,7 @@ export type PlayState = {
   /** The board after them, and the start board when the moves are invalid. */
   board: Board;
   solved: boolean;
-  /** Flash is on: the board starts after the puzzle's Flash start. */
-  flash: boolean;
-  /** The level the URL's `?level=` plays; null when it names none, or in Flash. */
+  /** The level the URL's `?level=` plays; null when it names none. */
   level: Level | null;
   /** The moves in the URL don't play, or a write reported `?error=`. */
   error: string | null;
@@ -29,32 +22,27 @@ export type PlayState = {
 
 type PlayPuzzle = Pick<
   Puzzle,
-  "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
+  "board" | "mediumStart" | "easyStart" | "minMoves"
 >;
 
-/** The URL a puzzle's board is played at: it names its level, Flash aside. */
+/** The URL a puzzle's board is played at: it names its level. */
 export function getBoardUrl(url: URL, puzzle: Omit<PlayPuzzle, "board">): URL {
   const board = new URL(url);
-  if (isFlashVariant(board.searchParams) && puzzle.flashStart) return board;
   const asked = getLevelParam(board.searchParams);
   board.searchParams.set("level", getPlayedLevel(puzzle, asked));
   return board;
 }
 
 /**
- * What the URL's moves, cursor, `?variant=flash` and `?level=` come to on the
- * puzzle. Moves that don't decode or play give the start board and an error.
- * Flash only applies to a puzzle that has a Flash start; a level without a
- * start plays the authored board. Flash wins over a level.
+ * What the URL's moves, cursor and `?level=` come to on the puzzle. Moves that
+ * don't decode or play give the start board and an error. A level without a
+ * start plays the authored board.
  */
 export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
   const { searchParams } = url;
-  const flashStart = isFlashVariant(searchParams) && puzzle.flashStart;
-  const flash = !!flashStart;
-  const asked = flash ? null : getLevelParam(searchParams);
+  const asked = getLevelParam(searchParams);
   const level = asked && getPlayedLevel(puzzle, asked);
-  const levelStart = getLevelStart(puzzle, level);
-  const opening = flashStart || levelStart;
+  const opening = getLevelStart(puzzle, level);
   const start = opening.length
     ? resolveMoves(puzzle.board, opening)
     : puzzle.board;
@@ -70,7 +58,6 @@ export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
       moves,
       board,
       solved: isValidSolution(board),
-      flash,
       level,
       error: reported,
     };
@@ -80,7 +67,6 @@ export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
       moves: [],
       board: start,
       solved: false,
-      flash,
       level,
       error: "invalid move",
     };
@@ -93,15 +79,10 @@ export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
  * from that start.
  */
 export function derivePlayRules(
-  puzzle: Pick<
-    Puzzle,
-    "board" | "flashStart" | "mediumStart" | "easyStart" | "minMoves"
-  >,
-  play: Pick<PlayState, "moves" | "flash" | "level">,
+  puzzle: Pick<Puzzle, "board" | "mediumStart" | "easyStart" | "minMoves">,
+  play: Pick<PlayState, "moves" | "level">,
 ) {
-  const opening = play.flash
-    ? (puzzle.flashStart ?? [])
-    : getLevelStart(puzzle, play.level);
+  const opening = getLevelStart(puzzle, play.level);
   const start = opening.length
     ? resolveMoves(puzzle.board, opening)
     : puzzle.board;

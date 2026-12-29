@@ -9,7 +9,6 @@ test("getServerHintHref() lands on the same board with the hinted move", () => {
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: null,
       hint: null,
     },
@@ -37,7 +36,6 @@ test("getServerHintHref() keeps the moves and cursor", () => {
       slug: "p",
       moves: "A1A1",
       cursor: "0",
-      flash: false,
       level: null,
       hint: null,
     },
@@ -68,7 +66,6 @@ test("getServerHintHref() marks no hint when the budget runs out", () => {
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: null,
       hint: null,
     },
@@ -97,7 +94,6 @@ test("getServerHintHref() marks no hint when the puck can't reach the goal", () 
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: null,
       hint: null,
     },
@@ -122,7 +118,6 @@ test("getServerHintHref() leaves a board with no puck to the dialog", () => {
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: null,
       hint: null,
     },
@@ -141,50 +136,12 @@ test("getServerHintHref() leaves a board with no puck to the dialog", () => {
   assertEquals(result, "/puzzles/p?hint=1");
 });
 
-test("getServerHintHref() hints from the Flash board under the variant", () => {
-  const result = getServerHintHref(
-    {
-      slug: "p",
-      moves: null,
-      cursor: null,
-      flash: true,
-      level: null,
-      hint: null,
-    },
-    {
-      board: {
-        pieces: [
-          { x: 0, y: 5, type: "puck" },
-          { x: 4, y: 0, type: "blocker" },
-        ],
-        walls: [],
-        holes: [],
-        portals: [],
-        destination: { x: 3, y: 0 },
-      },
-      flashStart: [
-        [
-          { x: 0, y: 5 },
-          { x: 0, y: 0 },
-        ],
-      ],
-      minMoves: 2,
-    },
-  );
-
-  assertEquals(
-    result,
-    "/puzzles/p?variant=flash&hint=1&hint_move=A1D1&hint_left=1",
-  );
-});
-
 test("getServerHintHref() gives the same landing for the same board", () => {
   const first = getServerHintHref(
     {
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: null,
       hint: null,
     },
@@ -208,7 +165,6 @@ test("getServerHintHref() gives the same landing for the same board", () => {
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: null,
       hint: null,
     },
@@ -236,7 +192,6 @@ test("getServerHintHref() marks no hint on a board too big to solve here", () =>
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: null,
       hint: null,
     },
@@ -269,7 +224,6 @@ test("getHintLanding() spends a hint the browser found, without solving", () => 
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: null,
       hint: { move: "A1D1", left: "3" },
     },
@@ -296,7 +250,6 @@ test("getHintLanding() spends a hint the server found", () => {
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: null,
       hint: null,
     },
@@ -324,7 +277,6 @@ test("getHintLanding() keeps the hint when none was found", () => {
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: null,
       hint: null,
     },
@@ -349,7 +301,6 @@ test("getHintLanding() keeps the hint when the board has no puck", () => {
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: null,
       hint: null,
     },
@@ -374,7 +325,6 @@ test("getServerHintHref() hints from a level's board", () => {
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: "easy",
       hint: null,
     },
@@ -408,7 +358,6 @@ test("getServerHintHref() hints from the start without a search", () => {
       slug: "p",
       moves: null,
       cursor: null,
-      flash: false,
       level: null,
       hint: null,
     },

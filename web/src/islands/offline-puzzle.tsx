@@ -144,8 +144,8 @@ function NameForm({
     const { searchParams } = url;
     if (name || !play.solved || play.error) return;
     if (searchParams.has("saved") || searchParams.has("closed")) return;
-    const { moves, flash, level } = play;
-    const solve = { slug, moves, flash, level };
+    const { moves, level } = play;
+    const solve = { slug, moves, level };
     const id = crypto.randomUUID();
 
     const ask = async (hasFailed = false) => {
