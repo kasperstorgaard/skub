@@ -7,7 +7,9 @@ import { getFeedbackStep } from "@/game/actions/feedback.ts";
 import { isSolved } from "@/game/progress.ts";
 import GameFeedback from "@/layouts/game-feedback.astro";
 import { getThemeSection, resolveTheme } from "@/lib/themes.ts";
+import { getClientTracking } from "@/server/client-tracking.ts";
 import { getConsentCookie } from "@/server/cookies.ts";
+import { readEnv } from "@/server/read-env.ts";
 
 type Props = {
   title?: string;
@@ -41,6 +43,10 @@ const bodyClass = [
 const theme = resolveTheme(Astro.locals.player?.profile.theme);
 // Today's unsolved puzzles, for the service worker to keep; error pages have none.
 const unsolved = Astro.locals.daySet?.filter((slug) => !isSolved(slug, Astro.locals.player.progress));
+// PostHog loads only once the banner is answered; a copy kept offline has no visitor.
+// An inline script, not bundled: the service worker keeps every bundled file, for decliners too.
+// Pageviews: page load only (the URL changes on every move). Cookieless is off in the project; turning it on means updating /cookie-policy.
+const tracking = bare || offlineCopy ? null : getClientTracking(readEnv().posthogApiKey, getConsentCookie(Astro.request.headers));
 const description = "Slide the puck to the target. Fewest moves wins.";
 ---
 
@@ -60,6 +66,31 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     <script is:inline>
       document.documentElement.setAttribute("data-js", "");
     </script>
+    {
+      tracking && (
+        <script is:inline define:vars={{ apiKey: tracking.apiKey, trackingId: tracking.trackingId }}>
+          addEventListener("load", () => {
+            const script = document.createElement("script");
+            script.async = true;
+            script.src = "/ph/static/array.js";
+            script.addEventListener("load", () => {
+              posthog.init(apiKey, {
+                api_host: "/ph",
+                ui_host: "https://eu.posthog.com",
+                defaults: "2025-11-30",
+                capture_pageview: true,
+                cookieless_mode: "on_reject",
+              });
+              if (trackingId) {
+                posthog.identify(trackingId);
+                if (!posthog.has_opted_in_capturing()) posthog.opt_in_capturing();
+              } else if (!posthog.has_opted_out_capturing()) posthog.opt_out_capturing();
+            });
+            document.head.append(script);
+          });
+        </script>
+      )
+    }
     <script>
       import { openAsModal } from "@/lib/modal-dialog";
 
