@@ -585,7 +585,12 @@ was.
   and each puzzle's path groups. A solve is visible on the next read.
 - They add the viewer's own row (from cookies) or solutions (a direct PuzzleDO
   read).
-- Early Hints for CSS and fonts.
+- Early Hints for CSS and fonts: middleware sets a `Link: rel=preload` header on
+  200 HTML pages, naming the build's own stylesheet and the font (`?url`
+  imports, never typed). Not the theme stylesheet: the edge caches the hint per
+  URL, so only what is the same for every player is hinted. The edge replays it
+  as a 103 from the second request on; needs Early Hints on in the zone, so it
+  can't be seen on `workers.dev`.
 - **The next page loads ahead**
   ([decision 79](decisions.md#79-the-service-worker-loads-the-next-page-ahead)):
   when a link is hovered or touched, the page tells the service worker, which
