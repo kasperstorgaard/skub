@@ -16,6 +16,8 @@ export default defineConfig((ctx) => {
       compatibilityDate: "2026-11-20",
       compatibilityFlags: ["nodejs_compat"],
       entrypoint: "./src/worker.ts",
+      // Cloudflare's built-in tracing (dashboard, 7-day retention); default sampling.
+      observability: { traces: { enabled: true } },
       // SQLite-backed objects reached through `exports`, never a named binding (decision 52).
       exports: {
         AuthDO: exports.durableObject({ storage: "sqlite" }),

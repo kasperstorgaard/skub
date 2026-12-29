@@ -134,7 +134,7 @@ abstract class StoreObject extends DurableObject {
       deliver: (table, row) => deliver(this.ctx, table, row),
       now: Date.now(),
     });
-    // Log for now; OTEL arrives in step 6.
+    // Log; the outbox traces come from Workers tracing.
     if (result.error) console.error("outbox drain failed:", result.error);
     // Straight after the drain, no await between; never deleteAlarm.
     if (result.nextAt !== null) await this.ctx.storage.setAlarm(result.nextAt);
