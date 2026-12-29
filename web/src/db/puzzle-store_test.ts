@@ -2589,10 +2589,10 @@ test("a player's best solve takes the pioneer of another solve at the level", ()
   }));
   db.run(
     `INSERT INTO solution
-       (id, player_id, name, moves, move_count, path, solve, perfect, first, flash, rank, claimed, created_at, level)
+       (id, player_id, name, moves, move_count, path, solve, perfect, first, flash, rank, claimed, created_at, level, stars, pioneer)
      VALUES
-       ('s1', 'p1', 'Ann', '[]', 3, 'a', 1, 0, 1, 0, 9, 1, 1, 'hard'),
-       ('s2', 'p1', 'Ann', '[]', 2, 'b', 1, 1, 0, 0, 8, 0, 2, 'hard')`,
+       ('s1', 'p1', 'Ann', '[]', 3, 'a', 1, 0, 1, 0, 9, 1, 1, 'hard', 1, 1),
+       ('s2', 'p1', 'Ann', '[]', 2, 'b', 1, 1, 0, 0, 8, 0, 2, 'hard', 2, 0)`,
   );
 
   const result = listBestSolves(
@@ -3224,12 +3224,12 @@ test("an imported first is the path's claim, so a later solve does not claim it"
 
 test("the migration keeps claimed rows and lets a path take a second claim", () => {
   const db = new Database(":memory:");
-  for (const statement of puzzleMigrations.slice(0, -1).flat()) {
+  for (const statement of puzzleMigrations.slice(0, -2).flat()) {
     db.run(statement);
   }
   db.run("CREATE TABLE schema_version (version INTEGER NOT NULL)");
   db.run("INSERT INTO schema_version (version) VALUES (?)", [
-    puzzleMigrations.length - 1,
+    puzzleMigrations.length - 2,
   ]);
   db.run(
     `INSERT INTO solution
@@ -3264,4 +3264,62 @@ test("the migration keeps claimed rows and lets a path take a second claim", () 
   );
 
   assertEquals(result.isNewPath, true);
+});
+
+test("the migration counts an existing row's stars and keeps its pioneer", () => {
+  const db = new Database(":memory:");
+  for (const statement of puzzleMigrations.slice(0, -1).flat()) {
+    db.run(statement);
+  }
+  db.run("CREATE TABLE schema_version (version INTEGER NOT NULL)");
+  db.run("INSERT INTO schema_version (version) VALUES (?)", [
+    puzzleMigrations.length - 1,
+  ]);
+  db.run(
+    `INSERT INTO solution
+       (id, player_id, name, moves, move_count, level, path, solve, perfect, first, flash, rank, claimed, created_at)
+     VALUES ('old', 'p1', 'Ann', '', 1, 'easy', 'a', 1, 1, 1, 0, 3, 1, 1)`,
+  );
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  const result = db
+    .query("SELECT stars, pioneer FROM solution WHERE id = 'old'")
+    .get();
+
+  assertEquals(result, { stars: 2, pioneer: 1 });
+});
+
+test("a new solve is stored with its stars and pioneer", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      flash: false,
+      at: 1,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  const result = db
+    .query("SELECT stars, pioneer FROM solution WHERE id = 's1'")
+    .get();
+
+  assertEquals(result, { stars: 2, pioneer: 1 });
 });
