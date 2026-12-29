@@ -51,9 +51,8 @@ export function getSolveScore(
   const isEasyBelowTop =
     level === "easy" && getLevel(puzzle.minMoves) !== "easy";
   if (solve.moves <= left && !isEasyBelowTop) kinds.push("perfect");
-  if (solve.isNewPath && solve.moves <= left + FIRST_MAX_EXTRA_MOVES) {
+  if (solve.isNewPath && solve.moves <= left + FIRST_MAX_EXTRA_MOVES)
     kinds.push("first");
-  }
   return kinds;
 }
 

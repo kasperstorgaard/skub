@@ -86,6 +86,7 @@ type StoredSolution = {
   moves: Move[];
   userId?: string;
   first?: true;
+  // The import skips these.
   flash?: true;
 };
 

@@ -1,4 +1,4 @@
-import { type Exec, migrate, type Migration } from "@/db/sql.ts";
+import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import {
   fromStarFlags,
   type StarColumns,
@@ -6,7 +6,7 @@ import {
   toStarRank,
 } from "@/db/stars.ts";
 import type { FeedbackSource, Rating } from "@/game/feedback.ts";
-import { getLevel, getStartLength, type Level } from "@/game/levels.ts";
+import { getStartLength, getLevel, type Level } from "@/game/levels.ts";
 import {
   type FoundPath,
   LISTED_PATHS,

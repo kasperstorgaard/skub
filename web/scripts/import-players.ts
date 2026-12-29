@@ -22,7 +22,7 @@ import { parsePuzzle } from "../src/game/parser.ts";
 import { readBackup } from "../src/server/deno-backup.ts";
 import { toAccounts } from "./lib/import-accounts.ts";
 import { check } from "./lib/import-check.ts";
-import { sendAll, type Target, toChunks } from "./lib/import-client.ts";
+import { sendAll, toChunks, type Target } from "./lib/import-client.ts";
 import { formatVerdict } from "./lib/import-verdict.ts";
 import { visit } from "./lib/import-visit.ts";
 
