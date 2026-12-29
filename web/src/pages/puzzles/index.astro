@@ -7,6 +7,7 @@ import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
 import { getArchiveMonths, getMonthName } from "@/game/archive.ts";
 import { getPuzzleDate, getPuzzleNumber, getWeekRange } from "@/game/date.ts";
+import { isScored } from "@/game/score.ts";
 import { getArchiveDate } from "@/game/url.ts";
 import { ArchiveHeading } from "@/islands/archive-heading.tsx";
 import Layout from "@/layouts/layout.astro";
@@ -34,7 +35,7 @@ const [days, entries] = await Promise.all([
 
 const selected = getPuzzleDate(current);
 const solved = days
-  .filter(({ puzzle }) => progress.score[puzzle.slug]?.length)
+  .filter(({ puzzle }) => isScored(progress.score[puzzle.slug]))
   .map(({ number }) => number);
 const puzzle = days.find((day) => day.number === current)?.puzzle;
 ---

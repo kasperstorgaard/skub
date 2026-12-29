@@ -5,6 +5,7 @@ import { resolveMoves } from "@/game/board.ts";
 import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { getLevel, type Level } from "@/game/levels.ts";
 import { parsePuzzle } from "@/game/parser.ts";
+import type { Score } from "@/game/score.ts";
 import { solveSync } from "@/game/solver.ts";
 import type { Move } from "@/game/types.ts";
 
@@ -87,10 +88,10 @@ export async function getSessionPlayerId(
   return JSON.parse(new TextDecoder().decode(bytes)).playerId;
 }
 
-/** Seeds a solve for a seeded player; the stars follow the solve's own score. */
+/** Seeds a solve for a seeded player; the score follows the solve's own score. */
 export async function seedSolution(
   input: SeedSolutionInput,
-): Promise<{ id: string; stars: string[] }> {
+): Promise<{ id: string; score: Score }> {
   const res = await fetch(`${baseURL}/api/e2e/solutions`, {
     method: "POST",
     headers: seedHeaders(),

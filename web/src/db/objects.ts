@@ -609,7 +609,7 @@ async function deliverSolution(
   const slug = ctx.id.name;
   if (slug === undefined) throw new Error("a PuzzleDO is reached by slug");
   const playerId = String(row.player_id);
-  const stars = fromStarFlags({
+  const score = fromStarFlags({
     solve: Number(row.solve),
     perfect: Number(row.perfect),
     first: Number(row.first),
@@ -627,7 +627,7 @@ async function deliverSolution(
         moveCount: Number(row.move_count),
         flash,
         level,
-        stars,
+        score,
         at: Number(row.created_at),
       }),
     ),
@@ -636,7 +636,7 @@ async function deliverSolution(
         playerId,
         slug,
         level: getSolveLevel({ level, flash }, levelsOf(slug)),
-        stars,
+        score,
         name: String(row.name),
       }),
     ),

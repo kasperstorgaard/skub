@@ -62,7 +62,7 @@ if (!url.searchParams.has("moves") || asked !== level) {
       </h1>
 
       <div class="flex items-center gap-2">
-        <Stars kinds={solution.stars} className="text-3" />
+        <Stars score={solution.score} className="text-3" />
         <LevelBadge moves={replayMoves.length} />
       </div>
     </div>
