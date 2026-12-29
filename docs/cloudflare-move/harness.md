@@ -319,6 +319,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   session after each import. A `skub.app/switch-check` page, one Worker route on
   the live domain, shows who a real browser's old cookies log in as. It sets no
   cookies and the rest of `skub.app` stays on the Deno app.
+- **Status:** the import's `--check` runs all of it from the backup's own
+  players (`web/scripts/lib/import-visit.ts`); each case prints its own line.
 - **When:** before step 7, and again in the switch runbook after the final
   import.
 - **Done when:** the assertions pass for an anonymous player, a logged-in

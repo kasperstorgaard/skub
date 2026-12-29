@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 
 import { getReturnTo } from "@/lib/return-to.ts";
+import { track } from "@/server/analytics.ts";
 import {
   clearConsentCookie,
   generateTrackingId,
@@ -18,11 +19,15 @@ export const POST: APIRoute = async ({ request }) => {
     location: getReturnTo(request.headers.get("referer"), origin),
   });
   if (action === "reset") clearConsentCookie(out);
-  else
-    setConsentCookie(
-      out,
-      action === "accept" ? generateTrackingId() : "declined",
-      readEnv().secure,
+  else {
+    const value = action === "accept" ? generateTrackingId() : "declined";
+    setConsentCookie(out, value, readEnv().secure);
+    track(
+      request,
+      "cookie_consent",
+      { decision: action === "accept" ? "accepted" : "declined" },
+      value,
     );
+  }
   return new Response(null, { status: 303, headers: out });
 };
