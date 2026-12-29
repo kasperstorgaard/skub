@@ -1,1 +1,2 @@
-export const Path = `<path d="M200,168a32.06,32.06,0,0,0-31,24H72a32,32,0,0,1,0-64h96a40,40,0,0,0,0-80H72a8,8,0,0,0,0,16h96a24,24,0,0,1,0,48H72a48,48,0,0,0,0,96h97a32,32,0,1,0,31-40Zm0,48a16,16,0,1,1,16-16A16,16,0,0,1,200,216Z"/>`;
+// Phosphor's `path` redrawn as one stroke, so it can draw in (pathLength 1: dashes are unit-free).
+export const Path = `<path fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" pathLength="1" d="M72,56H168a32,32,0,0,1,0,64H72a40,40,0,0,0,0,80H176a24,24,0,1,0,48,0a24,24,0,1,0-48,0"/>`;
