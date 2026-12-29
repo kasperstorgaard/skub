@@ -141,8 +141,8 @@ earns, which stars a puzzle shows and where pioneer goes
   cookie holds that solve's stars and moves and the best moves played at each
   level (after the level's start), in five bytes per puzzle number: one per
   level's best, one for the result's moves, then the stars and the rated bit.
-  More stars replace the result, on equal stars fewer moves do (then pioneer),
-  and every solve keeps its level's best
+  More stars replace the result, on equal stars fewer moves do; it keeps the
+  pioneer of any solve, and every solve keeps its level's best
   ([decision 86](decisions.md#86-a-board-shows-your-best-at-its-own-level)).
   Listings show the result's stars.
 - **One high score for every level**

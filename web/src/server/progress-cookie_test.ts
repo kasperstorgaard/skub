@@ -55,3 +55,15 @@ test("verifyProgress() ignores a cookie of the old per-puzzle version", async ()
 
   assertEquals(result, null);
 });
+
+test("verifyProgress() ignores a cookie of version 5", async () => {
+  // Signed by version 5, for user u1.
+  const value = "BQJ1MQ.RvlAnDFrzq06MfyOlDkrH_9rgY0uFmHcoLe3Ti_omcc";
+
+  const result = await verifyProgress(value, "u1", {
+    secret: "skub-dev-cookie-signing-key",
+    manifest: [{ slug: "karla", number: 1 }],
+  });
+
+  assertEquals(result, null);
+});
