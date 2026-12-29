@@ -45,26 +45,10 @@ test("a replay lands on the solve's level, then its moves", () => {
         { x: 0, y: 5 },
       ],
     ],
-    flash: false,
     level: "medium",
   });
 
   assertEquals(result, "https://skub.app/p/s1?level=medium&moves=A1A6");
-});
-
-test("a Flash replay lands on the Flash variant, then its moves", () => {
-  const result = getReplayLandingHref("https://skub.app/p/s1", {
-    moves: [
-      [
-        { x: 0, y: 0 },
-        { x: 0, y: 5 },
-      ],
-    ],
-    flash: true,
-    level: "hard",
-  });
-
-  assertEquals(result, "https://skub.app/p/s1?variant=flash&moves=A1A6");
 });
 
 test("the back link goes to the level's tab", () => {

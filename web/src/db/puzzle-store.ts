@@ -1,7 +1,6 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import {
   fromStarCount,
-  type StarCount,
   toStarCount,
   toStarFlags,
   toStarRank,
@@ -100,6 +99,14 @@ export function migratePuzzle(exec: Exec): void {
   migrate(exec, puzzleMigrations);
 }
 
+/** A row's star count beside its pioneer flag. */
+export type StarCount = { stars: number; pioneer: number };
+
+/** A stored row as a score. */
+export function fromStarRow(row: StarCount): Score {
+  return { stars: fromStarCount(row.stars), pioneer: row.pioneer === 1 };
+}
+
 export type SolveInput = {
   /** Made by the client, so a redelivered solve is the same solve. */
   id: string;
@@ -170,7 +177,7 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
     isNew: false,
     isNewPath: isRedelivery && stored.claimed === 1,
     score: isRedelivery
-      ? fromStarCount(stored)
+      ? fromStarRow(stored)
       : getSolveScore(puzzle, input.level, {
           moves: played.length,
           isNewPath: false,
@@ -196,7 +203,7 @@ function insertSolution(
   const { level, path, claimed, score } = decided;
   const { id, playerId, name, moves, at, flash } = input;
   const flags = toStarFlags(score);
-  const count = toStarCount(score);
+  const stars = toStarCount(score);
   return (
     exec(
       `INSERT INTO solution
@@ -217,8 +224,8 @@ function insertSolution(
       toStarRank(score),
       claimed ? 1 : 0,
       at,
-      count.stars,
-      count.pioneer,
+      stars,
+      score.pioneer ? 1 : 0,
     ).toArray().length > 0
   );
 }
@@ -519,7 +526,7 @@ export function listBestSolves(
     playerId: row.player_id,
     name: row.name,
     level: row.at_level,
-    score: fromStarCount(row),
+    score: fromStarRow(row),
     claimed: row.claimed === 1,
     rank: row.rank,
     moveCount: row.move_count,
@@ -542,7 +549,7 @@ function toPathSolution(
     id: row.id,
     playerId: row.player_id,
     name: row.name,
-    score: fromStarCount(row),
+    score: fromStarRow(row),
   };
 }
 
@@ -623,7 +630,7 @@ export function readOwnPaths(
     playerId,
   )
     .toArray()
-    .map((row) => ({ canonicalKey: row.path, score: fromStarCount(row) }));
+    .map((row) => ({ canonicalKey: row.path, score: fromStarRow(row) }));
   const [latest] = found.length
     ? listPathRows(exec, board, { path: found.at(-1)?.canonicalKey, paths: 1 })
     : [];
@@ -697,6 +704,6 @@ export function readSolution(exec: Exec, id: string): StoredSolve | undefined {
     moves: decodeMoves(row.moves),
     flash: row.flash === 1,
     level: row.level,
-    score: fromStarCount(row),
+    score: fromStarRow(row),
   };
 }

@@ -18,11 +18,10 @@ import {
 import * as player from "@/db/player-store.ts";
 import { playerMigrations } from "@/db/player-store.ts";
 import * as puzzle from "@/db/puzzle-store.ts";
-import { puzzleMigrations } from "@/db/puzzle-store.ts";
+import { fromStarRow, puzzleMigrations } from "@/db/puzzle-store.ts";
 import * as registry from "@/db/registry-store.ts";
 import { registryMigrations } from "@/db/registry-store.ts";
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
-import { fromStarCount } from "@/db/stars.ts";
 import * as store from "@/db/store.ts";
 import { getSolveLevel, type Level } from "@/game/levels.ts";
 import type { StoredProgress } from "@/game/progress.ts";
@@ -609,7 +608,7 @@ async function deliverSolution(
   const slug = ctx.id.name;
   if (slug === undefined) throw new Error("a PuzzleDO is reached by slug");
   const playerId = String(row.player_id);
-  const score = fromStarCount({
+  const score = fromStarRow({
     stars: Number(row.stars),
     pioneer: Number(row.pioneer),
   });

@@ -68,8 +68,8 @@ solution.
   the og-image draws the board at that level.
 - **Old Flash links:** a puzzle URL with `?variant=flash` 303s to the level its
   Flash solves map to (see History), dropping its moves since the boards differ.
-  The solutions page's old Flash tab link 303s to the tab its Flash solves map
-  to; Flash replays keep `?variant=flash`.
+  An old Flash link to the solutions page or a replay 303s to the puzzle's
+  solutions page, without the variant.
 - **A URL with moves and no level is an old link:** its moves are on the
   authored board, so it 303s to the authored board's level with the moves kept.
   Old shared links and replays keep working even after a puzzle gains a hard
@@ -153,18 +153,15 @@ earns, which stars a puzzle shows and where pioneer goes
   on medium). A past Flash solve goes by the moves left after its Flash start,
   clamped to easy or medium: never hard, and 4 left counts as easy. Its `flash`
   star becomes a solve at that level; other stars are kept as earned, never
-  recomputed (design.md). Flash solves keep their Flash start for replay. Their
-  board differs from their level's (a 10-move puzzle's Flash leaves 7, its
-  medium leaves 8), so they stay out of path claims and board-grouped solutions,
-  and show only in the player's own solutions.
+  recomputed (design.md). Flash solves stay out of path claims and board-grouped
+  solutions, and the solutions pages neither list nor replay them (decision 95).
 - Solutions get level tabs (`?level=`), replacing `?tab=flash`, one per board:
   levels that share a board are joined ("Medium + Hard" on a 7–8 move puzzle),
   and a puzzle with one board has the one tab, "All". `?level=` for any of them
   opens the joined tab
   ([decision 87](decisions.md#87-solutions-name-the-levels-that-share-a-board)).
-  The bare URL shows the highest level the viewer has solved, counting Flash
-  solves at their mapped level, else the puzzle's top one. A player's own Flash
-  solves are listed apart, on the tab their Flash board maps to.
+  The bare URL shows the highest level the viewer has solved, else the puzzle's
+  top one.
 - The hint stays one per puzzle across levels; hint code is untouched.
 
 ### Skill and the difficulty label are retired
@@ -262,9 +259,9 @@ difference), and design.md and rollout.md where it changes what they say.
     player changes level by opening the puzzle again (until
     [A rolling level](#a-rolling-level), decision 76). Landed. `?variant=flash`,
     the import leaves stored Flash solves out (decision 95); the Flash-to-level
-    mapping (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller,
-    so item 10 brings the mapper back: it redirects `?variant=flash` to its
-    level. About 4.
+    mapping (`getFlashLevel`, `getOfferedFlashLevel`) stays only for the puzzle
+    page's `?variant=flash` redirect, until promotion stops making `flashStart`.
+    About 4.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. Landed. About 8.
 14. **Hard mode on the profile page.** The switch. Landed. About 4.
