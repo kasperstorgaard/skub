@@ -112,7 +112,7 @@ picker shows, where it is opened from and which levels it offers.
 
 ### Hard mode
 
-Replaced by the remembered level: [A rolling level](#a-rolling-level).
+Gone; the remembered level replaced it: [A rolling level](#a-rolling-level).
 
 - **The only lasting setting;** there is no permanent easy or medium. One
   contract for both PRs that touch it: `hardMode: boolean` in the signed profile
@@ -376,7 +376,7 @@ a way to change it.
    wins: a player with it on opens at hard whatever they last picked. Accepted,
    as no real player has it. Landed. About 8.
 3. **Hard mode is gone.** The checkbox, the profile switch and the field, with
-   no migration. About 8.
+   no migration. Landed. About 8.
 
 ### Non-goals
 

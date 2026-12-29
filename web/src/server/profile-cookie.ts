@@ -17,8 +17,6 @@ type User = {
   name?: string;
   /** The level last picked; absent until one is. */
   level?: Level;
-  /** Absent in cookies written before it, which is off. */
-  hardMode?: boolean;
   /** Absent until the tutorial is finished. */
   tutorialDone?: boolean;
 };
@@ -66,7 +64,7 @@ async function readProfile(
 /** JSON payload for `profile`, keys in a fixed order so equal profiles compare equal. */
 export function encodeProfile(profile: Profile): string {
   const { id, sessionId, syncedAt, theme, name, email } = profile;
-  const { level, hardMode, tutorialDone } = profile;
+  const { level, tutorialDone } = profile;
   return JSON.stringify({
     v: 1,
     id,
@@ -76,7 +74,6 @@ export function encodeProfile(profile: Profile): string {
     name,
     email,
     level,
-    hardMode,
     tutorialDone,
   });
 }

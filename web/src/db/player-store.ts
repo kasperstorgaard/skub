@@ -50,6 +50,7 @@ export const playerMigrations: readonly Migration[] = [
   // A solve's level. Flash solves and rows from before levels have none;
   // redelivery never overwrites, so old rows stay null.
   ["ALTER TABLE solve ADD COLUMN level TEXT"],
+  // `hard_mode` is left unread until cleanup.
   ["ALTER TABLE profile ADD COLUMN hard_mode INTEGER NOT NULL DEFAULT 0"],
   // `skill` is left unread until cleanup.
   ["ALTER TABLE profile ADD COLUMN tutorial_done INTEGER NOT NULL DEFAULT 0"],
@@ -67,8 +68,6 @@ export type Profile = {
   email: string | null;
   /** The level last picked: a bare puzzle URL opens at it. */
   level: Level | null;
-  /** A bare puzzle URL goes straight to the top level. */
-  hardMode: boolean;
   /** Set by the tutorial, on a solve or on "I'm ready". */
   tutorialDone: boolean;
   /** The editor draft, as the caller serialised it. */
@@ -82,37 +81,31 @@ export function getProfile(exec: Exec): Profile {
     email: string | null;
     draft: string | null;
     level: Level | null;
-    hard_mode: number;
     tutorial_done: number;
   }>(
-    `SELECT name, theme, email, draft, level, hard_mode, tutorial_done
+    `SELECT name, theme, email, draft, level, tutorial_done
      FROM profile`,
   ).toArray();
-  const { hard_mode, tutorial_done, ...rest } = row;
+  const { tutorial_done, ...rest } = row;
   return {
     ...rest,
-    hardMode: hard_mode === 1,
     tutorialDone: tutorial_done === 1,
   };
 }
 
 export type ProfilePatch = Partial<
-  Pick<
-    Profile,
-    "theme" | "email" | "draft" | "level" | "hardMode" | "tutorialDone"
-  >
+  Pick<Profile, "theme" | "email" | "draft" | "level" | "tutorialDone">
 >;
 
 /** Sets the given fields; the rest stay. Names have their own operation. */
 export function patchProfile(exec: Exec, patch: ProfilePatch): void {
-  const { theme, email, draft, level, hardMode, tutorialDone } = patch;
+  const { theme, email, draft, level, tutorialDone } = patch;
   exec(
     `UPDATE profile SET
        theme = COALESCE(?, theme),
        email = CASE WHEN ? THEN ? ELSE email END,
        draft = CASE WHEN ? THEN ? ELSE draft END,
        level = COALESCE(?, level),
-       hard_mode = COALESCE(?, hard_mode),
        tutorial_done = COALESCE(?, tutorial_done)`,
     theme ?? null,
     email !== undefined ? 1 : 0,
@@ -120,7 +113,6 @@ export function patchProfile(exec: Exec, patch: ProfilePatch): void {
     draft !== undefined ? 1 : 0,
     draft ?? null,
     level ?? null,
-    hardMode === undefined ? null : Number(hardMode),
     tutorialDone === undefined ? null : Number(tutorialDone),
   ).toArray();
 }

@@ -9,11 +9,10 @@ type SeedUser = {
   id?: string;
   theme?: string;
   email?: string;
-  hardMode?: boolean;
   tutorialDone?: boolean;
 };
 
-/** Seeds a player: name, theme, hard mode and tutorial done. Returns `{ id, name }`. */
+/** Seeds a player: name, theme and tutorial done. Returns `{ id, name }`. */
 export const POST: APIRoute = async ({ request }) => {
   if (!isE2eAuthorized(readEnv().e2eSecret, request)) {
     return new Response("Forbidden", { status: 403 });
@@ -33,7 +32,6 @@ export const POST: APIRoute = async ({ request }) => {
   await stub.patchProfile({
     theme: body.theme,
     email: body.email,
-    hardMode: body.hardMode,
     tutorialDone: body.tutorialDone,
   });
   await stub.setName(body.name);

@@ -104,17 +104,16 @@ and the [spike](spikes/entity-dos.md).
   feedback on the puzzle, with each player's latest rating (difficulty, liked)
   per puzzle. The next daily's PuzzleDO is created by cron before release (a
   mitigation for first-access latency, unmeasured).
-- **PlayerDO** (one per player): profile (name, theme, picked level, hard mode,
-  tutorial done, editor draft, linked Auth0 `sub`), auth sessions, and a
-  projection of the player's solves and best stars per puzzle, plus which
-  puzzles they've rated (for the cookie rebuild). The session cookie is signed
-  and carries `{sessionId, playerId}`; the middleware reaches the PlayerDO by
-  player id, and the session record lives there (revocable). New players get
-  `newUniqueId()` (no global name check: ~76 ms vs ~208 ms first access);
-  imported Deno players get `idFromName(legacyId)`, created by the import.
-  Placement: a `locationHint` from the request's continent where it matters.
-  Measured: a hint made no latency difference from Denmark; untested from other
-  continents (open).
+- **PlayerDO** (one per player): profile (name, theme, picked level, tutorial
+  done, editor draft, linked Auth0 `sub`), auth sessions, and a projection of
+  the player's solves and best stars per puzzle, plus which puzzles they've
+  rated (for the cookie rebuild). The session cookie is signed and carries
+  `{sessionId, playerId}`; the middleware reaches the PlayerDO by player id, and
+  the session record lives there (revocable). New players get `newUniqueId()`
+  (no global name check: ~76 ms vs ~208 ms first access); imported Deno players
+  get `idFromName(legacyId)`, created by the import. Placement: a `locationHint`
+  from the request's continent where it matters. Measured: a hint made no
+  latency difference from Denmark; untested from other continents (open).
 - **HighscoreDO** (one): the all-time ranking per level, a projection of each
   player's best stars per puzzle and level. The weekly high score is computed
   from that week's seven daily PuzzleDOs on every request, not edge-cached
@@ -480,7 +479,7 @@ it adds no component to any page's JS.
   redo, the hint, the name form of a solve kept on the device. Two ways out of a
   dialog load a page online and are taken in place offline: "Not now" in
   feedback closes it, and the level picker's "Play" opens a saved puzzle at the
-  level picked, without storing hard mode. Back online it all returns, without a
+  level picked, without remembering it. Back online it all returns, without a
   reload.
 - **Home's copy** ([decision 82](decisions.md#82-home-opens-offline)): Home as
   the worker last stored it, stored under `/?offline` so the layout can mark it.

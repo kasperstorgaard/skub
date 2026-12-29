@@ -116,17 +116,16 @@ export function derivePlayRules(
 
 /**
  * Where a bare URL goes instead of showing a board: the remembered level, or the
- * board that level plays here. Hard mode wins. Null on onboarding puzzles.
+ * board that level plays here. Null on onboarding puzzles.
  */
 export function getRememberedHref(
   url: URL,
-  profile: { level?: Level; hardMode?: boolean },
+  { level }: { level?: Level },
   puzzle: Pick<
     Puzzle,
     "minMoves" | "mediumStart" | "easyStart" | "onboardingLevel"
   >,
 ): string | null {
-  const level = profile.hardMode ? "hard" : profile.level;
   if (!level || url.search !== "" || puzzle.onboardingLevel) return null;
   const next = new URL(url);
   next.searchParams.set("level", getPlayedLevel(puzzle, level));
