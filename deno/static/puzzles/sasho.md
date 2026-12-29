@@ -7,7 +7,7 @@ difficulty: hard
 minMoves: 9
 flashStart: H5A5-A1
 mediumStart: H5A5-A1
-easyStart: H5A5-A1-F3F5
+easyStart: H5A5-A1-F3F5-A5
 ---
 
 ```

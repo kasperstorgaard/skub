@@ -7,7 +7,7 @@ minMoves: 9
 number: 114
 flashStart: G7H7-H1
 mediumStart: G7H7-H1
-easyStart: G7H7-H1-B2B1
+easyStart: G7H7-H1-B2B1-H1C1
 ---
 
 ```

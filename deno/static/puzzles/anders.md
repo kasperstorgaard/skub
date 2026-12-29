@@ -7,7 +7,7 @@ difficulty: hard
 minMoves: 9
 flashStart: D3A3-A5A8
 mediumStart: D3A3-A5A8
-easyStart: D3A3-A5A8-A3A7
+easyStart: D3A3-A5A8-A3A7-A8G8
 ---
 
 ```

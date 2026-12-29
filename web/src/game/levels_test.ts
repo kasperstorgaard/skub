@@ -92,16 +92,28 @@ test("getStartLength() leaves 8 moves of a 12-move puzzle at medium", () => {
   assertEquals(result, 4);
 });
 
-test("getStartLength() leaves 6 moves of a 9-move puzzle at easy", () => {
-  const result = getStartLength(9, "easy");
-
-  assertEquals(result, 3);
-});
-
-test("getStartLength() leaves 6 moves of a 7-move puzzle at easy", () => {
+test("getStartLength() leaves 5 moves of a 7-move puzzle at easy", () => {
   const result = getStartLength(7, "easy");
 
-  assertEquals(result, 1);
+  assertEquals(result, 2);
+});
+
+test("getStartLength() leaves 6 moves of a 8-move puzzle at easy", () => {
+  const result = getStartLength(8, "easy");
+
+  assertEquals(result, 2);
+});
+
+test("getStartLength() leaves 5 moves of a 9-move puzzle at easy", () => {
+  const result = getStartLength(9, "easy");
+
+  assertEquals(result, 4);
+});
+
+test("getStartLength() leaves 6 moves of a 10-move puzzle at easy", () => {
+  const result = getStartLength(10, "easy");
+
+  assertEquals(result, 4);
 });
 
 test("getStartLength() plays nothing at the authored level", () => {
@@ -171,6 +183,10 @@ test("generateStarts() takes both starts off one solution of a 9-move puzzle", (
       [
         { x: 0, y: 7 },
         { x: 0, y: 5 },
+      ],
+      [
+        { x: 4, y: 1 },
+        { x: 0, y: 1 },
       ],
     ],
   });

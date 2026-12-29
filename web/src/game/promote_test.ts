@@ -242,7 +242,7 @@ test("buildPuzzle - cuts the easy start from a 9-move puzzle's solution", () => 
     },
   );
 
-  assertEquals(result.easyStart?.length, 3);
+  assertEquals(result.easyStart?.length, 4);
 });
 
 test("toManifestEntry - keeps the index fields only", () => {

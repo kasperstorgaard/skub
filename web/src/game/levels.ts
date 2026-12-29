@@ -7,7 +7,7 @@ export type Level = "easy" | "medium" | "hard";
 // Lowest first.
 export const LEVELS: Level[] = ["easy", "medium", "hard"];
 
-const EASY_LEFT = 6;
+const EASY_LEFT_MAX = 6;
 const MEDIUM_LEFT_MAX = 8;
 
 /** The level a board with this many moves left sits at; 6 or fewer is easy. */
@@ -129,9 +129,12 @@ export function getLevels(minMoves: number): Level[] {
 /** How many moves of an optimal solution a level plays for you. */
 export function getStartLength(minMoves: number, level: Level): number {
   if (LEVELS.indexOf(level) >= LEVELS.indexOf(getLevel(minMoves))) return 0;
-  const left =
-    level === "easy" ? EASY_LEFT : Math.min(MEDIUM_LEFT_MAX, minMoves - 2);
-  return minMoves - left;
+  if (level === "medium") {
+    return minMoves - Math.min(MEDIUM_LEFT_MAX, minMoves - 2);
+  }
+  // Always two moves shorter than medium.
+  const mediumLeft = getMovesLeft(minMoves, "medium");
+  return minMoves - Math.min(EASY_LEFT_MAX, mediumLeft - 2);
 }
 
 /** The moves an optimal solution still takes from a level's start. */

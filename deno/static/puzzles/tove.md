@@ -6,7 +6,7 @@ difficulty: medium
 minMoves: 7
 number: 102
 flashStart: G3G8
-easyStart: G3G8
+easyStart: G3G8-H8
 ---
 
 ```

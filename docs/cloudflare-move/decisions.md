@@ -1668,3 +1668,16 @@ design in [design.md](design.md).
   key to the Worker and code that is thrown away, only to keep the test site at
   most an hour behind.
 - **Accepted cost:** `next.skub.app` is up to a day behind.
+
+## 88. Easy is always two moves shorter than medium
+
+- **Date:** 2026-12-29
+- **Decision:** easy leaves `min(6, medium's moves left - 2)` moves: 5 on a 7-
+  or 9-move puzzle, 6 on an 8-move one or from 10 up. The stored `easyStart`s
+  were extended by one move of the same solution.
+- **Alternatives:** easy always leaving 6.
+- **Why:** on a 7- or 9-move puzzle medium leaves 7, so easy was only one move
+  shorter.
+- **Accepted cost:** solves already stored at easy on those puzzles start from
+  the old, shorter start: the list counts them one move short and their replays
+  may not play. Only test solves exist.

@@ -30,10 +30,13 @@ A level is how many moves are left to solve:
 
 - **The authored board sits at the level its `minMoves` falls in** (6 or fewer
   counts as easy). A puzzle offers that level and every level below it.
-- **Lower levels start further along an optimal solution,** as Flash does: easy
-  leaves 6 moves, medium leaves 7 from a 9-move puzzle and 8 from 10 or more
-  (`min(8, minMoves − 2)`). A suffix of an optimal solution is itself optimal,
-  so these starts never hide a shortcut.
+- **Lower levels start further along an optimal solution,** as Flash does:
+  medium leaves 7 moves from a 9-move puzzle and 8 from 10 or more
+  (`min(8, minMoves − 2)`), and easy is always two or more shorter than medium:
+  5 on a 7- or 9-move puzzle, else 6 (`min(6, medium − 2)`,
+  [decision 88](decisions.md#88-easy-is-always-two-moves-shorter-than-medium)).
+  A suffix of an optimal solution is itself optimal, so these starts never hide
+  a shortcut.
 - **A puzzle below 9 moves has no hard level** until it gets a walked-back hard
   start (see Non-goals: backward walking is its own project). New dailies are
   authored at 9+ moves, so every new daily has all three levels; a puzzle capped
