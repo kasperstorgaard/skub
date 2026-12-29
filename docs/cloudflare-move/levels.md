@@ -136,16 +136,15 @@ earns, which stars a puzzle shows and where pioneer goes
 ([decision 74](decisions.md#74-stars-reward-the-harder-levels)).
 
 - Path claims and best stars are per puzzle per level in the store. A player
-  sees one result per puzzle: the stars at the highest level they've solved it
-  at ([decision 70](decisions.md#70-a-player-sees-the-highest-level-solved)).
-  The progress cookie holds each puzzle's stars and the best moves played at
-  each level (after the level's start), in four bytes per puzzle number: one per
-  level's best, then the stars and the rated bit. The top level is the highest
-  one with a best. A higher level replaces the result, the same level keeps the
-  fewer moves and the better solution's stars, a lower one changes only its own
-  best
+  sees one result per puzzle: the solve with the most stars, at any level
+  ([decision 74](decisions.md#74-stars-reward-the-harder-levels)). The progress
+  cookie holds that solve's stars and moves and the best moves played at each
+  level (after the level's start), in five bytes per puzzle number: one per
+  level's best, one for the result's moves, then the stars and the rated bit.
+  More stars replace the result, on equal stars fewer moves do (then pioneer),
+  and every solve keeps its level's best
   ([decision 86](decisions.md#86-a-board-shows-your-best-at-its-own-level)).
-  Listings show stars at the top level.
+  Listings show the result's stars.
 - **One high score for every level**
   ([decision 89](decisions.md#89-one-high-score-for-every-level)). As first
   built, each level had its own, picked from a second row of links

@@ -181,6 +181,25 @@ test("pickRecommendedSlug() doesn't count a lower level's perfect as perfected",
   assertEquals(result, "last-week");
 });
 
+test("pickRecommendedSlug() counts a perfect top level behind another result", () => {
+  // The result is medium's 8, the hard solve was perfect too
+  const result = pickRecommendedSlug(
+    { tutorialDone: true },
+    {
+      progress: { "last-week": 8 },
+      bests: { "last-week": { medium: 8, hard: 10 } },
+      score: {},
+    },
+    {
+      manifest: [],
+      entries: [{ slug: "last-week", minMoves: 10, isFuture: false }],
+      random: () => 0,
+    },
+  );
+
+  assertEquals(result, "loke");
+});
+
 test("pickRecommendedSlug() gives loke once all but the daily are perfected", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },

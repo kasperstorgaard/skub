@@ -1349,8 +1349,9 @@ design in [design.md](design.md).
   cookie at two bytes per puzzle and the pages as they are.
 - **Amended 2026-12-25:** the level is stored but not shown, on the board or on
   cards, until a design works (levels.md, Non-goals).
-- **Amended by [74](#74-stars-reward-the-harder-levels):** a puzzle's best stars
-  count, not the highest level's, with the moves of the solve that earned them.
+- **Superseded in part by [74](#74-stars-reward-the-harder-levels):** a puzzle's
+  best stars count, not the highest level's, with the moves of the solve that
+  earned them.
 - **Amended by [76](#76-the-level-is-a-rolling-preference):** the board names
   the level on a button that switches it. Cards still don't.
 
