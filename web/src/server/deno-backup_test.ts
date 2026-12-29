@@ -39,25 +39,6 @@ test("readBackup() gives a full solve the puzzle's level", () => {
   assertEquals(result.solves[0].level, "medium");
 });
 
-test("readBackup() gives a Flash solve no level", () => {
-  const lines = [
-    {
-      key: ["solutions_by_puzzle", "ada", "01arz3ndektsv4rrffq69g5fav"],
-      value: {
-        id: "01arz3ndektsv4rrffq69g5fav",
-        puzzleSlug: "ada",
-        name: "Bo",
-        moves: [],
-        flash: true,
-      },
-    },
-  ];
-
-  const result = readBackup(lines, [{ slug: "ada", minMoves: 8 }]);
-
-  assertEquals(result.solves[0].level, null);
-});
-
 test("readBackup() keeps who found a path first", () => {
   const lines = [
     {
@@ -304,7 +285,7 @@ test("readBackup() keeps an old star the solves don't produce", () => {
   ]);
 });
 
-test("readBackup() imports a Deno Flash solve as one ordinary star", () => {
+test("readBackup() leaves Flash solves behind and keeps a puzzle solved both ways", () => {
   const lines = [
     {
       key: ["solutions_by_puzzle", "ada", "01arz3ndektsv4rrffq69g5fav"],
@@ -317,22 +298,45 @@ test("readBackup() imports a Deno Flash solve as one ordinary star", () => {
         flash: true,
       },
     },
-  ];
-
-  const result = readBackup(lines, [{ slug: "ada", minMoves: 8 }]);
-
-  assertEquals(result.scores[0].kinds, ["solve"]);
-});
-
-test("readBackup() reads a Deno score of Flash as one solve", () => {
-  const lines = [
     {
-      key: ["solution_score_by_user_puzzle", "bo", "ada"],
-      value: ["flash"],
+      key: ["solutions_by_puzzle", "bea", "01arz3ndektsv4rrffq69g5faw"],
+      value: {
+        id: "01arz3ndektsv4rrffq69g5faw",
+        puzzleSlug: "bea",
+        name: "Bo",
+        userId: "bo",
+        moves: [],
+        flash: true,
+      },
     },
+    {
+      key: ["solutions_by_puzzle", "bea", "01arz3ndektsv4rrffq69g5fax"],
+      value: {
+        id: "01arz3ndektsv4rrffq69g5fax",
+        puzzleSlug: "bea",
+        name: "Bo",
+        userId: "bo",
+        moves: [],
+      },
+    },
+    { key: ["solution_score_by_user_puzzle", "bo", "ada"], value: ["flash"] },
   ];
 
-  const result = readBackup(lines, [{ slug: "ada", minMoves: 8 }]);
+  const result = readBackup(lines, [
+    { slug: "ada", minMoves: 8 },
+    { slug: "bea", minMoves: 8 },
+  ]);
 
-  assertEquals(result.scores[0].kinds, ["solve"]);
+  assertEquals(
+    {
+      solves: result.solves.map(({ id }) => id),
+      scores: result.scores,
+      flashLeftOut: result.flashLeftOut,
+    },
+    {
+      solves: ["01arz3ndektsv4rrffq69g5fax"],
+      scores: [{ playerId: "bo", slug: "bea", kinds: ["solve", "perfect"] }],
+      flashLeftOut: 2,
+    },
+  );
 });

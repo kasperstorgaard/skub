@@ -22,7 +22,7 @@ import { parsePuzzle } from "../src/game/parser.ts";
 import { readBackup } from "../src/server/deno-backup.ts";
 import { toAccounts } from "./lib/import-accounts.ts";
 import { check } from "./lib/import-check.ts";
-import { sendAll, toChunks, type Target } from "./lib/import-client.ts";
+import { sendAll, type Target, toChunks } from "./lib/import-client.ts";
 import { formatVerdict } from "./lib/import-verdict.ts";
 import { visit } from "./lib/import-visit.ts";
 
@@ -57,8 +57,16 @@ const lines = readFileSync(file, "utf8")
   .filter(Boolean)
   .map((line) => JSON.parse(line));
 const backup = readBackup(lines, puzzles);
-const { solves, unknownPuzzles, players, logins, sessions, scores, feedback } =
-  backup;
+const {
+  solves,
+  unknownPuzzles,
+  flashLeftOut,
+  players,
+  logins,
+  sessions,
+  scores,
+  feedback,
+} = backup;
 // Known by nothing else: sent too, so they are registered and checked.
 const others = [...solves, ...feedback].flatMap(
   ({ playerId }) => playerId ?? [],
@@ -83,6 +91,7 @@ function report() {
   console.log(`Solves: ${solves.length}`);
   console.log(`Ratings and messages: ${feedback.length}`);
   console.log(`Without a player: ${anonymous.length}`);
+  console.log(`Flash solves left out: ${flashLeftOut}`);
   console.log("On unknown puzzles, left out:");
   for (const [slug, count] of Object.entries(unknownPuzzles)) {
     console.log(`  ${slug}: ${count}`);
