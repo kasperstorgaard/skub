@@ -1742,3 +1742,15 @@ design in [design.md](design.md).
   settles where a solve counts when two levels share a board
   ([87](#87-solutions-name-the-levels-that-share-a-board)).
 - **Accepted cost:** easy and medium players have no list of their own to top.
+
+## 90. A hint searches longer on phones
+
+- **Date:** 2026-12-29
+- **Decision:** a hint's search gets 2M states on phones (was 500k), 3M on
+  desktop, and 5 s on both (was 1.5 s). The editor keeps its limits. Revises
+  [entry 42](#42-the-solver-stays-typescript-with-device-sized-budgets).
+- **Alternatives:** 3M on phones (finds 36 more of 501 failed positions, peaks
+  near 170 MB); telling a player off the optimal path to undo.
+- **Why:** Kasper asked for a longer search over the undo copy. Of the 501
+  positions one wrong move in that 500k states missed, 2M finds 395 and peaks
+  near 100 MB.

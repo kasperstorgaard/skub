@@ -2,9 +2,10 @@ import type { SolveRequest } from "@/game/solver-worker.ts";
 import type { SolverErrorReason, SolverEvent } from "@/game/solver.ts";
 import type { Board, Move } from "@/game/types.ts";
 
-const PHONE_MAX_STATES = 500_000;
+// A hint's limits. A phone at 2M states peaks near 100 MB, 3M near 170 MB
+const PHONE_MAX_STATES = 2_000_000;
 const DESKTOP_MAX_STATES = 3_000_000;
-const SOLVE_TIMEOUT_MS = 1500;
+const SOLVE_TIMEOUT_MS = 5000;
 
 /** A solve that ended without a solution; `reason` tells running out of budget from a crash. */
 export class SolveFailed extends Error {
@@ -19,26 +20,33 @@ export class SolveFailed extends Error {
 type SolveOptions = {
   /** Aborting stops the Worker and rejects. */
   signal?: AbortSignal;
-  /** Gives up as out of budget after this long; a hint's default is short. */
+  /** Gives up as out of budget after this long; a hint's by default. */
   timeoutMs?: number;
+  /** States searched on a touch device before giving up; a hint's by default. */
+  phoneMaxStates?: number;
   /** Called with the depth searched so far. */
   onProgress?: (depth: number) => void;
 };
 
-function toRequest(board: Board): SolveRequest {
+function toRequest(board: Board, phoneMaxStates: number): SolveRequest {
   const coarse = matchMedia("(pointer: coarse)").matches;
   return {
     board,
-    maxStates: coarse ? PHONE_MAX_STATES : DESKTOP_MAX_STATES,
+    maxStates: coarse ? phoneMaxStates : DESKTOP_MAX_STATES,
   };
 }
 
 /** Solves in a Web Worker started per call, so nothing loads until a solve is asked for. */
 export function solveInWorker(
   board: Board,
-  { signal, timeoutMs = SOLVE_TIMEOUT_MS, onProgress }: SolveOptions = {},
+  {
+    signal,
+    timeoutMs = SOLVE_TIMEOUT_MS,
+    phoneMaxStates = PHONE_MAX_STATES,
+    onProgress,
+  }: SolveOptions = {},
 ): Promise<Move[]> {
-  const request = toRequest(board);
+  const request = toRequest(board, phoneMaxStates);
 
   return new Promise((resolve, reject) => {
     const worker = new Worker(
