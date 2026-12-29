@@ -14,13 +14,14 @@
     "check:size": "bun scripts/check-size.ts",
     "check:islands": "bun scripts/check-island-roots.ts",
     "check:starts": "bun scripts/check-starts.ts",
+    "check:unused": "bunx --bun knip --no-config-hints --no-tag-hints && bunx --bun knip --production --treat-tag-hints-as-errors",
     "backfill:starts": "bun scripts/backfill-starts.ts",
     "import-players": "bun scripts/import-players.ts",
     "score-corpus": "bun scripts/score-corpus.ts",
     "check-calibration": "bun scripts/check-calibration.ts",
     "select-e2e": "bun scripts/select-e2e-tests.ts",
     "e2e": "bunx --bun playwright test",
-    "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test && bun run check:islands && bun run check:starts"
+    "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test && bun run check:islands && bun run check:starts && bun run check:unused"
   },
   "dependencies": {
     "@astrojs/cloudflare": "15.0.0-beta.6",
@@ -49,6 +50,7 @@
     "@tailwindcss/vite": "4.2.2",
     "@types/bun": "1.4.5",
     "cf": "1.0.0-rc.6",
+    "knip": "6.59.0",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
     "typescript": "7.0.2",

@@ -21,7 +21,10 @@ export const TUTORIAL_SOLUTION: Move[] = [
   ],
 ];
 
-/** The tutorial board still solves with `TUTORIAL_SOLUTION`. */
+/**
+ * The tutorial board still solves with `TUTORIAL_SOLUTION`.
+ * @lintignore Grandfathered: only its test calls it.
+ */
 export function isTutorialSolution(board: Board) {
   return isValidSolution(resolveMoves(board, TUTORIAL_SOLUTION));
 }
