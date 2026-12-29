@@ -2,13 +2,17 @@
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
+import { readWithRetry } from "@/db/retry.ts";
 import { player as playerStore } from "@/db/store.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
 
 // Plays the stored draft; nothing is submitted.
-const record = await playerStore(Astro.locals.player.id).getProfile();
+const record = await readWithRetry(
+  () => playerStore(Astro.locals.player.id),
+  (stub) => stub.getProfile(),
+);
 if (!record?.draft) throw new Error("No stored puzzle");
 
 const draft = parsePuzzle(record.draft, { validate: false });

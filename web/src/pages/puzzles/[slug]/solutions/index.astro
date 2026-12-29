@@ -6,6 +6,7 @@ import { PillSwitch } from "@/components/pill-switch.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { RateNudge } from "@/components/rate-nudge.tsx";
 import { SolutionPaths } from "@/components/solution-paths.tsx";
+import { readWithRetry } from "@/db/retry.ts";
 import { puzzle as puzzleStore } from "@/db/store.ts";
 import { getFeedbackCloseHref, getFeedbackSource, getFeedbackStep } from "@/game/actions/feedback.ts";
 import { getOfferedFlashLevel, getPlayedLevel, getSolutionsLevel, getSolutionsTabs, isAboveLevel } from "@/game/levels.ts";
@@ -32,8 +33,8 @@ const flashLevel = flashStart && getOfferedFlashLevel(levels, { minMoves: puzzle
 const oldLink = flashLevel && getOldSolutionsHref(Astro.url, flashLevel);
 if (oldLink) return Astro.redirect(oldLink, 303);
 
-const store = puzzleStore(slug!);
-const readOwnFlash = () => store.readOwnFlashPaths(id, flashStart!.length);
+const readStore = <T,>(call: (stub: ReturnType<typeof puzzleStore>) => Promise<T>) => readWithRetry(() => puzzleStore(slug!), call);
+const readOwnFlash = () => readStore((stub) => stub.readOwnFlashPaths(id, flashStart!.length));
 const asked = getLevelParam(Astro.url.searchParams);
 const solved = getTopSolvedLevel(progress.bests[slug!]);
 // The cookie marks Flash solves only until a level is solved; past that, only the store knows.
@@ -48,8 +49,8 @@ const askRating = isSolved(slug!, progress) && !progress.rated.includes(slug!);
 
 const board = { level, minMoves: puzzle.minMoves };
 const [groups, own, ownFlash] = await Promise.all([
-  store.listPathGroups(board),
-  store.readOwnPaths(id, board),
+  readStore((stub) => stub.listPathGroups(board)),
+  readStore((stub) => stub.readOwnPaths(id, board)),
   // Past Flash solves are their player's alone.
   level === flashLevel ? (earlyFlash ?? readOwnFlash()) : [],
 ]);
