@@ -334,8 +334,8 @@ The only step after step 0 that touches production. See
 - One retry when a store's object restarts under a request.
   `/highscore?period=all` answered 500 once as a new version went live,
   then 200. The likely cause is the restart; the logs haven't confirmed it.
-- From step 6: PostHog and OTLP tracing. Early Hints are built; the zone
-  setting is Kasper's.
+- From step 6: PostHog and OTLP tracing. Early Hints are built; the zone setting
+  is Kasper's.
 - On the Deno app: read-only mode, with logging in still allowed, and a `/sw.js`
   that can unregister the new app's service worker ([rollback](#rollback)).
 - Kasper's call on players who never solved or logged in (step 6, open).
