@@ -17,3 +17,29 @@ export function getPuzzleSolvedProperties(
     stars: solve.stars,
   };
 }
+
+/** The `hint_requested` properties: `moves` are those played when the hint was asked, at the level played. */
+export function getHintRequestedProperties(
+  puzzle: Pick<Puzzle, "slug" | "minMoves">,
+  hint: { moves: unknown[]; level: Level },
+) {
+  return {
+    puzzle_slug: puzzle.slug,
+    puzzle_min_moves: getMovesLeft(puzzle.minMoves, hint.level),
+    game_moves: hint.moves.length - getStartLength(puzzle.minMoves, hint.level),
+    level: hint.level,
+  };
+}
+
+/** The `tutorial_completed` properties: a solve's moves, or none for "I'm ready". */
+export function getTutorialCompletedProperties(
+  puzzle: Pick<Puzzle, "slug" | "minMoves">,
+  solve: { moves: unknown[]; level: Level } | null,
+) {
+  return {
+    puzzle_slug: puzzle.slug,
+    game_moves: solve
+      ? solve.moves.length - getStartLength(puzzle.minMoves, solve.level)
+      : 0,
+  };
+}

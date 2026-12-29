@@ -13,7 +13,6 @@ type SeedSolution = {
   userId: string;
   name: string;
   moves: Move[];
-  flash?: boolean;
   /** The level `moves` are played at; its start is put in front. */
   level?: Level;
 };
@@ -47,7 +46,7 @@ export const POST: APIRoute = async ({ request }) => {
     playerId: body.userId,
     name: body.name,
     moves: [...getLevelStart(puzzle, body.level ?? null), ...body.moves],
-    flash: body.flash ?? false,
+    flash: false,
     level: body.level ?? getLevel(puzzle.minMoves),
     at: Date.now(),
     puzzle,

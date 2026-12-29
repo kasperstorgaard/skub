@@ -13,7 +13,6 @@ type Props = {
   puzzle: Pick<Puzzle, "minMoves">;
   moves: Move[];
   level: Level | null;
-  flash: boolean;
   /** A puzzle on the device to go on to, when there is one. */
   nextSlug?: string;
 };

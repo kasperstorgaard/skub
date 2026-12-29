@@ -2,6 +2,7 @@
 import "temporal-polyfill/global";
 import { handle } from "@astrojs/cloudflare/handler";
 
+import { warmNextDaily } from "@/db/warm-next-daily.ts";
 import { getPosthogHeaders, getPosthogTarget } from "@/server/posthog-proxy.ts";
 
 export {
@@ -24,5 +25,12 @@ export default {
       body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
       redirect: request.redirect,
     });
+  },
+  scheduled: (_controller, _env, ctx) => {
+    ctx.waitUntil(
+      warmNextDaily().catch((error) =>
+        console.error("warmNextDaily failed", error),
+      ),
+    );
   },
 } satisfies ExportedHandler<Env>;

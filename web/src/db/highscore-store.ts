@@ -1,8 +1,9 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
-import { toStarFlags, toStarRank } from "@/db/stars.ts";
+import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
 import { LEVELS, type Level } from "@/game/levels.ts";
 import {
   emptyUserScore,
+  mergeScores,
   SCORE_POINTS,
   type ScoreKind,
   type UserScore,
@@ -121,6 +122,12 @@ export const highscoreMigrations: readonly Migration[] = [
        flash = excluded.flash,
        points = excluded.points`,
   ],
+  // Rank order: points, then pioneers, then id. Equal points and pioneers are
+  // equal stars, so stars need no term; `perfect` is out of the order.
+  [
+    "DROP INDEX player_by_rank",
+    "CREATE INDEX player_by_rank ON player (points DESC, first DESC, id DESC)",
+  ],
 ];
 
 /**
@@ -142,24 +149,27 @@ export type HighscoreSolve = {
 };
 
 /**
- * Raises the player's best on the puzzle at the level, then recomputes their
- * total from their bests. A max, so redelivery and order change nothing.
- * Pure on `exec`.
+ * Raises the player's best stars on the puzzle at the level, and keeps a
+ * pioneer from either solve, then recomputes their total from their bests.
+ * Stars compare without pioneer. A max, so redelivery and order change
+ * nothing. Pure on `exec`.
  */
 export function projectSolve(exec: Exec, row: HighscoreSolve): void {
   const { playerId, slug, level, stars } = row;
-  const flags = toStarFlags(stars);
+  const [stored] = exec<Record<ScoreKind, number>>(
+    `SELECT solve, perfect, first, flash FROM level_best
+     WHERE player_id = ? AND level = ? AND slug = ?`,
+    playerId,
+    level,
+    slug,
+  ).toArray();
+
+  const merged = mergeScores(stored ? fromStarFlags(stored) : [], stars);
+  const flags = toStarFlags(merged);
   exec(
-    `INSERT INTO level_best
+    `INSERT OR REPLACE INTO level_best
        (player_id, level, slug, solve, perfect, first, flash, rank)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (player_id, level, slug) DO UPDATE SET
-       solve = excluded.solve,
-       perfect = excluded.perfect,
-       first = excluded.first,
-       flash = excluded.flash,
-       rank = excluded.rank
-     WHERE excluded.rank > level_best.rank`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     playerId,
     level,
     slug,
@@ -167,7 +177,7 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
     flags.perfect,
     flags.first,
     flags.flash,
-    toStarRank(stars),
+    toStarRank(merged),
   ).toArray();
 
   exec(upsertTotals("WHERE player_id = ?"), playerId).toArray();
@@ -275,7 +285,7 @@ function toRow(row: TotalRow): HighscoreRow {
 export function readTop(exec: Exec, limit: number): HighscoreRow[] {
   return exec<TotalRow>(
     `${SELECT_TOTALS} WHERE points > 0
-     ORDER BY points DESC, first DESC, perfect DESC, id DESC
+     ORDER BY points DESC, first DESC, id DESC
      LIMIT ?`,
     limit,
   )

@@ -8,6 +8,7 @@ import {
   getHighscore,
   getHighscoreRank,
   getImportedScore,
+  mergeScores,
   getProgressScore,
   getSolveScore,
   getTotalScore,
@@ -154,7 +155,6 @@ test("getUrlStars() gives a shortest solve on the URL's level perfect", () => {
         ],
       ],
       level: "hard",
-      flash: false,
     },
   );
 
@@ -168,17 +168,10 @@ test("getTotalScore() gives 50 points a star", () => {
   );
 });
 
-test("getHighscoreRank() puts a tie on points behind the player with more firsts", () => {
-  // Both on 400 points: two firsts beat two perfects.
-  const ranks = [
-    getHighscoreRank({ ...emptyUserScore, solve: 6, perfect: 2 }),
-    getHighscoreRank({ ...emptyUserScore, solve: 6, first: 2 }),
-  ].sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+test("getHighscoreRank() reads points, then pioneers", () => {
+  const result = getHighscoreRank({ ...emptyUserScore, solve: 6, first: 2 });
 
-  assertEquals(ranks, [
-    [400, 0, 2],
-    [400, 2, 0],
-  ]);
+  assertEquals(result, [400, 2]);
 });
 
 test("decodeScoreKinds() reads back every kind but first, in display order", () => {
@@ -237,4 +230,16 @@ test("getHighscore() ranks a tie on points by firsts", () => {
     highscore.map((entry) => entry.userId),
     ["bo", "ane"],
   );
+});
+
+test("mergeScores keeps the better stars and the pioneer of either", () => {
+  const result = mergeScores(["solve", "first"], ["solve", "perfect"]);
+
+  assertEquals(result, ["solve", "perfect", "first"]);
+});
+
+test("mergeScores gives the same result in either order", () => {
+  const result = mergeScores(["solve", "perfect"], ["solve", "first"]);
+
+  assertEquals(result, ["solve", "perfect", "first"]);
 });
