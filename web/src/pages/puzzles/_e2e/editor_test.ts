@@ -66,6 +66,22 @@ test("a draft that can be solved shows its shortest solution @js-only", async ({
   await expect(editor.solutionCount).toHaveText("2", { timeout: 15_000 });
 });
 
+test("a player who switches the overlay on sees the solution on the board @js-only", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2eedo") });
+  await addUserCookie(context, user.id);
+  const editor = await new EditorPage(page).seedDraft(DRAFT);
+  await editor.gotoHydrated("/puzzles/build");
+
+  // The input is visually hidden: the click lands on the badge over it
+  await editor.overlay.check({ force: true });
+
+  // Solves a couple of seconds after load, once the debounce is through
+  await expect(editor.solutionStop("1")).toBeVisible({ timeout: 15_000 });
+});
+
 test("a player who plays their draft sees it as a preview @js-only", async ({
   page,
   context,
