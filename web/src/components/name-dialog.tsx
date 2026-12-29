@@ -1,6 +1,7 @@
 import { DialogActions } from "@/components/dialog-actions.tsx";
 import { Dialog } from "@/components/dialog.tsx";
 import { DISMISS } from "@/components/dismiss.ts";
+import { SolveFields } from "@/components/solve-fields.tsx";
 import type { Level } from "@/game/levels.ts";
 import type { Move } from "@/game/types.ts";
 import { variantQuery } from "@/game/url.ts";
@@ -53,8 +54,7 @@ export function NameDialog({
       >
         <NameField hasFailed={hasFailed} />
 
-        <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="moves" value={JSON.stringify(moves)} />
+        <SolveFields id={id} moves={moves} />
       </form>
 
       <DialogActions

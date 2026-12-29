@@ -4,6 +4,7 @@ import { Icon } from "@/components/icon.tsx";
 import { ArrowRight } from "@/components/icons/arrow-right.ts";
 import { ChatCircleDots } from "@/components/icons/chat-circle-dots.ts";
 import { Ranking } from "@/components/icons/ranking.ts";
+import { SolveFields } from "@/components/solve-fields.tsx";
 import { SolvedDismiss } from "@/components/solved-dismiss.tsx";
 import { Stars } from "@/components/stars.tsx";
 import type { CelebrationAction } from "@/game/celebration.ts";
@@ -147,8 +148,7 @@ function Outcome({ slug, flash, level, stars, save }: OutcomeProps) {
       method="post"
     >
       <input type="hidden" name="name" value={save.name} />
-      <input type="hidden" name="id" value={save.id} />
-      <input type="hidden" name="moves" value={JSON.stringify(save.moves)} />
+      <SolveFields id={save.id} moves={save.moves} />
       <button className="btn" type="submit">
         Save solve
       </button>
