@@ -42,9 +42,9 @@ it offers). Perfect is solving in the level's moves left.
 
 **Pioneer** leaves the stars and gets its own icon.
 
-- Earned on medium and hard, within 1 move of perfect: a medium solve on a hard
-  puzzle counts too. Easy earns it only when it is the puzzle's top level. Each
-  level has its own paths, so hard's pioneer takes nothing from medium's.
+- Earned on every level, within 1 move of perfect, below the puzzle's top level
+  too. Each level has its own paths, so hard's pioneer takes nothing from
+  medium's or easy's.
 - The first X players on a path earn it, by time. X is set by hand, starting at
   1, so it is still unique: a plain Cloudflare variable, never a secret or
   hard-coded
@@ -79,9 +79,8 @@ lands last, item 7 as listed, deletes the TODO item.
    posted, a repeat too
    ([#544](https://github.com/kasperstorgaard/skub/pull/544)), so a better or
    pioneer solve is never dropped. About 8.
-2. **Pioneer takes a hard-earned path.** A new path earns it on medium and hard,
-   or at the puzzle's top level, within 1 move of perfect. It still shows as a
-   star until item 3. About 4.
+2. **Pioneer takes a near-perfect path.** A new path earns it only within 1 move
+   of perfect, on every level. It still shows as a star until item 3. About 4.
 3. **Pioneer has its own mark.** It is the `path` icon and no longer a star, old
    pioneer stars included, and a better-starred solve without it no longer drops
    it, from the puzzle's result or the high score. The high score, profile and

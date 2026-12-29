@@ -22,8 +22,7 @@ PR finishes only part of an item, trim the item to what is left.
     always 1.
   - **A puzzle's best stars count,** whatever level earned them: a 1-star hard
     never replaces a 2-star medium (decision 70 kept the highest level's).
-  - **Pioneer leaves the stars:** its own icon, earned on medium and hard (a
-    medium solve on a hard puzzle too), or at the puzzle's top level, within 1
+  - **Pioneer leaves the stars:** its own icon, earned on every level, within 1
     move of perfect. The first X players on a path earn it. X is set by hand (a
     plain Cloudflare variable, decision 69), starting at 1, so today it is still
     unique. Judged once, when the solve is stored, and never taken back. Worth
