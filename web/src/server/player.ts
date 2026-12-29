@@ -20,7 +20,6 @@ type PlayerRecord = {
 export const emptyProgress: ProgressCookie = {
   progress: {},
   score: {},
-  levels: {},
   bests: {},
   rated: [],
 };

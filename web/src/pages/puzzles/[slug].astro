@@ -71,27 +71,21 @@ if (Astro.request.method === "POST") {
     puzzle,
   });
 
-  // Flash has no level: your best and level stay the full solve's.
+  // A Flash solve sets no best and no result.
   const next = withSolveResult(progress, {
     slug: slug!,
     level,
     moves: moves.length - getStartLength(puzzle.minMoves, level),
     flash: action.flash,
-    stars: result.score,
+    stars: result.stars,
   });
-  const headers = new Headers({ location: getSavedHref(action) });
+  // A repeat under a new id is scored without first, so it lands without pioneer.
+  const headers = new Headers({ location: getSavedHref(action, { isPioneer: result.stars.includes("first") }) });
   const { cookieSigningKey: secret, secure } = readEnv();
   await writeProgressCookie(headers, next, { userId: id, secret, manifest: await getPuzzleManifest(), secure });
 
-  // Names are permanent: a player without one is named, and a stored name wins.
-  let nextProfile = profile;
-  if (!profile.name && action.name) {
-    const named = (await playerStore(id).setName(action.name))
-      ? action.name
-      : (await playerStore(id).getProfile())?.name;
-    if (named) nextProfile = { ...nextProfile, name: named };
-  }
-
+  const named = !profile.name && action.name ? await playerStore(id).claimName(action.name) : undefined;
+  const nextProfile = withProfileUpdate(profile, { name: named });
   if (nextProfile !== profile) await writeProfileCookie(headers, nextProfile, { secret, secure });
   return new Response(null, { status: 303, headers });
 }
@@ -107,12 +101,11 @@ const boardUrl = getBoardUrl(url, puzzle);
 const play = derivePlayState(boardUrl, puzzle);
 const { minMoves } = derivePlayRules(puzzle, play);
 const name = profile.name ?? null;
-// A player sees the top level's result on every board (decision 70).
-const { stars, ...result } = getBoardResult(slug!, progress, play);
+const result = getBoardResult(slug!, progress, play);
 const hintAsked = isHintUsed(Astro.request.headers);
 // No hint limit in dev.
 const hintUsed = !isDev && hintAsked;
-const state = getPuzzleState(url, { name, stars }, { ...play, choice: { picked: profile.level, onboardingLevel: puzzle.onboardingLevel } });
+const state = getPuzzleState(url, { name }, { ...play, choice: { picked: profile.level, onboardingLevel: puzzle.onboardingLevel } });
 
 const back = getBackLink(isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle));
 
@@ -160,7 +153,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
     </PuzzleRoot>
   </Main>
 
-  {state.kind === "name" && <NameDialog slug={slug!} id={crypto.randomUUID()} flash={play.flash} level={play.level} moves={play.moves} backHref={back.href} />}
+  {state.kind === "name" && <NameDialog puzzle={puzzle} slug={slug!} id={crypto.randomUUID()} flash={play.flash} level={play.level} moves={play.moves} backHref={back.href} />}
 
   {state.kind === "pick" && (
     <LevelDialog
@@ -188,14 +181,16 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
     <CelebrationDialog
       slug={slug!}
       href={boardUrl.href}
-      stars={state.stars}
+      puzzle={puzzle}
+      moves={play.moves}
+      isPioneer={state.isPioneer}
       isPerfect={play.moves.length === minMoves}
       flash={play.flash}
       level={play.level}
       action={celebrationAction}
       nextHref={nextHref}
       isRated={progress.rated.includes(slug!)}
-      save={state.save ? { id: crypto.randomUUID(), name: name!, moves: play.moves } : undefined}
+      save={state.save ? { id: crypto.randomUUID(), name: name! } : undefined}
     />
   )}
 </Layout>

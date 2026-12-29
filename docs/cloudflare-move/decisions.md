@@ -669,6 +669,8 @@ design in [design.md](design.md).
 - **Why:** the solver spike. `game/solver.ts` is already compact; phones are
   limited by speed, not memory, and neither alternative changes which positions
   get a hint. Phone figures are estimates until Kasper measures on a real phone.
+- **Revised by [entry 90](#90-a-hint-searches-longer-on-phones):** a hint gets
+  2M states on phones and 5 s. The editor was built with 500k on phones, not 1M.
 - **Revised by [entry 51](#51-big-boards-may-fail-hints):** no phone
   measurement. The figures stay estimates; the ~1.5 s stop is the guard.
 - **Amended 2026-12-26:** offline has no budget of its own. The search runs in
@@ -1347,8 +1349,9 @@ design in [design.md](design.md).
   cookie at two bytes per puzzle and the pages as they are.
 - **Amended 2026-12-25:** the level is stored but not shown, on the board or on
   cards, until a design works (levels.md, Non-goals).
-- **Amended by [74](#74-stars-reward-the-harder-levels):** a puzzle's best stars
-  count, not the highest level's, with the moves of the solve that earned them.
+- **Superseded in part by [74](#74-stars-reward-the-harder-levels):** a puzzle's
+  best stars count, not the highest level's, with the moves of the solve that
+  earned them.
 - **Amended by [76](#76-the-level-is-a-rolling-preference):** the board names
   the level on a button that switches it. Cards still don't.
 
@@ -1742,3 +1745,29 @@ design in [design.md](design.md).
   settles where a solve counts when two levels share a board
   ([87](#87-solutions-name-the-levels-that-share-a-board)).
 - **Accepted cost:** easy and medium players have no list of their own to top.
+
+## 90. A hint searches longer on phones
+
+- **Date:** 2026-12-29
+- **Decision:** a hint's search gets 2M states on phones (was 500k), 3M on
+  desktop, and 5 s on both (was 1.5 s). The editor keeps its limits. Revises
+  [entry 42](#42-the-solver-stays-typescript-with-device-sized-budgets).
+- **Alternatives:** 3M on phones (finds 36 more of 501 failed positions, peaks
+  near 170 MB); telling a player off the optimal path to undo.
+- **Why:** Kasper asked for a longer search over the undo copy. Of the 501
+  positions one wrong move in that 500k states missed, 2M finds 395 and peaks
+  near 100 MB.
+
+## 91. "Solved!" shows the solve just made
+
+- **Date:** 2026-12-29
+- **Decision:** the "Solved!" dialog, and the name form before it, show the
+  stars of the solve just made, worked out from the URL's level and moves: the
+  same with and without JS, offline, after a reload and before a save. Pioneer
+  is not one of them: it has its own icon beside them, shown where the landing
+  after a save says so (`?pioneer=1`). It is cosmetic, so a typed URL may lie. A
+  repeat of a path under a new solve earns nothing new and shows no pioneer.
+  Cards, the board button and the profile keep the puzzle's best.
+- **Alternatives:** the puzzle's best stars, from the progress cookie.
+- **Why:** Kasper: the dialog is about what you just did, and being first is a
+  pioneer thing, not a stars thing.

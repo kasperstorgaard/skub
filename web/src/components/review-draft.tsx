@@ -16,12 +16,7 @@ export function ReviewDraft({ puzzle }: { puzzle: Puzzle }) {
   return (
     <form method="post" action="/candidates/review">
       <input type="hidden" name="markdown" value={markdown ?? ""} />
-      <button
-        type="submit"
-        className="btn"
-        data-variant="quiet"
-        disabled={markdown == null}
-      >
+      <button type="submit" className="btn" disabled={markdown == null}>
         <Icon icon={Star} /> Review
       </button>
     </form>

@@ -34,7 +34,7 @@ import {
 import { solveInWorker, SolveFailed } from "@/lib/solver-client.ts";
 import { submitForm } from "@/lib/submit-form.ts";
 
-// How long the searching state holds. The solver answers faster, so it's
+// How long the searching state holds at least. Most solves answer faster, so it's
 // reading time for a state that would otherwise flash past. Coupled to the
 // searching copy, which is written for a pause this long: change both or neither.
 const MIN_THINK_MS = 3000;

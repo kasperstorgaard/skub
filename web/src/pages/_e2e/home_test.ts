@@ -84,6 +84,33 @@ test("a player who solved the starter puzzle is offered a quick one", async ({
   await expect(home.quickPuzzleLink).toBeVisible();
 });
 
+test("Shuffle shows a different random puzzle", async ({ page, context }) => {
+  const user = await seedUser({
+    name: uniqueName("e2eshu"),
+    tutorialDone: true,
+  });
+  await addUserCookie(context, user.id);
+  // Past the starter puzzles, so the second card is a random one
+  const [slug] = await getReleasedPuzzleSlugs();
+  await seedSolution({
+    puzzleSlug: slug,
+    userId: user.id,
+    name: user.name,
+    moves: await getPuzzleSolution(slug),
+  });
+
+  const home = new HomePage(page);
+  await home.goto();
+  const first = await home.randomPuzzleLink.getAttribute("href");
+
+  await home.shuffleLink.click();
+
+  await expect(home.randomPuzzleLink).toHaveAttribute(
+    "href",
+    new RegExp(`^/puzzles/(?!${first!.split("/").pop()}$)[^/]+$`),
+  );
+});
+
 test("the stats show the streak after solving several dailies", async ({
   page,
   context,

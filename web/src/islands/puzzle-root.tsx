@@ -300,7 +300,10 @@ function useMoveAnimations(
   };
 }
 
-type AutosaveProps = Pick<PuzzleRootProps, "slug" | "name" | "keepsSolves">;
+type AutosaveProps = Pick<
+  PuzzleRootProps,
+  "slug" | "puzzle" | "name" | "keepsSolves"
+>;
 
 /** Waits for the slide and the ripple to play out, unless motion is reduced. */
 function waitForRipple({ destination }: Board) {
@@ -320,10 +323,11 @@ function waitForRipple({ destination }: Board) {
  * solve stays in place, and its dialog is returned.
  */
 function useAutosave(
-  { solved, moves, flash, level, board }: PlayState,
-  { slug, name, keepsSolves }: AutosaveProps,
+  play: PlayState,
+  { slug, puzzle, name, keepsSolves }: AutosaveProps,
   isPreview = false, // a draft is never saved, nor reloaded
 ) {
+  const { solved, moves, board } = play;
   const [offlineDialog, setOfflineDialog] = useState<VNode>();
   const wasSolved = useRef(solved);
   useEffect(() => {
@@ -341,21 +345,19 @@ function useAutosave(
       location.replace(href);
     };
 
+    const solve = { ...play, puzzle, slug };
     const save = async () => {
       // No name yet: the server answers with the name form.
       if (!name) return land(location.href);
 
       try {
         const form = getSolveForm({ id: crypto.randomUUID(), name, moves });
-        const result = await submitForm(
-          getSolvePostHref({ slug, flash, level }),
-          form,
-          { queue: keepsSolves },
-        );
+        const result = await submitForm(getSolvePostHref(solve), form, {
+          queue: keepsSolves,
+        });
         if (result.kind === "landed") return await land(result.href);
 
         await rippled;
-        const solve = { slug, moves, flash, level };
         setOfflineDialog(await showQueued(solve, result.answered));
       } catch {
         // Unrecorded, the celebration offers to save it.

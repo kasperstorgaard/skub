@@ -1,5 +1,5 @@
 import { getMovesLeft, type Level } from "@/game/levels.ts";
-import type { Puzzle } from "@/game/types.ts";
+import type { Move, Puzzle } from "@/game/types.ts";
 
 /**
  * What a solution can score, one point per kind, three at most: solve, plus
@@ -32,7 +32,7 @@ export const emptyUserScore: UserScore = {
 };
 
 /** How far past a level's moves left a new path still earns first. */
-export const FIRST_MAX_EXTRA_MOVES = 2;
+export const FIRST_MAX_EXTRA_MOVES = 1;
 
 /**
  * The kinds a solve scores at a level, earned or not. Perfect is solving in
@@ -56,6 +56,41 @@ export function getSolveScore(
 }
 
 /**
+ * One solve's own stars, as its URL tells them: the level (none in Flash) and
+ * the moves played after its start. A new path is the server's to say.
+ */
+export function getUrlStars(
+  puzzle: Pick<Puzzle, "minMoves">,
+  {
+    moves,
+    level,
+    flash,
+  }: { moves: Move[]; level: Level | null; flash: boolean },
+): ScoreKind[] {
+  return getSolveScore(puzzle, level ?? "hard", {
+    moves: moves.length,
+    isNewPath: false,
+    flash,
+  });
+}
+
+/**
+ * The stars the old app gave a solve, at the puzzle's own level. Written out,
+ * first up to two moves over: past stars stay as earned.
+ */
+export function getImportedScore(
+  puzzle: Pick<Puzzle, "minMoves">,
+  solve: { moves: number; isFirst: boolean; flash: boolean },
+): ScoreKind[] {
+  if (solve.flash) return ["flash"];
+
+  const kinds: ScoreKind[] = ["solve"];
+  if (solve.moves <= puzzle.minMoves) kinds.push("perfect");
+  if (solve.isFirst && solve.moves <= puzzle.minMoves + 2) kinds.push("first");
+  return kinds;
+}
+
+/**
  * How a solution's kinds compare: more is better, Flash ranks below a solve,
  * and on as many stars first wins, as on the highscore.
  */
@@ -65,15 +100,6 @@ export function getScoreRank(kinds: ScoreKind[]): number {
     (kinds.includes("flash") ? 0.5 : 0) +
     (kinds.includes("first") ? 0.25 : 0)
   );
-}
-
-/** The better of two solutions' kinds, in display order; the earlier on a tie. */
-export function withEarned(
-  earned: ScoreKind[],
-  kinds: ScoreKind[],
-): ScoreKind[] {
-  const best = getScoreRank(kinds) > getScoreRank(earned) ? kinds : earned;
-  return SCORE_KINDS.filter((kind) => best.includes(kind));
 }
 
 /**

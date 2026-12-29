@@ -51,26 +51,11 @@ test("a redelivered solve projection changes nothing", () => {
   assertEquals(result, { count: 1 });
 });
 
-test("an older solve arriving late doesn't lower the best stars", () => {
+test("the cookie rebuild read gives the fewest moves of each set of stars", () => {
   const db = new Database(":memory:");
   migratePlayer((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
   }));
-  projectSolve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
-      id: "s2",
-      slug: "a",
-      moveCount: 4,
-      flash: false,
-      level: "medium",
-      stars: ["solve", "perfect"],
-      at: 2,
-    },
-  );
-
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -85,12 +70,27 @@ test("an older solve arriving late doesn't lower the best stars", () => {
       at: 1,
     },
   );
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      slug: "a",
+      moveCount: 5,
+      flash: false,
+      level: "medium",
+      stars: ["solve"],
+      at: 2,
+    },
+  );
 
   const result = readProgress((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
-  })).stars;
+  })).solves;
+
   assertEquals(result, [
-    { slug: "a", level: "medium", kinds: ["solve", "perfect"] },
+    { slug: "a", level: "medium", moves: 5, kinds: ["solve"] },
   ]);
 });
 
@@ -286,13 +286,10 @@ test("the cookie rebuild read returns the projected progress", () => {
   }));
 
   assertEquals(result, {
-    best: [
-      { slug: "a", level: null, moves: 11 },
-      { slug: "a", level: "medium", moves: 7 },
-    ],
-    stars: [
-      { slug: "a", level: "medium", kinds: ["solve", "perfect"] },
-      { slug: "a", level: null, kinds: ["solve"] },
+    solves: [
+      { slug: "a", level: null, moves: 11, kinds: ["solve"] },
+      { slug: "a", level: "medium", moves: 9, kinds: ["solve"] },
+      { slug: "a", level: "medium", moves: 7, kinds: ["solve", "perfect"] },
     ],
     flash: ["a"],
     rated: ["a"],

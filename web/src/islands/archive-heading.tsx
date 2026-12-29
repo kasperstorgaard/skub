@@ -137,7 +137,6 @@ function MonthLink({ month, direction, onClick }: MonthLinkProps) {
       href={`?date=${month.date}#${month.date}`}
       aria-label={`${isPrevious ? "Previous" : "Next"} month, ${month.name}`}
       className="btn"
-      data-variant="quiet"
       onClick={(event) => onClick(event, month)}
     >
       {isPrevious && <Icon icon={CaretLeft} />}

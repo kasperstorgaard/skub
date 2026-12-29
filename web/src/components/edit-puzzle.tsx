@@ -7,7 +7,7 @@ export function EditPuzzle({ slug }: { slug: string }) {
   return (
     <Cta kind="secondary">
       <form method="post" action={`/puzzles/${slug}/clone`}>
-        <button type="submit" className="btn" data-variant="quiet">
+        <button type="submit" className="btn">
           <Icon icon={PencilSimple} /> Edit
         </button>
       </form>

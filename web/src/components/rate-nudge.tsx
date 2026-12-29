@@ -14,11 +14,7 @@ export function RateNudge({ href }: Props) {
     <Cta kind="secondary">
       <p className="min-w-[16ch] text-center leading-snug">How was it?</p>
 
-      <a
-        href={getFeedbackHref(href, "ask", "nudge")}
-        className="btn"
-        data-variant="quiet"
-      >
+      <a href={getFeedbackHref(href, "ask", "nudge")} className="btn">
         <Icon icon={ChatCircleDots} /> Rate it
       </a>
     </Cta>

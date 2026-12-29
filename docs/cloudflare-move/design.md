@@ -182,8 +182,9 @@ and the [spike](spikes/entity-dos.md).
   never `INSERT OR IGNORE`, which swallows NOT NULL violations), flagged for the
   outbox, and arm the alarm (no awaited `getAlarm` first). The claim is decided
   once and stored on the row, never recomputed: the `first` star is an event the
-  player saw. Stars are 0/1 columns plus a comparable `rank`; bits exist only in
-  the cookie. The store exposes the solve only as that operation.
+  player saw. A new path earns it within 1 move of the level's moves left. Stars
+  are 0/1 columns plus a comparable `rank`; bits exist only in the cookie. The
+  store exposes the solve only as that operation.
 - **Projections** into the PlayerDO and HighscoreDO are idempotent on the
   solution id and monotonic (max, recomputed sums, upserts that only rise),
   never increments, so redelivery and reordering are harmless. A rating adds its
@@ -201,14 +202,14 @@ and the [spike](spikes/entity-dos.md).
   the drain. The progress-cookie rebuild (middleware, when the cookie is missing
   or fails verification, or a resync is due) reads the PlayerDO projection; lag
   is acceptable there, as a resync merges it into the cookie. The cookie holds
-  each puzzle's highest level solved and the stars at it (a Flash star has no
-  level), and the best moves played at every level solved; a solve stored with
-  no level counts at the puzzle's authored level. Progress-cookie writes merge
-  with the incoming cookie: a higher level replaces a puzzle's result, the same
-  level takes the fewer moves and the better solution's stars, a lower level
-  only its own best; rated puzzles are a union. No GET mints or reads a store
-  object for a new visitor ([rule 4](rules.md)); "no record yet" lives in the
-  cookie.
+  each puzzle's result, the stars and moves of the solve with the most stars at
+  any level (a Flash star has no moves), and the best moves played at every
+  level solved; a solve stored with no level counts at the puzzle's authored
+  level. Progress-cookie writes merge with the incoming cookie: a solve with
+  more stars replaces a puzzle's result, on equal stars the one with fewer moves
+  (then the pioneer one), and every solve keeps its level's best; rated puzzles
+  are a union. No GET mints or reads a store object for a new visitor
+  ([rule 4](rules.md)); "no record yet" lives in the cookie.
 - **Cross-object changes** (a first name onto earlier solves, login merge) are
   outbox fan-outs from the PlayerDO to PuzzleDO rows and the HighscoreDO, not
   only the PlayerDO. Login merge is this design's clearest extra cost against
@@ -337,7 +338,8 @@ The client and server never diverge on what a request means or where it lands
 5. **JS changes presentation, not outcome.** A JS path may show a pending state
    or animate, but it ends on the same URL and the same page as the no-JS path.
    A difference is a bug. The `mobile` and `desktop-nojs` e2e matrix covers it
-   ([rule 2](rules.md)).
+   ([rule 2](rules.md)). Home's Shuffle swaps server-rendered HTML in place, so
+   anything on a page that depends on the address has to be swapped with it.
 6. **A page's sub-state is a pure function of the URL and player state:**
    `getPuzzleState(url, player)` in `game/`, a state machine, not a dialog
    router ([rule 5](rules.md)). A param holds only what can't be derived.
@@ -360,8 +362,10 @@ The client and server never diverge on what a request means or where it lands
    render time, never baked into the redirect. The service worker doesn't
    compute redirects; this stays good practice for the server.
 
-- **Celebration stars** come from the progress cookie on the next render, not
-  from redirect params.
+- **"Solved!" shows this solve's stars,** worked out from the URL's level and
+  moves, never the puzzle's best from the progress cookie. Only pioneer comes
+  from the redirect (`?pioneer=1`), as the store alone knows it
+  ([decision 91](decisions.md#91-solved-shows-the-solve-just-made)).
 - **Moves don't navigate** (see [framework](#framework-and-rendering)).
 
 ## Offline
@@ -554,14 +558,14 @@ lint).
 
 ### Offline solution dialog
 
-The offline solution dialog shows no computed stars, only placeholders, and
-"Saved on this device". The placeholder stars are dashed outlines or question
-marks; the final look is decided in the build. Call to action: "Next puzzle", no
-"See solutions". "Next puzzle" is picked as the offline dialog's puzzle is;
-without one it isn't shown. Every solve is posted, a repeated one too, as
-online: the server decides what is new. A player without a name gets the name
-form; the name is queued with the solve and replayed in order. Until it is sent,
-the offline puzzle page uses the first waiting name as the player's.
+The offline solution dialog shows the solve's stars, worked out on the device as
+online, no pioneer until the solve is sent, and "Saved on this device". Call to
+action: "Next puzzle", no "See solutions". "Next puzzle" is picked as the
+offline dialog's puzzle is; without one it isn't shown. Every solve is posted, a
+repeated one too, as online: the server decides what is new. A player without a
+name gets the name form; the name is queued with the solve and replayed in
+order. Until it is sent, the offline puzzle page uses the first waiting name as
+the player's.
 
 The open dialog follows its own solve: whichever tab sends the queue tells the
 open pages what was answered. Once the server has taken it, the page loads its
@@ -646,16 +650,21 @@ was.
 Budgets, lower on low-end devices. Positions over the budget say "No hint
 available from here":
 
-| Use             | States | Cost                                                                                    |
-| --------------- | ------ | --------------------------------------------------------------------------------------- |
-| Hint, phone     | 500k   | ~0.6–1 s, ~40 MB on a phone; covers ~93% of start and off-track positions, all mid-game |
-| Hint, desktop   | 3M     | ~1.5–2 s, ~165 MB; ~99%                                                                 |
-| Editor, desktop | 3M     | ~1.5 s, ~160 MB                                                                         |
-| Editor, phone   | 1M     | ~70 MB                                                                                  |
+| Use             | States | Cost                                                                |
+| --------------- | ------ | ------------------------------------------------------------------- |
+| Hint, phone     | 2M     | ~1.5 s on a desktop core, a few times that on a phone; ~100 MB peak |
+| Hint, desktop   | 3M     | up to ~4 s; ~170 MB peak                                            |
+| Editor, desktop | 3M     | ~1.5 s, ~160 MB                                                     |
+| Editor, phone   | 500k   | ~40 MB                                                              |
 
-The server's no-JS budget is under Hint controls without JS above. The page also
-stops the worker after ~1.5 s, so slow devices give up on time rather than state
-count. The old 7M hint budget is dropped.
+The server's no-JS budget is under Hint controls without JS above. A hint's
+Worker is stopped after 5 s, so slow devices give up on time rather than state
+count. A hint shows after 3 s at the earliest; "No hint from here" can show
+sooner. The editor waits 60 s. The old 7M hint budget is dropped.
+
+With one wrong first move on a board of 7 moves or more, about 2% of positions
+are over the phone's state limit; a slow phone that hits 5 s first misses more
+([decision 90](decisions.md#90-a-hint-searches-longer-on-phones)).
 
 - **Big boards may fail.** The state key is exact only up to 8 pieces: Ulf (28
   pieces) hits the time stop and Nis (15) may get an approximate hint. Accepted
