@@ -1,7 +1,9 @@
 import { clsx } from "clsx/lite";
 
+import { EditorSolutionToggle } from "@/components/editor-solution-toggle.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { Warning } from "@/components/icons/warning.ts";
+import { KeyHint } from "@/components/key-hint.tsx";
 import type { SolveState } from "@/game/solver.ts";
 
 type SolutionBadgeProps = {
@@ -9,6 +11,9 @@ type SolutionBadgeProps = {
   minMoves: number;
   /** Where the solve is, if one is waiting, running or has failed. */
   state?: SolveState;
+  /** The count doubles as the switch for the solution overlay. */
+  showSolution: boolean;
+  onShowSolution: (show: boolean) => void;
   className?: string;
 };
 
@@ -16,6 +21,8 @@ type SolutionBadgeProps = {
 export function SolutionBadge({
   minMoves,
   state,
+  showSolution,
+  onShowSolution,
   className,
 }: SolutionBadgeProps) {
   const unsolved = isUnsolved(state);
@@ -23,30 +30,35 @@ export function SolutionBadge({
   const busy = state?.type === "waiting" || state?.type === "solving";
 
   return (
-    <span
-      className={clsx(
-        "difficulty-badge flex items-stretch overflow-hidden leading-loose",
-        "border-2 border-link rounded-2 tracking-wider",
-        "text-3 lg:text-2",
-        className,
-      )}
-    >
+    <div className={clsx("flex flex-col gap-1", className)}>
+      <KeyHint above>Shift</KeyHint>
+
       <span
         className={clsx(
-          "flex items-center justify-center h-[2em] min-w-[2em] px-2 bg-surface-3",
-          busy && "tabular-nums animate-blink",
+          "difficulty-badge flex items-stretch overflow-hidden leading-loose",
+          "border-2 border-link rounded-2 tracking-wider",
+          "text-3 lg:text-2",
         )}
-        role="status"
-        aria-label={getTitle(state)}
-        title={getTitle(state)}
       >
-        {error && <Icon icon={Warning} />}
-        {unsolved && "∅"}
-        {state?.type === "waiting" && "…"}
-        {state?.type === "solving" && (state.depth || "…")}
-        {!state && (minMoves || "—")}
+        <EditorSolutionToggle on={showSolution} onChange={onShowSolution}>
+          <span
+            className={clsx(
+              "flex items-center justify-center size-full",
+              busy && "tabular-nums animate-blink",
+            )}
+            role="status"
+            aria-label={getTitle(state)}
+            title={getTitle(state)}
+          >
+            {error && <Icon icon={Warning} />}
+            {unsolved && "∅"}
+            {state?.type === "waiting" && "…"}
+            {state?.type === "solving" && (state.depth || "…")}
+            {!state && (minMoves || "—")}
+          </span>
+        </EditorSolutionToggle>
       </span>
-    </span>
+    </div>
   );
 }
 
