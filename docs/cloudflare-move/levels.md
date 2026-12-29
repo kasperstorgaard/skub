@@ -259,9 +259,9 @@ difference), and design.md and rollout.md where it changes what they say.
     player changes level by opening the puzzle again (until
     [A rolling level](#a-rolling-level), decision 76). Landed. `?variant=flash`,
     the import leaves stored Flash solves out (decision 95); the Flash-to-level
-    mapping (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller,
-    so item 10 brings the mapper back: it redirects `?variant=flash` to its
-    level. About 4.
+    mapping (`getFlashLevel`, `getOfferedFlashLevel`) stays only for the puzzle
+    page's `?variant=flash` redirect, until promotion stops making `flashStart`.
+    About 4.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. Landed. About 8.
 14. **Hard mode on the profile page.** The switch. Landed. About 4.
