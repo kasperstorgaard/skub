@@ -22,7 +22,7 @@ import { puzzleMigrations } from "@/db/puzzle-store.ts";
 import * as registry from "@/db/registry-store.ts";
 import { registryMigrations } from "@/db/registry-store.ts";
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
-import { fromStarFlags } from "@/db/stars.ts";
+import { fromStarCount } from "@/db/stars.ts";
 import * as store from "@/db/store.ts";
 import { getSolveLevel, type Level } from "@/game/levels.ts";
 import type { StoredProgress } from "@/game/progress.ts";
@@ -609,11 +609,9 @@ async function deliverSolution(
   const slug = ctx.id.name;
   if (slug === undefined) throw new Error("a PuzzleDO is reached by slug");
   const playerId = String(row.player_id);
-  const score = fromStarFlags({
-    solve: Number(row.solve),
-    perfect: Number(row.perfect),
-    first: Number(row.first),
-    flash: Number(row.flash),
+  const score = fromStarCount({
+    stars: Number(row.stars),
+    pioneer: Number(row.pioneer),
   });
 
   const level = row.level === null ? null : (String(row.level) as Level);

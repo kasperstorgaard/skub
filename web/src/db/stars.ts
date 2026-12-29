@@ -31,3 +31,17 @@ export function fromStarFlags(flags: StarColumns): Score {
 export function toStarRank(score: Score): number {
   return getScoreRank(score) * 4;
 }
+
+/** A row's star count beside its pioneer flag. */
+export type StarCount = { stars: number; pioneer: number };
+
+/** The score as a stored count. */
+export function toStarCount(score: Score): StarCount {
+  return { stars: score.stars.length, pioneer: score.pioneer ? 1 : 0 };
+}
+
+/** A stored count as a score: one star is a solve, two add perfect. */
+export function fromStarCount(row: StarCount): Score {
+  const kinds: Score["stars"] = ["solve", "perfect"];
+  return { stars: kinds.slice(0, row.stars), pioneer: row.pioneer === 1 };
+}
