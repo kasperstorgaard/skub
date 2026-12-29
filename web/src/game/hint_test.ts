@@ -306,3 +306,49 @@ test("getStartHint() leaves Flash to the search", () => {
 
   assertEquals(result, undefined);
 });
+
+test("getStartHint() follows a move played past the level's own start", () => {
+  const result = getStartHint(
+    {
+      minMoves: 9,
+      mediumStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+        [
+          { x: 7, y: 0 },
+          { x: 7, y: 7 },
+        ],
+        [
+          { x: 7, y: 7 },
+          { x: 0, y: 7 },
+        ],
+      ],
+    },
+    {
+      moves: [
+        [
+          { x: 7, y: 0 },
+          { x: 7, y: 7 },
+        ],
+      ],
+      flash: false,
+      level: "medium",
+    },
+  );
+
+  assertEquals(result, {
+    move: [
+      { x: 7, y: 7 },
+      { x: 0, y: 7 },
+    ],
+    left: 7,
+  });
+});
