@@ -26,9 +26,12 @@ PR finishes only part of an item, trim the item to what is left.
     move of perfect. The first X players on a path earn it. X is set by hand (a
     plain Cloudflare variable, decision 69), starting at 1, so today it is still
     unique. Judged once, when the solve is stored, and never taken back. Worth
-    50 points on that level's weekly and all-time boards. Its icon is Phosphor's
-    `path`, redrawn as a stroke so it draws in (`stroke-dashoffset`, CSS only,
-    after the stars land; drawn at once under reduced motion).
+    50 points. Its icon is Phosphor's `path`, redrawn as a stroke so it draws in
+    (`stroke-dashoffset`, CSS only, after the stars land; drawn at once under
+    reduced motion).
+  - **One high score for every level** (decision 89): a puzzle counts once per
+    player, at the level that gives the most points, up to 200 at the top level,
+    150 on a medium below it and 100 on an easy below it.
   - **Past stars stay as earned,** except that an old pioneer star becomes the
     icon; new solves use the new rule.
 
