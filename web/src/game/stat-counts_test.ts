@@ -79,3 +79,12 @@ test("getCountUps() counts many steps faster", () => {
 
   assertEquals(result, { stars: { from: 2, delay: 400, duration: 1200 } });
 });
+
+test("getStatCounts() counts a three-star puzzle as three stars", () => {
+  const result = getStatCounts(
+    { currentStreak: 0 },
+    { solve: 1, perfect: 2, first: 0 },
+  );
+
+  assertEquals(result.stars, 3);
+});

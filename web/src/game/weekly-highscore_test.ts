@@ -161,3 +161,18 @@ test("mergeWeeklyHighscore() keeps a name from a level that doesn't count", () =
 
   assertEquals(result[0].name, "Ann");
 });
+
+test("mergeWeeklyHighscore() counts a three-star solve's stars past the first as perfect", () => {
+  const result = mergeWeeklyHighscore([
+    [
+      {
+        playerId: "a",
+        name: "Ann",
+        level: "hard",
+        score: { stars: 3, pioneer: true },
+      },
+    ],
+  ]);
+
+  assertEquals(result[0].userScore, { solve: 1, perfect: 2, first: 1 });
+});

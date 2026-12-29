@@ -30,47 +30,47 @@ test("getSolveScore() gives a long solve on a known path just solve", () => {
   );
 });
 
-test("getSolveScore() gives a minimum-moves solve perfect on top of solve", () => {
+test("getSolveScore() gives a minimum-moves solve at the top level three stars", () => {
   assertEquals(
     getSolveScore(puzzle, "medium", {
       moves: 7,
       isNewPath: false,
       flash: false,
     }),
-    { stars: 2, pioneer: false },
+    { stars: 3, pioneer: false },
   );
 });
 
-test("getSolveScore() gives a new path one move past minimum first", () => {
+test("getSolveScore() gives a new path one move past minimum two stars and first", () => {
   assertEquals(
     getSolveScore(puzzle, "medium", {
       moves: 8,
       isNewPath: true,
       flash: false,
     }),
-    { stars: 1, pioneer: true },
+    { stars: 2, pioneer: true },
   );
 });
 
-test("getSolveScore() gives a new path two moves past minimum just solve", () => {
+test("getSolveScore() gives a new path two moves past minimum two stars", () => {
   assertEquals(
     getSolveScore(puzzle, "medium", {
       moves: 9,
       isNewPath: true,
       flash: false,
     }),
-    { stars: 1, pioneer: false },
+    { stars: 2, pioneer: false },
   );
 });
 
-test("getSolveScore() gives the first perfect solve of a puzzle all three", () => {
+test("getSolveScore() gives the first perfect solve of a puzzle three stars and first", () => {
   assertEquals(
     getSolveScore(puzzle, "medium", {
       moves: 7,
       isNewPath: true,
       flash: false,
     }),
-    { stars: 2, pioneer: true },
+    { stars: 3, pioneer: true },
   );
 });
 
@@ -105,14 +105,14 @@ test("getSolveScore() gives a perfect easy solve of a 7-move puzzle just solve",
   assertEquals(result, { stars: 1, pioneer: false });
 });
 
-test("getSolveScore() gives a perfect easy solve of a 5-move puzzle perfect on top of solve", () => {
+test("getSolveScore() gives a perfect easy solve of a 5-move puzzle three stars", () => {
   const result = getSolveScore({ minMoves: 5 }, "easy", {
     moves: 5,
     isNewPath: false,
     flash: false,
   });
 
-  assertEquals(result, { stars: 2, pioneer: false });
+  assertEquals(result, { stars: 3, pioneer: false });
 });
 
 test("getSolveScore() gives a near-perfect new path on easy below the top solve and first", () => {
@@ -174,7 +174,7 @@ test("getImportedScore() keeps the first of a solve two moves past minimum", () 
   assertEquals(result, { stars: 1, pioneer: true });
 });
 
-test("getUrlStars() gives a shortest solve on the URL's level perfect", () => {
+test("getUrlStars() gives a shortest solve on a level above the puzzle's top three stars", () => {
   const result = getUrlStars(
     { minMoves: 1 },
     {
@@ -188,7 +188,7 @@ test("getUrlStars() gives a shortest solve on the URL's level perfect", () => {
     },
   );
 
-  assertEquals(result, { stars: 2, pioneer: false });
+  assertEquals(result, { stars: 3, pioneer: false });
 });
 
 test("getTotalScore() gives 50 points a star", () => {
@@ -310,4 +310,104 @@ test("decodeScore() reads the first bit as a pioneer beside the stars", () => {
   const result = decodeScore(5);
 
   assertEquals(result, { stars: 1, pioneer: true });
+});
+
+test("getSolveScore() gives a perfect hard solve three stars", () => {
+  const result = getSolveScore({ minMoves: 10 }, "hard", {
+    moves: 10,
+    isNewPath: false,
+    flash: false,
+  });
+
+  assertEquals(result, { stars: 3, pioneer: false });
+});
+
+test("getSolveScore() gives a hard solve one move past minimum two stars", () => {
+  const result = getSolveScore({ minMoves: 10 }, "hard", {
+    moves: 11,
+    isNewPath: false,
+    flash: false,
+  });
+
+  assertEquals(result, { stars: 2, pioneer: false });
+});
+
+test("getSolveScore() gives a hard solve two moves past minimum two stars", () => {
+  const result = getSolveScore({ minMoves: 10 }, "hard", {
+    moves: 12,
+    isNewPath: false,
+    flash: false,
+  });
+
+  assertEquals(result, { stars: 2, pioneer: false });
+});
+
+test("getSolveScore() gives a hard solve three moves past minimum one star", () => {
+  const result = getSolveScore({ minMoves: 10 }, "hard", {
+    moves: 13,
+    isNewPath: false,
+    flash: false,
+  });
+
+  assertEquals(result, { stars: 1, pioneer: false });
+});
+
+test("getSolveScore() gives a perfect medium solve below the top two stars", () => {
+  const result = getSolveScore({ minMoves: 10 }, "medium", {
+    moves: 8,
+    isNewPath: false,
+    flash: false,
+  });
+
+  assertEquals(result, { stars: 2, pioneer: false });
+});
+
+test("getSolveScore() gives a medium solve below the top one move over one star", () => {
+  const result = getSolveScore({ minMoves: 10 }, "medium", {
+    moves: 9,
+    isNewPath: false,
+    flash: false,
+  });
+
+  assertEquals(result, { stars: 1, pioneer: false });
+});
+
+test("decodeScore() reads back three stars", () => {
+  const result = decodeScore(encodeScore({ stars: 3, pioneer: false }));
+
+  assertEquals(result, { stars: 3, pioneer: false });
+});
+
+test("decodeScore() reads back three stars with a pioneer", () => {
+  const result = decodeScore(encodeScore({ stars: 3, pioneer: true }));
+
+  assertEquals(result, { stars: 3, pioneer: true });
+});
+
+test("decodeScore() reads an old two-star byte as two stars", () => {
+  const result = decodeScore(3);
+
+  assertEquals(result, { stars: 2, pioneer: false });
+});
+
+test("decodeScore() reads an old two-star pioneer byte as two stars and a pioneer", () => {
+  const result = decodeScore(7);
+
+  assertEquals(result, { stars: 2, pioneer: true });
+});
+
+test("getProgressScore() counts the stars past the first as perfect", () => {
+  const result = getProgressScore({
+    boxy: { stars: 3, pioneer: false },
+  });
+
+  assertEquals(result, { solve: 1, perfect: 2, first: 0 });
+});
+
+test("getTotalScore() gives a three-star pioneer solve 200 points", () => {
+  const result = getTotalScore(
+    getProgressScore({ boxy: { stars: 3, pioneer: true } }),
+  );
+
+  assertEquals(result, 200);
 });

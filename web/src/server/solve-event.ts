@@ -3,7 +3,7 @@ import type { Level } from "@/game/levels.ts";
 import type { Score } from "@/game/score.ts";
 import type { Puzzle } from "@/game/types.ts";
 
-const STAR_NAMES = ["solve", "perfect"];
+const STAR_NAMES = ["solve", "perfect", "perfect"];
 
 /** The `puzzle_solved` properties: moves and minimum are the played level's. */
 export function getPuzzleSolvedProperties(
