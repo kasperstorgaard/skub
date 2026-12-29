@@ -26,7 +26,7 @@ declare namespace Cloudflare {
     RESEND_API_KEY?: string;
     /** Worker secret, production only: where feedback is emailed. */
     SUBMISSIONS_EMAIL?: string;
-    /** Build variable, production only: PostHog's public project key; unset, analytics is off. */
+    /** Build variable, previews and production: PostHog's public project key; unset, analytics is off. */
     POSTHOG_API_KEY?: string;
   }
 }

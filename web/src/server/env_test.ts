@@ -128,12 +128,17 @@ test("production reads the PostHog key", () => {
   assertEquals(result.posthogApiKey, "phc_x");
 });
 
-test("previews drop the PostHog key", () => {
+test("previews read the PostHog key", () => {
   const result = resolveEnv({
     isDev: false,
     appEnv: "preview",
     cookieSigningKey: "k",
     posthogApiKey: "phc_x",
   });
+  assertEquals(result.posthogApiKey, "phc_x");
+});
+
+test("development drops the PostHog key", () => {
+  const result = resolveEnv({ isDev: true, posthogApiKey: "phc_x" });
   assertEquals(result.posthogApiKey, undefined);
 });

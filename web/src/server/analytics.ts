@@ -17,7 +17,7 @@ export function track(
   properties: Record<string, unknown>,
   consent?: string,
 ): void {
-  const apiKey = readEnv().posthogApiKey;
+  const { posthogApiKey: apiKey, appEnvironment: environment } = readEnv();
   if (!apiKey) return;
 
   const choice = consent ?? getConsentCookie(request.headers);
@@ -30,6 +30,7 @@ export function track(
         event,
         properties: {
           ...properties,
+          environment,
           $current_url: request.url,
           $process_person_profile: accepted,
         },

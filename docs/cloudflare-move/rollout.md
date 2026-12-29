@@ -320,8 +320,8 @@ conventions. Login seeds a session rather than driving Auth0.
 - OTLP tracing.
 - PostHog via `waitUntil`, with the `/ph` proxy kept. Done: `puzzle_solved`,
   `hint_requested` (a new spend only) and `tutorial_completed` (once per player)
-  (`server/analytics.ts`, `POSTHOG_API_KEY` in production). Open: the other
-  events and the proxy.
+  (`server/analytics.ts`, `POSTHOG_API_KEY` in previews and production, events
+  carry `environment`). Open: the other events and the proxy.
 - Auth0 gets `next.skub.app` as an allowed callback.
 
 ### 7. Switch
