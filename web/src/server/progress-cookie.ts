@@ -10,7 +10,8 @@ const PROGRESS_KEY = "progress";
 // Bumping it makes every device rebuild its progress from KV once.
 // 2: solution score beside best moves.
 // 3: best moves and stars per level.
-const PROGRESS_VERSION = 3;
+// 4: a best for each level.
+const PROGRESS_VERSION = 4;
 // 5 years in seconds, same as user_id
 const PROGRESS_DURATION = 60 * 60 * 24 * 365 * 5;
 // Leave headroom under the 4 KB cookie cap; bigger progress stays in KV only.
@@ -51,14 +52,12 @@ export async function getProgressCookie(
 
 /** Signs progress bound to its user, or `null` if it won't fit in a cookie. */
 export async function signProgress(
-  { progress, score, levels, rated }: ProgressCookie,
+  progress: ProgressCookie,
   userId: string,
   { secret, manifest }: Keys,
 ): Promise<string | null> {
   const id = encoder.encode(userId);
-  const body = await deflate(
-    encodeProgress(progress, manifest, { score, levels, rated }),
-  );
+  const body = await deflate(encodeProgress(progress, manifest));
   const payload = new Uint8Array([PROGRESS_VERSION, id.length, ...id, ...body]);
 
   const value = await signBytes(payload, secret);

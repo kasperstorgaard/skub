@@ -8,7 +8,7 @@ import { readEnv } from "@/server/read-env.ts";
 
 // The service worker stores this and serves it for a puzzle page it can't reach.
 const { profile, progress } = Astro.locals.player;
-const { score, levels } = progress;
+const { score, levels, bests } = progress;
 ---
 
 <Layout hideCookieBanner>
@@ -16,7 +16,7 @@ const { score, levels } = progress;
     <OfflinePuzzle
       client:load
       name={profile.name ?? null}
-      progress={{ progress: progress.progress, score, levels }}
+      progress={{ progress: progress.progress, score, levels, bests }}
       tutorialDone={isTutorialDone(profile, progress)}
       today={getTodaysPuzzleNumber()}
       hasHintLimit={readEnv().appEnvironment !== "development"}
