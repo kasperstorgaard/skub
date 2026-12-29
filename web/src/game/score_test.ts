@@ -8,6 +8,7 @@ import {
   getHighscore,
   getHighscoreRank,
   getImportedScore,
+  mergeScores,
   getProgressScore,
   getSolveScore,
   getTotalScore,
@@ -237,4 +238,16 @@ test("getHighscore() ranks a tie on points by firsts", () => {
     highscore.map((entry) => entry.userId),
     ["bo", "ane"],
   );
+});
+
+test("mergeScores keeps the better stars and the pioneer of either", () => {
+  const result = mergeScores(["solve", "first"], ["solve", "perfect"]);
+
+  assertEquals(result, ["solve", "perfect", "first"]);
+});
+
+test("mergeScores gives the same result in either order", () => {
+  const result = mergeScores(["solve", "perfect"], ["solve", "first"]);
+
+  assertEquals(result, ["solve", "perfect", "first"]);
 });

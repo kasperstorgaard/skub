@@ -566,3 +566,30 @@ test("a row stored before pioneer was kept takes a later pioneer", () => {
 
   assertEquals(result, 150);
 });
+
+test("imported pioneer and perfect solves pass the check against the merged expectation", () => {
+  const db = new Database(":memory:");
+  migrateHighscore((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", slug: "ada", level: "hard", stars: ["solve", "first"] },
+  );
+  projectSolve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", slug: "ada", level: "hard", stars: ["solve", "perfect"] },
+  );
+  const result = compareScores(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    [{ playerId: "p1", slug: "ada", kinds: ["solve", "perfect", "first"] }],
+  );
+
+  assertEquals(result, { lower: [], higher: [] });
+});

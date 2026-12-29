@@ -3,6 +3,7 @@ import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
 import { LEVELS, type Level } from "@/game/levels.ts";
 import {
   emptyUserScore,
+  mergeScores,
   SCORE_POINTS,
   type ScoreKind,
   type UserScore,
@@ -141,10 +142,6 @@ export type HighscoreSolve = {
   stars: ScoreKind[];
 };
 
-function withoutFirst(kinds: ScoreKind[]): ScoreKind[] {
-  return kinds.filter((kind) => kind !== "first");
-}
-
 /**
  * Raises the player's best stars on the puzzle at the level, and keeps a
  * pioneer from either solve, then recomputes their total from their bests.
@@ -161,15 +158,7 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
     slug,
   ).toArray();
 
-  const kept = stored ? fromStarFlags(stored) : [];
-  const better =
-    !stored || toStarRank(withoutFirst(stars)) > toStarRank(withoutFirst(kept));
-  const merged = [
-    ...withoutFirst(better ? stars : kept),
-    ...(stars.includes("first") || kept.includes("first")
-      ? (["first"] as const)
-      : []),
-  ];
+  const merged = mergeScores(stored ? fromStarFlags(stored) : [], stars);
   const flags = toStarFlags(merged);
   exec(
     `INSERT OR REPLACE INTO level_best

@@ -468,8 +468,7 @@ export type BestSolve = {
  * Each player's best solve on this puzzle at each level they solved: most
  * stars without pioneer (worth 5 of `rank`), the earlier on a tie, with the
  * pioneer of any solve at that level. `stored` places the solves without a
- * level,
- * Flash ones included. The SQL mirrors `getSolveLevel`.
+ * level, Flash ones included. The SQL mirrors `getSolveLevel`.
  */
 export function listBestSolves(
   exec: Exec,
