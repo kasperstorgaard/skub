@@ -9,7 +9,6 @@ coveragePathIgnorePatterns = [
   "src/game/flash.ts",
   "src/game/formatter.ts",
   "src/game/guides.ts",
-  "src/game/list.ts",
   "src/game/loader.ts",
   "src/game/parser.ts",
   "src/game/recommendation.ts",

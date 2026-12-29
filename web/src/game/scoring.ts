@@ -1,11 +1,9 @@
 import {
   COLS,
-  encodeBoard,
   flipBoard,
   getMoveSlide,
   isPositionSame,
   resolveMoves,
-  rotateBoard,
   ROWS,
   type Slide,
 } from "@/game/board.ts";
@@ -32,96 +30,6 @@ import type {
  * canonicalizes solutions before measuring, so metrics reflect distinct routes
  * rather than the raw, order-transposition-inflated move sequences.
  */
-
-/** The 8 symmetries of the square (dihedral group D4). */
-export type DihedralTransform =
-  | "identity"
-  | "r90"
-  | "r180"
-  | "r270"
-  | "flipH"
-  | "flipH_r90"
-  | "flipH_r180"
-  | "flipH_r270";
-
-const DIHEDRAL_TRANSFORMS: DihedralTransform[] = [
-  "identity",
-  "r90",
-  "r180",
-  "r270",
-  "flipH",
-  "flipH_r90",
-  "flipH_r180",
-  "flipH_r270",
-];
-
-/** Applies a dihedral transform to a board via the existing rotate/flip helpers. */
-function applyDihedral(board: Board, transform: DihedralTransform): Board {
-  switch (transform) {
-    case "identity":
-      return board;
-    case "r90":
-      return rotateBoard(board, "right");
-    case "r180":
-      return rotateBoard(rotateBoard(board, "right"), "right");
-    case "r270":
-      return rotateBoard(board, "left");
-    case "flipH":
-      return flipBoard(board, "horizontal");
-    case "flipH_r90":
-      return rotateBoard(flipBoard(board, "horizontal"), "right");
-    case "flipH_r180":
-      return rotateBoard(
-        rotateBoard(flipBoard(board, "horizontal"), "right"),
-        "right",
-      );
-    case "flipH_r270":
-      return rotateBoard(flipBoard(board, "horizontal"), "left");
-  }
-}
-
-/** Lexicographic comparison of two encodings; shorter is smaller when prefixes tie. */
-function compareEncodings(a: number[], b: number[]): number {
-  const len = Math.min(a.length, b.length);
-  for (let i = 0; i < len; i++) {
-    if (a[i] !== b[i]) return a[i] - b[i];
-  }
-  return a.length - b.length;
-}
-
-/**
- * Canonical hash of a board, invariant under the 8 dihedral symmetries and under
- * blocker/wall ordering: the lexicographically smallest encoding across all
- * transforms, JSON-stringified. Two boards that are rotations/reflections of each
- * other hash identically — used to dedupe a puzzle corpus.
- */
-export function boardCanonicalHash(board: Board): string {
-  let min: number[] | null = null;
-  for (const transform of DIHEDRAL_TRANSFORMS) {
-    const encoding = encodeBoard(applyDihedral(board, transform));
-    if (min === null || compareEncodings(encoding, min) < 0) min = encoding;
-  }
-  return JSON.stringify(min);
-}
-
-/**
- * The non-identity dihedral transforms under which the board maps onto itself
- * (its encoding is unchanged). A non-empty result means the board has symmetry,
- * which solution canonicalization must fold over.
- */
-export function boardSelfSymmetries(board: Board): DihedralTransform[] {
-  const base = encodeBoard(board);
-  const symmetries: DihedralTransform[] = [];
-  for (const transform of DIHEDRAL_TRANSFORMS) {
-    if (transform === "identity") continue;
-    if (
-      compareEncodings(encodeBoard(applyDihedral(board, transform)), base) === 0
-    ) {
-      symmetries.push(transform);
-    }
-  }
-  return symmetries;
-}
 
 /** One cell swept by a piece during a move. */
 export type TrailCell = {
@@ -769,10 +677,9 @@ export function emptyRegion(board: Board): number {
  * 0 that no wall has a counterpart.
  *
  * Aimed at `pretty`, the one board-level judgement with no metric behind it at
- * all. `boardSelfSymmetries()` only recognises boards that are *exactly*
- * invariant, which the generator's probabilistic symmetry knob almost never
- * produces; this is the graded version, and near-symmetry is what the eye
- * actually rewards. Advisory, like `emptyRegion`. Vacuously 1 for a board with
+ * all. It's graded because the generator's probabilistic symmetry knob almost
+ * never produces exact symmetry, and near-symmetry is what the eye actually
+ * rewards. Advisory, like `emptyRegion`. Vacuously 1 for a board with
  * no walls — nothing is out of place.
  */
 export function wallSymmetry(board: Board): number {

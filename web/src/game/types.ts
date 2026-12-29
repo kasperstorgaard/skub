@@ -17,10 +17,6 @@ export type Wall = Position & {
   orientation: "horizontal" | "vertical";
 };
 
-// A hole swallows any piece that slides into it. A portal teleports one to its
-// pair. Neither ever moves, so they are positions rather than Piece variants.
-export type Hazard = "hole" | "portal";
-
 // Everything that can occupy a cell, in the order the editor cycles through
 // them. One list so the cycle and the toolbar can never drift apart.
 export const CELL_CONTENTS = ["blocker", "puck", "hole", "portal"] as const;
@@ -78,17 +74,3 @@ export type PuzzleManifestEntry = Pick<
   | "onboardingLevel"
   | "hidden"
 >;
-
-// Tracks current pagination position and total counts
-export type PaginationState = {
-  page: number;
-  totalItems: number;
-  totalPages: number;
-  itemsPerPage: number;
-};
-
-// A paginated response containing items and pagination metadata
-export type PaginatedData<T> = {
-  items: T[];
-  pagination: PaginationState;
-};

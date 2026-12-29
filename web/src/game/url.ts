@@ -340,17 +340,6 @@ export function getReplaySpeed(urlOrHref: URL | string): number | null {
   return isNaN(value) ? null : value;
 }
 
-// Reads the `page` search param from a URL
-export function getPage(urlOrHref: URL | string) {
-  const url = typeof urlOrHref === "string" ? new URL(urlOrHref) : urlOrHref;
-  const pageParam = url.searchParams.get("page");
-
-  if (!pageParam) return null;
-
-  const parsed = parseInt(pageParam, 10);
-  return Number.isNaN(parsed) ? 1 : parsed;
-}
-
 // Reads the ?date=YYYY-MM-DD param. Returns null if absent or invalid.
 export function getArchiveDate(urlOrHref: URL | string) {
   const url = typeof urlOrHref === "string" ? new URL(urlOrHref) : urlOrHref;

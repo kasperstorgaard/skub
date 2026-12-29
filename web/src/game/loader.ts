@@ -1,13 +1,6 @@
 import { getTodaysPuzzleNumber, type SlotRange } from "@/game/date.ts";
-import { sortList } from "@/game/list.ts";
 import { parsePuzzle } from "@/game/parser.ts";
-import { boardCanonicalHash } from "@/game/scoring.ts";
-import type {
-  PaginatedData,
-  PaginationState,
-  Puzzle,
-  PuzzleManifestEntry,
-} from "@/game/types.ts";
+import type { Puzzle, PuzzleManifestEntry } from "@/game/types.ts";
 
 /** The puzzle corpus: the manifest, and each puzzle's markdown by slug. */
 export type PuzzleSource = {
@@ -33,9 +26,6 @@ function getSource(): PuzzleSource {
   return source;
 }
 
-// Default items per page
-const ITEMS_PER_PAGE = 6;
-
 // simple in memory cache for this very important file
 let manifestCache: PuzzleManifestEntry[] | null = null;
 
@@ -52,8 +42,6 @@ export async function getPuzzleManifest(): Promise<PuzzleManifestEntry[]> {
   return manifestCache;
 }
 
-let corpusHashCache: Set<string> | null = null;
-
 // Parsed puzzles by slug; callers get a copy.
 const puzzleCache = new Map<string, Puzzle>();
 
@@ -63,44 +51,7 @@ const puzzleCache = new Map<string, Puzzle>();
  */
 export function invalidateCorpus(): void {
   manifestCache = null;
-  corpusHashCache = null;
   puzzleCache.clear();
-}
-
-/**
- * Canonical hashes of every puzzle board in the corpus, so /api/solve can
- * refuse a board that already ships. Reads and parses each markdown once (the
- * manifest is a
- * lightweight index without boards), then caches — the corpus is static between
- * requests.
- */
-export async function getCorpusHashes(): Promise<Set<string>> {
-  if (corpusHashCache) return corpusHashCache;
-
-  const manifest = await getPuzzleManifest();
-  const hashes = new Set<string>();
-  for (const entry of manifest) {
-    const puzzle = loadPuzzle(entry.slug);
-    if (puzzle) hashes.add(boardCanonicalHash(puzzle.board));
-  }
-
-  corpusHashCache = hashes;
-  return hashes;
-}
-
-/** Every puzzle slug in the corpus (from the cached manifest). */
-export async function getCorpusSlugs(): Promise<Set<string>> {
-  const manifest = await getPuzzleManifest();
-  return new Set(manifest.map((entry) => entry.slug));
-}
-
-/**
- * Every puzzle name in the corpus (from the cached manifest), for suggesting a
- * name no puzzle holds yet.
- */
-export async function getCorpusNames(): Promise<Set<string>> {
-  const manifest = await getPuzzleManifest();
-  return new Set(manifest.map((entry) => entry.name));
 }
 
 /** A manifest entry, plus whether its scheduled day is still ahead. */
@@ -123,19 +74,6 @@ export async function getAvailableEntries(): Promise<AvailableEntry[]> {
     .map((entry) => ({ ...entry, isFuture: (entry.number ?? 0) > today }));
 }
 
-/**
- * Manifest entries available after today: number > day-of-year, onboarding excluded.
- */
-export async function getFutureEntries() {
-  const today = getTodaysPuzzleNumber();
-
-  const manifest = await getPuzzleManifest();
-
-  return manifest
-    .filter((entry) => !entry.hidden)
-    .filter((entry) => (entry.number ?? 0) > today);
-}
-
 // Parsed once and cached; never handed out uncloned.
 function loadPuzzle(puzzleSlug: string): Puzzle | null {
   const cached = puzzleCache.get(puzzleSlug);
@@ -153,63 +91,6 @@ function loadPuzzle(puzzleSlug: string): Puzzle | null {
 export async function getPuzzle(puzzleSlug: string): Promise<Puzzle | null> {
   const puzzle = loadPuzzle(puzzleSlug);
   return puzzle && structuredClone(puzzle);
-}
-
-type ListOptions = Pick<PaginationState, "page" | "itemsPerPage"> & {
-  sortBy: "createdAt" | "number";
-  sortOrder: "ascending" | "descending";
-  excludeSlugs?: string[];
-  isFuture?: boolean;
-};
-
-/**
- * Lists available puzzles, paginated and sorted.
- */
-export async function listPuzzles(
-  options: ListOptions = {
-    page: 1,
-    itemsPerPage: ITEMS_PER_PAGE,
-    sortBy: "createdAt",
-    sortOrder: "descending",
-    excludeSlugs: ["tutorial"],
-  },
-): Promise<PaginatedData<Puzzle>> {
-  let entries = options.isFuture
-    ? await getFutureEntries()
-    : await getAvailableEntries();
-
-  entries = entries.filter(
-    (entry) => !options.excludeSlugs?.includes(entry.slug),
-  );
-
-  entries = sortList(entries, options);
-
-  const totalItems = entries.length;
-
-  const limit = options?.itemsPerPage ?? ITEMS_PER_PAGE;
-  const page = options?.page ?? 1;
-  const start = (page - 1) * limit;
-  const end = start + limit;
-
-  entries = entries.slice(start, end);
-
-  const items = await Promise.all(
-    entries.map((entry) => getPuzzle(entry.slug)),
-  );
-
-  if (items.some((item) => item == null)) {
-    throw new Error("Manifest corrupted, unable to get all puzzles");
-  }
-
-  return {
-    items: items as Puzzle[],
-    pagination: {
-      page,
-      itemsPerPage: limit,
-      totalItems,
-      totalPages: Math.ceil(totalItems / limit),
-    },
-  };
 }
 
 /**

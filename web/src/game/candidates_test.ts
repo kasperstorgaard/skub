@@ -10,8 +10,6 @@ import {
   nextCandidateNumber,
   parseCandidate,
   promoteTarget,
-  shippedFrom,
-  storedSolutionMoves,
   stripVariant,
   toStoredScoring,
 } from "./candidates.ts";
@@ -127,13 +125,6 @@ test("toStoredScoring() rounds scores for a readable diff", () => {
     { score: scoring.score, route: scoring.solutions[1].score },
     { score: 0.4123, route: 0.5247 },
   );
-});
-
-test("storedSolutionMoves() decodes the stored routes back to moves", () => {
-  // The stored move encoding is the URL's.
-  const scoring = toStoredScoring(scored, metrics);
-
-  assertEquals(storedSolutionMoves(scoring), [routeA, routeB]);
 });
 
 test("per-route tags round-trip keyed by their moves", () => {
@@ -410,28 +401,4 @@ test("promoteTarget() won't promote a corpus copy", () => {
   const copy: Candidate = { ...candidate, source: "corpus" };
 
   assertEquals(promoteTarget(copy, { takenSlugs }), { type: "shipped" });
-});
-
-const otherBoard: Board = { ...board, destination: { x: 6, y: 6 } };
-
-/** Erik shipped from `erik-c`; the base `erik` holds a different board. */
-const erikFamily: Candidate[] = [
-  { ...candidate, board: otherBoard },
-  { ...candidate, slug: "erik-c", promotedAs: "erik" },
-];
-
-test("shippedFrom() finds the version that shipped, not the base at its slug", () => {
-  assertEquals(shippedFrom(candidate, erikFamily)?.slug, "erik-c");
-});
-
-test("shippedFrom() ignores a promotion whose board was since replaced", () => {
-  const replaced = { ...candidate, board: otherBoard };
-
-  assertEquals(shippedFrom(replaced, erikFamily), undefined);
-});
-
-test("shippedFrom() finds nothing for a puzzle made by hand", () => {
-  const handMade = { ...candidate, slug: "anna" };
-
-  assertEquals(shippedFrom(handMade, erikFamily), undefined);
 });

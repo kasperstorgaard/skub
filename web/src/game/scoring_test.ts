@@ -1,10 +1,7 @@
-import { assertEquals, assertNotEquals } from "@std/assert";
+import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { flipBoard } from "./board.ts";
 import {
-  boardCanonicalHash,
-  boardSelfSymmetries,
   clumping,
   computeMetrics,
   computeTrails,
@@ -86,49 +83,6 @@ const asymmetricBoard: Board = {
     { x: 6, y: 4, orientation: "vertical" },
   ],
 };
-
-test("boardCanonicalHash() is stable for the same board", () => {
-  assertEquals(
-    boardCanonicalHash(asymmetricBoard),
-    boardCanonicalHash(asymmetricBoard),
-  );
-});
-
-test("boardCanonicalHash() matches a board and its mirror image", () => {
-  assertEquals(
-    boardCanonicalHash(asymmetricBoard),
-    boardCanonicalHash(flipBoard(asymmetricBoard, "horizontal")),
-  );
-});
-
-test("boardCanonicalHash() differs for structurally different boards", () => {
-  const other: Board = { ...asymmetricBoard, destination: { x: 0, y: 0 } };
-
-  assertNotEquals(
-    boardCanonicalHash(asymmetricBoard),
-    boardCanonicalHash(other),
-  );
-});
-
-test("boardCanonicalHash() ignores blocker ordering", () => {
-  const reordered: Board = {
-    ...asymmetricBoard,
-    pieces: [
-      { x: 1, y: 6, type: "blocker" },
-      { x: 6, y: 1, type: "puck" },
-      { x: 1, y: 1, type: "blocker" },
-    ],
-  };
-
-  assertEquals(
-    boardCanonicalHash(asymmetricBoard),
-    boardCanonicalHash(reordered),
-  );
-});
-
-test("boardSelfSymmetries() is empty for an asymmetric board", () => {
-  assertEquals(boardSelfSymmetries(asymmetricBoard), []);
-});
 
 test("computeTrails() tags every swept cell of a slide", () => {
   // The wall is what makes the slide stop at (3,0) — trails come from the real
