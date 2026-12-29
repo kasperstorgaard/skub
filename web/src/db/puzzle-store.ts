@@ -78,7 +78,10 @@ export const puzzleMigrations: readonly Migration[] = [
   ],
 ];
 
-/** Bring a PuzzleDO's tables up to date. */
+/**
+ * Bring a PuzzleDO's tables up to date.
+ * @lintignore Its store test builds the tables with it.
+ */
 export function migratePuzzle(exec: Exec): void {
   migrate(exec, puzzleMigrations);
 }
