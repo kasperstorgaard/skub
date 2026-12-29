@@ -200,7 +200,7 @@ export function encodeScore(score: Score): number {
 /** A score from {@link encodeScore} bits; bit 3, an old Flash solve, reads as a solve. */
 export function decodeScore(bits: number): Score {
   return {
-    stars: bits & 2 ? 2 : bits & 9 ? 1 : 0,
+    stars: (bits & 9 ? 1 : 0) + (bits & 2 ? 1 : 0),
     pioneer: !!(bits & 4),
   };
 }
