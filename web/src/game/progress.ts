@@ -102,7 +102,6 @@ function withResult(
 }
 
 /**
-/**
  * The cookie after a solve, which keeps the best at its level and, where it is
  * the better one, becomes the puzzle's result.
  */
