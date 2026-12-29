@@ -3,7 +3,12 @@ import { normalizeBoard } from "@/game/board.ts";
 import type { FeedbackSource, Rating } from "@/game/feedback.ts";
 import { formatPuzzle } from "@/game/formatter.ts";
 import { getLevel, type Level } from "@/game/levels.ts";
-import { SCORE_KINDS, type ScoreKind } from "@/game/score.ts";
+import {
+  getImportedScore,
+  mergeScores,
+  SCORE_KINDS,
+  type ScoreKind,
+} from "@/game/score.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
 /** One parsed line of the old app's backup; dates are `{ $date: iso }`. */
@@ -110,13 +115,15 @@ export function readBackup(
   lines: BackupLine[],
   puzzles: KnownPuzzle[],
 ): Backup {
+  const { solves, unknownPuzzles } = readSolves(lines, puzzles);
   return {
-    ...readSolves(lines, puzzles),
+    solves,
+    unknownPuzzles,
     players: readPlayers(lines),
     logins: readLogins(lines),
     sessions: readSessions(lines),
     feedback: readFeedback(lines),
-    scores: readScores(lines, puzzles),
+    scores: readScores(lines, solves, puzzles),
   };
 }
 
@@ -230,19 +237,67 @@ function readSessions(lines: BackupLine[]): ImportedSession[] {
   });
 }
 
-/** On the puzzles the new app knows, in the kinds it still has. */
+/**
+ * The stars the ranking should hold per player and puzzle: the old app's own
+ * score merged with each solve as imported, as the ranking merges them. Flash
+ * solves count only when the player has no full solve.
+ */
 function readScores(
   lines: BackupLine[],
+  solves: ImportedSolve[],
   puzzles: KnownPuzzle[],
 ): ImportedScore[] {
   const known = new Set(puzzles.map((item) => item.slug));
-  return select(lines, "solution_score_by_user_puzzle", 3)
-    .filter(({ key }) => known.has(key[2] as string))
-    .map(({ key, value }) => ({
-      playerId: key[1] as string,
-      slug: key[2] as string,
-      kinds: SCORE_KINDS.filter((kind) => (value as string[]).includes(kind)),
-    }));
+  const scores = new Map<string, ImportedScore>();
+  for (const { key, value } of select(
+    lines,
+    "solution_score_by_user_puzzle",
+    3,
+  )) {
+    const [, playerId, slug] = key as string[];
+    if (!known.has(slug)) continue;
+    const kinds = SCORE_KINDS.filter((kind) =>
+      (value as string[]).includes(kind),
+    );
+    scores.set(`${playerId}\n${slug}`, { playerId, slug, kinds });
+  }
+
+  for (const [key, derived] of getSolveScores(solves, puzzles)) {
+    const current = scores.get(key);
+    scores.set(key, {
+      playerId: derived.playerId,
+      slug: derived.slug,
+      kinds: current
+        ? mergeScores(current.kinds, derived.kinds)
+        : derived.kinds,
+    });
+  }
+  return [...scores.values()];
+}
+
+/** Each solve's imported stars per player and puzzle; Flash only when alone. */
+function getSolveScores(
+  solves: ImportedSolve[],
+  puzzles: KnownPuzzle[],
+): Map<string, ImportedScore & { isFlash: boolean }> {
+  const minMoves = new Map(puzzles.map((item) => [item.slug, item.minMoves]));
+  const scores = new Map<string, ImportedScore & { isFlash: boolean }>();
+  for (const solve of solves) {
+    const { playerId, slug, flash } = solve;
+    if (playerId === null) continue;
+    const kinds = getImportedScore(
+      { minMoves: minMoves.get(slug) ?? 0 },
+      { moves: solve.moves.length, isFirst: solve.isFirst, flash },
+    );
+    const key = `${playerId}\n${slug}`;
+    const current = scores.get(key);
+    if (!current || (current.isFlash && !flash)) {
+      scores.set(key, { playerId, slug, kinds, isFlash: flash });
+    } else if (current.isFlash === flash) {
+      current.kinds = mergeScores(current.kinds, kinds);
+    }
+  }
+  return scores;
 }
 
 function readFeedback(lines: BackupLine[]): ImportedFeedback[] {

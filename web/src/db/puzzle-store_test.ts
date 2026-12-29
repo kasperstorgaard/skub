@@ -2577,3 +2577,28 @@ test("feedback imported twice is stored once", () => {
   const result = db.query("SELECT id FROM feedback").all();
   assertEquals(result, [{ id: "f1" }]);
 });
+
+test("a player's best solve takes the pioneer of another solve at the level", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  db.run(
+    `INSERT INTO solution
+       (id, player_id, name, moves, move_count, path, solve, perfect, first, flash, rank, claimed, created_at, level)
+     VALUES
+       ('s1', 'p1', 'Ann', '[]', 3, 'a', 1, 0, 1, 0, 9, 1, 1, 'hard'),
+       ('s2', 'p1', 'Ann', '[]', 2, 'b', 1, 1, 0, 0, 8, 0, 2, 'hard')`,
+  );
+
+  const result = listBestSolves(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { full: "hard", flash: "hard" },
+  ).map(({ stars, moveCount, claimed }) => ({ stars, moveCount, claimed }));
+
+  assertEquals(result, [
+    { stars: ["solve", "perfect", "first"], moveCount: 2, claimed: false },
+  ]);
+});
