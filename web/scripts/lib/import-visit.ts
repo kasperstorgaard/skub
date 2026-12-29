@@ -89,19 +89,26 @@ async function visitSessions(origin: URL, data: Visited) {
   const other = solves.find(
     (s) => s.playerId && s.playerId !== withEmail[0]?.playerId,
   )?.playerId;
-  // The last one has another player's `user_id` beside it: the session wins.
+  // Plain ones have no `profile`, as the index path; one has another player's
+  // `user_id` beside it (the session wins), one the forged legacy cookies.
   const visits = [
-    ...withEmail.map((session) => ({ session, beside: "" })),
+    ...withEmail.map((session) => ({ session, beside: "", isForged: false })),
     ...withEmail.slice(0, 1).map((session) => ({
       session,
       beside: `; user_id=${other}`,
+      isForged: false,
+    })),
+    ...withEmail.slice(0, 1).map((session) => ({
+      session,
+      beside: "",
+      isForged: true,
     })),
   ];
   const problems: Problem[] = [];
 
-  await eachAtOnce(visits, async ({ session, beside }) => {
+  await eachAtOnce(visits, async ({ session, beside, isForged }) => {
     const { id: sessionId, playerId } = session;
-    const { name, theme } = byId.get(playerId)!;
+    const { name, theme } = byId.get(playerId) ?? {};
     const expected = {
       playerId,
       sessionId,
@@ -110,14 +117,15 @@ async function visitSessions(origin: URL, data: Visited) {
       theme,
     };
     const problem = await judged(async () => {
-      const cookie = `auth_session=${sessionId}${beside}; ${forgeLegacy(playerId)}`;
+      const forged = isForged ? `; ${forgeLegacy(playerId)}` : "";
+      const cookie = `auth_session=${sessionId}${beside}${forged}`;
       return judgeSession(await get(origin, "/profile", cookie), expected);
     });
     if (problem) problems.push({ playerId, problem });
   });
 
   report(
-    `Old sessions still logged in, forged profile and progress rebuilt (one with a user_id beside)`,
+    `Old sessions still logged in (one with a user_id beside, one with forged cookies)`,
     visits.length,
     problems,
   );
