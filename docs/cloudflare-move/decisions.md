@@ -669,6 +669,8 @@ design in [design.md](design.md).
 - **Why:** the solver spike. `game/solver.ts` is already compact; phones are
   limited by speed, not memory, and neither alternative changes which positions
   get a hint. Phone figures are estimates until Kasper measures on a real phone.
+- **Revised by [entry 90](#90-a-hint-searches-longer-on-phones):** a hint gets
+  2M states on phones and 5 s. The editor was built with 500k on phones, not 1M.
 - **Revised by [entry 51](#51-big-boards-may-fail-hints):** no phone
   measurement. The figures stay estimates; the ~1.5 s stop is the guard.
 - **Amended 2026-12-26:** offline has no budget of its own. The search runs in
