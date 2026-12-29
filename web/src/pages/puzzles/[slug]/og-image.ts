@@ -4,11 +4,9 @@ import { renderToString } from "preact-render-to-string";
 
 import { Thumbnail, type ThumbnailColors } from "@/components/thumbnail.tsx";
 import { resolveMoves } from "@/game/board.ts";
-import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { getLevelStart } from "@/game/level-start.ts";
 import { getLevelParam } from "@/game/url.ts";
-import { getPuzzle } from "@/server/puzzles.ts";
-import { readEnv } from "@/server/read-env.ts";
+import { getPlayablePuzzle } from "@/server/puzzles.ts";
 
 // Matches the actual rendered thumbnail: light-mode piece colors on dark background.
 const OG_COLORS: ThumbnailColors = {
@@ -25,13 +23,10 @@ const OG_COLORS: ThumbnailColors = {
 const BACKGROUND = "#212529";
 
 export const GET: APIRoute = async ({ params, url }) => {
-  const puzzle = await getPuzzle(params.slug!);
+  const puzzle = await getPlayablePuzzle(params.slug!);
 
   // Unreleased puzzles 404, except in dev.
-  const isDev = readEnv().appEnvironment === "development";
-  if (!puzzle || (!isDev && (puzzle.number ?? 0) > getTodaysPuzzleNumber())) {
-    return new Response(null, { status: 404 });
-  }
+  if (!puzzle) return new Response(null, { status: 404 });
 
   // The board as the shared URL's level starts it.
   const start = getLevelStart(puzzle, getLevelParam(url.searchParams));
