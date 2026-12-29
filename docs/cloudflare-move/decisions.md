@@ -1232,6 +1232,8 @@ design in [design.md](design.md).
   [28](#28-the-flash-variant-lives-in-the-url) (`?level=` replaces
   `?variant=flash`; the cookie still only picks where the player is sent). The
   Deno app is unchanged. Details in [levels.md](levels.md).
+- **Superseded in part by [89](#89-one-high-score-for-every-level):** the high
+  score is one shared list.
 - **Alternatives:** ship it after the switch; port Flash and skill only as they
   are.
 - **Why:** Kasper wants difficulty to be a choice made up front rather than an
@@ -1422,12 +1424,13 @@ design in [design.md](design.md).
   posts every solve and the server decides (lead's call). Pioneer is no longer a
   star but its own icon, earned on every level within 1 move of perfect by the
   first X players on a path by time (X is set by hand in a plain Cloudflare
-  variable, starting at 1), judged once and worth 50 points on that level's
-  boards, once per puzzle and level. Raising X can reopen a full path and never
-  takes a pioneer away. High scores count Stars and Pioneer, and so do the
-  profile and home stats (lead's call). Ties break on most pioneers, then most
-  stars. Past stars stay as earned, except that an old pioneer star becomes the
-  icon. It is built before the switch, after the rolling-level stack
+  variable, starting at 1), judged once and worth 50 of its level's points. The
+  high score is one list for every level
+  ([89](#89-one-high-score-for-every-level)). Raising X can reopen a full path
+  and never takes a pioneer away. High scores count Stars and Pioneer, and so do
+  the profile and home stats (lead's call). Ties break on most pioneers, then
+  most stars. Past stars stay as earned, except that an old pioneer star becomes
+  the icon. It is built before the switch, after the rolling-level stack
   ([#524](https://github.com/kasperstorgaard/skub/pull/524)). Supersedes the
   star parts of [67](#67-levels-replace-flash-and-skill-before-the-switch)
   (every level earns the same 1–3 stars) and amends
@@ -1721,3 +1724,21 @@ design in [design.md](design.md).
 - **Accepted cost:** solves already stored at easy on those puzzles start from
   the old, shorter start: the list counts them one move short and their replays
   may not play. Only test solves exist.
+
+## 89. One high score for every level
+
+- **Date:** 2026-12-29
+- **Decision:** everyone is on the same high score, weekly and all-time,
+  whatever level they play. A puzzle counts once per player, at the level that
+  gives them the most points, so solving it at three levels never adds up. With
+  the stars of [74](#74-stars-reward-the-harder-levels) that is at most 200
+  points a puzzle at its top level, 150 on a medium below it and 100 on an easy
+  below it. It replaces the high score per level of
+  [67](#67-levels-replace-flash-and-skill-before-the-switch) and
+  [levels.md](levels.md). Details in [stars.md](stars.md).
+- **Alternatives:** a list per level, as built, where a player collects points
+  on all three; one list where the levels add up.
+- **Why:** Kasper finds it logical that hard gives more points. One list also
+  settles where a solve counts when two levels share a board
+  ([87](#87-solutions-name-the-levels-that-share-a-board)).
+- **Accepted cost:** easy and medium players have no list of their own to top.
