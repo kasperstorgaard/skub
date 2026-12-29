@@ -258,14 +258,11 @@ test("writeProgressCookie() sets a five-year httpOnly `progress` cookie", async 
     secure: true,
   });
 
-  const result = out.getSetCookie()[0].split("; ").slice(1).toSorted();
-  assertEquals(result, [
-    "HttpOnly",
-    "Max-Age=157680000",
-    "Path=/",
-    "SameSite=Lax",
-    "Secure",
-  ]);
+  const result = out.getSetCookie()[0].replace(/=[^;]+/, "=v");
+  assertEquals(
+    result,
+    "progress=v; Secure; HttpOnly; Max-Age=157680000; SameSite=Lax; Path=/",
+  );
 });
 
 test("writeProgressCookie() clears the cookie when the progress is too big", async () => {
