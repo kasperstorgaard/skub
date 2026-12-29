@@ -14,7 +14,7 @@ import { formatNumber } from "@/lib/format.ts";
 const STAR_LABELS = {
   solve: "Solved",
   perfect: "Perfect",
-  first: "Pioneer",
+  first: "Pathfinder",
 } as const;
 const STAR_KINDS = ["solve", "perfect", "first"] as const;
 

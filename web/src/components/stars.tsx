@@ -11,7 +11,7 @@ const STAR_ORDER: ScoreKind[] = ["solve", "flash", "perfect"];
 const LABELS: Record<ScoreKind, string> = {
   solve: "Solved",
   perfect: "Perfect",
-  first: "Pioneer: first to find this path",
+  first: "Pathfinder: first to find this path",
   flash: "Solved from the Flash start",
 };
 
