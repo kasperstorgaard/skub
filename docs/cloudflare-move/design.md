@@ -208,10 +208,11 @@ and the [spike](spikes/entity-dos.md).
   any level (a Flash star has no moves), and the best moves played at every
   level solved; a solve stored with no level counts at the puzzle's authored
   level. Progress-cookie writes merge with the incoming cookie: a solve with
-  more stars replaces a puzzle's result, on equal stars the one with fewer moves
-  (then the pioneer one), and every solve keeps its level's best; rated puzzles
-  are a union. No GET mints or reads a store object for a new visitor
-  ([rule 4](rules.md)); "no record yet" lives in the cookie.
+  more stars replaces a puzzle's result, on equal stars the one with fewer
+  moves; its stars are the best and the pioneer of any solve, and every solve
+  keeps its level's best; rated puzzles are a union. No GET mints or reads a
+  store object for a new visitor ([rule 4](rules.md)); "no record yet" lives in
+  the cookie.
 - **Cross-object changes** (a first name onto earlier solves, login merge) are
   outbox fan-outs from the PlayerDO to PuzzleDO rows and the HighscoreDO, not
   only the PlayerDO. Login merge is this design's clearest extra cost against

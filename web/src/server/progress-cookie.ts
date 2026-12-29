@@ -9,7 +9,8 @@ import { signBytes, verifyBytes } from "@/server/signed-cookie.ts";
 // 3: best moves and stars per level.
 // 4: a best for each level.
 // 5: the result is the solve with the most stars.
-const PROGRESS_VERSION = 5;
+// 6: the result keeps the pioneer of any solve.
+const PROGRESS_VERSION = 6;
 // Leave headroom under the 4 KB cookie cap; bigger progress gets no cookie.
 const PROGRESS_MAX_LENGTH = 3800;
 

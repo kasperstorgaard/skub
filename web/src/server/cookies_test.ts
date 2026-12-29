@@ -227,7 +227,6 @@ test("getProgressCookie() reads the `progress` cookie", async () => {
   const progress = {
     progress: {},
     score: { karla: ["solve" as const] },
-    levels: {},
     bests: { karla: { hard: 4 } },
     rated: [],
   };
@@ -246,7 +245,6 @@ test("writeProgressCookie() sets a five-year httpOnly `progress` cookie", async 
   const progress = {
     progress: {},
     score: {},
-    levels: {},
     bests: {},
     rated: [],
   };
@@ -270,7 +268,6 @@ test("writeProgressCookie() clears the cookie when the progress is too big", asy
   const progress = {
     progress: {},
     score: {},
-    levels: {},
     bests: {},
     rated: [],
   };
