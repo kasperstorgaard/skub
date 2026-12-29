@@ -51,25 +51,23 @@ A level is how many moves are left to solve:
 
 ### Starts live in front matter
 
-Like `flashStart`: `mediumStart` and `easyStart` hold the start moves, generated
-at promote (web's ported authoring tool), hand-editable, and pickable on the
-candidate page. Deno's parser ignores the new keys and keeps reading
-`flashStart`, which stays until cleanup. A backfill script adds missing starts
-to the corpus; it is additive and idempotent, so it can be rerun after any batch
-promoted through the Deno tool. A build check states that every released puzzle
-has exactly the starts its `minMoves` calls for. The starts are also the hint's
-answer while play follows them, so a hand-edited start must stay on an optimal
-solution.
+`mediumStart` and `easyStart` hold the start moves, generated at promote (web's
+ported authoring tool), hand-editable, and pickable on the candidate page.
+Deno's parser ignores the new keys and keeps reading `flashStart`; web's parser
+ignores `flashStart` and web never writes it. A backfill script adds missing
+starts to the corpus; it is additive and idempotent, so it can be rerun after
+any batch promoted through the Deno tool. A build check states that every
+released puzzle has exactly the starts its `minMoves` calls for. The starts are
+also the hint's answer while play follows them, so a hand-edited start must stay
+on an optimal solution.
 
 ### The level is in the URL
 
 - **`?level=hard|medium|easy` is the board,** always explicit on a board URL,
   and replaces `?variant=flash`. A solve is scored at the level in its URL, and
   the og-image draws the board at that level.
-- **Old Flash links:** a puzzle URL with `?variant=flash` 303s to the level its
-  Flash solves map to (see History), dropping its moves since the boards differ.
-  An old Flash link to the solutions page or a replay 303s to the puzzle's
-  solutions page, without the variant.
+- **Old Flash links** get no redirect of their own; `?variant=flash` is ignored
+  (decision 95).
 - **A URL with moves and no level is an old link:** its moves are on the
   authored board, so it 303s to the authored board's level with the moves kept.
   Old shared links and replays keep working even after a puzzle gains a hard
@@ -150,11 +148,9 @@ earns, which stars a puzzle shows and where pioneer goes
   (`/highscore?level=easy|medium|hard`); such a link now shows the shared list.
 - **History is sorted by moves left,** never deleted (rule 12). A past full
   solve goes to the level of its authored board (a 7–8 move puzzle's solves land
-  on medium). A past Flash solve goes by the moves left after its Flash start,
-  clamped to easy or medium: never hard, and 4 left counts as easy. Its `flash`
-  star becomes a solve at that level; other stars are kept as earned, never
-  recomputed (design.md). Flash solves stay out of path claims and board-grouped
-  solutions, and the solutions pages neither list nor replay them (decision 95).
+  on medium). Past Flash solves are left out (decision 95); one still stored
+  counts at the authored level. Other stars are kept as earned, never recomputed
+  (design.md).
 - Solutions get level tabs (`?level=`), replacing `?tab=flash`, one per board:
   levels that share a board are joined ("Medium + Hard" on a 7–8 move puzzle),
   and a puzzle with one board has the one tab, "All". `?level=` for any of them
@@ -242,10 +238,9 @@ difference), and design.md and rollout.md where it changes what they say.
    **Then: a board URL always names its level,** the authored one included, so
    only links from before levels lack it. Landed.
 
-10. **Old links land on a level.** Puzzle URLs with moves and no level, or with
-    `?variant=flash`, 303 to their level; the og-image draws the URL's level.
-    web/ never had `?tab=flash`: its Flash tab moves with item 15. Landed.
-    About 4.
+10. **Old links land on a level.** Puzzle URLs with moves and no level 303 to
+    their level; the og-image draws the URL's level. web/ never had
+    `?tab=flash`: its Flash tab moves with item 15. Landed. About 4.
 11. **Pick a level before playing.** The picker sub-state on a bare URL, its
     dialog and Play going to `?level=` (a form POST since
     [decision 72](decisions.md#72-hard-mode-is-set-from-the-picker-and-the-profile)).
@@ -259,17 +254,17 @@ difference), and design.md and rollout.md where it changes what they say.
     player changes level by opening the puzzle again (until
     [A rolling level](#a-rolling-level), decision 76). Landed. `?variant=flash`,
     the import leaves stored Flash solves out (decision 95); the Flash-to-level
-    mapping (`getFlashLevel`, `getOfferedFlashLevel`) stays only for the puzzle
-    page's `?variant=flash` redirect, until promotion stops making `flashStart`.
-    About 4.
+    mapping (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller,
+    so item 10 brought the mapper back, and the promotion that drops Flash
+    starts and every read of `flashStart` took it out again, with the
+    `?variant=flash` redirects. About 4.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. Landed. About 8.
 14. **Hard mode on the profile page.** The switch. Landed. About 4.
 15. **Solutions by level.** Level tabs replace the Flash tab. Landed. About 4.
 16. **High score totals per level.** The store side, weekly and all-time. About
     4–8. Landed: on both boards a solve stored without a level counts at the
-    authored one and a Flash solve at its mapped one, and `/highscore` shows the
-    hard board until item 17.
+    authored one, and `/highscore` shows the hard board until item 17.
 17. **A high score per level.** The level row on `/highscore`. About 4. Landed:
     hard by default, level links keep the period and period links keep an asked
     level.

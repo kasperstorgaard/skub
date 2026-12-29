@@ -290,11 +290,6 @@ export function isLevelPickerAsked(url: URL): boolean {
   return url.searchParams.get("dialog") === "level";
 }
 
-/** Whether the URL asks for the Flash variant (`?variant=flash`). */
-export function isFlashVariant(params: URLSearchParams): boolean {
-  return params.get("variant") === "flash";
-}
-
 /** Marks the params with a board's level, if it has one. */
 export function setLevel(params: URLSearchParams, level?: Level | null): void {
   if (level) params.set("level", level);

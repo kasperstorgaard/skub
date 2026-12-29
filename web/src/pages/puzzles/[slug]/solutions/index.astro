@@ -10,7 +10,6 @@ import { readWithRetry } from "@/db/retry.ts";
 import { puzzle as puzzleStore } from "@/db/store.ts";
 import { getFeedbackCloseHref, getFeedbackSource, getFeedbackStep } from "@/game/actions/feedback.ts";
 import { getPlayedLevel, getSolutionsLevel, getSolutionsTabs } from "@/game/levels.ts";
-import { getOldSolutionsHref } from "@/game/old-link.ts";
 import { selectPaths } from "@/game/path-list.ts";
 import { getTopSolvedLevel, isSolved } from "@/game/progress.ts";
 import { getLevelParam, levelQuery } from "@/game/url.ts";
@@ -28,8 +27,6 @@ const { id, profile, progress } = Astro.locals.player;
 // One tab per board, a lone one too.
 const tabs = getSolutionsTabs(puzzle);
 const levels = tabs.map((tab) => tab.level);
-const oldLink = getOldSolutionsHref(Astro.url);
-if (oldLink) return Astro.redirect(oldLink, 303);
 
 const readStore = <T,>(call: (stub: ReturnType<typeof puzzleStore>) => Promise<T>) => readWithRetry(() => puzzleStore(slug!), call);
 const asked = getLevelParam(Astro.url.searchParams);

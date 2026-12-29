@@ -14,7 +14,7 @@ import {
   getReplayMoves,
   getSolutionsBackHref,
 } from "@/game/solution-replay.ts";
-import { getLevelParam, isFlashVariant } from "@/game/url.ts";
+import { getLevelParam } from "@/game/url.ts";
 import { ReplayRoot } from "@/islands/replay-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { getPlayablePuzzle } from "@/server/puzzles.ts";
@@ -26,9 +26,8 @@ const puzzle = await getPlayablePuzzle(slug!);
 if (!puzzle) return new Response(null, { status: 404 });
 
 const { url } = Astro;
-// Flash is gone: an old Flash link, or a stored Flash solve, lands on the list.
+// Flash is gone: a stored Flash solve lands on the list.
 const toList = () => Astro.redirect(`/puzzles/${slug}/solutions`, 303);
-if (isFlashVariant(url.searchParams)) return toList();
 
 const solution = await readWithRetry(
   () => puzzleStore(slug!),

@@ -1826,8 +1826,9 @@ design in [design.md](design.md).
   unaffected, as the full solve already replaced the Flash one. The rest lands
   as a sequence of PRs: the solutions pages' Flash list, tab and replay; Flash
   starts at promotion and every read of `flashStart`; the stored `flash`
-  columns. Old links to a Flash solution or the Flash list keep redirecting to
-  the puzzle's solutions page, as link hygiene. Supersedes the kept history in
+  columns. Old Flash links get no redirect of their own: an unknown `variant` is
+  ignored. The parser ignores a `flashStart` in a puzzle file and the formatter
+  never writes one. Supersedes the kept history in
   [92](#92-flash-cant-be-played) (stored Flash solves, their list and replay)
   and the import mapping in [93](#93-an-old-flash-solve-is-one-ordinary-star).
 - **Alternatives:** keeping each Flash solve as one ordinary star.

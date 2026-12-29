@@ -3,8 +3,8 @@ import type { Page } from "@playwright/test";
 export class SolutionsPage {
   constructor(private readonly page: Page) {}
 
-  goto(slug: string, query = "") {
-    return this.page.goto(`/puzzles/${slug}/solutions${query}`);
+  goto(slug: string) {
+    return this.page.goto(`/puzzles/${slug}/solutions`);
   }
 
   levelTab(name: "Easy" | "Medium" | "Hard") {
