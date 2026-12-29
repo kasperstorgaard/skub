@@ -447,10 +447,18 @@
       }
     }
 
-    /* The pioneer mark draws in once the dialog has entered (400ms) */
+    /* Stars draw in right to left once the dialog has entered (400ms) */
+    [data-js] [data-star-draw] {
+      stroke-dasharray: 1 2;
+      animation: draw-in 400ms cubic-bezier(0.16, 1, 0.3, 1)
+        calc(400ms + var(--i) * 150ms) backwards;
+    }
+
+    /* The pioneer mark draws in after the last star (--n stars) */
     [data-js] [data-draw] path {
       stroke-dasharray: 1 2;
-      animation: draw-in 700ms cubic-bezier(0.16, 1, 0.3, 1) 400ms backwards;
+      animation: draw-in 700ms cubic-bezier(0.16, 1, 0.3, 1)
+        calc(400ms + var(--n, 0) * 150ms + 250ms) backwards;
     }
 
     @keyframes draw-in {

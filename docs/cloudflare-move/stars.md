@@ -108,7 +108,7 @@ The PR that lands last, item 16 as listed, deletes the TODO item.
    pioneer solve is never dropped. About 8.
 3. **Pioneer takes a near-perfect path.** A new path earns it only within 1 move
    of perfect, on every level. It still shows as a star until item 4. About 4.
-4. **Pioneer is its own mark on cards and solutions.** The `path` icon beside
+4. **Pioneer is its own mark on cards and solutions.** The `path` icon left of
    the stars instead of one of them, wherever `Stars` draws: the cards, the
    calendar, the solutions list and the replay, old pioneer stars included.
    "Solved!" already does this
@@ -128,7 +128,7 @@ The PR that lands last, item 16 as listed, deletes the TODO item.
 8. **The profile and home stats count Stars and Pioneer.** Lands close to item
    7, so the two don't use different words for long.
 9. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
-   after the celebration's stars land.
+   after the celebration's stars, which draw in right to left, and left of them.
 10. **Easy below the top is one star.**
 11. **Stars are a number in the code.** A solve's score is a number of stars,
     whether it is a pioneer and whether it is an old Flash solve, whose star
