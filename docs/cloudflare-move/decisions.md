@@ -1420,14 +1420,15 @@ design in [design.md](design.md).
   them (the fewer moves on equal stars: lead's call). Without JS a save is
   offered on any solve not known to be recorded (`?saved=1` says it is), as JS
   posts every solve and the server decides (lead's call). Pioneer is no longer a
-  star but its own icon, earned at the top level within 1 move of perfect by the
-  first X players on a path by time (X is set by hand in a plain Cloudflare
-  variable, starting at 1), judged once and worth 50 points on that level's
-  boards, once per puzzle and level. Raising X can reopen a full path and never
-  takes a pioneer away. High scores count Stars and Pioneer, and so do the
-  profile and home stats (lead's call). Ties break on most pioneers, then most
-  stars. Past stars stay as earned, except that an old pioneer star becomes the
-  icon. It is built before the switch, after the rolling-level stack
+  star but its own icon, earned on medium, hard or the puzzle's top level within
+  1 move of perfect by the first X players on a path by time (X is set by hand
+  in a plain Cloudflare variable, starting at 1), judged once and worth 50
+  points on that level's boards, once per puzzle and level. Raising X can reopen
+  a full path and never takes a pioneer away. High scores count Stars and
+  Pioneer, and so do the profile and home stats (lead's call). Ties break on
+  most pioneers, then most stars. Past stars stay as earned, except that an old
+  pioneer star becomes the icon. It is built before the switch, after the
+  rolling-level stack
   ([#524](https://github.com/kasperstorgaard/skub/pull/524)). Supersedes the
   star parts of [67](#67-levels-replace-flash-and-skill-before-the-switch)
   (every level earns the same 1–3 stars) and amends
@@ -1437,7 +1438,9 @@ design in [design.md](design.md).
 - **Alternatives:** the same stars at every level; X counted from weekly active
   players (max(1, players / 100)).
 - **Why:** an easy solve scored like a hard one. Kasper chose to adjust X by
-  hand rather than count players.
+  hand rather than count players. Pioneer was first for the top level only;
+  Kasper opened it to medium on hard puzzles (2026-12-29). New dailies are all
+  hard, so medium players could otherwise only earn it in the archive.
 
 ## 75. Pages load whole, with no client router
 
