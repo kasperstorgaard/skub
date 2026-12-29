@@ -6,13 +6,6 @@ export const THEME_CSS_BUDGET_KB = 6;
 // The built /sw.js, its inlined asset list included.
 export const SERVICE_WORKER_BUDGET_KB = 5;
 
-// Set at runtime by components not yet ported (inline style keys in deno/);
-// allowed by design, drop each once its component's source declares it.
-const RUNTIME_SET = new Set(["--delay", "--fly-x", "--fly-y"]);
-
-// Grandfathered: unresolved before this check existed. Only shrinks.
-const GRANDFATHERED = new Set(["--size-fluid-0"]);
-
 export function gzippedKb(text: string | Uint8Array): number {
   return gzipSync(text).length / 1024;
 }
@@ -40,12 +33,7 @@ export function findUnresolvedVars(css: string, source: string): string[] {
   for (const text of [css, source]) {
     // A fallback, `var(--x, …)`, means the author expects it to be unset
     for (const [, name] of text.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)) {
-      if (
-        name.startsWith("--_") ||
-        RUNTIME_SET.has(name) ||
-        GRANDFATHERED.has(name)
-      )
-        continue;
+      if (name.startsWith("--_")) continue;
       if (!declared.has(name)) unresolved.add(name);
     }
   }

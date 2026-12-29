@@ -5,7 +5,6 @@
 
 :root[data-theme="acid"] {
   color-scheme: dark;
-  --hover-brightness: 1.4;
   --btn-active-text: #0d0d0d;
   --color-surface-1: #0d0d0d;
   --color-surface-2: #141414;

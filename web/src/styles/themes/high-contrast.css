@@ -6,7 +6,6 @@
    surface-4 = surface-3 (collapsed) to keep text-3 above AA on elevated surfaces. */
 :root[data-theme="high-contrast"] {
   color-scheme: dark;
-  --hover-brightness: 1.8;
   --btn-active-text: #000000;
 
   --color-brand: #ffffff;

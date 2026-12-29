@@ -5,7 +5,6 @@
 
 :root[data-theme="solarized-light"] {
   color-scheme: light;
-  --hover-brightness: 0.71;
   --btn-active-text: #fdf6e3;
   --color-surface-1: #fdf6e3;
   --color-surface-2: #eee8d5;
