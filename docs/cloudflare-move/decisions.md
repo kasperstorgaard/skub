@@ -1431,7 +1431,8 @@ design in [design.md](design.md).
   high score is one list for every level
   ([89](#89-one-high-score-for-every-level)). Raising X can reopen a full path
   and never takes a pioneer away. High scores count Stars and Pioneer, and so do
-  the profile and home stats (lead's call). Ties break on most pioneers, then
+  the profile and home stats, which add up the cards rather than the high
+  score's one level per puzzle (lead's call). Ties break on most pioneers, then
   most stars. Past stars stay as earned, except that an old pioneer star becomes
   the icon. It is built before the switch, after the rolling-level stack
   ([#524](https://github.com/kasperstorgaard/skub/pull/524)). Supersedes the
