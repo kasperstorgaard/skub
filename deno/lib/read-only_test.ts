@@ -22,9 +22,9 @@ Deno.test("isWriteRefused - refuses the profile form", () => {
   assertEquals(result, true);
 });
 
-Deno.test("isWriteRefused - refuses a hint", () => {
+Deno.test("isWriteRefused - lets a hint through", () => {
   const result = isWriteRefused("POST", "/puzzles/boxy/hint", true);
-  assertEquals(result, true);
+  assertEquals(result, false);
 });
 
 Deno.test("isWriteRefused - refuses a GET that writes a draft", () => {

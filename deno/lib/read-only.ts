@@ -1,13 +1,14 @@
 export const READ_ONLY_MESSAGE =
   "Skub is moving to a new home and is read-only for a moment. Try again shortly.";
 
-// Writes that stay open: login, cookie-only consent and flash, a solve that only computes.
+// Writes that stay open: login, cookie-only consent, flash and hint, a solve that only computes.
 const ALLOWED = [
   /^\/auth\//,
   /^\/api\/consent$/,
   /^\/api\/solve$/,
   /^\/api\/e2e\//,
   /^\/puzzles\/[^/]+\/flash$/,
+  /^\/puzzles\/[^/]+\/hint$/,
 ];
 
 // GET routes that write a draft to KV.

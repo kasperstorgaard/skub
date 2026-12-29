@@ -8,6 +8,7 @@ import { Panel } from "#/components/panel.tsx";
 import { define } from "#/core.ts";
 import { isDev } from "#/lib/env.ts";
 import { posthog } from "#/lib/posthog.ts";
+import { READ_ONLY_MESSAGE } from "#/lib/read-only.ts";
 
 export default define.page(function ErrorPage(props) {
   const error = props.error;
@@ -44,8 +45,8 @@ export default define.page(function ErrorPage(props) {
     status,
   };
 
-  // Track error to posthog, but not locally
-  if (!isDev) {
+  // Track error to posthog, but not locally, and not a read-only refusal
+  if (!isDev && message !== READ_ONLY_MESSAGE) {
     posthog?.captureException(error, trackingId, trackingData);
   }
 
