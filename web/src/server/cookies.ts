@@ -5,33 +5,35 @@ import {
   parseStatCounts,
   type StatCounts,
 } from "@/game/stat-counts.ts";
+import {
+  encodeProfile,
+  type Profile,
+  signProfile,
+  verifyProfile,
+} from "@/server/profile-cookie.ts";
+import {
+  type Keys,
+  type ProgressCookie,
+  verifyProgress,
+} from "@/server/progress-cookie.ts";
 import { signValue, verifyValue } from "@/server/signed-cookie.ts";
 
-export {
-  clearProfileCookie,
-  encodeProfile,
-  getProfileCookie,
-  setProfileCookie,
-  signProfile,
-  writeProfileCookie,
-} from "@/server/profile-cookie.ts";
+export { encodeProfile, signProfile } from "@/server/profile-cookie.ts";
 export type { Profile } from "@/server/profile-cookie.ts";
-export {
-  clearProgressCookie,
-  getProgressCookie,
-  setProgressCookie,
-  signProgress,
-} from "@/server/progress-cookie.ts";
+export { signProgress } from "@/server/progress-cookie.ts";
 export type { ProgressCookie } from "@/server/progress-cookie.ts";
 
 const DAY = 60 * 60 * 24;
 const YEAR = DAY * 365;
 
-// Every cookie the app sets. Progress and profile carry their own in
-// progress-cookie.ts and profile-cookie.ts, re-exported above.
+// Every cookie the app sets.
 const COOKIES = {
   // Signed `{sessionId, playerId}`.
   session: { name: "session", maxAge: YEAR, httpOnly: true },
+  // The player's record, encoded in profile-cookie.ts.
+  profile: { name: "profile", maxAge: YEAR * 5, httpOnly: true },
+  // Solves and bests, encoded in progress-cookie.ts.
+  progress: { name: "progress", maxAge: YEAR * 5, httpOnly: true },
   // Legacy raw UUIDs, read at the switch (decision 61).
   legacyUserId: { name: "user_id", maxAge: YEAR * 5, httpOnly: true },
   legacyAuthSession: { name: "auth_session", maxAge: YEAR, httpOnly: true },
@@ -105,6 +107,61 @@ export async function setSessionCookie(
 
 export function clearSessionCookie(headers: Headers): void {
   clear(headers, COOKIES.session);
+}
+
+/** The verified `profile` cookie, or `null` if absent or tampered with. */
+export async function getProfileCookie(
+  req: Request,
+  secret: string,
+): Promise<Profile | null> {
+  const value = read(req.headers, COOKIES.profile);
+  return value ? verifyProfile(value, secret) : null;
+}
+
+/** Sets the `profile` cookie to a value from {@link signProfile}. */
+export function setProfileCookie(
+  headers: Headers,
+  value: string,
+  secure: boolean,
+): void {
+  write(headers, COOKIES.profile, { value, secure });
+}
+
+/** Signs and sets the `profile` cookie; one too big to sign leaves it as it was. */
+export async function writeProfileCookie(
+  headers: Headers,
+  profile: Profile,
+  { secret, secure }: { secret: string; secure: boolean },
+): Promise<void> {
+  const signed = await signProfile(encodeProfile(profile), secret);
+  if (signed) setProfileCookie(headers, signed, secure);
+}
+
+export function clearProfileCookie(headers: Headers): void {
+  clear(headers, COOKIES.profile);
+}
+
+/** The verified `progress` cookie, or `null` if absent, tampered with or another user's. */
+export async function getProgressCookie(
+  req: Request,
+  userId: string,
+  keys: Keys,
+): Promise<ProgressCookie | null> {
+  const value = read(req.headers, COOKIES.progress);
+  return value ? verifyProgress(value, userId, keys) : null;
+}
+
+/** Sets the `progress` cookie to a value from {@link signProgress}. */
+export function setProgressCookie(
+  headers: Headers,
+  value: string,
+  secure: boolean,
+): void {
+  write(headers, COOKIES.progress, { value, secure });
+}
+
+export function clearProgressCookie(headers: Headers): void {
+  clear(headers, COOKIES.progress);
 }
 
 /** The Deno app's raw `user_id`: the player id of anonymous players. */
