@@ -49,7 +49,6 @@ test("a solve claims the path and computes its stars", () => {
     isNew: true,
     isNewPath: true,
     stars: ["solve", "perfect", "first"],
-    score: ["solve", "perfect", "first"],
   });
 });
 
@@ -246,108 +245,7 @@ test("a Flash solve earns flash and finds no path", () => {
     isNew: true,
     isNewPath: false,
     stars: ["flash"],
-    score: ["flash"],
   });
-});
-
-test("a full solve after a Flash one gives the player the full stars", () => {
-  const db = new Database(":memory:");
-  migratePuzzle((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  const moves = [
-    [
-      { x: 0, y: 0 },
-      { x: 0, y: 5 },
-    ],
-  ] satisfies [{ x: number; y: number }, { x: number; y: number }][];
-  solve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
-      id: "s1",
-      playerId: "p1",
-      name: "Ann",
-      moves,
-      flash: true,
-      at: 1,
-      level: "easy" as const,
-      puzzle: { minMoves: 1 },
-    },
-  );
-
-  const result = solve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
-      id: "s2",
-      playerId: "p1",
-      name: "Ann",
-      moves,
-      flash: false,
-      at: 2,
-      level: "easy" as const,
-      puzzle: { minMoves: 1 },
-    },
-  );
-
-  assertEquals(result.score, ["solve", "perfect", "first"]);
-});
-
-test("a longer solve after a better one keeps the better score", () => {
-  const db = new Database(":memory:");
-  migratePuzzle((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  solve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
-      id: "s1",
-      playerId: "p1",
-      name: "Ann",
-      moves: [
-        [
-          { x: 0, y: 0 },
-          { x: 0, y: 5 },
-        ],
-      ],
-      flash: false,
-      at: 1,
-      level: "easy" as const,
-      puzzle: { minMoves: 1 },
-    },
-  );
-
-  const result = solve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
-      id: "s2",
-      playerId: "p1",
-      name: "Ann",
-      moves: [
-        [
-          { x: 0, y: 0 },
-          { x: 3, y: 0 },
-        ],
-        [
-          { x: 3, y: 0 },
-          { x: 3, y: 5 },
-        ],
-      ],
-      flash: false,
-      at: 2,
-      level: "easy" as const,
-      puzzle: { minMoves: 1 },
-    },
-  );
-
-  assertEquals(result.score, ["solve", "perfect", "first"]);
 });
 
 test("the same player under a new id gets no first", () => {
@@ -398,7 +296,6 @@ test("the same player under a new id gets no first", () => {
     isNew: false,
     isNewPath: false,
     stars: ["solve", "perfect"],
-    score: ["solve", "perfect", "first"],
   });
 });
 

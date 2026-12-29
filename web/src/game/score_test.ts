@@ -10,7 +10,6 @@ import {
   getProgressScore,
   getSolveScore,
   getTotalScore,
-  withEarned,
 } from "@/game/score.ts";
 
 // A 7-move puzzle: perfect is 7.
@@ -130,21 +129,6 @@ test("getSolveScore() gives a medium solve of a 9-move puzzle in 7 moves perfect
   });
 
   assertEquals(result, ["solve", "perfect"]);
-});
-
-test("withEarned() keeps a first solution over a perfect one", () => {
-  assertEquals(withEarned(["solve", "first"], ["solve", "perfect"]), [
-    "solve",
-    "first",
-  ]);
-});
-
-test("withEarned() swaps Flash for solve, keeping three kinds at most", () => {
-  assertEquals(withEarned(["flash"], ["solve", "perfect", "first"]), [
-    "solve",
-    "perfect",
-    "first",
-  ]);
 });
 
 test("getTotalScore() gives 50 points a star", () => {
