@@ -275,30 +275,23 @@ export function projectRated(exec: Exec, row: FeedbackProjection): void {
 }
 
 /**
- * What the progress cookie is rebuilt from: the fewest moves and best stars
- * per puzzle and level (Flash apart), the Flash stars, rated puzzles. A level
- * of null is a solve from before levels. A read; it writes nothing.
+ * What the progress cookie is rebuilt from: the fewest moves per puzzle, level
+ * and set of stars (Flash apart), the Flash stars, rated puzzles. A level of
+ * null is a solve from before levels. A read; it writes nothing.
  */
 export function readProgress(exec: Exec): StoredProgress {
-  const best = exec<{ slug: string; level: Level | null; moves: number }>(
-    `SELECT slug, level, MIN(move_count) AS moves FROM solve
-     WHERE flash = 0 GROUP BY slug, level`,
-  ).toArray();
-
-  // Equal ranks are the same star set, so a tie repeats the same flags.
-  const stars = exec<{
+  const solves = exec<{
     slug: string;
     level: Level | null;
+    moves: number;
     solve: number;
     perfect: number;
     first: number;
     flash: number;
   }>(
-    `SELECT slug, level, solve, perfect, first, flash FROM solve AS s
-     WHERE flash = 0 AND rank = (
-       SELECT MAX(rank) FROM solve
-       WHERE flash = 0 AND slug = s.slug AND level IS s.level
-     )`,
+    `SELECT slug, level, MIN(move_count) AS moves, solve, perfect, first, flash
+     FROM solve WHERE flash = 0
+     GROUP BY slug, level, solve, perfect, first, flash`,
   ).toArray();
 
   const flash = exec<{ slug: string }>(
@@ -310,10 +303,10 @@ export function readProgress(exec: Exec): StoredProgress {
   ).toArray();
 
   return {
-    best,
-    stars: stars.map((row) => ({
+    solves: solves.map((row) => ({
       slug: row.slug,
       level: row.level,
+      moves: row.moves,
       kinds: fromStarFlags(row),
     })),
     flash: flash.map((row) => row.slug),

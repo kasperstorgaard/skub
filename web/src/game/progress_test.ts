@@ -357,8 +357,9 @@ test("decodeProgress() reads a cookie that still carries a level", () => {
 test("buildProgress() counts a solve with no level at the authored level", () => {
   const result = buildProgress(
     {
-      best: [{ slug: "a", level: null, moves: 10 }],
-      stars: [{ slug: "a", level: null, kinds: ["solve", "perfect"] }],
+      solves: [
+        { slug: "a", level: null, moves: 10, kinds: ["solve", "perfect"] },
+      ],
       flash: [],
       rated: [],
     },
@@ -376,13 +377,14 @@ test("buildProgress() counts a solve with no level at the authored level", () =>
 test("buildProgress() takes the highest level, and the moves played after its start", () => {
   const result = buildProgress(
     {
-      best: [
-        { slug: "a", level: "easy", moves: 10 },
-        { slug: "a", level: "medium", moves: 9 },
-      ],
-      stars: [
-        { slug: "a", level: "easy", kinds: ["solve", "perfect"] },
-        { slug: "a", level: "medium", kinds: ["solve"] },
+      solves: [
+        {
+          slug: "a",
+          level: "easy",
+          moves: 10,
+          kinds: ["solve", "perfect"],
+        },
+        { slug: "a", level: "medium", moves: 9, kinds: ["solve"] },
       ],
       flash: [],
       rated: [],
@@ -401,13 +403,9 @@ test("buildProgress() takes the highest level, and the moves played after its st
 test("buildProgress() joins a level and an old solve at the authored level", () => {
   const result = buildProgress(
     {
-      best: [
-        { slug: "a", level: null, moves: 12 },
-        { slug: "a", level: "hard", moves: 11 },
-      ],
-      stars: [
-        { slug: "a", level: null, kinds: ["solve"] },
-        { slug: "a", level: "hard", kinds: ["solve", "first"] },
+      solves: [
+        { slug: "a", level: null, moves: 12, kinds: ["solve"] },
+        { slug: "a", level: "hard", moves: 11, kinds: ["solve", "first"] },
       ],
       flash: [],
       rated: [],
@@ -419,10 +417,9 @@ test("buildProgress() joins a level and an old solve at the authored level", () 
 });
 
 test("buildProgress() gives a puzzle with only a Flash solve a Flash star", () => {
-  const result = buildProgress(
-    { best: [], stars: [], flash: ["a"], rated: [] },
-    [{ slug: "a", minMoves: 10 }],
-  );
+  const result = buildProgress({ solves: [], flash: ["a"], rated: [] }, [
+    { slug: "a", minMoves: 10 },
+  ]);
 
   assertEquals(result, {
     progress: {},
@@ -435,8 +432,7 @@ test("buildProgress() gives a puzzle with only a Flash solve a Flash star", () =
 test("buildProgress() lets a full solve take the place of a Flash star", () => {
   const result = buildProgress(
     {
-      best: [{ slug: "a", level: "hard", moves: 11 }],
-      stars: [{ slug: "a", level: "hard", kinds: ["solve"] }],
+      solves: [{ slug: "a", level: "hard", moves: 11, kinds: ["solve"] }],
       flash: ["a"],
       rated: [],
     },
@@ -449,8 +445,7 @@ test("buildProgress() lets a full solve take the place of a Flash star", () => {
 test("buildProgress() leaves out puzzles the manifest lacks", () => {
   const result = buildProgress(
     {
-      best: [{ slug: "gone", level: "hard", moves: 9 }],
-      stars: [{ slug: "gone", level: "hard", kinds: ["solve"] }],
+      solves: [{ slug: "gone", level: "hard", moves: 9, kinds: ["solve"] }],
       flash: ["gone"],
       rated: ["gone"],
     },
@@ -615,11 +610,10 @@ test("getBoardResult() shows no best in Flash", () => {
 test("buildProgress() keeps the best at every level solved", () => {
   const result = buildProgress(
     {
-      best: [
-        { slug: "a", level: "medium", moves: 9 },
-        { slug: "a", level: "easy", moves: 10 },
+      solves: [
+        { slug: "a", level: "medium", moves: 9, kinds: ["solve"] },
+        { slug: "a", level: "easy", moves: 10, kinds: ["solve"] },
       ],
-      stars: [],
       flash: [],
       rated: [],
     },

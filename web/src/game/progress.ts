@@ -29,10 +29,13 @@ export type PlayerProgress = {
 
 /** What the store holds, before the manifest says what a null level means. */
 export type StoredProgress = {
-  /** The fewest moves stored per level, the level's start included. */
-  best: { slug: string; level: Level | null; moves: number }[];
-  /** The best solution's kinds per level, never Flash. */
-  stars: { slug: string; level: Level | null; kinds: ScoreKind[] }[];
+  /** The fewest moves per level and set of stars, the level's start included; never Flash. */
+  solves: {
+    slug: string;
+    level: Level | null;
+    moves: number;
+    kinds: ScoreKind[];
+  }[];
   flash: string[];
   rated: string[];
 };
@@ -246,49 +249,12 @@ export function decodeProgress(
   return result;
 }
 
-type AtLevel = {
-  slug: string;
-  level: Level;
-  moves: number;
-  kinds: ScoreKind[];
-};
-
-/** The store's rows joined per puzzle and level, a null level at the authored one. */
-function groupByLevel(
-  stored: StoredProgress,
-  minMovesBySlug: Map<string, number>,
-): AtLevel[] {
-  const atLevel = new Map<string, AtLevel>();
-  const getAt = (slug: string, level: Level | null) => {
-    const at = level ?? getLevel(minMovesBySlug.get(slug)!);
-    const found = atLevel.get(`${slug}/${at}`);
-    if (found) return found;
-    const created = { slug, level: at, moves: MAX_MOVES, kinds: [] };
-    atLevel.set(`${slug}/${at}`, created);
-    return created;
-  };
-
-  for (const { slug, level, moves } of stored.best) {
-    const minMoves = minMovesBySlug.get(slug);
-    if (minMoves === undefined) continue;
-    const at = getAt(slug, level);
-    const played = Math.max(moves - getStartLength(minMoves, at.level), 1);
-    at.moves = Math.min(at.moves, played);
-  }
-  for (const { slug, level, kinds } of stored.stars) {
-    if (!minMovesBySlug.has(slug)) continue;
-    const at = getAt(slug, level);
-    at.kinds = withEarned(at.kinds, kinds);
-  }
-
-  return [...atLevel.values()];
-}
-
 /**
  * The cookie's progress built from what the store holds: each puzzle at the
- * highest level solved, with its stars, and the best moves at every level. A solve with no level,
- * from before levels, counts at the puzzle's authored level; moves are those
- * played after the level's start. Puzzles the manifest lacks are left out.
+ * highest level solved, with its stars, and the best moves at every level. A
+ * solve with no level, from before levels, counts at the puzzle's authored
+ * level; moves are those played after the level's start. Puzzles the manifest
+ * lacks are left out.
  */
 export function buildProgress(
   stored: StoredProgress,
@@ -301,14 +267,14 @@ export function buildProgress(
     bests: {},
     rated: stored.rated,
   };
-  for (const { slug, level, moves, kinds } of groupByLevel(
-    stored,
-    minMovesBySlug,
-  )) {
+  for (const { slug, level, moves, kinds } of stored.solves) {
+    const minMoves = minMovesBySlug.get(slug);
+    if (minMoves === undefined) continue;
+    const at = level ?? getLevel(minMoves);
     result = withSolveResult(result, {
       slug,
-      level,
-      moves,
+      level: at,
+      moves: Math.max(moves - getStartLength(minMoves, at), 1),
       flash: false,
       stars: kinds,
     });
