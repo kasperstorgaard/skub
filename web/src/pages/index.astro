@@ -116,6 +116,8 @@ const { onboardingLevel } = recommendedPuzzle;
 </Layout>
 
 <script>
+  import { AHEAD_HEADER } from "@/lib/offline.ts";
+
   // Swaps in the card the link's page has, without leaving this one
   const shuffle = document.querySelector<HTMLAnchorElement>("a[data-shuffle]");
   let isShuffling = false;
@@ -126,8 +128,8 @@ const { onboardingLevel } = recommendedPuzzle;
     isShuffling = true;
     const url = shuffle.href;
     try {
-      // A hung request must not leave the button dead
-      const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      // The stats in that page are never shown, so they are not marked seen
+      const response = await fetch(url, { headers: { [AHEAD_HEADER]: "1" } });
       if (!response.ok) throw new Error(`${url}: ${response.status}`);
       const page = new DOMParser().parseFromString(await response.text(), "text/html");
       const href = page.querySelector("a[data-shuffle]")!.getAttribute("href")!;
