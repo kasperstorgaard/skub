@@ -331,8 +331,10 @@ The only step after step 0 that touches production. See
 - One retry when a store's object restarts under a request.
   `/highscore?period=all` answered 500 once as a new version went live,
   then 200. The likely cause is the restart; the logs haven't confirmed it.
-- PostHog, from step 6.
-- Read-only mode on the Deno app, with logging in still allowed.
+- From step 6: PostHog, the cron that creates the next daily's PuzzleDO, OTLP
+  tracing and Early Hints.
+- On the Deno app: read-only mode, with logging in still allowed, and a `/sw.js`
+  that can unregister the new app's service worker ([rollback](#rollback)).
 - Kasper's call on players who never solved or logged in (step 6, open).
 - The launch banner and the address it names (TODO.md, UI).
 - The `skub.app/switch-check` route, which Kasper adds in the Cloudflare
@@ -347,9 +349,9 @@ After the switch, delete the Deno app entirely:
 - Delete `deno/`, with its e2e suite, the Deno CI jobs and the KV Connect
   scripts.
 - Drop the HighscoreDO's `best` and `total` tables, unread since everyone shares
-  one high score, the PlayerDO profile's `skill` column, unread since skill was
-  retired, and its solves' `rank`, unread since progress is rebuilt solve by
-  solve.
+  one high score, the PlayerDO profile's `skill` and `hard_mode` columns, its
+  solves' `rank`, unread since progress is rebuilt solve by solve, and the star
+  columns that items 12 to 14 of [stars.md](stars.md) leave unread.
 - Moving `web/` to the repo root is optional.
 - `mission.md`, `rules.md`, `design.md` and `harness.md` outlive the move: they
   move up to `docs/`. The rest of `docs/cloudflare-move/` stays as the move's
