@@ -22,17 +22,17 @@ Invoke the relevant skill automatically when the task matches — no need to wai
   TRIGGER when: evaluating whether to build something, deciding what to track, or considering how a feature fits the game's goals.
   DO NOT TRIGGER when: the task is purely technical with no product trade-off involved.
 
-- **`/architecture`**
+- **`/architecture`** (covers `deno/` only; for `web/`, see `web/CLAUDE.md`)
   TRIGGER when: adding new pages or routes, writing API handlers, or working with KV/cookies/state storage.
   DO NOT TRIGGER when: refactoring UI or fixing UI bugs.
 
-- **`/frontend`**
+- **`/frontend`** (covers `deno/` only; for `web/`, see `web/CLAUDE.md`)
   TRIGGER when: writing or reviewing components, Tailwind classes, CSS, islands, or anything visual or interactive.
 
 - **`/testing`** (`web/` has its own, in `web/.claude/skills/testing/`)
   TRIGGER when: writing, reviewing, or deciding what to test.
 
-- **`/observability`**
+- **`/observability`** (covers `deno/` only; for `web/`, see `web/CLAUDE.md`)
   TRIGGER when: adding OTEL spans or attributes, naming spans, or deciding what to instrument.
 
 

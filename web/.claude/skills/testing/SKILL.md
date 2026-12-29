@@ -79,9 +79,9 @@ name (icon buttons, etc.), add an `aria-label` to the component.
 ### No mocking
 
 Never mock API calls, services, or the database: no `page.route`, no fake
-clock. Tests run against the branch preview with its own database, wiped before
-each run. Offline emulation (`setOffline`) is the browser's own switch and is
-fine.
+clock. Tests run against a fresh preview per push, which starts with empty
+storage; there is no reset. Offline emulation (`setOffline`) is the browser's
+own switch and is fine.
 
 ### Shared state
 
