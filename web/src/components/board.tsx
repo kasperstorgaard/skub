@@ -77,6 +77,9 @@ type BoardProps = {
   onNavigate?: (href: string) => void;
   /** The editor's board: every space is a link that selects it, and no move guides show. */
   editing?: boolean;
+  /** The editor's solution: its lines drawn under the pieces, its numbers over them. */
+  under?: ComponentChildren;
+  over?: ComponentChildren;
 };
 
 /**
@@ -86,16 +89,13 @@ type BoardProps = {
 export function Board(props: BoardProps) {
   const { board, moves, ripple, active, editing } = props;
   const state = { moves, active };
-  const activePiece = board.pieces.find(
-    (piece) => active && isPositionSame(piece, active),
-  );
   const guides = getBoardGuides(props);
 
   return (
     <BoardSwipeRegion region={props.swipeRegionRef}>
       <div
         ref={props.boardRef}
-        style={getBoardStyle(activePiece, props)}
+        style={getBoardStyle(props)}
         // Its links play in place
         data-offline-ok
         className={clsx(
@@ -125,7 +125,11 @@ export function Board(props: BoardProps) {
 
         <BoardGuides {...props} guides={guides} state={state} />
 
+        {props.under}
+
         <BoardPieces {...props} state={state} />
+
+        {props.over}
       </div>
       <script dangerouslySetInnerHTML={{ __html: INERT_UNTIL_HYDRATED }} />
     </BoardSwipeRegion>
@@ -306,10 +310,17 @@ function getReplayStyle(moveCount: number, href: string) {
   };
 }
 
-function getBoardStyle(
-  activePiece: Piece | undefined,
-  { replay, moves, href }: Pick<BoardProps, "replay" | "moves" | "href">,
-) {
+function getBoardStyle({
+  replay,
+  moves,
+  href,
+  board,
+  active,
+}: Pick<BoardProps, "replay" | "moves" | "href" | "board" | "active">) {
+  const activePiece = board.pieces.find(
+    (piece) => active && isPositionSame(piece, active),
+  );
+
   return {
     ...(replay && getReplayStyle(moves.length, href)),
     "--active-bg": activePiece
