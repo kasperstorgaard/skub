@@ -204,7 +204,7 @@ export function PlayControls({
         label="Redo"
         icon={ArrowArcRight}
         keys="R"
-        disabled={state.cursor == null || state.cursor === state.moves.length}
+        disabled={state.cursor === state.moves.length}
         onNavigate={onNavigate}
       />
       {hint && <HintTool href={href.value} onNavigate={onNavigate} {...hint} />}

@@ -278,7 +278,15 @@ function BoardGuides({
   return guides.map((guide) => (
     <MoveGuide
       {...guide}
-      href={withFlash(getMovesHref([guide.move], { ...state, href }), flash)}
+      href={withFlash(
+        // The board's moves are the played ones, so they end at the cursor.
+        getMovesHref([guide.move], {
+          ...state,
+          cursor: state.moves.length,
+          href,
+        }),
+        flash,
+      )}
       onNavigate={onNavigate}
     />
   ));
