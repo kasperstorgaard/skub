@@ -1,10 +1,5 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
-import {
-  fromStarCount,
-  toStarCount,
-  toStarFlags,
-  toStarRank,
-} from "@/db/stars.ts";
+import { toStarFlags, toStarRank } from "@/db/stars.ts";
 import type { Level } from "@/game/levels.ts";
 import type { StoredProgress } from "@/game/progress.ts";
 import type { Score } from "@/game/score.ts";
@@ -265,7 +260,7 @@ export function projectSolve(exec: Exec, row: SolveProjection): void {
     flags.first,
     row.flash ? 1 : 0,
     toStarRank(row.score),
-    toStarCount(row.score),
+    row.score.stars,
     flags.first,
     row.at,
   ).toArray();
@@ -322,7 +317,7 @@ export function readProgress(exec: Exec): StoredProgress {
       slug: row.slug,
       level: row.level,
       moves: row.moves,
-      score: { stars: fromStarCount(row.stars), pioneer: row.pioneer === 1 },
+      score: { stars: row.stars, pioneer: row.pioneer === 1 },
     })),
     flash: flash.map((row) => row.slug),
     rated: rated.map((row) => row.slug),

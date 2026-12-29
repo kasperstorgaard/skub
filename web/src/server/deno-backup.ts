@@ -3,12 +3,7 @@ import { normalizeBoard } from "@/game/board.ts";
 import type { FeedbackSource, Rating } from "@/game/feedback.ts";
 import { formatPuzzle } from "@/game/formatter.ts";
 import { getLevel, type Level } from "@/game/levels.ts";
-import {
-  getImportedScore,
-  mergeScores,
-  type Score,
-  STAR_KINDS,
-} from "@/game/score.ts";
+import { getImportedScore, mergeScores, type Score } from "@/game/score.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
 /** One parsed line of the old app's backup; dates are `{ $date: iso }`. */
@@ -262,9 +257,13 @@ function readScores(
     const [, playerId, slug] = key as string[];
     if (!known.has(slug)) continue;
     const stored = value as string[];
-    const stars = STAR_KINDS.filter((kind) => stored.includes(kind));
+    const stars = stored.includes("perfect")
+      ? 2
+      : stored.includes("solve")
+        ? 1
+        : 0;
     const pioneer = stored.includes("first");
-    if (!stars.length && !pioneer) continue;
+    if (!stars && !pioneer) continue;
     const score = { stars, pioneer };
     scores.set(`${playerId}\n${slug}`, { playerId, slug, score });
   }

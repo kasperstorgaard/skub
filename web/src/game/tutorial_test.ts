@@ -167,7 +167,7 @@ test("isTutorialDone() is true once the tutorial is finished", () => {
 test("isTutorialDone() is true once any puzzle is solved", () => {
   const result = isTutorialDone(
     {},
-    { score: { alba: { stars: ["solve"], pioneer: false } } },
+    { score: { alba: { stars: 1, pioneer: false } } },
   );
 
   assertEquals(result, true);

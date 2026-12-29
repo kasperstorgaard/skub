@@ -44,7 +44,7 @@ test("currentStreak — a Flash solve counts toward the streak", () => {
 
   assertEquals(
     computeUserStats(entries, progress, {
-      c: { stars: ["solve"], pioneer: false },
+      c: { stars: 1, pioneer: false },
     }).currentStreak,
     2,
   );

@@ -76,8 +76,7 @@ type Result = { moves: number; score: Score };
 /** More stars win, pioneer not counted among them, then fewer moves. */
 function isBetter(next: Result, current: Result): boolean {
   const diff =
-    next.score.stars.length - current.score.stars.length ||
-    current.moves - next.moves;
+    next.score.stars - current.score.stars || current.moves - next.moves;
   return diff > 0;
 }
 
@@ -300,7 +299,7 @@ export function buildProgress(
     if (!minMovesBySlug.has(slug) || slug in result.progress) continue;
     result = {
       ...result,
-      score: { ...result.score, [slug]: { stars: ["solve"], pioneer: false } },
+      score: { ...result.score, [slug]: { stars: 1, pioneer: false } },
     };
   }
 

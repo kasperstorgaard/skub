@@ -3,14 +3,9 @@ import { clsx } from "clsx/lite";
 import { Icon } from "@/components/icon.tsx";
 import { Path } from "@/components/icons/path.ts";
 import { STAR_PATH } from "@/components/star-path.ts";
-import {
-  isScored,
-  type Score,
-  type ScoreKind,
-  type StarKind,
-} from "@/game/score.ts";
+import { isScored, type Score, type ScoreKind } from "@/game/score.ts";
 
-const STAR_ORDER: StarKind[] = ["solve", "perfect"];
+const STAR_KINDS: ScoreKind[] = ["solve", "perfect"];
 
 const LABELS: Record<ScoreKind, string> = {
   solve: "Solved",
@@ -38,9 +33,7 @@ type StarsProps = {
  */
 export function Stars({ score, className, draw }: StarsProps) {
   if (!isScored(score)) return null;
-  const stars = score.stars.toSorted(
-    (a, b) => STAR_ORDER.indexOf(a) - STAR_ORDER.indexOf(b),
-  );
+  const stars = STAR_KINDS.slice(0, score.stars);
   const label = [...stars, ...(score.pioneer ? (["first"] as const) : [])]
     .map((kind) => LABELS[kind])
     .join(", ");

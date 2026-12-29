@@ -30,7 +30,7 @@ test("a redelivered solve projection changes nothing", () => {
     moveCount: 5,
     flash: false,
     level: "hard",
-    score: { stars: ["solve"], pioneer: false },
+    score: { stars: 1, pioneer: false },
     at: 1,
   };
   projectSolve(
@@ -67,7 +67,7 @@ test("the cookie rebuild read gives the fewest moves of each set of stars", () =
       moveCount: 6,
       flash: false,
       level: "medium",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
       at: 1,
     },
   );
@@ -81,7 +81,7 @@ test("the cookie rebuild read gives the fewest moves of each set of stars", () =
       moveCount: 5,
       flash: false,
       level: "medium",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
       at: 2,
     },
   );
@@ -95,7 +95,7 @@ test("the cookie rebuild read gives the fewest moves of each set of stars", () =
       slug: "a",
       level: "medium",
       moves: 5,
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
     },
   ]);
 });
@@ -115,7 +115,7 @@ test("a solve projection keeps its level", () => {
       moveCount: 6,
       flash: false,
       level: "medium",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
       at: 1,
     },
   );
@@ -234,7 +234,7 @@ test("the cookie rebuild read returns the projected progress", () => {
       moveCount: 9,
       flash: false,
       level: "medium",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
       at: 1,
     },
   );
@@ -248,7 +248,7 @@ test("the cookie rebuild read returns the projected progress", () => {
       moveCount: 7,
       flash: false,
       level: "medium",
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
       at: 2,
     },
   );
@@ -262,7 +262,7 @@ test("the cookie rebuild read returns the projected progress", () => {
       moveCount: 3,
       flash: true,
       level: null,
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
       at: 3,
     },
   );
@@ -276,7 +276,7 @@ test("the cookie rebuild read returns the projected progress", () => {
       moveCount: 11,
       flash: false,
       level: null,
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
       at: 4,
     },
   );
@@ -297,19 +297,19 @@ test("the cookie rebuild read returns the projected progress", () => {
         slug: "a",
         level: null,
         moves: 11,
-        score: { stars: ["solve"], pioneer: false },
+        score: { stars: 1, pioneer: false },
       },
       {
         slug: "a",
         level: "medium",
         moves: 9,
-        score: { stars: ["solve"], pioneer: false },
+        score: { stars: 1, pioneer: false },
       },
       {
         slug: "a",
         level: "medium",
         moves: 7,
-        score: { stars: ["solve", "perfect"], pioneer: false },
+        score: { stars: 2, pioneer: false },
       },
     ],
     flash: ["a"],
@@ -471,7 +471,7 @@ test("a new solve is stored with its number of stars", () => {
       moveCount: 5,
       flash: false,
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: true },
+      score: { stars: 2, pioneer: true },
       at: 1,
     },
   );

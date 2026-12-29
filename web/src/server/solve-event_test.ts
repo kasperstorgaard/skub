@@ -13,7 +13,7 @@ test("a hard solve counts every move against the full minimum", () => {
     {
       moves: Array(13).fill("up"),
       level: "hard",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
     },
   );
   assertEquals(result.game_moves, 13);
@@ -25,7 +25,7 @@ test("an easy solve counts the moves after its start", () => {
     {
       moves: Array(9).fill("up"),
       level: "easy",
-      score: { stars: [], pioneer: false },
+      score: { stars: 0, pioneer: false },
     },
   );
   assertEquals(result.game_moves, 3);
@@ -37,7 +37,7 @@ test("an easy solve's minimum is the moves left from its start", () => {
     {
       moves: Array(9).fill("up"),
       level: "easy",
-      score: { stars: [], pioneer: false },
+      score: { stars: 0, pioneer: false },
     },
   );
   assertEquals(result.puzzle_min_moves, 6);
@@ -49,7 +49,7 @@ test("the properties carry the slug, level and stars", () => {
     {
       moves: Array(12).fill("up"),
       level: "hard",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
     },
   );
   assertEquals(
@@ -104,7 +104,7 @@ test("the properties list a pioneer after the stars", () => {
     {
       moves: Array(12).fill("up"),
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: true },
+      score: { stars: 2, pioneer: true },
     },
   );
   assertEquals(result.stars, ["solve", "perfect", "first"]);

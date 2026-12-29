@@ -6,8 +6,8 @@ export type StarFlags = Record<ScoreKind, 0 | 1>;
 /** The score as 0/1 flags. */
 export function toStarFlags(score: Score): StarFlags {
   return {
-    solve: score.stars.includes("solve") ? 1 : 0,
-    perfect: score.stars.includes("perfect") ? 1 : 0,
+    solve: score.stars >= 1 ? 1 : 0,
+    perfect: score.stars >= 2 ? 1 : 0,
     first: score.pioneer ? 1 : 0,
   };
 }
@@ -19,14 +19,4 @@ export function toStarFlags(score: Score): StarFlags {
  */
 export function toStarRank(score: Score): number {
   return getScoreRank(score) * 4;
-}
-
-/** The score's number of stars. */
-export function toStarCount(score: Score): number {
-  return score.stars.length;
-}
-
-/** A number of stars as a score's stars, without the pioneer flag. */
-export function fromStarCount(count: number): Score["stars"] {
-  return (["solve", "perfect"] as const).slice(0, count);
 }

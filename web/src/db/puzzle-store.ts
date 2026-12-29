@@ -1,10 +1,5 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
-import {
-  fromStarCount,
-  toStarCount,
-  toStarFlags,
-  toStarRank,
-} from "@/db/stars.ts";
+import { toStarFlags, toStarRank } from "@/db/stars.ts";
 import type { FeedbackSource, Rating } from "@/game/feedback.ts";
 import { getStartLength, getLevel, type Level } from "@/game/levels.ts";
 import {
@@ -104,7 +99,7 @@ export type StarCount = { stars: number; pioneer: number };
 
 /** A stored row as a score. */
 export function fromStarRow(row: StarCount): Score {
-  return { stars: fromStarCount(row.stars), pioneer: row.pioneer === 1 };
+  return { stars: row.stars, pioneer: row.pioneer === 1 };
 }
 
 export type SolveInput = {
@@ -203,7 +198,7 @@ function insertSolution(
   const { level, path, claimed, score } = decided;
   const { id, playerId, name, moves, at, flash } = input;
   const flags = toStarFlags(score);
-  const stars = toStarCount(score);
+  const stars = score.stars;
   return (
     exec(
       `INSERT INTO solution

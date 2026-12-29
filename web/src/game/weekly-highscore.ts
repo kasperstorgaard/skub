@@ -17,7 +17,9 @@ export type DaySolve = {
 export type WeeklyEntry = HighscoreEntry & { name: string };
 
 function getPoints({ stars, pioneer }: Score): number {
-  const starPoints = stars.reduce((sum, kind) => sum + SCORE_POINTS[kind], 0);
+  const starPoints =
+    (stars >= 1 ? SCORE_POINTS.solve : 0) +
+    (stars >= 2 ? SCORE_POINTS.perfect : 0);
   return starPoints + (pioneer ? SCORE_POINTS.first : 0);
 }
 

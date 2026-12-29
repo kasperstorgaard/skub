@@ -57,7 +57,7 @@ test("a solve claims the path and computes its stars", () => {
     id: "s1",
     isNew: true,
     isNewPath: true,
-    score: { stars: ["solve", "perfect"], pioneer: true },
+    score: { stars: 2, pioneer: true },
   });
 });
 
@@ -172,7 +172,7 @@ test("a second player on the same path does not claim it", () => {
     },
   );
 
-  assertEquals(result.score, { stars: ["solve", "perfect"], pioneer: false });
+  assertEquals(result.score, { stars: 2, pioneer: false });
 });
 
 test("the same player finding the same path under a new id changes nothing", () => {
@@ -253,7 +253,7 @@ test("a Flash solve earns one solve star and finds no path", () => {
     id: "s1",
     isNew: true,
     isNewPath: false,
-    score: { stars: ["solve"], pioneer: false },
+    score: { stars: 1, pioneer: false },
   });
 });
 
@@ -304,7 +304,7 @@ test("the same player under a new id gets no first", () => {
     id: "s1",
     isNew: false,
     isNewPath: false,
-    score: { stars: ["solve", "perfect"], pioneer: false },
+    score: { stars: 2, pioneer: false },
   });
 });
 
@@ -509,7 +509,7 @@ test("a player with several solves is listed once, with their best", () => {
 
   assertEquals(
     result.map(({ score, moveCount }) => ({ score, moveCount })),
-    [{ score: { stars: ["solve", "perfect"], pioneer: true }, moveCount: 1 }],
+    [{ score: { stars: 2, pioneer: true }, moveCount: 1 }],
   );
 });
 
@@ -548,7 +548,7 @@ test("a Flash solve is listed at its stored level", () => {
 
   assertEquals(
     result.map((row) => row.score),
-    [{ stars: ["solve"], pioneer: false }],
+    [{ stars: 1, pioneer: false }],
   );
 });
 
@@ -730,7 +730,7 @@ test("a full solve outranks the same player's Flash solve at a level", () => {
     { full: "easy", flash: "easy" },
   ).map((row) => row.score);
 
-  assertEquals(result, [{ stars: ["solve", "perfect"], pioneer: true }]);
+  assertEquals(result, [{ stars: 2, pioneer: true }]);
 });
 
 test("a player on a path another claimed is listed without first", () => {
@@ -790,12 +790,12 @@ test("a player on a path another claimed is listed without first", () => {
     {
       name: "Ann",
       claimed: true,
-      score: { stars: ["solve", "perfect"], pioneer: true },
+      score: { stars: 2, pioneer: true },
     },
     {
       name: "Bo",
       claimed: false,
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
     },
   ]);
 });
@@ -1099,8 +1099,8 @@ test("a path's solutions carry the stars they earned", () => {
   )[0].solutions.map((solution) => solution.score);
 
   assertEquals(result, [
-    { stars: ["solve", "perfect"], pioneer: true },
-    { stars: ["solve", "perfect"], pioneer: false },
+    { stars: 2, pioneer: true },
+    { stars: 2, pioneer: false },
   ]);
 });
 
@@ -1444,8 +1444,8 @@ test("a player's own paths carry their stars, and the latest path its players", 
     ],
     [
       [
-        { stars: ["solve"], pioneer: true },
-        { stars: ["solve", "perfect"], pioneer: true },
+        { stars: 1, pioneer: true },
+        { stars: 2, pioneer: true },
       ],
       1,
       2,
@@ -1554,7 +1554,7 @@ test("a solution is read by id with its moves, flash and stars", () => {
     ],
     flash: false,
     level: "easy",
-    score: { stars: ["solve", "perfect"], pioneer: true },
+    score: { stars: 2, pioneer: true },
   });
 });
 
@@ -1665,7 +1665,7 @@ test("a solve is scored and claimed from after its level's start", () => {
     },
   );
 
-  assertEquals(result.score, { stars: ["solve"], pioneer: true });
+  assertEquals(result.score, { stars: 1, pioneer: true });
 });
 
 test("the same path is claimed once per level", () => {
@@ -2604,7 +2604,7 @@ test("a player's best solve takes the pioneer of another solve at the level", ()
 
   assertEquals(result, [
     {
-      score: { stars: ["solve", "perfect"], pioneer: true },
+      score: { stars: 2, pioneer: true },
       moveCount: 2,
       claimed: false,
     },
@@ -2635,7 +2635,7 @@ test("an easy perfect solve stored before easy-below-top keeps 2 stars; a new on
       moveCount: 10,
       flash: false,
       level: "easy",
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
       at: 1,
     },
   );
@@ -2647,7 +2647,7 @@ test("an easy perfect solve stored before easy-below-top keeps 2 stars; a new on
       playerId: "p1",
       slug: "old",
       level: "easy",
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
     },
   );
 
@@ -2725,10 +2725,10 @@ test("an easy perfect solve stored before easy-below-top keeps 2 stars; a new on
       points,
     },
     {
-      stored: { stars: ["solve"], pioneer: true },
-      oldCard: { stars: ["solve", "perfect"], pioneer: false },
-      newCard: { stars: ["solve"], pioneer: true },
-      cookieMatchesRebuild: { stars: ["solve"], pioneer: true },
+      stored: { stars: 1, pioneer: true },
+      oldCard: { stars: 2, pioneer: false },
+      newCard: { stars: 1, pioneer: true },
+      cookieMatchesRebuild: { stars: 1, pioneer: true },
       points: [200],
     },
   );
@@ -2821,7 +2821,7 @@ test("with a limit of two a second player claims the path too", () => {
       pathLimit: 2,
     },
   );
-  assertEquals(result.score, { stars: ["solve", "perfect"], pioneer: true });
+  assertEquals(result.score, { stars: 2, pioneer: true });
 });
 
 test("with a limit of two a third player does not claim the path", () => {
@@ -2933,7 +2933,7 @@ test("a redelivered claiming solve returns its stored claim", () => {
     id: "s1",
     isNew: false,
     isNewPath: true,
-    score: { stars: ["solve", "perfect"], pioneer: true },
+    score: { stars: 2, pioneer: true },
   });
 });
 
@@ -3170,7 +3170,7 @@ test("raising the limit leaves the first claimer's pioneer", () => {
     }),
     "s1",
   );
-  assertEquals(result?.score, { stars: ["solve", "perfect"], pioneer: true });
+  assertEquals(result?.score, { stars: 2, pioneer: true });
 });
 
 test("an imported first is the path's claim, so a later solve does not claim it", () => {

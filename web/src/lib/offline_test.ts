@@ -52,7 +52,7 @@ test("pickNextSlug() gives a random unsolved puzzle", () => {
       list: {
         onboarding: [],
         unsolved: ["a", "b"],
-        solved: { c: { stars: [], pioneer: false } },
+        solved: { c: { stars: 0, pioneer: false } },
       },
       saved: ["/api/puzzles/a", "/api/puzzles/b", "/api/puzzles/c"],
       waiting: [],
@@ -95,7 +95,7 @@ test("pickNextSlug() gives a solved puzzle once none are unsolved", () => {
       list: {
         onboarding: [],
         unsolved: ["a"],
-        solved: { b: { stars: [], pioneer: false } },
+        solved: { b: { stars: 0, pioneer: false } },
       },
       saved: ["/api/puzzles/a", "/api/puzzles/b"],
       waiting: ["a"],
@@ -112,7 +112,7 @@ test("pickNextSlug() doesn't give an onboarding puzzle again once its solve is w
       list: {
         onboarding: ["lars"],
         unsolved: [],
-        solved: { a: { stars: [], pioneer: false } },
+        solved: { a: { stars: 0, pioneer: false } },
       },
       saved: ["/api/puzzles/lars", "/api/puzzles/a"],
       waiting: ["lars"],
@@ -154,7 +154,7 @@ test("getDeviceText() counts the saved puzzles, and a waiting solve as solved", 
     list: {
       onboarding: [],
       unsolved: ["a", "b", "c"],
-      solved: { d: { stars: [], pioneer: false } },
+      solved: { d: { stars: 0, pioneer: false } },
     },
     saved: ["/api/puzzles/a", "/api/puzzles/b", "/api/puzzles/d"],
     waiting: ["a"],

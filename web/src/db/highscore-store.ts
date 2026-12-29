@@ -1,10 +1,5 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
-import {
-  fromStarCount,
-  toStarCount,
-  toStarFlags,
-  toStarRank,
-} from "@/db/stars.ts";
+import { toStarFlags, toStarRank } from "@/db/stars.ts";
 import { LEVELS, type Level } from "@/game/levels.ts";
 import {
   emptyUserScore,
@@ -202,7 +197,7 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
 
   const merged = mergeScores(
     stored
-      ? { stars: fromStarCount(stored.stars), pioneer: stored.pioneer === 1 }
+      ? { stars: stored.stars, pioneer: stored.pioneer === 1 }
       : emptyScore,
     score,
   );
@@ -217,7 +212,7 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
     flags.solve,
     flags.perfect,
     flags.first,
-    toStarCount(merged),
+    merged.stars,
     flags.first,
     toStarRank(merged),
   ).toArray();

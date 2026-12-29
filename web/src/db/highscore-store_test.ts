@@ -27,7 +27,7 @@ test("a projected solve shows up in the ranking", () => {
       playerId: "p1",
       slug: "a",
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
     },
   );
 
@@ -57,7 +57,7 @@ test("a redelivered solve changes nothing", () => {
     playerId: "p1",
     slug: "a",
     level: "hard",
-    score: { stars: ["solve", "perfect"], pioneer: false },
+    score: { stars: 2, pioneer: false },
   };
   projectSolve(
     (sql, ...p) => ({
@@ -101,7 +101,7 @@ test("a worse solve arriving late doesn't lower a total", () => {
       playerId: "p1",
       slug: "a",
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: true },
+      score: { stars: 2, pioneer: true },
     },
   );
 
@@ -113,7 +113,7 @@ test("a worse solve arriving late doesn't lower a total", () => {
       playerId: "p1",
       slug: "a",
       level: "hard",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
     },
   );
   const result = readTop(
@@ -139,7 +139,7 @@ test("a total sums the best of each puzzle", () => {
       playerId: "p1",
       slug: "a",
       level: "hard",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
     },
   );
   projectSolve(
@@ -150,7 +150,7 @@ test("a total sums the best of each puzzle", () => {
       playerId: "p1",
       slug: "b",
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
     },
   );
 
@@ -162,7 +162,7 @@ test("a total sums the best of each puzzle", () => {
       playerId: "p1",
       slug: "a",
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: true },
+      score: { stars: 2, pioneer: true },
     },
   );
   const result = readTop(
@@ -189,7 +189,7 @@ test("players rank by points, then first, then perfect, then id", () => {
       playerId: "a",
       slug: "x",
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
     },
   );
   projectSolve(
@@ -200,7 +200,7 @@ test("players rank by points, then first, then perfect, then id", () => {
       playerId: "b",
       slug: "x",
       level: "hard",
-      score: { stars: ["solve"], pioneer: true },
+      score: { stars: 1, pioneer: true },
     },
   );
   projectSolve(
@@ -211,7 +211,7 @@ test("players rank by points, then first, then perfect, then id", () => {
       playerId: "c",
       slug: "x",
       level: "hard",
-      score: { stars: ["solve"], pioneer: true },
+      score: { stars: 1, pioneer: true },
     },
   );
   projectSolve(
@@ -222,7 +222,7 @@ test("players rank by points, then first, then perfect, then id", () => {
       playerId: "d",
       slug: "x",
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: true },
+      score: { stars: 2, pioneer: true },
     },
   );
 
@@ -249,7 +249,7 @@ test("a player is read with their total across levels", () => {
       playerId: "p1",
       slug: "a",
       level: "easy",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
     },
   );
   projectSolve(
@@ -260,7 +260,7 @@ test("a player is read with their total across levels", () => {
       playerId: "p1",
       slug: "b",
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
     },
   );
 
@@ -287,7 +287,7 @@ test("a first name shows on earlier rows", () => {
       playerId: "p1",
       slug: "a",
       level: "hard",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
     },
   );
 
@@ -336,7 +336,7 @@ test("a name stands once set", () => {
       playerId: "p1",
       slug: "a",
       level: "hard",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
     },
   );
   const result = readTop(
@@ -362,7 +362,7 @@ test("an empty name is no name", () => {
       playerId: "p1",
       slug: "a",
       level: "hard",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
     },
   );
   setPlayerName(
@@ -396,7 +396,7 @@ test("a puzzle counts once, at the level with the most points", () => {
       playerId: "p1",
       slug: "a",
       level: "easy",
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
     },
   );
   projectSolve(
@@ -407,7 +407,7 @@ test("a puzzle counts once, at the level with the most points", () => {
       playerId: "p1",
       slug: "a",
       level: "hard",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
     },
   );
 
@@ -456,7 +456,7 @@ test("a puzzle's stars are the best of its levels", () => {
       playerId: "p1",
       slug: "ada",
       level: "easy",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
     },
   );
   projectSolve(
@@ -467,7 +467,7 @@ test("a puzzle's stars are the best of its levels", () => {
       playerId: "p1",
       slug: "ada",
       level: "hard",
-      score: { stars: ["solve"], pioneer: false },
+      score: { stars: 1, pioneer: false },
     },
   );
 
@@ -479,7 +479,7 @@ test("a puzzle's stars are the best of its levels", () => {
       {
         playerId: "p1",
         slug: "ada",
-        score: { stars: ["solve"], pioneer: false },
+        score: { stars: 1, pioneer: false },
       },
     ],
   );
@@ -530,7 +530,7 @@ test("a pioneer solve then a better solve keeps both", () => {
       playerId: "p1",
       slug: "ada",
       level: "hard",
-      score: { stars: ["solve"], pioneer: true },
+      score: { stars: 1, pioneer: true },
     },
   );
   projectSolve(
@@ -541,7 +541,7 @@ test("a pioneer solve then a better solve keeps both", () => {
       playerId: "p1",
       slug: "ada",
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
     },
   );
 
@@ -568,7 +568,7 @@ test("a better solve then a pioneer solve keeps both", () => {
       playerId: "p1",
       slug: "ada",
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
     },
   );
   projectSolve(
@@ -579,7 +579,7 @@ test("a better solve then a pioneer solve keeps both", () => {
       playerId: "p1",
       slug: "ada",
       level: "hard",
-      score: { stars: ["solve"], pioneer: true },
+      score: { stars: 1, pioneer: true },
     },
   );
 
@@ -606,7 +606,7 @@ test("a single imported-style solve passes the import's score check", () => {
       playerId: "p1",
       slug: "ada",
       level: "hard",
-      score: { stars: ["solve"], pioneer: true },
+      score: { stars: 1, pioneer: true },
     },
   );
 
@@ -618,7 +618,7 @@ test("a single imported-style solve passes the import's score check", () => {
       {
         playerId: "p1",
         slug: "ada",
-        score: { stars: ["solve"], pioneer: true },
+        score: { stars: 1, pioneer: true },
       },
     ],
   );
@@ -644,7 +644,7 @@ test("a row stored before pioneer was kept takes a later pioneer", () => {
       playerId: "p1",
       slug: "ada",
       level: "hard",
-      score: { stars: ["solve"], pioneer: true },
+      score: { stars: 1, pioneer: true },
     },
   );
 
@@ -671,7 +671,7 @@ test("imported pioneer and perfect solves pass the check against the merged expe
       playerId: "p1",
       slug: "ada",
       level: "hard",
-      score: { stars: ["solve"], pioneer: true },
+      score: { stars: 1, pioneer: true },
     },
   );
   projectSolve(
@@ -682,7 +682,7 @@ test("imported pioneer and perfect solves pass the check against the merged expe
       playerId: "p1",
       slug: "ada",
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
     },
   );
   const result = compareScores(
@@ -693,7 +693,7 @@ test("imported pioneer and perfect solves pass the check against the merged expe
       {
         playerId: "p1",
         slug: "ada",
-        score: { stars: ["solve", "perfect"], pioneer: true },
+        score: { stars: 2, pioneer: true },
       },
     ],
   );
@@ -796,7 +796,7 @@ test("a new best is stored with its stars", () => {
       playerId: "p1",
       slug: "a",
       level: "hard",
-      score: { stars: ["solve", "perfect"], pioneer: true },
+      score: { stars: 2, pioneer: true },
     },
   );
 
