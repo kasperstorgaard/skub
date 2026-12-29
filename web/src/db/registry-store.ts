@@ -13,7 +13,10 @@ export const registryMigrations: readonly Migration[] = [
   ],
 ];
 
-/** Bring the RegistryDO's tables up to date. */
+/**
+ * Bring the RegistryDO's tables up to date.
+ * @lintignore Its store test builds the tables with it.
+ */
 export function migrateRegistry(exec: Exec): void {
   migrate(exec, registryMigrations);
 }

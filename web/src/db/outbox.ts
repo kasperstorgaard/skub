@@ -200,7 +200,10 @@ export function nextRun(
   return next;
 }
 
-/** Makes every row of a source deliverable again, dead or not. The caller arms the alarm. */
+/**
+ * Makes every row of a source deliverable again, dead or not. The caller arms the alarm.
+ * @lintignore The recovery step in design.md; nothing calls it yet.
+ */
 export function restore(exec: Exec, source: OutboxSource): void {
   exec(`UPDATE ${source.table} SET pending = 1`).toArray();
   exec("DELETE FROM outbox_attempt WHERE source = ?", source.table).toArray();
