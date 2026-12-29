@@ -11,7 +11,7 @@ bun run check        # fmt:check + lint + typecheck + test + check:islands + che
 bun run test         # bun test src scripts + node --test plugins (RuleTester refuses Bun; never e2e/)
 bun run check:islands # at most one hydrated island per page (a page and the .astro files it imports)
 bun run check:starts # every puzzle has its easy and medium starts
-bun run check:unused # knip: no unused file or export; a test doesn't count as a use (`@lintignore <why>` exempts)
+bun run check:unused # knip: no unused file or export; a test doesn't count as a use (`@lintignore <why>` only for grandfathered exports and store setup tests need, never new dead code)
 bun run build        # production build
 bun run check:size   # size budgets; run after build
 E2E_BASE_URL=<url> bun run e2e   # Playwright, mobile + desktop-nojs
