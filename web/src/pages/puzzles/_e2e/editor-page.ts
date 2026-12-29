@@ -44,9 +44,9 @@ export class EditorPage {
     return this.page.getByRole("status", { name: "shortest possible path" });
   }
 
-  /** The badge, clicked to switch the overlay on. */
+  /** The overlay switch on the badge. */
   get overlay() {
-    return this.page.getByTitle("Show the solution on the board");
+    return this.page.getByRole("switch", { name: "Overlay" });
   }
 
   /** A stop's move numbers on the board: there only while the solution shows. */

@@ -75,7 +75,8 @@ test("a player who switches the overlay on sees the solution on the board @js-on
   const editor = await new EditorPage(page).seedDraft(DRAFT);
   await editor.gotoHydrated("/puzzles/build");
 
-  await editor.overlay.click();
+  // The input is visually hidden: the click lands on the badge over it
+  await editor.overlay.check({ force: true });
 
   // Solves a couple of seconds after load, once the debounce is through
   await expect(editor.solutionStop("1")).toBeVisible({ timeout: 15_000 });
