@@ -74,15 +74,15 @@ const { onboardingLevel } = recommendedPuzzle;
     <div class="grid content-start gap-fl-2">
       {/* Two shared rows keep the cards level; no row gap, so an empty top row takes no space */}
       <ul class="grid grid-cols-[repeat(2,1fr)] gap-x-fl-4 list-none pl-0">
-        <li class="grid row-span-2 grid-rows-subgrid list-none pl-0 min-w-0">
+        <li class="grid grid-cols-1 row-span-2 grid-rows-subgrid list-none pl-0 min-w-0">
           <div class="row-start-2">
             <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} />
           </div>
         </li>
 
-        <li class="grid row-span-2 grid-rows-subgrid list-none pl-0 min-w-0">
+        <li class="grid grid-cols-1 row-span-2 grid-rows-subgrid list-none pl-0 min-w-0">
           {/* Offline there is one stored Home, with one puzzle */}
-          {tutorialDone && !onboardingLevel && (
+          {tutorialDone && !onboardingLevel && !offlineCopy && (
             <a href={`/?not=${recommendedPuzzle.slug}`} class="icon-btn row-start-1 justify-self-end mb-fl-2 in-data-offline:hidden" aria-label="Shuffle" title="Shuffle">
               <Icon icon={Shuffle} />
             </a>
