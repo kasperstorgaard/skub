@@ -256,7 +256,7 @@ test("the cookie rebuild read returns the projected progress", () => {
       moveCount: 3,
       flash: true,
       level: null,
-      stars: ["flash"],
+      stars: ["solve"],
       at: 3,
     },
   );

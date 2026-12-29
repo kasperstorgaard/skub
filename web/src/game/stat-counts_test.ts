@@ -8,10 +8,10 @@ import {
   parseStatCounts,
 } from "@/game/stat-counts.ts";
 
-test("getStatCounts() counts a Flash solve as solved", () => {
+test("getStatCounts() takes the streak and each kind's count", () => {
   const result = getStatCounts(
     { currentStreak: 3 },
-    { solve: 5, flash: 2, perfect: 4, first: 1 },
+    { solve: 7, perfect: 4, first: 1 },
   );
 
   assertEquals(result, { streak: 3, solve: 7, perfect: 4, first: 1 });

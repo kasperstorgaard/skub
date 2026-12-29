@@ -131,11 +131,12 @@ The PR that lands last, item 16 as listed, deletes the TODO item.
    after the celebration's stars land.
 10. **Easy below the top is one star.**
 11. **Stars are a number in the code.** A solve's score is a number of stars,
-    whether it is a pioneer and whether it is an old Flash solve, whose star
-    keeps its look; today it is a list of kinds that can't say 3. The stores and
-    the cookie translate at their edges (`db/stars.ts`). Nothing visible
-    changes. The likeliest to need another split, as every page that draws stars
-    reads the list.
+    whether it is a pioneer and whether it is an old Flash solve, which counts
+    as one star ([93](decisions.md#93-an-old-flash-solve-is-one-ordinary-star));
+    today it is a list of kinds that can't say 3. The stores and the cookie
+    translate at their edges (`db/stars.ts`). Nothing visible changes. The
+    likeliest to need another split, as every page that draws stars reads the
+    list.
 12. **The puzzle store counts stars.** A solve is stored with its number of
     stars beside its pioneer, where today it has a flag for solved and one for
     perfect. Stored solves keep their count. Nothing visible changes. The old

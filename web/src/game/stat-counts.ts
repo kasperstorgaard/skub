@@ -6,12 +6,11 @@ export const STAT_KINDS = ["streak", "solve", "perfect", "first"] as const;
 export type StatKind = (typeof STAT_KINDS)[number];
 export type StatCounts = Record<StatKind, number>;
 
-/** A Flash solve counts as solved here, no kind of its own. */
 export function getStatCounts(
   { currentStreak }: Pick<UserStats, "currentStreak">,
-  { solve, flash, perfect, first }: UserScore,
+  { solve, perfect, first }: UserScore,
 ): StatCounts {
-  return { streak: currentStreak, solve: solve + flash, perfect, first };
+  return { streak: currentStreak, solve, perfect, first };
 }
 
 /** The counts as a short string, for a cookie. */

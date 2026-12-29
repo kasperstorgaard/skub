@@ -201,7 +201,8 @@ difference), and design.md and rollout.md where it changes what they say.
 4. **Every puzzle has its starts.** The backfill script, its output on the
    corpus, and the build check. About 4.
 5. **Stars per level.** `game/score.ts`: scoring and rank take a level; the
-   `flash` kind is kept only to read history. About 4. Landed in #462.
+   `flash` kind is kept only to read history (gone in decision 93). About 4.
+   Landed in #462.
 6. **A solve is stored at its level.** The `level` column, per-level path claims
    and best stars; old Flash rows stay out of path claims. It passes post-start
    moves with the URL's level to scoring, and keys path claims by (level,
@@ -261,10 +262,10 @@ difference), and design.md and rollout.md where it changes what they say.
     their e2e. Mostly deletion. It leaves no level control in the toolbar: a
     player changes level by opening the puzzle again (until
     [A rolling level](#a-rolling-level), decision 76). Landed. `?variant=flash`,
-    stored Flash solves and the Flash star stay; the Flash-to-level mapping
-    (`getFlashLevel`, `getOfferedFlashLevel`) went with its only caller, so item
-    10 brings the mapper back: it redirects `?variant=flash` to its level.
-    About 4.
+    stored Flash solves stay, each one ordinary star (decision 93); the
+    Flash-to-level mapping (`getFlashLevel`, `getOfferedFlashLevel`) went with
+    its only caller, so item 10 brings the mapper back: it redirects
+    `?variant=flash` to its level. About 4.
 13. **Hard mode from the picker.** The control, the profile cookie and PlayerDO
     field, and skipping the picker. Landed. About 8.
 14. **Hard mode on the profile page.** The switch. Landed. About 4.

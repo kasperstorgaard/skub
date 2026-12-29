@@ -299,7 +299,7 @@ export function buildProgress(
   }
   for (const slug of stored.flash) {
     if (!minMovesBySlug.has(slug) || slug in result.progress) continue;
-    result = { ...result, score: { ...result.score, [slug]: ["flash"] } };
+    result = { ...result, score: { ...result.score, [slug]: ["solve"] } };
   }
 
   return result;

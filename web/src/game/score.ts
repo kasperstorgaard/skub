@@ -4,11 +4,11 @@ import type { Move, Puzzle } from "@/game/types.ts";
 /**
  * What a solution can score, one point per kind, three at most: solve, plus
  * perfect and first. A player's score on a puzzle is their best single
- * solution, for all time, not what their solves add up to. Flash is a solve
- * from the Flash start, and gives way to a full solve; it stays until Flash
- * goes. How it's shown is up to the UI. `getHighscoreRank` reads first as the rarer kind.
+ * solution, for all time, not what their solves add up to. A solve from the
+ * old Flash start is one solve star, and gives way to a full solve. How it's
+ * shown is up to the UI. `getHighscoreRank` reads first as the rarer kind.
  */
-export const SCORE_KINDS = ["solve", "perfect", "first", "flash"] as const;
+export const SCORE_KINDS = ["solve", "perfect", "first"] as const;
 export type ScoreKind = (typeof SCORE_KINDS)[number];
 
 /** A player's points per kind, across all puzzles. */
@@ -19,7 +19,7 @@ export type ScoreSolve = {
   moves: number;
   /** This solve claimed the path: no one had found it before. Never Flash. */
   isNewPath: boolean;
-  /** Stays until Flash goes. */
+  /** Played from the old Flash start. */
   flash: boolean;
 };
 
@@ -27,7 +27,6 @@ export const emptyUserScore: UserScore = {
   solve: 0,
   perfect: 0,
   first: 0,
-  flash: 0,
 };
 
 /** How far past a level's moves left a new path still earns first. */
@@ -38,15 +37,14 @@ export const FIRST_MAX_EXTRA_MOVES = 1;
  * the level's moves left, and first needs a new path within
  * {@link FIRST_MAX_EXTRA_MOVES} of it, or any detour would find one. Easy
  * below the puzzle's top level is one star, never perfect; first still goes by
- * the level's moves left. A Flash solve earns Flash in place of solve, until
- * Flash goes.
+ * the level's moves left. A Flash solve is one solve star.
  */
 export function getSolveScore(
   puzzle: Pick<Puzzle, "minMoves">,
   level: Level,
   solve: ScoreSolve,
 ): ScoreKind[] {
-  if (solve.flash) return ["flash"];
+  if (solve.flash) return ["solve"];
 
   const left = getMovesLeft(puzzle.minMoves, level);
   const kinds: ScoreKind[] = ["solve"];
@@ -81,7 +79,7 @@ export function getImportedScore(
   puzzle: Pick<Puzzle, "minMoves">,
   solve: { moves: number; isFirst: boolean; flash: boolean },
 ): ScoreKind[] {
-  if (solve.flash) return ["flash"];
+  if (solve.flash) return ["solve"];
 
   const kinds: ScoreKind[] = ["solve"];
   if (solve.moves <= puzzle.minMoves) kinds.push("perfect");
@@ -90,15 +88,11 @@ export function getImportedScore(
 }
 
 /**
- * How a solution's kinds compare: more is better, Flash ranks below a solve,
- * and on as many stars first wins, as on the highscore.
+ * How a solution's kinds compare: more is better, and on as many stars first
+ * wins, as on the highscore.
  */
 export function getScoreRank(kinds: ScoreKind[]): number {
-  return (
-    kinds.length -
-    (kinds.includes("flash") ? 0.5 : 0) +
-    (kinds.includes("first") ? 0.25 : 0)
-  );
+  return kinds.length + (kinds.includes("first") ? 0.25 : 0);
 }
 
 /**
@@ -123,7 +117,6 @@ export const SCORE_POINTS: UserScore = {
   solve: 50,
   perfect: 50,
   first: 50,
-  flash: 50,
 };
 
 /** A player's points, across all puzzles. */
@@ -196,7 +189,9 @@ export function encodeScoreKinds(kinds: ScoreKind[]): number {
   );
 }
 
-/** Kinds from {@link encodeScoreKinds} bits, in display order. */
+/** Kinds from {@link encodeScoreKinds} bits, in display order; bit 3 is an old Flash solve, one solve. */
 export function decodeScoreKinds(bits: number): ScoreKind[] {
-  return SCORE_KINDS.filter((_, i) => bits & (1 << i));
+  return SCORE_KINDS.filter(
+    (kind, i) => bits & (1 << i) || (kind === "solve" && bits & 8),
+  );
 }
