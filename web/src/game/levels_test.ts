@@ -6,7 +6,7 @@ import {
   getLevel,
   getFlashLevel,
   getLevels,
-  getLevelLine,
+  getMovesLabel,
   getOfferedLevels,
   getPickerLevels,
   getMovesLeft,
@@ -335,113 +335,28 @@ test("getPickerLevels() offers an onboarding puzzle none", () => {
   assertEquals(result, []);
 });
 
-test("getLevelLine() calls the top level the full puzzle", () => {
-  const result = getLevelLine(
-    {
-      minMoves: 9,
-      mediumStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-      easyStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-    },
-    "hard",
-  );
+test("getMovesLabel() names the level and the moves played", () => {
+  const result = getMovesLabel({ level: "medium", moves: 3, best: 9 });
 
-  assertEquals(result, "The full puzzle.");
+  assertEquals(result, "Level: Medium. 3 moves");
 });
 
-test("getLevelLine() calls the next one down a little shorter", () => {
-  const result = getLevelLine(
-    {
-      minMoves: 9,
-      mediumStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-      easyStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-    },
-    "medium",
-  );
+test("getMovesLabel() names the best before the first move", () => {
+  const result = getMovesLabel({ level: "medium", moves: 0, best: 9 });
 
-  assertEquals(result, "A little shorter.");
+  assertEquals(result, "Level: Medium. Your best: 9 moves");
 });
 
-test("getLevelLine() calls the one below that a quick one", () => {
-  const result = getLevelLine(
-    {
-      minMoves: 9,
-      mediumStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-      easyStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-    },
-    "easy",
-  );
+test("getMovesLabel() says a level without a best isn't solved", () => {
+  const result = getMovesLabel({ level: "hard", moves: 0 });
 
-  assertEquals(result, "A quick one.");
+  assertEquals(result, "Level: Hard. Not solved yet");
 });
 
-test("getLevelLine() says hard is the medium board on a medium puzzle", () => {
-  const result = getLevelLine(
-    {
-      minMoves: 8,
-      easyStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-    },
-    "hard",
-  );
+test("getMovesLabel() gives the count alone without a level", () => {
+  const result = getMovesLabel({ moves: 1 });
 
-  assertEquals(result, "Same board as medium here.");
-});
-
-test("getLevelLine() says medium is the hard board on a medium puzzle", () => {
-  const result = getLevelLine(
-    {
-      minMoves: 8,
-      easyStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-    },
-    "medium",
-  );
-
-  assertEquals(result, "Same board as hard here.");
-});
-
-test("getLevelLine() names both others on a puzzle with one board", () => {
-  const result = getLevelLine({ minMoves: 4 }, "easy");
-
-  assertEquals(result, "Same board as medium and hard here.");
+  assertEquals(result, "1 move");
 });
 
 test("getFlashLevel() maps 7 moves left to medium", () => {

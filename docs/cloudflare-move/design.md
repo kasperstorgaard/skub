@@ -342,13 +342,13 @@ The client and server never diverge on what a request means or where it lands
    after the state (`?hint=1`, `?feedback=sent`). Sub-states coupled to game
    state (the name form, first stars, the celebration) are derived from the
    board and the player, never params. The level picker is asked for by
-   `?dialog=level`, the link under the board's tools that names the level; it
-   wins over a solved board, and Close returns to the same board. It also shows
-   by itself on a bare URL. The function returns one sub-state at a time and the
-   server evaluates it on every render, so a reloaded solved board shows the
-   right state. Offline, the page evaluates it from the progress it carries plus
-   the solve it just made. Whether a sub-state renders as a dialog is the
-   component's choice
+   `?dialog=level`, the button beside the puzzle's name with its level and
+   moves; it wins over a solved board, and Close returns to the same board. It
+   also shows by itself on a bare URL. The function returns one sub-state at a
+   time and the server evaluates it on every render, so a reloaded solved board
+   shows the right state. Offline, the page evaluates it from the progress it
+   carries plus the solve it just made. Whether a sub-state renders as a dialog
+   is the component's choice
    ([decision 59](decisions.md#59-pages-have-sub-states-not-dialogs)).
 7. **Redirect targets depend only on the request and static data:** an action's
    `redirect(input)` in `game/actions/` → the solved-board URL, taking only the

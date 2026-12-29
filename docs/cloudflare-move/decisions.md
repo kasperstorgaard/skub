@@ -1684,6 +1684,14 @@ design in [design.md](design.md).
   a shorter board with a longer one.
 - **Why:** a best only means something against the board being played.
 
+The level button carries the moves too, as one button beside the puzzle's name:
+the level, then your best at it until you move, then the count. The puzzle's
+shortest isn't shown there, and a solution's page shows its moves alone. The
+picker shows your best under each level. It offers all three on every puzzle
+and, amending [76](#76-the-level-is-a-rolling-preference), says nothing about
+the ones that share a board on an older puzzle: they play the same board and
+show the same best.
+
 ## 88. Easy is always two moves shorter than medium
 
 - **Date:** 2026-12-29

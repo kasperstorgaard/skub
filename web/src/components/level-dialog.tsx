@@ -5,7 +5,7 @@ import { Dialog } from "@/components/dialog.tsx";
 import { DISMISS } from "@/components/dismiss.ts";
 import { SEGMENT_STYLES } from "@/components/segment-styles.ts";
 import {
-  getLevelLine,
+  getPlayedLevel,
   LEVEL_NAMES,
   LEVELS,
   type Level,
@@ -15,6 +15,8 @@ import type { Puzzle } from "@/game/types.ts";
 type Props = {
   slug: string;
   puzzle: Pick<Puzzle, "minMoves" | "mediumStart" | "easyStart">;
+  /** The player's best at each level; with none, the row is left out. */
+  bests?: Partial<Record<Level, number>>;
   /** The level preselected. */
   selected: Level;
   /** Where Close goes; unset, the picker can't be closed. */
@@ -23,25 +25,21 @@ type Props = {
 
 const { group, radio, segment, tones } = SEGMENT_STYLES;
 
-// Full class names, so Tailwind finds them. The checked level's line shows.
-const LEVEL = {
-  easy: {
-    tone: tones.easy,
-    show: "group-has-[input[value=easy]:checked]:block",
-  },
-  medium: {
-    tone: tones.right,
-    show: "group-has-[input[value=medium]:checked]:block",
-  },
-  hard: {
-    tone: tones.hard,
-    show: "group-has-[input[value=hard]:checked]:block",
-  },
-} as const;
+const TONES = { easy: tones.easy, medium: tones.right, hard: tones.hard };
 
-function Segment({ level, isChecked }: { level: Level; isChecked: boolean }) {
+/** One level's radio, the player's best under its name. */
+function Segment({
+  level,
+  isChecked,
+  best,
+}: {
+  level: Level;
+  isChecked: boolean;
+  /** Unset, there is no row; null, no best at this level. */
+  best?: number | null;
+}) {
   return (
-    <label className={clsx(segment, LEVEL[level].tone)}>
+    <label className={clsx(segment, TONES[level], "flex-col gap-0")}>
       <input
         type="radio"
         name="level"
@@ -50,6 +48,11 @@ function Segment({ level, isChecked }: { level: Level; isChecked: boolean }) {
         className={radio}
       />
       {LEVEL_NAMES[level]}
+      {best !== undefined && (
+        <span className="text-0 text-text-3 tabular-nums">
+          {best === null ? "–" : `best ${best}`}
+        </span>
+      )}
     </label>
   );
 }
@@ -70,7 +73,13 @@ function HardModeBox() {
 }
 
 /** Asks which level to play. Works without JS. */
-export function LevelDialog({ slug, puzzle, selected, closeHref }: Props) {
+export function LevelDialog(props: Props) {
+  const { slug, puzzle, bests = {}, selected, closeHref } = props;
+  const hasBest = Object.keys(bests).length > 0;
+  // Levels on one board share its best
+  const getBest = (level: Level) =>
+    hasBest ? (bests[getPlayedLevel(puzzle, level)] ?? null) : undefined;
+
   return (
     <Dialog>
       <h2 className="text-fl-2 font-semibold text-text-1">Pick a level</h2>
@@ -84,17 +93,14 @@ export function LevelDialog({ slug, puzzle, selected, closeHref }: Props) {
         <fieldset className={group}>
           <legend className="sr-only">Level</legend>
           {LEVELS.map((level) => (
-            <Segment key={level} level={level} isChecked={level === selected} />
+            <Segment
+              key={level}
+              level={level}
+              isChecked={level === selected}
+              best={getBest(level)}
+            />
           ))}
         </fieldset>
-
-        <div className="text-text-2 text-center">
-          {LEVELS.map((level) => (
-            <p key={level} className={clsx("hidden", LEVEL[level].show)}>
-              {getLevelLine(puzzle, level)}
-            </p>
-          ))}
-        </div>
 
         <HardModeBox />
 

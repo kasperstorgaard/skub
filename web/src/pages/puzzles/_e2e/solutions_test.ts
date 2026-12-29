@@ -92,9 +92,7 @@ test("a replay shows who solved the puzzle and in how many moves", async ({
   await solutionPage.goto("karla", solution.id);
 
   await expect(solutionPage.heading).toContainText(`Solution by ${user.name}`);
-  await expect(
-    solutionPage.moveScore(moves.length, moves.length),
-  ).toBeVisible();
+  await expect(solutionPage.moveCount(moves.length)).toBeVisible();
 });
 
 test("a lower level's replay counts the moves from its start", async ({
@@ -113,9 +111,7 @@ test("a lower level's replay counts the moves from its start", async ({
 
   await solutionPage.goto("alba", solution.id);
 
-  await expect(
-    solutionPage.moveScore(moves.length, moves.length),
-  ).toBeVisible();
+  await expect(solutionPage.moveCount(moves.length)).toBeVisible();
 });
 
 test("an old replay link with the whole solve still shows the solve", async ({
@@ -135,9 +131,7 @@ test("an old replay link with the whole solve still shows the solve", async ({
 
   await solutionPage.goto("alba", solution.id, `?moves=${encodeMoves(whole)}`);
 
-  await expect(
-    solutionPage.moveScore(moves.length, moves.length),
-  ).toBeVisible();
+  await expect(solutionPage.moveCount(moves.length)).toBeVisible();
 });
 
 test("a replay's Watch again links to the replay itself", async ({ page }) => {

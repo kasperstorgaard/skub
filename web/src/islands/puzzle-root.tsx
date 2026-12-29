@@ -16,11 +16,11 @@ import {
   useSwipe,
 } from "@/client/swipe.ts";
 import { Board as BoardView } from "@/components/board.tsx";
-import { LevelLink } from "@/components/level-link.tsx";
+import { LevelBadge } from "@/components/level-badge.tsx";
 import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
-import { getPlayedLevel, type Level } from "@/game/levels.ts";
+import { getPlayedLevel } from "@/game/levels.ts";
 import {
   type FallingPiece,
   getFallingPiece,
@@ -39,7 +39,6 @@ import type { Board, Direction, Move, Position, Puzzle } from "@/game/types.ts";
 import { decodeStateOrEmpty, getActiveHref, getMovesHref } from "@/game/url.ts";
 import { HintDialog } from "@/islands/hint-dialog.tsx";
 import { PlayControls } from "@/islands/play-controls.tsx";
-import { ScoreBadge } from "@/islands/score-badge.tsx";
 import { showQueued } from "@/islands/show-queued.tsx";
 import { getBoardRippleDuration } from "@/lib/board-ripple.ts";
 import { submitForm } from "@/lib/submit-form.ts";
@@ -384,6 +383,24 @@ function TitleRow({
   );
 }
 
+/** The level and moves button; the editor's draft has no level to change. */
+function getBadge(
+  { puzzle, preview, bestMoves }: PuzzleRootProps,
+  play: PlayState,
+  href: string,
+) {
+  return (
+    <LevelBadge
+      {...(!preview && {
+        level: getPlayedLevel(puzzle, play.level),
+        href,
+      })}
+      moves={play.moves.length}
+      best={bestMoves}
+    />
+  );
+}
+
 type BoardPlayProps = Pick<
   ComponentProps<typeof BoardView>,
   "boardRef" | "swipeRegionRef"
@@ -397,8 +414,6 @@ type BoardPlayProps = Pick<
     hint: ReturnType<typeof getHintTool> | undefined;
     preview?: boolean;
     nudge: ComponentChildren;
-    /** The board's level; unset, there is no level to change. */
-    level?: Level;
   };
 
 /** The board, and the controls beside it. */
@@ -412,7 +427,6 @@ function BoardPlay({
   onNavigate,
   nudge,
   preview,
-  level,
   ...animations
 }: BoardPlayProps) {
   return (
@@ -431,15 +445,13 @@ function BoardPlay({
         onNavigate={onNavigate}
       />
 
-      <div className={clsx("grid justify-items-center gap-2", CONTROLS)}>
-        <PlayControls
-          href={href}
-          onNavigate={onNavigate}
-          hint={hint}
-          edit={preview}
-        />
-        {level && <LevelLink href={href.value} level={level} />}
-      </div>
+      <PlayControls
+        href={href}
+        onNavigate={onNavigate}
+        hint={hint}
+        edit={preview}
+        className={CONTROLS}
+      />
 
       {nudge}
     </div>
@@ -452,14 +464,13 @@ function BoardPlay({
  * the links do without JS.
  */
 export function PuzzleRoot(props: PuzzleRootProps) {
-  const { slug, puzzle, hasSolved, bestMoves, title, error } = props;
+  const { slug, puzzle, title, error } = props;
   const { href, onNavigate } = useHref(props.href);
   const url = new URL(href.value);
   const play = derivePlayState(url, puzzle);
   const rules = derivePlayRules(puzzle, play);
   const { start, minMoves } = rules;
   const locked = rules.locked || !!props.readonly;
-  const badge = { minMoves, hideMinMoves: !hasSolved, bestMoves };
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
   const replay = useReplay(start, play.moves, isHydrated && !!props.replay);
   // Spent in place: the page's flag is stale until it reloads
@@ -472,7 +483,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
 
   return (
     <>
-      <TitleRow title={title} badge={<ScoreBadge {...badge} href={href} />} />
+      <TitleRow title={title} badge={getBadge(props, play, href.value)} />
 
       {play.error && error}
 
@@ -482,7 +493,6 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         replay={replay}
         nudge={props.nudge}
         preview={props.preview}
-        level={props.preview ? undefined : getPlayedLevel(puzzle, play.level)}
         hint={
           props.preview
             ? undefined
