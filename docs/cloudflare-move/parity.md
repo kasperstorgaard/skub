@@ -231,6 +231,9 @@ test, the assertion, and why.
   the puzzle's result: the solve with the most stars, at any level.
 - A new path earns the pioneer star only within 1 move of the level's moves
   left; Deno allows 2. Pioneers already earned stay, imported ones too.
+- The first `PIONEER_PATH_LIMIT` players on a path earn the pioneer star, set by
+  hand in production (a build variable; unset, one). The old app's first is
+  always the path's one claim.
 - The level picker has no Deno counterpart (levels.md). A bare puzzle URL shows
   it as a dialog while no level is picked, onboarding puzzles aside; its Play is
   a POST that remembers the pick and 303s to `?level=`. From then on a bare URL
