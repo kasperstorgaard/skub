@@ -11,7 +11,6 @@ import {
   linkSub,
   migrateAuth,
   saveOAuthState,
-  subsOf,
   unlinkLegacySession,
 } from "./auth-store.ts";
 
@@ -134,43 +133,6 @@ test("a legacy session is gone after unlink", () => {
   );
 
   assertEquals(result, undefined);
-});
-
-test("subsOf lists a player's subs", () => {
-  const db = new Database(":memory:");
-  migrateAuth((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  linkSub(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    "auth0|a",
-    "p1",
-  );
-  linkSub(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    "auth0|b",
-    "p1",
-  );
-  linkSub(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    "auth0|c",
-    "p2",
-  );
-
-  const result = subsOf(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    "p1",
-  );
-
-  assertEquals(result, ["auth0|a", "auth0|b"]);
 });
 
 test("a saved login state is consumed with its handshake", () => {

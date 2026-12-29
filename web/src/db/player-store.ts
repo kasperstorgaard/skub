@@ -156,12 +156,6 @@ export function getSession(exec: Exec, id: string): Session | null {
   return row ?? null;
 }
 
-export function listSessions(exec: Exec): Session[] {
-  return exec<Session>(
-    "SELECT id, sub, created_at AS at FROM session ORDER BY rowid",
-  ).toArray();
-}
-
 export type PlayerImport = {
   player: Omit<ImportedPlayer, "id">;
   sessions: readonly Pick<Session, "id" | "sub">[];
