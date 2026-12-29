@@ -1,6 +1,5 @@
 import { puzzle } from "@/db/store.ts";
 import { getWeekPuzzleNumbers } from "@/game/date.ts";
-import type { Level } from "@/game/levels.ts";
 import {
   mergeWeeklyHighscore,
   type WeeklyEntry,
@@ -8,11 +7,10 @@ import {
 import { getAvailableEntries, levelsOf } from "@/server/puzzles.ts";
 
 /**
- * A level's ranking for the week: the released dailies of the week `today`
- * falls in, Monday to Sunday, each read in parallel and merged.
+ * The week's ranking: the released dailies of the week `today` falls in,
+ * Monday to Sunday, each read in parallel and merged.
  */
 export async function getWeeklyHighscore(
-  level: Level,
   today: Date | Temporal.PlainDate = new Date(),
 ): Promise<WeeklyEntry[]> {
   const { from, to } = getWeekPuzzleNumbers(today);
@@ -25,9 +23,7 @@ export async function getWeeklyHighscore(
     .toSorted((a, b) => (a.number ?? 0) - (b.number ?? 0));
 
   const days = await Promise.all(
-    entries.map(({ slug }) =>
-      puzzle(slug).listBestSolves(level, levelsOf(slug)),
-    ),
+    entries.map(({ slug }) => puzzle(slug).listBestSolves(levelsOf(slug))),
   );
   return mergeWeeklyHighscore(days);
 }

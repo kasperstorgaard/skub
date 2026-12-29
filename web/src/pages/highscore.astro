@@ -11,22 +11,20 @@ import {
   type PlacedRow,
 } from "@/game/highscore-rows.ts";
 import { SCORE_POINTS } from "@/game/score.ts";
-import { getHighscoreHref, getLevelParam } from "@/game/url.ts";
+import { getHighscoreHref } from "@/game/url.ts";
 import Layout from "@/layouts/layout.astro";
 import { formatNumber } from "@/lib/format.ts";
 
 const LIMIT = 50;
 
 const period = Astro.url.searchParams.get("period") === "all" ? "all" : "week";
-const askedLevel = getLevelParam(Astro.url.searchParams);
-const level = askedLevel ?? "hard";
 const { id, profile, progress } = Astro.locals.player;
 
 let rows: PlacedRow[];
 let viewerRow: PlacedRow | null;
 
 if (period === "week") {
-  const ranking = (await getWeeklyHighscore(level)).map(
+  const ranking = (await getWeeklyHighscore()).map(
     ({ userId, name, userScore }) => ({
       playerId: userId,
       name,
@@ -36,8 +34,8 @@ if (period === "week") {
   ({ rows, viewer: viewerRow } = placeWeeklyRows(ranking, id, LIMIT));
 } else {
   const [top, own] = await Promise.all([
-    highscore().readTop(level, LIMIT),
-    highscore().readPlayer(id, level),
+    highscore().readTop(LIMIT),
+    highscore().readPlayer(id),
   ]);
   rows = top;
   viewerRow =
@@ -57,43 +55,21 @@ if (period === "week") {
     <div class="flex flex-col gap-fl-1">
       <div class="flex items-center justify-between flex-wrap gap-fl-2">
         <h1 class="text-brand text-6 leading-flat">High score</h1>
-        <div class="flex flex-wrap gap-fl-2">
-          <PillSwitch
-            label="Period"
-            items={[
-              {
-                label: "This week",
-                href: getHighscoreHref("week", askedLevel),
-                isActive: period === "week",
-              },
-              {
-                label: "All time",
-                href: getHighscoreHref("all", askedLevel),
-                isActive: period === "all",
-              },
-            ]}
-          />
-          <PillSwitch
-            label="Level"
-            items={[
-              {
-                label: "Easy",
-                href: getHighscoreHref(period, "easy"),
-                isActive: level === "easy",
-              },
-              {
-                label: "Medium",
-                href: getHighscoreHref(period, "medium"),
-                isActive: level === "medium",
-              },
-              {
-                label: "Hard",
-                href: getHighscoreHref(period, "hard"),
-                isActive: level === "hard",
-              },
-            ]}
-          />
-        </div>
+        <PillSwitch
+          label="Period"
+          items={[
+            {
+              label: "This week",
+              href: getHighscoreHref("week"),
+              isActive: period === "week",
+            },
+            {
+              label: "All time",
+              href: getHighscoreHref("all"),
+              isActive: period === "all",
+            },
+          ]}
+        />
       </div>
 
       <p class="m-0 text-2 text-text-2">

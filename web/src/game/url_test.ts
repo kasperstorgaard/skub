@@ -559,16 +559,16 @@ test("getResetHref() drops saved", () => {
   assertEquals(new URL(result).search, "");
 });
 
-test("the week's board without an asked level is the bare high score", () => {
-  const result = getHighscoreHref("week", null);
+test("the week's list is the bare high score", () => {
+  const result = getHighscoreHref("week");
 
   assertEquals(result, "/highscore");
 });
 
-test("an all-time board link keeps the period and the level", () => {
-  const result = getHighscoreHref("all", "easy");
+test("the all-time link keeps its period", () => {
+  const result = getHighscoreHref("all");
 
-  assertEquals(result, "/highscore?period=all&level=easy");
+  assertEquals(result, "/highscore?period=all");
 });
 
 test("getBackLink() goes to the puzzle's day in the archive", () => {

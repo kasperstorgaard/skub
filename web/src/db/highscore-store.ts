@@ -1,6 +1,6 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { toStarFlags, toStarRank } from "@/db/stars.ts";
-import type { Level } from "@/game/levels.ts";
+import { LEVELS, type Level } from "@/game/levels.ts";
 import {
   emptyUserScore,
   SCORE_POINTS,
@@ -8,6 +8,37 @@ import {
   type UserScore,
 } from "@/game/score.ts";
 import type { ImportedScore } from "@/server/deno-backup.ts";
+
+const LEVEL_HEIGHT = LEVELS.map((level, i) => `WHEN '${level}' THEN ${i}`);
+
+/**
+ * Totals from `level_best`, each puzzle at one level: the most points, the
+ * higher level on a tie. Mirrors `mergeWeeklyHighscore`.
+ */
+function upsertTotals(where: string): string {
+  const { solve, perfect, first, flash } = SCORE_POINTS;
+  return `INSERT INTO player (id, solve, perfect, first, flash, points)
+    SELECT player_id, SUM(solve), SUM(perfect), SUM(first), SUM(flash), SUM(points)
+    FROM (
+      SELECT *, ROW_NUMBER() OVER (
+        PARTITION BY player_id, slug ORDER BY points DESC, height DESC
+      ) AS place
+      FROM (
+        SELECT *,
+          solve * ${solve} + perfect * ${perfect} + first * ${first} + flash * ${flash} AS points,
+          CASE level ${LEVEL_HEIGHT.join(" ")} END AS height
+        FROM level_best ${where}
+      )
+    )
+    WHERE place = 1
+    GROUP BY player_id
+    ON CONFLICT (id) DO UPDATE SET
+      solve = excluded.solve,
+      perfect = excluded.perfect,
+      first = excluded.first,
+      flash = excluded.flash,
+      points = excluded.points`;
+}
 
 /** The HighscoreDO's schema; `deleteAll()` drops it, and it runs again. */
 export const highscoreMigrations: readonly Migration[] = [
@@ -64,6 +95,32 @@ export const highscoreMigrations: readonly Migration[] = [
     // Rank order within a level.
     "CREATE INDEX total_by_rank ON total (level, points DESC, first DESC, perfect DESC, player_id DESC)",
   ],
+  // One total for every level, back in `player` and its index. `total` stays,
+  // unread. Each puzzle at its most points, the higher level on a tie; written
+  // out, so later star changes leave this step as it ran.
+  [
+    "UPDATE player SET solve = 0, perfect = 0, first = 0, flash = 0, points = 0",
+    `INSERT INTO player (id, solve, perfect, first, flash, points)
+     SELECT player_id, SUM(solve), SUM(perfect), SUM(first), SUM(flash), SUM(points)
+     FROM (
+       SELECT *, ROW_NUMBER() OVER (
+         PARTITION BY player_id, slug ORDER BY points DESC, height DESC
+       ) AS place
+       FROM (
+         SELECT *, (solve + perfect + first + flash) * 50 AS points,
+           CASE level WHEN 'easy' THEN 0 WHEN 'medium' THEN 1 WHEN 'hard' THEN 2 END AS height
+         FROM level_best
+       )
+     )
+     WHERE place = 1
+     GROUP BY player_id
+     ON CONFLICT (id) DO UPDATE SET
+       solve = excluded.solve,
+       perfect = excluded.perfect,
+       first = excluded.first,
+       flash = excluded.flash,
+       points = excluded.points`,
+  ],
 ];
 
 /** Bring the HighscoreDO's tables up to date. */
@@ -83,7 +140,7 @@ export type HighscoreSolve = {
 
 /**
  * Raises the player's best on the puzzle at the level, then recomputes their
- * total there from their bests. A max, so redelivery and order change nothing.
+ * total from their bests. A max, so redelivery and order change nothing.
  * Pure on `exec`.
  */
 export function projectSolve(exec: Exec, row: HighscoreSolve): void {
@@ -110,25 +167,7 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
     toStarRank(stars),
   ).toArray();
 
-  exec(
-    `INSERT INTO total (player_id, level, solve, perfect, first, flash, points)
-     SELECT player_id, level, SUM(solve), SUM(perfect), SUM(first), SUM(flash),
-       SUM(solve) * ?3 + SUM(perfect) * ?4 + SUM(first) * ?5 + SUM(flash) * ?6
-     FROM level_best WHERE player_id = ?1 AND level = ?2
-     GROUP BY player_id, level
-     ON CONFLICT (player_id, level) DO UPDATE SET
-       solve = excluded.solve,
-       perfect = excluded.perfect,
-       first = excluded.first,
-       flash = excluded.flash,
-       points = excluded.points`,
-    playerId,
-    level,
-    SCORE_POINTS.solve,
-    SCORE_POINTS.perfect,
-    SCORE_POINTS.first,
-    SCORE_POINTS.flash,
-  ).toArray();
+  exec(upsertTotals("WHERE player_id = ?"), playerId).toArray();
 }
 
 /** Names come from a player naming themselves and from their solves. Permanent: set once; "" is no name. */
@@ -216,9 +255,8 @@ type TotalRow = {
   points: number;
 };
 
-const SELECT_TOTALS = `SELECT t.player_id AS id, p.name, t.solve, t.perfect,
-     t.first, t.flash, t.points
-   FROM total t LEFT JOIN player p ON p.id = t.player_id`;
+const SELECT_TOTALS =
+  "SELECT id, name, solve, perfect, first, flash, points FROM player";
 
 function toRow(row: TotalRow): HighscoreRow {
   const { solve, perfect, first, flash } = row;
@@ -230,33 +268,23 @@ function toRow(row: TotalRow): HighscoreRow {
   };
 }
 
-/** The top of a level's all-time ranking, in rank order. */
-export function readTop(
-  exec: Exec,
-  level: Level,
-  limit: number,
-): HighscoreRow[] {
+/** The top of the all-time ranking, in rank order. */
+export function readTop(exec: Exec, limit: number): HighscoreRow[] {
   return exec<TotalRow>(
-    `${SELECT_TOTALS} WHERE t.level = ? AND t.points > 0
-     ORDER BY t.points DESC, t.first DESC, t.perfect DESC, t.player_id DESC
+    `${SELECT_TOTALS} WHERE points > 0
+     ORDER BY points DESC, first DESC, perfect DESC, id DESC
      LIMIT ?`,
-    level,
     limit,
   )
     .toArray()
     .map(toRow);
 }
 
-/** A player's row at a level; null while they have no points there. */
-export function readPlayer(
-  exec: Exec,
-  playerId: string,
-  level: Level,
-): HighscoreRow | null {
+/** A player's row; null while they have no points. */
+export function readPlayer(exec: Exec, playerId: string): HighscoreRow | null {
   const [player] = exec<TotalRow>(
-    `${SELECT_TOTALS} WHERE t.player_id = ? AND t.level = ? AND t.points > 0`,
+    `${SELECT_TOTALS} WHERE id = ? AND points > 0`,
     playerId,
-    level,
   ).toArray();
   return player ? toRow(player) : null;
 }

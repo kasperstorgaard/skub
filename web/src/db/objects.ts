@@ -205,8 +205,8 @@ export class PuzzleDO extends StoreObject {
     return this.read(undefined, (exec) => puzzle.latestRating(exec, playerId));
   }
 
-  listBestSolves(level: Level, stored: { full: Level; flash: Level }) {
-    return this.read([], (exec) => puzzle.listBestSolves(exec, level, stored));
+  listBestSolves(stored: { full: Level; flash: Level }) {
+    return this.read([], (exec) => puzzle.listBestSolves(exec, stored));
   }
 
   listPathGroups(board: puzzle.LevelBoard) {
@@ -374,14 +374,12 @@ export class HighscoreDO extends StoreObject {
     );
   }
 
-  readTop(level: Level, limit: number): highscore.HighscoreRow[] {
-    return this.read([], (exec) => highscore.readTop(exec, level, limit));
+  readTop(limit: number): highscore.HighscoreRow[] {
+    return this.read([], (exec) => highscore.readTop(exec, limit));
   }
 
-  readPlayer(playerId: string, level: Level) {
-    return this.read(null, (exec) =>
-      highscore.readPlayer(exec, playerId, level),
-    );
+  readPlayer(playerId: string) {
+    return this.read(null, (exec) => highscore.readPlayer(exec, playerId));
   }
 }
 
