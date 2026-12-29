@@ -84,7 +84,7 @@ test("decodeState() should extract hint param", () => {
   assertEquals(result, {
     moves: [],
     active: undefined,
-    cursor: undefined,
+    cursor: 0,
     hint: {
       move: [
         { x: 0, y: 0 },
@@ -405,7 +405,7 @@ test("getPage() should return the page param", () => {
 test("decodeStateOrEmpty: moves that don't decode give no state", () => {
   const result = decodeStateOrEmpty("https://skub.app/puzzles/x?moves=garbage");
 
-  assertEquals(result, { moves: [] });
+  assertEquals(result, { moves: [], cursor: 0 });
 });
 
 test("getHintNoneHref() marks the board as searched with no hint", () => {
@@ -466,7 +466,7 @@ test("getMovesHref() keeps the level", () => {
         { x: 7, y: 0 },
       ],
     ],
-    { href: "http://x/puzzles/karla?level=easy", moves: [] },
+    { href: "http://x/puzzles/karla?level=easy", moves: [], cursor: 0 },
   );
 
   assertEquals(new URL(result).searchParams.get("level"), "easy");
@@ -633,4 +633,30 @@ test("isLevelPickerAsked() reads ?dialog=level", () => {
   );
 
   assertEquals(result, true);
+});
+
+test("decodeState: a missing cursor is the end of the moves", () => {
+  const result = decodeState("https://skub.app/puzzles/x?moves=A1A6-C3C8");
+
+  assertEquals(result.cursor, 2);
+});
+
+test("decodeState: cursor=0 is no moves played", () => {
+  const result = decodeState(
+    "https://skub.app/puzzles/x?moves=A1A6-C3C8&cursor=0",
+  );
+
+  assertEquals(result.cursor, 0);
+});
+
+test("decodeState: a cursor that isn't a number is ignored", () => {
+  const result = decodeState("https://skub.app/puzzles/x?moves=A1A6&cursor=x");
+
+  assertEquals(result.cursor, 1);
+});
+
+test("encodeState: a state without moves has no cursor", () => {
+  const result = encodeState({ moves: [], cursor: 0 });
+
+  assertEquals(result, "");
 });

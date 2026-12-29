@@ -6,6 +6,7 @@ import type { ScoreKind } from "@/game/score.ts";
 import { decodeMoves } from "@/game/strings.ts";
 import type { Board, Move, Puzzle } from "@/game/types.ts";
 import {
+  decodeCursor,
   getLevelParam,
   isFlashVariant,
   isLevelPickerAsked,
@@ -62,8 +63,7 @@ export function derivePlayState(url: URL, puzzle: PlayPuzzle): PlayState {
   try {
     const encoded = searchParams.get("moves");
     const all = encoded ? decodeMoves(encoded) : [];
-    const cursor = parseInt(searchParams.get("cursor") ?? "", 10);
-    const moves = all.slice(0, cursor >= 0 ? cursor : all.length);
+    const moves = all.slice(0, decodeCursor(searchParams, all.length));
     const board = resolveMoves(start, moves);
 
     return {

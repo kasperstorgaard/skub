@@ -24,6 +24,9 @@ export type GameState = {
   hint?: { move: Move; left: number };
 };
 
+/** A decoded state always has its cursor. */
+export type DecodedState = GameState & { cursor: number };
+
 /** The level a URL asks for (`?level=`), or null when absent or unknown. */
 export function getLevelParam(params: URLSearchParams): Level | null {
   const level = params.get("level");
@@ -72,7 +75,7 @@ export function encodeState({ moves, active, cursor, hint }: GameState) {
     params.set("active", encodePosition(active));
   }
 
-  if (cursor != null) {
+  if (moves.length && cursor != null) {
     params.set("cursor", cursor.toString());
   }
 
@@ -84,12 +87,18 @@ export function encodeState({ moves, active, cursor, hint }: GameState) {
   return params.toString();
 }
 
+/** How many of the URL's moves are played: all of them unless `cursor` says. */
+export function decodeCursor(params: URLSearchParams, moveCount: number) {
+  const cursor = parseInt(params.get("cursor") ?? "", 10);
+  return cursor >= 0 ? cursor : moveCount;
+}
+
 /**
  * Decodes the game state from URL parameters
  * @param urlOrHref
  * @returns Game state
  */
-export function decodeState(urlOrHref: URL | string): GameState {
+export function decodeState(urlOrHref: URL | string): DecodedState {
   // Handle both full URLs and query strings
   const url = new URL(urlOrHref);
   const params = url.searchParams;
@@ -100,9 +109,6 @@ export function decodeState(urlOrHref: URL | string): GameState {
   const activeParam = params.get("active");
   const active = activeParam ? decodePosition(activeParam) : undefined;
 
-  const cursorParam = params.get("cursor");
-  const cursor = cursorParam ? parseInt(cursorParam) : undefined;
-
   const hintMove = params.get("hint_move");
   const hintLeft = parseInt(params.get("hint_left") ?? "", 10);
   const hint =
@@ -112,22 +118,22 @@ export function decodeState(urlOrHref: URL | string): GameState {
 
   return {
     active,
-    cursor: Number.isNaN(cursor) ? 0 : cursor,
+    cursor: decodeCursor(params, moves.length),
     moves,
     hint,
   };
 }
 
 /** `decodeState` for a URL that may be garbage: no state, not a throw. */
-export function decodeStateOrEmpty(urlOrHref: URL | string): GameState {
+export function decodeStateOrEmpty(urlOrHref: URL | string): DecodedState {
   try {
     return decodeState(urlOrHref);
   } catch {
-    return { moves: [] };
+    return { moves: [], cursor: 0 };
   }
 }
 
-type GetMoveOptions = GameState & {
+type GetMoveOptions = DecodedState & {
   href: string;
 };
 
@@ -140,7 +146,7 @@ export function getMovesHref(
   newMoves: Move[],
   { href, moves, cursor }: GetMoveOptions,
 ) {
-  const updatedMoves = [...moves.slice(0, cursor ?? moves.length), ...newMoves];
+  const updatedMoves = [...moves.slice(0, cursor), ...newMoves];
   const url = new URL(href);
 
   setState(url, {
@@ -183,23 +189,13 @@ function setCursor(href: string, cursor: number) {
 }
 
 // Builds an href with the cursor moved back one step; nothing else changes. Clears the hint.
-export function getUndoHref(href: string, state: GameState) {
-  const cursor =
-    state.cursor != null
-      ? Math.max(state.cursor - 1, 0)
-      : state.moves.length - 2;
-
-  return setCursor(href, cursor);
+export function getUndoHref(href: string, state: DecodedState) {
+  return setCursor(href, Math.max(state.cursor - 1, 0));
 }
 
 // Builds an href with the cursor moved forward one step; nothing else changes. Clears the hint.
-export function getRedoHref(href: string, state: GameState) {
-  const cursor =
-    state.cursor != null
-      ? Math.min(state.cursor + 1, state.moves.length)
-      : state.moves.length;
-
-  return setCursor(href, cursor);
+export function getRedoHref(href: string, state: DecodedState) {
+  return setCursor(href, Math.min(state.cursor + 1, state.moves.length));
 }
 
 // Strips all game-state params (moves, active, cursor, hint) from the URL.
