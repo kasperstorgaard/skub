@@ -112,10 +112,3 @@ const flashPaths = listOwnPaths(ownFlash);
     )
   }
 </Layout>
-
-<script>
-  import { openAsModal } from "@/lib/modal-dialog";
-
-  // The Feedback dialog renders without an island.
-  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
-</script>

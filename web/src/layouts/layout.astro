@@ -60,6 +60,8 @@ const description = "Slide the puck to the target. Fewest moves wins.";
       document.documentElement.setAttribute("data-js", "");
     </script>
     <script>
+      import { openAsModal } from "@/lib/modal-dialog";
+
       type Connection = { saveData?: boolean; effectiveType?: string };
       const { connection } = navigator as Navigator & { connection?: Connection };
 
@@ -112,6 +114,9 @@ const description = "Slide the puck to the target. Fewest moves wins.";
         if (link?.origin !== location.origin || link.pathname === location.pathname) return;
         navigator.serviceWorker?.controller?.postMessage(link.href);
       }
+
+      // A dialog the server rendered open; an island's own upgrade covers the ones it adds later
+      document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
 
       showOffline();
 

@@ -201,11 +201,3 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
     />
   )}
 </Layout>
-
-<script>
-  import { openAsModal } from "@/lib/modal-dialog";
-
-  // The Name, Level, Feedback and Celebration dialogs render outside the island.
-  document.querySelectorAll<HTMLDialogElement>("dialog[data-modal][open]").forEach(openAsModal);
-
-</script>
