@@ -8,6 +8,9 @@ stacked PR below gets its own `spec.md` when it's picked up; this doc is the
 agreed whole, recorded as
 [decision 74](decisions.md#74-stars-reward-the-harder-levels).
 
+"Pathfinder" is the player-facing name for what the code and stores call
+pioneer.
+
 ## The problem
 
 Every level earns the same 1–3 stars (solve, perfect, pioneer), so an easy solve
@@ -48,15 +51,15 @@ it offers). Perfect is solving in the level's moves left.
 
   A level's points are its best stars and its pioneer, from one solve or two. On
   equal points the higher level counts (lead's call).
-- **The high score counts Stars and Pioneer,** in place of Solved, Perfect and
-  Pioneer, from the levels that count, so a row adds up to its points. The
+- **The high score counts Stars and Pathfinder,** in place of Solved, Perfect
+  and Pioneer, from the levels that count, so a row adds up to its points. The
   profile and home stats add up the cards instead: each puzzle's best stars, and
   the puzzles you're a pioneer on. They can differ from your high score row,
   where a puzzle's best stars and its pioneer come from two levels and one level
   counts (lead's call: the progress cookie holds no stars per level). Ties break
   on most pioneers, then most stars.
 
-**Pioneer** leaves the stars and gets its own icon.
+**Pioneer** (shown as "Pathfinder") leaves the stars and gets its own icon.
 
 - Earned on every level, within 1 move of perfect, below the puzzle's top level
   too. Each level has its own paths, so hard's pioneer takes nothing from
@@ -108,7 +111,7 @@ PR that lands last, item 16 as listed, deletes the TODO item.
    pioneer solve is never dropped. About 8.
 3. **Pioneer takes a near-perfect path.** A new path earns it only within 1 move
    of perfect, on every level. It still shows as a star until item 4. About 4.
-4. **Pioneer is its own mark on cards and solutions.** The `path` icon beside
+4. **Pioneer is its own mark on cards and solutions.** The `path` icon left of
    the stars instead of one of them, wherever `Stars` draws: the cards, the
    calendar, the solutions list and the replay, old pioneer stars included.
    "Solved!" already does this
@@ -123,13 +126,13 @@ PR that lands last, item 16 as listed, deletes the TODO item.
    and its pioneer, from one solve or two, weekly and all-time. All-time holds
    one solve per level, so it applies to solves from then on; nobody loses
    points (lead's call). Stars compare without pioneer, as in item 5.
-7. **The high score counts Stars and Pioneer.** In place of Solved, Perfect and
-   Pioneer. Ties break on most pioneers, then most stars.
+7. **The high score counts Stars and Pathfinder.** In place of Solved, Perfect
+   and Pioneer. Ties break on most pioneers, then most stars.
 8. **The profile and home stats count Stars and Pathfinders.** Each puzzle's
    best stars, and the puzzles you're first on, never among the stars. Streak,
    Stars and Pathfinders; the seen-stats cookie holds three counts.
 9. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
-   after the celebration's stars land.
+   after the celebration's stars, which draw in right to left, and left of them.
 10. **Easy below the top is one star.**
 11. **Stars are a number in the code.** A solve's score is a number of stars,
     whether it is a pioneer and whether it is an old Flash solve, whose star
