@@ -333,10 +333,9 @@ The only step after step 0 that touches production. See
 - The rest of the stars: [stars.md](stars.md), from item 4.
 - Page-render reads are retried once when a store's object restarts under a
   request; writes and background reads are not (2026-12-29). A retryable error
-  doesn't promise the call didn't run, so retrying writes is pending a
-  decision. `/highscore?period=all`
-  answered 500 once as a new version went live, then 200; the logs haven't
-  confirmed the restart as the cause.
+  doesn't promise the call didn't run, so retrying writes is pending a decision.
+  `/highscore?period=all` answered 500 once as a new version went live, then
+  200; the logs haven't confirmed the restart as the cause.
 - From step 6: PostHog and OTLP tracing. Early Hints are built; the zone setting
   is Kasper's.
 - On the Deno app: read-only mode, with logging in still allowed, and a `/sw.js`
