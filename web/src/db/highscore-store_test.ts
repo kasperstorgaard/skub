@@ -37,7 +37,7 @@ test("a projected solve shows up in the ranking", () => {
     {
       playerId: "p1",
       name: null,
-      userScore: { solve: 1, perfect: 1, first: 0, flash: 0 },
+      userScore: { solve: 1, perfect: 1, first: 0 },
       points: 100,
     },
   ]);
@@ -294,22 +294,21 @@ test("a name stands once set", () => {
   assertEquals(result[0].name, "Ann");
 });
 
-test("a full solve replaces a Flash one", () => {
+test("a stored Flash star counts as one solve", () => {
   const db = new Database(":memory:");
   migrateHighscore((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
   }));
-  projectSolve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { playerId: "p1", slug: "a", level: "hard", stars: ["flash"] },
+  db.run(
+    `INSERT INTO level_best
+       (player_id, level, slug, solve, perfect, first, flash, rank)
+     VALUES ('p1', 'hard', 'a', 0, 0, 0, 1, 2)`,
   );
   projectSolve(
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "a", level: "hard", stars: ["solve"] },
+    { playerId: "p1", slug: "b", level: "hard", stars: ["solve"] },
   );
 
   const result = readTop(
@@ -319,10 +318,7 @@ test("a full solve replaces a Flash one", () => {
     10,
   );
 
-  assertEquals(
-    [result[0].userScore.flash, result[0].userScore.solve, result[0].points],
-    [0, 1, 50],
-  );
+  assertEquals([result[0].userScore.solve, result[0].points], [2, 100]);
 });
 
 test("an empty name is no name", () => {
@@ -413,7 +409,7 @@ test("a puzzle's stars are the best of its levels", () => {
     (sql, ...p) => ({
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
-    { playerId: "p1", slug: "ada", level: "easy", stars: ["flash"] },
+    { playerId: "p1", slug: "ada", level: "easy", stars: ["solve"] },
   );
   projectSolve(
     (sql, ...p) => ({
@@ -459,7 +455,7 @@ test("level bests from before one list are totalled, the higher level on a tie",
     "p1",
   )?.userScore;
 
-  assertEquals(result, { solve: 2, perfect: 1, first: 0, flash: 0 });
+  assertEquals(result, { solve: 2, perfect: 1, first: 0 });
 });
 
 test("a pioneer solve then a better solve keeps both", () => {
@@ -515,7 +511,7 @@ test("a better solve then a pioneer solve keeps both", () => {
     "p1",
   )?.userScore;
 
-  assertEquals(result, { solve: 1, perfect: 1, first: 1, flash: 0 });
+  assertEquals(result, { solve: 1, perfect: 1, first: 1 });
 });
 
 test("a single imported-style solve passes the import's score check", () => {

@@ -1781,13 +1781,28 @@ design in [design.md](design.md).
   `?variant=flash`, and a POST that carries it is handled as if it didn't.
   History stays: stored Flash solves, their star, their replay, the redirects
   from old Flash links, and `flashStart` on puzzles. Amends
-  [28](#28-the-flash-variant-lives-in-the-url).
+  [28](#28-the-flash-variant-lives-in-the-url). Superseded in part by
+  [93](#93-an-old-flash-solve-is-one-ordinary-star): their star.
 - **Alternatives:** keeping the play path for a hand-made or stale POST.
 - **Why:** Kasper: "Flash is dead". Levels replaced it
   ([67](#67-levels-replace-flash-and-skill-before-the-switch)) and nothing
   reached the play path.
 
-## 93. Tracing is Cloudflare's built-in Workers tracing
+## 93. An old Flash solve is one ordinary star
+
+- **Date:** 2026-12-29
+- **Decision:** An old Flash solve shows and counts as an ordinary one-star
+  solve: no pearl star, no Flash label, no count of its own. A player's points
+  stay: a Flash star was worth 50, as a solve is, and a full solve still
+  replaces it. The Deno backup import and its continuity check read a Flash
+  solve the same way. The stored `flash` columns stay and keep meaning "played
+  from the Flash start", so those moves stay out of bests and path claims.
+  Supersedes the "their star" part of [92](#92-flash-cant-be-played).
+- **Alternatives:** keeping the pearl star as history; migrating the stored rows
+  to solve stars.
+- **Why:** Kasper: "flash stars should die, I have seen basically 0 adoption".
+
+## 94. Tracing is Cloudflare's built-in Workers tracing
 
 - **Date:** 2026-12-29
 - **Decision:** `web/` turns on Cloudflare's built-in Workers tracing

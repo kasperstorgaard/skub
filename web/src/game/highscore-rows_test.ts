@@ -56,7 +56,7 @@ test("placeAllTimeViewer returns an unlisted viewer with points", () => {
   const viewer = {
     playerId: "me",
     name: "Me",
-    userScore: { solve: 2, perfect: 0, first: 0, flash: 0 },
+    userScore: { solve: 2, perfect: 0, first: 0 },
   };
   const result = placeAllTimeViewer([{ playerId: "a" }], viewer);
   assertEquals(result, viewer);
@@ -66,7 +66,7 @@ test("placeAllTimeViewer leaves out a viewer already listed", () => {
   const viewer = {
     playerId: "me",
     name: null,
-    userScore: { solve: 2, perfect: 0, first: 0, flash: 0 },
+    userScore: { solve: 2, perfect: 0, first: 0 },
   };
   const result = placeAllTimeViewer([{ playerId: "me" }], viewer);
   assertEquals(result, null);
@@ -76,18 +76,18 @@ test("placeAllTimeViewer leaves out a viewer without points", () => {
   const viewer = {
     playerId: "me",
     name: null,
-    userScore: { solve: 0, perfect: 0, first: 0, flash: 0 },
+    userScore: { solve: 0, perfect: 0, first: 0 },
   };
   const result = placeAllTimeViewer([], viewer);
   assertEquals(result, null);
 });
 
-test("getRowCounts counts Flash, solved and perfect as stars", () => {
-  const result = getRowCounts({ solve: 3, perfect: 2, first: 1, flash: 2 });
-  assertEquals(result.stars, 7);
+test("getRowCounts counts solved and perfect as stars", () => {
+  const result = getRowCounts({ solve: 3, perfect: 2, first: 1 });
+  assertEquals(result.stars, 5);
 });
 
 test("getRowCounts counts pioneers apart from the stars", () => {
-  const result = getRowCounts({ solve: 3, perfect: 2, first: 1, flash: 2 });
+  const result = getRowCounts({ solve: 3, perfect: 2, first: 1 });
   assertEquals(result.pioneers, 1);
 });

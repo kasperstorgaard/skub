@@ -73,14 +73,14 @@ test("getSolveScore() gives the first perfect solve of a puzzle all three", () =
   );
 });
 
-test("getSolveScore() gives a Flash solve in minimum moves only Flash", () => {
+test("getSolveScore() gives a Flash solve in minimum moves one solve star", () => {
   assertEquals(
     getSolveScore(puzzle, "medium", {
       moves: 7,
       isNewPath: false,
       flash: true,
     }),
-    ["flash"],
+    ["solve"],
   );
 });
 
@@ -192,10 +192,7 @@ test("getUrlStars() gives a shortest solve on the URL's level perfect", () => {
 });
 
 test("getTotalScore() gives 50 points a star", () => {
-  assertEquals(
-    getTotalScore({ solve: 12, perfect: 4, first: 1, flash: 2 }),
-    950,
-  );
+  assertEquals(getTotalScore({ solve: 12, perfect: 4, first: 1 }), 850);
 });
 
 test("getHighscoreRank() reads points, then pioneers", () => {
@@ -204,10 +201,16 @@ test("getHighscoreRank() reads points, then pioneers", () => {
   assertEquals(result, [400, 2]);
 });
 
-test("decodeScoreKinds() reads back every kind but first, in display order", () => {
+test("decodeScoreKinds() reads an old Flash cookie bit as one solve", () => {
+  const result = decodeScoreKinds(8);
+
+  assertEquals(result, ["solve"]);
+});
+
+test("decodeScoreKinds() reads back every kind in display order", () => {
   assertEquals(
-    decodeScoreKinds(encodeScoreKinds(["flash", "perfect", "solve"])),
-    ["solve", "perfect", "flash"],
+    decodeScoreKinds(encodeScoreKinds(["first", "perfect", "solve"])),
+    ["solve", "perfect", "first"],
   );
 });
 
@@ -216,9 +219,9 @@ test("getProgressScore() counts each kind across puzzles", () => {
     getProgressScore({
       boxy: ["solve", "perfect"],
       lone: ["solve", "first"],
-      loke: ["flash"],
+      loke: ["solve"],
     }),
-    { solve: 2, perfect: 1, first: 1, flash: 1 },
+    { solve: 3, perfect: 1, first: 1 },
   );
 });
 

@@ -331,9 +331,11 @@ The only step after step 0 that touches production. See
 [the runbook](#switch-runbook). Left to build or decide before it (2026-12-29):
 
 - The rest of the stars: [stars.md](stars.md), from item 4.
-- One retry when a store's object restarts under a request.
-  `/highscore?period=all` answered 500 once as a new version went live,
-  then 200. The likely cause is the restart; the logs haven't confirmed it.
+- Page-render reads are retried once when a store's object restarts under a
+  request; writes and background reads are not (2026-12-29). A retryable error
+  doesn't promise the call didn't run, so retrying writes is pending a decision.
+  `/highscore?period=all` answered 500 once as a new version went live, then
+  200; the logs haven't confirmed the restart as the cause.
 - From step 6: PostHog and Workers tracing. Early Hints are built; the zone
   setting is Kasper's.
 - On the Deno app: read-only mode, with logging in still allowed, and a `/sw.js`

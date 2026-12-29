@@ -71,10 +71,10 @@ test("pickRecommendedSlug() skips onboarding once another puzzle is solved", () 
   assertEquals(result, "last-week");
 });
 
-test("pickRecommendedSlug() skips onboarding once another puzzle has a Flash star", () => {
+test("pickRecommendedSlug() skips onboarding once another puzzle has a star with no best", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, bests: {}, score: { yesterday: ["flash"] } },
+    { progress: {}, bests: {}, score: { yesterday: ["solve"] } },
     {
       manifest: [{ slug: "lars", onboardingLevel: 2 }, { slug: "yesterday" }],
       entries: [{ slug: "last-week", minMoves: 12, isFuture: false }],
@@ -473,7 +473,7 @@ test("listForDevice() has the onboarding puzzles past the tutorial, in order", (
 
 test("listForDevice() leaves out an onboarding puzzle once solved", () => {
   const result = listForDevice(
-    { progress: {}, score: { lone: ["flash"] } },
+    { progress: {}, score: { lone: ["solve"] } },
     {
       manifest: [{ slug: "lone", onboardingLevel: 3, hidden: true }],
       today: 2,

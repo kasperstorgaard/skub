@@ -819,7 +819,7 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
 ## Observability
 
 - Tracing is Cloudflare's built-in Workers tracing
-  ([decision 93](decisions.md#93-tracing-is-cloudflares-built-in-workers-tracing)):
+  ([decision 94](decisions.md#94-tracing-is-cloudflares-built-in-workers-tracing)):
   `observability.traces` on in the Worker config, viewed in the Cloudflare
   dashboard, kept seven days. Handler, fetch, binding and Durable Object calls
   get spans on their own. There is no `@opentelemetry/api` and no external

@@ -4,6 +4,7 @@ import { LevelBadge } from "@/components/level-badge.tsx";
 import { Main } from "@/components/main.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
 import { Stars } from "@/components/stars.tsx";
+import { readWithRetry } from "@/db/retry.ts";
 import { puzzle as puzzleStore } from "@/db/store.ts";
 import { resolveMoves } from "@/game/board.ts";
 import { getLevelStart } from "@/game/level-start.ts";
@@ -24,7 +25,10 @@ const puzzle = await getPlayablePuzzle(slug!);
 // Unreleased puzzles 404, except in dev.
 if (!puzzle) return new Response(null, { status: 404 });
 
-const solution = await puzzleStore(slug!).readSolution(solutionId!);
+const solution = await readWithRetry(
+  () => puzzleStore(slug!),
+  (stub) => stub.readSolution(solutionId!),
+);
 if (!solution) return new Response(null, { status: 404 });
 
 const { url } = Astro;

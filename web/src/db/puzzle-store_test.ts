@@ -222,7 +222,7 @@ test("the same player finding the same path under a new id changes nothing", () 
   assertEquals(result, [{ id: "s1" }]);
 });
 
-test("a Flash solve earns flash and finds no path", () => {
+test("a Flash solve earns one solve star and finds no path", () => {
   const db = new Database(":memory:");
   migratePuzzle((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -253,7 +253,7 @@ test("a Flash solve earns flash and finds no path", () => {
     id: "s1",
     isNew: true,
     isNewPath: false,
-    stars: ["flash"],
+    stars: ["solve"],
   });
 });
 
@@ -548,7 +548,7 @@ test("a Flash solve is listed at its stored level", () => {
 
   assertEquals(
     result.map((row) => row.stars),
-    [["flash"]],
+    [["solve"]],
   );
 });
 

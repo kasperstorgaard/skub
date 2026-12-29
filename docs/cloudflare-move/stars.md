@@ -94,10 +94,10 @@ Rule 13 estimates, counting code reach as well as pages
 ([decision 64](decisions.md#64-width-is-the-larger-of-runtime-reach-and-code-reach));
 each PR runs the risk-score skill, by an agent that didn't write it, before it
 opens, and splits by goal if it scores over 8. No item has leave to go over:
-Kasper turned down #603 at 32 (2026-12-29). Items 1 to 4, 6, 7 and 16 have
-landed. Each PR updates design.md and parity.md where it changes what they say;
-an assertion that differs from the Deno suite is a deliberate test difference.
-The PR that lands last, item 16 as listed, deletes the TODO item.
+Kasper turned down #603 at 32 (2026-12-29). Items 1 to 10 and 16 have landed.
+Each PR updates design.md and parity.md where it changes what they say; an
+assertion that differs from the Deno suite is a deliberate test difference. The
+PR that lands last, item 16 as listed, deletes the TODO item.
 
 1. **One high score for every level.** `/highscore` has one list, weekly and
    all-time, and no level row; an old `?level=` link shows it. A puzzle counts
@@ -128,17 +128,19 @@ The PR that lands last, item 16 as listed, deletes the TODO item.
    points (lead's call). Stars compare without pioneer, as in item 5.
 7. **The high score counts Stars and Pathfinder.** In place of Solved, Perfect
    and Pioneer. Ties break on most pioneers, then most stars.
-8. **The profile and home stats count Stars and Pathfinder.** Lands close to
-   item 7, so the two don't use different words for long.
+8. **The profile and home stats count Stars and Pathfinders.** Each puzzle's
+   best stars, and the puzzles you're first on, never among the stars. Streak,
+   Stars and Pathfinders; the seen-stats cookie holds three counts.
 9. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
    after the celebration's stars, which draw in right to left, and left of them.
 10. **Easy below the top is one star.**
 11. **Stars are a number in the code.** A solve's score is a number of stars,
-    whether it is a pioneer and whether it is an old Flash solve, whose star
-    keeps its look; today it is a list of kinds that can't say 3. The stores and
-    the cookie translate at their edges (`db/stars.ts`). Nothing visible
-    changes. The likeliest to need another split, as every page that draws stars
-    reads the list.
+    whether it is a pioneer and whether it is an old Flash solve, which counts
+    as one star ([93](decisions.md#93-an-old-flash-solve-is-one-ordinary-star));
+    today it is a list of kinds that can't say 3. The stores and the cookie
+    translate at their edges (`db/stars.ts`). Nothing visible changes. The
+    likeliest to need another split, as every page that draws stars reads the
+    list.
 12. **The puzzle store counts stars.** A solve is stored with its number of
     stars beside its pioneer, where today it has a flag for solved and one for
     perfect. Stored solves keep their count. Nothing visible changes. The old
