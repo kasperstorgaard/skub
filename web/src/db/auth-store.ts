@@ -28,7 +28,10 @@ export const authMigrations: readonly Migration[] = [
   ],
 ];
 
-/** Bring the directory's tables up to date. */
+/**
+ * Bring the directory's tables up to date.
+ * @lintignore Its store test builds the tables with it.
+ */
 export function migrateAuth(exec: Exec): void {
   migrate(exec, authMigrations);
 }

@@ -57,7 +57,10 @@ export const playerMigrations: readonly Migration[] = [
   ["ALTER TABLE profile ADD COLUMN level TEXT"],
 ];
 
-/** Bring a PlayerDO's tables up to date. */
+/**
+ * Bring a PlayerDO's tables up to date.
+ * @lintignore Its store test builds the tables with it.
+ */
 export function migratePlayer(exec: Exec): void {
   migrate(exec, playerMigrations);
 }

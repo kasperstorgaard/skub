@@ -123,7 +123,10 @@ export const highscoreMigrations: readonly Migration[] = [
   ],
 ];
 
-/** Bring the HighscoreDO's tables up to date. */
+/**
+ * Bring the HighscoreDO's tables up to date.
+ * @lintignore Its store test builds the tables with it.
+ */
 export function migrateHighscore(exec: Exec): void {
   migrate(exec, highscoreMigrations);
 }
