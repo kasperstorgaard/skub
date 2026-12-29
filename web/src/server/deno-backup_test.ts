@@ -237,7 +237,11 @@ test("readBackup() expects a pioneer solve and a perfect solve as both", () => {
   const result = readBackup(lines, [{ slug: "ada", minMoves: 1 }]);
 
   assertEquals(result.scores, [
-    { playerId: "u1", slug: "ada", kinds: ["solve", "perfect", "first"] },
+    {
+      playerId: "u1",
+      slug: "ada",
+      score: { stars: ["solve", "perfect"], pioneer: true },
+    },
   ]);
 });
 
@@ -266,7 +270,11 @@ test("readBackup() expects the old app's stars merged with a perfect solve", () 
   const result = readBackup(lines, [{ slug: "ada", minMoves: 1 }]);
 
   assertEquals(result.scores, [
-    { playerId: "u1", slug: "ada", kinds: ["solve", "perfect", "first"] },
+    {
+      playerId: "u1",
+      slug: "ada",
+      score: { stars: ["solve", "perfect"], pioneer: true },
+    },
   ]);
 });
 
@@ -281,7 +289,11 @@ test("readBackup() keeps an old star the solves don't produce", () => {
   const result = readBackup(lines, [{ slug: "ada", minMoves: 1 }]);
 
   assertEquals(result.scores, [
-    { playerId: "u1", slug: "ada", kinds: ["solve", "perfect"] },
+    {
+      playerId: "u1",
+      slug: "ada",
+      score: { stars: ["solve", "perfect"], pioneer: false },
+    },
   ]);
 });
 
@@ -335,7 +347,13 @@ test("readBackup() leaves Flash solves behind and keeps a puzzle solved both way
     },
     {
       solves: ["01arz3ndektsv4rrffq69g5fax"],
-      scores: [{ playerId: "bo", slug: "bea", kinds: ["solve", "perfect"] }],
+      scores: [
+        {
+          playerId: "bo",
+          slug: "bea",
+          score: { stars: ["solve", "perfect"], pioneer: false },
+        },
+      ],
       flashLeftOut: 2,
     },
   );

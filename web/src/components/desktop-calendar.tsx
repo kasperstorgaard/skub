@@ -4,7 +4,7 @@ import { clsx } from "clsx/lite";
 import { Stars } from "@/components/stars.tsx";
 import { getDayHref } from "@/game/archive.ts";
 import { getPuzzleNumber } from "@/game/date.ts";
-import type { ScoreProgress } from "@/game/score.ts";
+import { emptyScore, isScored, type ScoreProgress } from "@/game/score.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 
 type DesktopCalendarProps = {
@@ -59,10 +59,10 @@ export function DesktopCalendar({
         const isActive = selectedDate.day === day;
         const bestForDay = bestMoves[entry.slug];
         // Kinds come stored per puzzle, not worked out from the moves.
-        const kinds = score[entry.slug] ?? [];
+        const entryScore = score[entry.slug] ?? emptyScore;
         // An old Flash solve counts as solved, but sets no best.
-        const isSolved = bestForDay !== undefined || kinds.length > 0;
-        const isOptimal = kinds.includes("perfect");
+        const isSolved = bestForDay !== undefined || isScored(entryScore);
+        const isOptimal = entryScore.stars.includes("perfect");
         const label =
           bestForDay !== undefined
             ? `${entry.name}, solved in ${bestForDay} moves${isOptimal ? " (optimal)" : ""}`
@@ -98,7 +98,7 @@ export function DesktopCalendar({
             </span>
             {/* A row of stars' height either way, so the grid doesn't jump */}
             <span className="flex h-[1em] text-2" aria-hidden="true">
-              <Stars kinds={kinds} />
+              <Stars score={entryScore} />
             </span>
           </a>
         );

@@ -10,7 +10,11 @@ import {
 test("a hard solve counts every move against the full minimum", () => {
   const result = getPuzzleSolvedProperties(
     { slug: "s", minMoves: 12 },
-    { moves: Array(13).fill("up"), level: "hard", stars: ["solve"] },
+    {
+      moves: Array(13).fill("up"),
+      level: "hard",
+      score: { stars: ["solve"], pioneer: false },
+    },
   );
   assertEquals(result.game_moves, 13);
 });
@@ -18,7 +22,11 @@ test("a hard solve counts every move against the full minimum", () => {
 test("an easy solve counts the moves after its start", () => {
   const result = getPuzzleSolvedProperties(
     { slug: "s", minMoves: 12 },
-    { moves: Array(9).fill("up"), level: "easy", stars: [] },
+    {
+      moves: Array(9).fill("up"),
+      level: "easy",
+      score: { stars: [], pioneer: false },
+    },
   );
   assertEquals(result.game_moves, 3);
 });
@@ -26,7 +34,11 @@ test("an easy solve counts the moves after its start", () => {
 test("an easy solve's minimum is the moves left from its start", () => {
   const result = getPuzzleSolvedProperties(
     { slug: "s", minMoves: 12 },
-    { moves: Array(9).fill("up"), level: "easy", stars: [] },
+    {
+      moves: Array(9).fill("up"),
+      level: "easy",
+      score: { stars: [], pioneer: false },
+    },
   );
   assertEquals(result.puzzle_min_moves, 6);
 });
@@ -34,7 +46,11 @@ test("an easy solve's minimum is the moves left from its start", () => {
 test("the properties carry the slug, level and stars", () => {
   const result = getPuzzleSolvedProperties(
     { slug: "s", minMoves: 12 },
-    { moves: Array(12).fill("up"), level: "hard", stars: ["solve"] },
+    {
+      moves: Array(12).fill("up"),
+      level: "hard",
+      score: { stars: ["solve"], pioneer: false },
+    },
   );
   assertEquals(
     [result.puzzle_slug, result.level, result.stars],
@@ -80,4 +96,16 @@ test("a tutorial finished with I'm ready counts no moves", () => {
     null,
   );
   assertEquals(result.game_moves, 0);
+});
+
+test("the properties list a pioneer after the stars", () => {
+  const result = getPuzzleSolvedProperties(
+    { slug: "s", minMoves: 12 },
+    {
+      moves: Array(12).fill("up"),
+      level: "hard",
+      score: { stars: ["solve", "perfect"], pioneer: true },
+    },
+  );
+  assertEquals(result.stars, ["solve", "perfect", "first"]);
 });

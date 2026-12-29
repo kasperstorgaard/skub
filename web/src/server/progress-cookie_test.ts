@@ -9,9 +9,9 @@ test("verifyProgress() reads back the progress signProgress() signed", async () 
   const progress = {
     progress: { karla: 4, heino: 6 },
     score: {
-      karla: ["solve" as const, "perfect" as const],
-      heino: ["solve" as const, "first" as const],
-      felix: ["solve" as const],
+      karla: { stars: ["solve" as const, "perfect" as const], pioneer: false },
+      heino: { stars: ["solve" as const], pioneer: true },
+      felix: { stars: ["solve" as const], pioneer: false },
     },
     bests: { karla: { easy: 3, hard: 4 }, heino: { easy: 6 } },
     rated: ["karla"],

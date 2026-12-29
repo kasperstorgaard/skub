@@ -77,17 +77,17 @@ if (Astro.request.method === "POST") {
   });
 
   if (result.isNew) {
-    track(Astro.request, "puzzle_solved", getPuzzleSolvedProperties(puzzle, { moves, level, stars: result.stars }));
+    track(Astro.request, "puzzle_solved", getPuzzleSolvedProperties(puzzle, { moves, level, score: result.score }));
   }
 
   const next = withSolveResult(progress, {
     slug: slug!,
     level,
     moves: moves.length - getStartLength(puzzle.minMoves, level),
-    stars: result.stars,
+    score: result.score,
   });
   // A repeat under a new id is scored without first, so it lands without pioneer.
-  const headers = new Headers({ location: getSavedHref(action, { isPioneer: result.stars.includes("first") }) });
+  const headers = new Headers({ location: getSavedHref(action, { isPioneer: result.score.pioneer }) });
   const { cookieSigningKey: secret, secure } = readEnv();
   await writeProgressCookie(headers, next, { userId: id, secret, manifest: await getPuzzleManifest(), secure });
 

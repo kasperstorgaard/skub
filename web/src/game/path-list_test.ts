@@ -61,7 +61,7 @@ test("the viewer's latest path past the sixth is an extra", () => {
 
   const result = selectPaths(groups, {
     id: "p1",
-    found: [{ canonicalKey: "g", stars: ["solve"] }],
+    found: [{ canonicalKey: "g", score: { stars: ["solve"], pioneer: false } }],
     latest: groups[6],
   });
 
@@ -78,7 +78,7 @@ test("the viewer's latest path among the first six is no extra", () => {
 
   const result = selectPaths([group], {
     id: "p1",
-    found: [{ canonicalKey: "a", stars: ["solve"] }],
+    found: [{ canonicalKey: "a", score: { stars: ["solve"], pioneer: false } }],
     latest: group,
   });
 
@@ -97,11 +97,14 @@ test("a viewer who found a path but isn't named is 'you', out of the rest", () =
 
   const result = selectPaths([group], {
     id: "px",
-    found: [{ canonicalKey: "a", stars: ["solve"] }],
+    found: [{ canonicalKey: "a", score: { stars: ["solve"], pioneer: false } }],
     latest: group,
   });
 
-  assertEquals([result.paths[0].you, result.paths[0].more], [["solve"], 1]);
+  assertEquals(
+    [result.paths[0].you, result.paths[0].more],
+    [{ stars: ["solve"], pioneer: false }, 1],
+  );
 });
 
 test("a viewer named on their path isn't also 'you'", () => {
@@ -116,7 +119,9 @@ test("a viewer named on their path isn't also 'you'", () => {
     ],
     {
       id: "p2",
-      found: [{ canonicalKey: "a", stars: ["solve"] }],
+      found: [
+        { canonicalKey: "a", score: { stars: ["solve"], pioneer: false } },
+      ],
       latest: null,
     },
   );
