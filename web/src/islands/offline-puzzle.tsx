@@ -27,7 +27,7 @@ import { submitForm } from "@/lib/submit-form.ts";
 
 type OfflinePuzzleProps = {
   name: string | null;
-  progress: Pick<PlayerProgress, "progress" | "score" | "levels">;
+  progress: Pick<PlayerProgress, "progress" | "score" | "levels" | "bests">;
   tutorialDone: boolean;
   /** Today's puzzle number, on the day the page was fetched. */
   today: number;
