@@ -215,6 +215,12 @@ export class PuzzleDO extends StoreObject {
     );
   }
 
+  readOwnFlashPaths(playerId: string, skip: number) {
+    return this.read([], (exec) =>
+      puzzle.readOwnFlashPaths(exec, { playerId, skip }),
+    );
+  }
+
   readSolution(id: string) {
     return this.read(undefined, (exec) => puzzle.readSolution(exec, id));
   }
