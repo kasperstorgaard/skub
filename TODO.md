@@ -226,9 +226,9 @@ PR finishes only part of an item, trim the item to what is left.
 - **The spot under the board always offers the next step.** One lead-in line and
   one action, picked by state in a fixed order, with one wording per state: new
   players get the tutorial, stuck players get an easier level, a replay of a
-  solved puzzle offers Rate, a fresh solve offers See solutions. The sidebar becomes footer
-  and navigation only. The editor already works this way ("Happy with it? Send
-  it in").
+  solved puzzle offers Rate, a fresh solve offers See solutions. The sidebar
+  becomes footer and navigation only. The editor already works this way ("Happy
+  with it? Send it in").
 
 - **Builders send a puzzle in once they've solved it themselves.** The preview
   page offers "Send it in" after the builder solves their own puzzle there, so

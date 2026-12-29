@@ -320,8 +320,8 @@ The client and server never diverge on what a request means or where it lands
    cookie the client has to shadow: whether the hint is spent is server-rendered
    into props, not mirrored in a signal.
 3. **Requests are self-contained.** A write carries everything the server needs:
-   for a solve, puzzle, moves, name, level (`?level=`) and a client-made id.
-   The server verifies on its own terms, for example by replaying the moves.
+   for a solve, puzzle, moves, name, level (`?level=`) and a client-made id. The
+   server verifies on its own terms, for example by replaying the moves.
    - It never reads a cookie to decide what a request means; write handlers take
      only the parsed request.
    - Cookies hold only identity (the signed session, plus the legacy `user_id`
@@ -618,12 +618,11 @@ was.
   to the board with the hint; the dialog shows it without waiting for the post
   (offline it is queued like a solve). Without JS the form posts the board
   alone, and the server solves from it with the same solver and a small budget.
-  It sets the flag and 303s to `?hint=1&hint_move=…&hint_left=…` when it finds
-  a hint; otherwise to
-  `?hint=1&hint_none=1` with no flag, and the dialog says "No hint from here".
-  The same goes for the Worker: out of budget or time lands on `hint_none=1` and
-  posts nothing; only a crash says "No hint this time". The solve depends only
-  on the request, so a replay gets the same 303.
+  It sets the flag and 303s to `?hint=1&hint_move=…&hint_left=…` when it finds a
+  hint; otherwise to `?hint=1&hint_none=1` with no flag, and the dialog says "No
+  hint from here". The same goes for the Worker: out of budget or time lands on
+  `hint_none=1` and posts nothing; only a crash says "No hint this time". The
+  solve depends only on the request, so a replay gets the same 303.
 - **Allowance:** one hint per puzzle, checked from the server-rendered "hint
   used" flag. The offline puzzle page is one document for every puzzle, so it
   reads the flag cookie itself, and looks for a hint still waiting to be sent. A
