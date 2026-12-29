@@ -8,11 +8,11 @@ import {
   getHighscore,
   getHighscoreRank,
   getImportedScore,
-  mergeScores,
   getProgressScore,
   getSolveScore,
   getTotalScore,
   getUrlStars,
+  mergeScores,
 } from "@/game/score.ts";
 
 // A 7-move puzzle: perfect is 7.
@@ -168,7 +168,6 @@ test("getImportedScore() keeps the first of a solve two moves past minimum", () 
   const result = getImportedScore(puzzle, {
     moves: 9,
     isFirst: true,
-    flash: false,
   });
 
   assertEquals(result, ["solve", "first"]);

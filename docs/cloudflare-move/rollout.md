@@ -315,7 +315,7 @@ conventions. Login seeds a session rather than driving Auth0.
   ([decision 85](decisions.md#85-the-import-is-run-by-hand)), about once a day
   while testing. The import also lands history on levels
   ([levels.md](levels.md), item 8): a full solve is stored with the authored
-  level; a Flash solve has none and counts where its board maps to.
+  level; Flash solves are left out (decision 95).
 - Open: players who never solved or logged in are not in the backup. Moving them
   means reading the bot-heavy `user` records once, before the switch.
 - Workers tracing: on in the Worker config; the dashboard check is Kasper's.

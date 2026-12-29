@@ -8,9 +8,9 @@ import {
 import type { FeedbackSource, Rating } from "@/game/feedback.ts";
 import { getStartLength, getLevel, type Level } from "@/game/levels.ts";
 import {
+  type FoundPath,
   LISTED_PATHS,
   LISTED_PLAYERS,
-  type FoundPath,
   type PathSolution,
   type PathSummary,
 } from "@/game/path-list.ts";
@@ -252,14 +252,13 @@ export function checkSolves(
 ): SolvesCheck {
   let missing = 0;
   let repeats = 0;
-  for (const { id, playerId, moves, flash, level } of solves) {
+  for (const { id, playerId, moves, level } of solves) {
     const [stored] = exec<{ id: string }>(
       `SELECT id FROM solution
-       WHERE player_id = ? AND level IS ? AND path = ? AND flash = ?`,
+       WHERE player_id = ? AND level IS ? AND path = ? AND flash = 0`,
       playerId ?? `unknown:${id}`,
       level,
       getCanonicalMoveKey(moves),
-      flash ? 1 : 0,
     ).toArray();
     if (!stored) missing++;
     else if (stored.id !== id) repeats++;
@@ -273,26 +272,22 @@ function importSolve(
   imported: ImportedSolve,
   puzzle: ImportInput["puzzle"],
 ): boolean {
-  const { id, moves, flash, isFirst, level } = imported;
+  const { id, moves, isFirst, level } = imported;
   // A full solve has the puzzle's own level, which has no start to leave out.
   const path = getCanonicalMoveKey(moves);
   // `first` is the old app's: the player has already seen it.
-  const stars = getImportedScore(puzzle, {
-    moves: moves.length,
-    isFirst,
-    flash,
-  });
+  const stars = getImportedScore(puzzle, { moves: moves.length, isFirst });
   // One each: under a shared id, a second solve of a path would be dropped
   const playerId = imported.playerId ?? `unknown:${id}`;
-  if (isFirst && level) dropRepeat(exec, { id, playerId, level, path });
+  if (isFirst) dropRepeat(exec, { id, playerId, level, path });
   const inserted = insertSolution(
     exec,
-    { ...imported, playerId },
+    { ...imported, playerId, flash: false },
     { level, path, claimed: false, stars },
   );
   if (!inserted) return false;
 
-  if (level) claimPath(exec, { id, level, path, isFirst });
+  claimPath(exec, { id, level, path, isFirst });
   // Nobody to pass it on to.
   if (imported.playerId === null) {
     exec("UPDATE solution SET pending = 0 WHERE id = ?", id).toArray();

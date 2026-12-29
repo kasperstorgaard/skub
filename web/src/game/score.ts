@@ -77,10 +77,8 @@ export function getUrlStars(
  */
 export function getImportedScore(
   puzzle: Pick<Puzzle, "minMoves">,
-  solve: { moves: number; isFirst: boolean; flash: boolean },
+  solve: { moves: number; isFirst: boolean },
 ): ScoreKind[] {
-  if (solve.flash) return ["solve"];
-
   const kinds: ScoreKind[] = ["solve"];
   if (solve.moves <= puzzle.minMoves) kinds.push("perfect");
   if (solve.isFirst && solve.moves <= puzzle.minMoves + 2) kinds.push("first");
