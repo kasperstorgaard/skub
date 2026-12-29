@@ -19,7 +19,6 @@ import {
   getHintResultHref,
   getLevelParam,
   getMovesHref,
-  getPage,
   getRedoHref,
   getReplaySpeed,
   getResetHref,
@@ -396,10 +395,6 @@ test("getHintCloseHref() drops the dialog and keeps the hinted move", () => {
 
 test("getReplaySpeed() should return the replay_speed param", () => {
   assertEquals(getReplaySpeed("http://example.com/?replay_speed=1.6"), 1.6);
-});
-
-test("getPage() should return the page param", () => {
-  assertEquals(getPage("http://example.com/?page=7"), 7);
 });
 
 test("decodeStateOrEmpty: moves that don't decode give no state", () => {

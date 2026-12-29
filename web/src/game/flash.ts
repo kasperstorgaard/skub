@@ -1,4 +1,3 @@
-import { resolveMoves } from "@/game/board.ts";
 import { solveSync } from "@/game/solver.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
@@ -11,18 +10,6 @@ export function getFlashStartLength(minMoves: number) {
   if (minMoves >= 8) return 2;
   if (minMoves >= 5) return 1;
   return 0;
-}
-
-/**
- * The puzzle as Flash plays it: a shorter puzzle that starts after the Flash
- * start, which comes from an optimal solution, so the rest is optimal too.
- */
-export function withFlashStart(puzzle: Puzzle, flashStart: Move[]): Puzzle {
-  return {
-    ...puzzle,
-    board: resolveMoves(puzzle.board, flashStart),
-    minMoves: puzzle.minMoves - flashStart.length,
-  };
 }
 
 /**

@@ -1,6 +1,5 @@
 import { getMovesLeft, type Level } from "@/game/levels.ts";
-import { getCanonicalMoveKey } from "@/game/strings.ts";
-import type { Move, Puzzle } from "@/game/types.ts";
+import type { Puzzle } from "@/game/types.ts";
 
 /**
  * What a solution can score, one point per kind, three at most: solve, plus
@@ -68,21 +67,6 @@ export function getScoreRank(kinds: ScoreKind[]): number {
   );
 }
 
-/**
- * The kinds a solve adds over the best solution so far, in display order:
- * none unless it's better: more kinds, first over perfect, or a full solve over
- * a Flash one. On a tie the earlier solution stays.
- */
-export function getNewScore(
-  earned: ScoreKind[],
-  kinds: ScoreKind[],
-): ScoreKind[] {
-  if (getScoreRank(kinds) <= getScoreRank(earned)) return [];
-  return SCORE_KINDS.filter(
-    (kind) => kinds.includes(kind) && !earned.includes(kind),
-  );
-}
-
 /** The better of two solutions' kinds, in display order; the earlier on a tie. */
 export function withEarned(
   earned: ScoreKind[],
@@ -90,23 +74,6 @@ export function withEarned(
 ): ScoreKind[] {
   const best = getScoreRank(kinds) > getScoreRank(earned) ? kinds : earned;
   return SCORE_KINDS.filter((kind) => best.includes(kind));
-}
-
-/**
- * A user score after one puzzle's solution score went from `earned` to
- * `updated`: a point for each kind gained, one off for a Flash that gave way.
- */
-export function withScore(
-  userScore: UserScore,
-  earned: ScoreKind[],
-  updated: ScoreKind[],
-): UserScore {
-  const result = { ...userScore };
-  for (const kind of SCORE_KINDS) {
-    if (updated.includes(kind) && !earned.includes(kind)) result[kind]++;
-    if (earned.includes(kind) && !updated.includes(kind)) result[kind]--;
-  }
-  return result;
 }
 
 /**
@@ -136,47 +103,6 @@ export function getHighscoreRank(
   userScore: UserScore,
 ): [number, number, number] {
   return [getTotalScore(userScore), userScore.first, userScore.perfect];
-}
-
-type PastSolve = { moves: Move[]; flash?: boolean; first?: boolean };
-
-/**
- * A puzzle's solves, in solve order, with `first` on the earliest solve of
- * each path and on no other. Flash solves never find a path.
- */
-export function withFirstSolves<T extends PastSolve>(solves: T[]): T[] {
-  const paths = new Set<string>();
-
-  return solves.map((solve) => {
-    const { first: _, ...rest } = solve;
-    if (solve.flash) return rest as T;
-
-    const path = getCanonicalMoveKey(solve.moves);
-    if (paths.has(path)) return rest as T;
-    paths.add(path);
-    return { ...rest, first: true } as T;
-  });
-}
-
-/** The kinds each player has scored on a puzzle at a level: their best solution's. */
-export function getPastScore(
-  puzzle: Pick<Puzzle, "minMoves">,
-  level: Level,
-  solves: (PastSolve & { userId: string })[],
-): Map<string, ScoreKind[]> {
-  const earnedByUser = new Map<string, ScoreKind[]>();
-
-  for (const { userId, moves, flash = false, first = false } of solves) {
-    const earned = earnedByUser.get(userId) ?? [];
-    const kinds = getSolveScore(puzzle, level, {
-      moves: moves.length,
-      isNewPath: first,
-      flash,
-    });
-    earnedByUser.set(userId, withEarned(earned, kinds));
-  }
-
-  return earnedByUser;
 }
 
 /** A player and their points per kind, on a highscore. */
@@ -236,15 +162,4 @@ export function encodeScoreKinds(kinds: ScoreKind[]): number {
 /** Kinds from {@link encodeScoreKinds} bits, in display order. */
 export function decodeScoreKinds(bits: number): ScoreKind[] {
   return SCORE_KINDS.filter((_, i) => bits & (1 << i));
-}
-
-/** Score progress with an award added, or the same object when it adds nothing. */
-export function withSolutionScore(
-  score: ScoreProgress,
-  slug: string,
-  kinds: ScoreKind[],
-): ScoreProgress {
-  const earned = score[slug] ?? [];
-  if (getNewScore(earned, kinds).length === 0) return score;
-  return { ...score, [slug]: withEarned(earned, kinds) };
 }

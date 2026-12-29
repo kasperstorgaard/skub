@@ -10,12 +10,10 @@ import type { PuzzleManifestEntry } from "@/game/types.ts";
  */
 export type UserStats = {
   currentStreak: number;
-  bestStreak: number;
   totalSolves: number;
-  optimalSolves: number;
 };
 
-type StatsEntry = Pick<PuzzleManifestEntry, "slug" | "minMoves"> & {
+type StatsEntry = Pick<PuzzleManifestEntry, "slug"> & {
   isFuture?: boolean;
 };
 
@@ -57,24 +55,5 @@ export function computeUserStats(
     }
   }
 
-  // bestStreak: walk full history (reversed to ascending); track running length
-  let bestStreak = 0;
-  let running = 0;
-  for (let i = entries.length - 1; i >= 0; i--) {
-    if (solvedSlugs.has(entries[i].slug)) {
-      running++;
-      if (running > bestStreak) bestStreak = running;
-    } else {
-      running = 0;
-    }
-  }
-
-  // optimalSolves: solutions where moves.length === entry.minMoves
-  // TODO: onboarding puzzles are excluded here (not in entries) but should count.
-  // Tricky because they don't belong to the date-based archive system.
-  const optimalSolves = entries.filter(
-    (entry) => progress[entry.slug] === entry.minMoves,
-  ).length;
-
-  return { currentStreak, bestStreak, totalSolves, optimalSolves };
+  return { currentStreak, totalSolves };
 }

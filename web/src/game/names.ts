@@ -17,24 +17,3 @@ import names from "./danish-names.json" with { type: "json" };
 export function getDanishNames(): string[] {
   return names;
 }
-
-/**
- * Picks a random pool name not present in `used` (case-insensitive). When the
- * pool is exhausted, falls back to suffixing a random base name with the lowest
- * free ordinal (`Hans-2`, `Hans-3`, …), so it never runs out of names.
- */
-export function pickUnusedName(used: Set<string>): string {
-  const usedLower = new Set([...used].map((name) => name.toLowerCase()));
-  const pool = getDanishNames();
-
-  const available = pool.filter((name) => !usedLower.has(name.toLowerCase()));
-  if (available.length > 0) {
-    return available[Math.floor(Math.random() * available.length)];
-  }
-
-  const base = pool[Math.floor(Math.random() * pool.length)];
-  for (let ordinal = 2; ; ordinal++) {
-    const suffixed = `${base}-${ordinal}`;
-    if (!usedLower.has(suffixed.toLowerCase())) return suffixed;
-  }
-}

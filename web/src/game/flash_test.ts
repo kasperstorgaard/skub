@@ -3,32 +3,9 @@ import { test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import {
-  generateFlashStart,
-  getFlashStartLength,
-  withFlashStart,
-} from "@/game/flash.ts";
+import { generateFlashStart, getFlashStartLength } from "@/game/flash.ts";
 import { parsePuzzle } from "@/game/parser.ts";
-import type { Move, Puzzle } from "@/game/types.ts";
-
-const solution: Move[] = [
-  [
-    { x: 0, y: 0 },
-    { x: 0, y: 7 },
-  ],
-  [
-    { x: 0, y: 7 },
-    { x: 7, y: 7 },
-  ],
-  [
-    { x: 7, y: 7 },
-    { x: 7, y: 2 },
-  ],
-  [
-    { x: 7, y: 2 },
-    { x: 3, y: 2 },
-  ],
-];
+import type { Puzzle } from "@/game/types.ts";
 
 // A puck in the top-left corner of an open board, two slides from the corner
 // opposite.
@@ -69,16 +46,6 @@ test("getFlashStartLength() gives 1 move from 5", () => {
 
 test("getFlashStartLength() gives nothing below 5", () => {
   assertEquals(getFlashStartLength(4), 0);
-});
-
-test("withFlashStart() starts the board after the Flash start", () => {
-  const flashed = withFlashStart(puzzle, solution.slice(0, 1));
-  assertEquals(flashed.board.pieces, [{ x: 0, y: 7, type: "puck" }]);
-});
-
-test("withFlashStart() takes the Flash start off the shortest solution", () => {
-  const flashed = withFlashStart(puzzle, solution.slice(0, 2));
-  assertEquals(flashed.minMoves, 6);
 });
 
 test("generateFlashStart() plays 2 moves into an 8-move puzzle", async () => {

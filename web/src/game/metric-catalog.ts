@@ -213,10 +213,6 @@ type _CatalogIsComplete = Assert<
     : false
 >;
 
-export const METRIC_KEYS: readonly (keyof Metrics)[] = METRIC_CATALOG.map(
-  (spec) => spec.key,
-);
-
 /**
  * Reduces per-route metrics to one value per metric, using each metric's
  * catalogued direction. Mirrors `computeMetrics` for consumers that hold raw

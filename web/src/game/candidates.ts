@@ -1,9 +1,8 @@
-import { isBoardSame } from "@/game/board.ts";
 import { formatPuzzle } from "@/game/formatter.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import { CALIBRATION, type Metrics, type ScoredBoard } from "@/game/scoring.ts";
-import { decodeMoves, encodeMoves } from "@/game/strings.ts";
-import type { Difficulty, Move, Puzzle } from "@/game/types.ts";
+import { encodeMoves } from "@/game/strings.ts";
+import type { Difficulty, Puzzle } from "@/game/types.ts";
 
 /**
  * The candidate store, relative to the project root (cwd). Tracked in git — the
@@ -243,14 +242,6 @@ export function toStoredScoring(
   };
 }
 
-/** The solutions of a stored scoring, with their moves decoded. */
-export function storedSolutionMoves(scoring: StoredScoring): Move[][] {
-  return scoring.solutions.map((solution) => decodeMoves(solution.moves));
-}
-
-/** How the UI references a stored candidate: identity plus its feedback. */
-export type StoredCandidate = Feedback & { slug: string; name: string };
-
 /**
  * Serializes a candidate to markdown. `formatPuzzle` stringifies every metadata
  * key it's given, so the feedback and `genOptions` fields round-trip through the
@@ -377,19 +368,4 @@ export function promoteTarget(
   }
 
   return { type: "name", name: stripVariant(candidate.name), slug };
-}
-
-/**
- * The candidate a puzzle shipped from: promoted under its slug, with the board
- * that's live. The family's base can sit at that slug holding another board.
- */
-export function shippedFrom(
-  puzzle: Puzzle,
-  candidates: Candidate[],
-): Candidate | undefined {
-  return candidates.find(
-    (candidate) =>
-      candidate.promotedAs === puzzle.slug &&
-      isBoardSame(candidate.board, puzzle.board),
-  );
 }
