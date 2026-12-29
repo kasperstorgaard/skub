@@ -18,6 +18,8 @@ export function getPosthogHeaders(headers: Headers) {
   if (!/^Bearer ph[csx]_/.test(result.get("authorization") ?? "")) {
     result.delete("authorization");
   }
-  result.set("x-forwarded-for", headers.get("cf-connecting-ip") ?? "");
+  const ip = headers.get("cf-connecting-ip");
+  if (ip === null) result.delete("x-forwarded-for");
+  else result.set("x-forwarded-for", ip);
   return result;
 }

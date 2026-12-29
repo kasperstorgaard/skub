@@ -96,3 +96,11 @@ test("keeps the other headers", () => {
 
   assertEquals(result.get("content-type"), "text/plain");
 });
+
+test("getPosthogHeaders drops a spoofed x-forwarded-for when there is no visitor address", () => {
+  const result = getPosthogHeaders(
+    new Headers({ "x-forwarded-for": "1.1.1.1" }),
+  );
+
+  assertEquals(result.get("x-forwarded-for"), null);
+});
