@@ -10,7 +10,7 @@ import {
 test("pickRecommendedSlug() gives the tutorial until it is done", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: false },
-    { progress: {}, levels: {}, score: {} },
+    { progress: {}, bests: {}, score: {} },
     { manifest: [{ slug: "tutorial", onboardingLevel: 1 }], entries: [] },
   );
 
@@ -20,7 +20,7 @@ test("pickRecommendedSlug() gives the tutorial until it is done", () => {
 test("pickRecommendedSlug() gives the first onboarding puzzle after the tutorial", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {}, score: {} },
+    { progress: {}, bests: {}, score: {} },
     {
       manifest: [
         { slug: "tutorial", onboardingLevel: 1 },
@@ -37,7 +37,7 @@ test("pickRecommendedSlug() gives the first onboarding puzzle after the tutorial
 test("pickRecommendedSlug() gives the next unsolved onboarding puzzle", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: { lars: 6 }, levels: {}, score: {} },
+    { progress: { lars: 6 }, bests: {}, score: {} },
     {
       manifest: [
         { slug: "lars", onboardingLevel: 2 },
@@ -53,7 +53,11 @@ test("pickRecommendedSlug() gives the next unsolved onboarding puzzle", () => {
 test("pickRecommendedSlug() skips onboarding once another puzzle is solved", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: { yesterday: 9 }, levels: { yesterday: "medium" }, score: {} },
+    {
+      progress: { yesterday: 9 },
+      bests: { yesterday: { medium: 9 } },
+      score: {},
+    },
     {
       manifest: [{ slug: "lars", onboardingLevel: 2 }, { slug: "yesterday" }],
       entries: [
@@ -70,7 +74,7 @@ test("pickRecommendedSlug() skips onboarding once another puzzle is solved", () 
 test("pickRecommendedSlug() skips onboarding once another puzzle has a Flash star", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {}, score: { yesterday: ["flash"] } },
+    { progress: {}, bests: {}, score: { yesterday: ["flash"] } },
     {
       manifest: [{ slug: "lars", onboardingLevel: 2 }, { slug: "yesterday" }],
       entries: [{ slug: "last-week", minMoves: 12, isFuture: false }],
@@ -86,7 +90,7 @@ test("pickRecommendedSlug() gives an unplayed puzzle once onboarding is solved",
     { tutorialDone: true },
     {
       progress: { lars: 6, yesterday: 9 },
-      levels: { yesterday: "medium" },
+      bests: { yesterday: { medium: 9 } },
       score: {},
     },
     {
@@ -105,7 +109,7 @@ test("pickRecommendedSlug() gives an unplayed puzzle once onboarding is solved",
 test("pickRecommendedSlug() skips a puzzle that isn't released yet", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {}, score: {} },
+    { progress: {}, bests: {}, score: {} },
     {
       manifest: [],
       entries: [
@@ -122,7 +126,7 @@ test("pickRecommendedSlug() skips a puzzle that isn't released yet", () => {
 test("pickRecommendedSlug() skips today's daily", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {}, score: {} },
+    { progress: {}, bests: {}, score: {} },
     {
       manifest: [],
       entries: [
@@ -142,7 +146,7 @@ test("pickRecommendedSlug() gives a non-optimal puzzle once all are played", () 
     { tutorialDone: true },
     {
       progress: { yesterday: 8, "last-week": 11 },
-      levels: { yesterday: "medium", "last-week": "hard" },
+      bests: { yesterday: { medium: 8 }, "last-week": { hard: 11 } },
       score: {},
     },
     {
@@ -164,7 +168,7 @@ test("pickRecommendedSlug() doesn't count a lower level's perfect as perfected",
     { tutorialDone: true },
     {
       progress: { "last-week": 8 },
-      levels: { "last-week": "medium" },
+      bests: { "last-week": { medium: 8 } },
       score: {},
     },
     {
@@ -182,7 +186,7 @@ test("pickRecommendedSlug() gives loke once all but the daily are perfected", ()
     { tutorialDone: true },
     {
       progress: { yesterday: 8, "last-week": 10 },
-      levels: { yesterday: "medium", "last-week": "hard" },
+      bests: { yesterday: { medium: 8 }, "last-week": { hard: 10 } },
       score: {},
     },
     {
@@ -202,7 +206,11 @@ test("pickRecommendedSlug() gives loke once all but the daily are perfected", ()
 test("pickRecommendedSlug() picks an unsolved puzzle from the day's set", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: { yesterday: 8 }, levels: { yesterday: "medium" }, score: {} },
+    {
+      progress: { yesterday: 8 },
+      bests: { yesterday: { medium: 8 } },
+      score: {},
+    },
     {
       manifest: [],
       entries: [
@@ -221,7 +229,11 @@ test("pickRecommendedSlug() picks an unsolved puzzle from the day's set", () => 
 test("pickRecommendedSlug() picks outside the day's set once it is solved", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: { yesterday: 8 }, levels: { yesterday: "medium" }, score: {} },
+    {
+      progress: { yesterday: 8 },
+      bests: { yesterday: { medium: 8 } },
+      score: {},
+    },
     {
       manifest: [],
       entries: [
@@ -239,7 +251,7 @@ test("pickRecommendedSlug() picks outside the day's set once it is solved", () =
 test("pickRecommendedSlug() skips the current puzzle", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {}, score: {} },
+    { progress: {}, bests: {}, score: {} },
     {
       manifest: [],
       entries: [
@@ -257,7 +269,7 @@ test("pickRecommendedSlug() skips the current puzzle", () => {
 test("pickRecommendedSlug() skips the current onboarding puzzle", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {}, score: {} },
+    { progress: {}, bests: {}, score: {} },
     {
       manifest: [
         { slug: "lars", onboardingLevel: 2 },
@@ -274,7 +286,7 @@ test("pickRecommendedSlug() skips the current onboarding puzzle", () => {
 test("pickRecommendedSlug() gives loke when only the current puzzle is left", () => {
   const result = pickRecommendedSlug(
     { tutorialDone: true },
-    { progress: {}, levels: {}, score: {} },
+    { progress: {}, bests: {}, score: {} },
     {
       manifest: [],
       entries: [{ slug: "yesterday", minMoves: 8, isFuture: false }],

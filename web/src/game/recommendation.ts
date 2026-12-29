@@ -6,7 +6,11 @@ import {
   getPuzzleManifest,
   getTodaysPuzzle,
 } from "@/game/loader.ts";
-import { isSolved, type PlayerProgress } from "@/game/progress.ts";
+import {
+  getTopSolvedLevel,
+  isSolved,
+  type PlayerProgress,
+} from "@/game/progress.ts";
 import type { ScoreProgress } from "@/game/score.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 
@@ -28,7 +32,7 @@ type RecommendationPool = {
  */
 export async function pickRecommendedPuzzle(
   player: { tutorialDone: boolean },
-  solved: Pick<PlayerProgress, "progress" | "levels" | "score">,
+  solved: Pick<PlayerProgress, "progress" | "bests" | "score">,
   picks: Pick<RecommendationPool, "daySet" | "current">,
 ) {
   const [manifest, entries, daily] = await Promise.all([
@@ -62,7 +66,7 @@ export async function pickRecommendedPuzzle(
  */
 export function pickRecommendedSlug(
   player: { tutorialDone: boolean },
-  solved: Pick<PlayerProgress, "progress" | "levels" | "score">,
+  solved: Pick<PlayerProgress, "progress" | "bests" | "score">,
   pool: RecommendationPool,
 ): string {
   const { manifest, entries, dailySlug, random = Math.random } = pool;
@@ -114,12 +118,12 @@ export function pickRecommendedSlug(
 // Perfected means at the authored level: a lower one plays only the end.
 function listPerfected(
   entries: RecommendationPool["entries"],
-  { progress, levels }: Pick<PlayerProgress, "progress" | "levels">,
+  { progress, bests }: Pick<PlayerProgress, "progress" | "bests">,
 ): string[] {
   return entries
     .filter(
       (entry) =>
-        levels[entry.slug] === getLevel(entry.minMoves) &&
+        getTopSolvedLevel(bests[entry.slug]) === getLevel(entry.minMoves) &&
         progress[entry.slug] === entry.minMoves,
     )
     .map((entry) => entry.slug);
