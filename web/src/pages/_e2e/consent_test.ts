@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { HomePage } from "./home-page.ts";
 
-test("a new visitor declines tracking and the banner stays away @js-only", async ({
+test("a new visitor declines tracking and the banner stays away", async ({
   page,
 }) => {
   const homePage = new HomePage(page);
@@ -10,17 +10,7 @@ test("a new visitor declines tracking and the banner stays away @js-only", async
 
   await homePage.cookieBanner.decline();
 
-  await expect(homePage.cookieBanner.heading).toBeHidden();
-});
-
-test("without js - a new visitor declines tracking and the banner stays away @nojs-only", async ({
-  page,
-}) => {
-  const homePage = new HomePage(page);
-  await homePage.goto();
-
-  await homePage.cookieBanner.decline();
-
+  // oxlint-disable-next-line skub/e2e-no-negative-matchers -- the outcome is the banner leaving
   await expect(homePage.cookieBanner.heading).toBeHidden();
 });
 

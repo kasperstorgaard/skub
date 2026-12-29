@@ -59,6 +59,8 @@ Only `pages/`, `middleware.ts` and `db/` import `db/store.ts` (`skub/no-store-im
 
 - Page tests: `src/pages/**/_e2e/*_test.ts` with their page objects beside them (Astro skips `_` dirs, `bun test` ignores `_e2e/`). One page, one `goto`, expects only at the end.
 - Journeys: `e2e/*-journey_test.ts`, spanning pages, expects anywhere; keep them from repeating page tests.
+- Page tests assert one outcome: one `expect`, plus at most one `toHaveURL` (`skub/e2e-single-expect`).
+- No absence assertions in page tests or journeys: `.not.`, `toBeHidden()`, `toHaveCount(0)` (`skub/e2e-no-negative-matchers`); a real disappearance takes a reasoned disable.
 - Locators are `getByRole` / `getByLabel` only (lint-enforced, page objects too).
 - A failed or flaky attempt leaves its trace and screenshot in the CI artifact `e2e-test-results` (7 days): `gh run download <id>`, then `bunx playwright show-trace <trace.zip>`.
 - Seed calls send `x-e2e-secret` only via Node `fetch` in `e2e/helpers.ts`, never `page.request`, `context.request` or `extraHTTPHeaders`: traces are public artifacts.

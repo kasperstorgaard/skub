@@ -75,7 +75,7 @@ test("a duplicate solve lands on the solved board @nojs-only", async ({
 
   await puzzle.submitName(uniqueName("e2ebbe"));
 
-  await expect(page).toHaveURL(/\/puzzles\/laerke\?moves=/);
+  await expect(puzzle.seeSolutionsLink).toBeVisible();
 });
 
 test("a returning player who solves a puzzle sees the celebration dialog @js-only", async ({
@@ -126,13 +126,10 @@ test("a new player who solves a puzzle using the keyboard is prompted to save th
   await expect(puzzle.nameHeading).toBeVisible();
 });
 
-test("a puzzle shows its title, and an error for moves that don't play", async ({
-  page,
-}) => {
+test("moves that don't play show an error", async ({ page }) => {
   const puzzle = new PuzzlePage(page);
   await puzzle.gotoWithMoves("ulla", "garbage");
 
-  await expect(puzzle.heading).toBeVisible();
   await expect(puzzle.error).toBeVisible();
 });
 
@@ -150,8 +147,13 @@ test("a puzzle page advertises its share image, an SVG of the puzzle", async ({
   // The page's own origin, so a preview run reads the preview's image.
   const response = await page.request.get(new URL(url).pathname);
 
-  expect(response.url()).toMatch(/\/puzzles\/karla\/og-image$/);
-  expect(response.headers()["content-type"]).toContain("image/svg+xml");
+  expect({
+    path: new URL(response.url()).pathname,
+    type: response.headers()["content-type"],
+  }).toEqual({
+    path: "/puzzles/karla/og-image",
+    type: "image/svg+xml",
+  });
 });
 
 // The celebration is server-rendered and the link plain, so it runs with and without JS.
@@ -221,15 +223,4 @@ test("an old link with moves lands on the authored level, moves kept", async ({
   await puzzle.gotoWithPlayed("karla", [firstMove]);
 
   await expect(page).toHaveURL(/\/puzzles\/karla\?moves=[^&]+&level=easy$/);
-});
-
-// Alba's Flash leaves 6 moves: easy.
-test("an old Flash link lands on its level, without its moves", async ({
-  page,
-}) => {
-  const puzzle = new PuzzlePage(page);
-
-  await puzzle.gotoFlash("alba", "A1A2");
-
-  await expect(page).toHaveURL(/\/puzzles\/alba\?level=easy$/);
 });

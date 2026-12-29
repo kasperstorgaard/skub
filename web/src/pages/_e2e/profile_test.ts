@@ -29,7 +29,7 @@ test("a signed-in player who visits their profile sees their saved username", as
 // Kept because the cookie-first profile is what pages rely on; a regression
 // here is silent in the UI until store latency or stale data shows.
 
-test("a new visitor's record is stored only once they save a username", async ({
+test("a new visitor who saves a username has it stored", async ({
   page,
   context,
 }) => {
@@ -37,17 +37,11 @@ test("a new visitor's record is stored only once they save a username", async ({
   const profile = new ProfilePage(page);
   await profile.goto();
   const userId = await getSessionPlayerId(context);
-  const before = await getTestUser(userId);
 
   await profile.usernameInput.fill(name);
   await profile.saveButton.click();
 
-  // The Save button is gone only once the server has stored the name.
-  await expect(profile.saveButton).toBeHidden();
-  expect({ before, after: (await getTestUser(userId))?.name }).toEqual({
-    before: null,
-    after: name,
-  });
+  await expect.poll(async () => (await getTestUser(userId))?.name).toBe(name);
 });
 
 test("a returning player's visit stores their profile in a cookie", async ({

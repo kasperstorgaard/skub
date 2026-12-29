@@ -12,12 +12,6 @@ export class ErrorPage {
     return this.page.getByRole("heading", { name: "Page not found" });
   }
 
-  get message() {
-    return this.page.getByRole("paragraph").filter({
-      hasText: "The page you were looking for doesn't exist.",
-    });
-  }
-
   get backLink() {
     return this.page.getByRole("link", { name: "Back" });
   }

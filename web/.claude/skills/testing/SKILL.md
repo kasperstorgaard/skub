@@ -53,10 +53,16 @@ compares `result`; never call the subject inside the assert.
 Two kinds of test:
 
 - **Page tests** stay within one page: at most one `goto`, expects only at the
-  end. They live in `src/pages/**/_e2e/`, beside their page objects.
+  end. They live in `src/pages/**/_e2e/`, beside their page objects. A test
+  proves one outcome: one `expect`, plus at most one `toHaveURL`
+  (`skub/e2e-single-expect`).
 - **Journeys** (`e2e/*-journey_test.ts`) span pages and may assert along the
   way. Only write one when the value is in the chain; don't repeat what page
   tests cover.
+
+Neither kind asserts absence (`.not.`, `toBeHidden()`, `toHaveCount(0)`;
+`skub/e2e-no-negative-matchers`). When the outcome really is something
+disappearing, disable the rule on that line with a reason.
 
 Prefer **golden path** tests over smoke tests. A smoke test just checks that a
 page loads — useful as a baseline, but not the goal. A change runs only the

@@ -76,9 +76,7 @@ test("Watch opens a solution's replay", async ({ page, context }) => {
   await expect(page).toHaveURL(/\/puzzles\/karla\/solutions\/.+/);
 });
 
-test("a replay shows who solved the puzzle and in how many moves", async ({
-  page,
-}) => {
+test("a replay shows who solved the puzzle", async ({ page }) => {
   const user = await seedUser({ name: uniqueName("e2ewatch") });
   const moves = await getPuzzleSolution("karla");
   const solution = await seedSolution({
@@ -92,7 +90,6 @@ test("a replay shows who solved the puzzle and in how many moves", async ({
   await solutionPage.goto("karla", solution.id);
 
   await expect(solutionPage.heading).toContainText(`Solution by ${user.name}`);
-  await expect(solutionPage.moveCount(moves.length)).toBeVisible();
 });
 
 test("a lower level's replay counts the moves from its start", async ({
