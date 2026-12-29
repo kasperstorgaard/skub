@@ -9,16 +9,18 @@ import { TutorialWatchButton } from "@/components/tutorial-watch-button.tsx";
 import { player as playerStore } from "@/db/store.ts";
 import { parseLevelPick } from "@/game/actions/level.ts";
 import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
-import { getPlayedLevel } from "@/game/levels.ts";
+import { getPlayedLevel, type Level } from "@/game/levels.ts";
 import { derivePlayState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel, getTutorialHref, getTutorialReplayHref, getTutorialStep, isTutorialPlaying, TUTORIAL_SOLUTION } from "@/game/tutorial.ts";
 import { getLevelCloseHref, isLevelPickerAsked } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
+import { track } from "@/server/analytics.ts";
 import { isHintUsed, writeProfileCookie } from "@/server/cookies.ts";
 import { withProfileUpdate } from "@/server/player.ts";
 import { getTutorialPuzzle } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
+import { getTutorialCompletedProperties } from "@/server/solve-event.ts";
 
 const puzzle = await getTutorialPuzzle();
 if (!puzzle) return new Response(null, { status: 404 });
@@ -41,14 +43,17 @@ if (Astro.request.method === "POST") {
   }
 
   // A solve made on the board lands on its solved board; "I'm ready" goes home.
+  let solve: { moves: unknown[]; level: Level } | null = null;
   if (form.has("moves")) {
     const action = parseSolve(puzzle.slug, form, url);
     const moves = getSolveMoves(action, puzzle);
     if (!moves) return Astro.redirect(getSolveErrorHref(action), 303);
     headers.set("location", getSolveHref(action));
+    solve = { moves, level: getPlayedLevel(puzzle, action.level) };
   }
 
   if (!profile.tutorialDone) {
+    track(Astro.request, "tutorial_completed", getTutorialCompletedProperties(puzzle, solve));
     await playerStore(id).patchProfile({ tutorialDone: true });
     const { cookieSigningKey: secret, secure } = readEnv();
     await writeProfileCookie(headers, withProfileUpdate(profile, { tutorialDone: true }), { secret, secure });
