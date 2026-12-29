@@ -72,6 +72,10 @@ it offers). Perfect is solving in the level's moves left.
   better stars.
 - Shows in the celebration, the solutions list (every pioneered path marked),
   the high score rows and the puzzle cards (archive, calendar, home).
+- "Solved!" shows the stars of the solve just made, with pioneer as its own icon
+  beside them, never counted among them. Cards, the board button and the profile
+  show the best
+  ([decision 91](decisions.md#91-solved-shows-the-solve-just-made)).
 - Pioneer already earned becomes the icon instead of a star: `web/` solves
   stored with `first`, and Deno history through the import.
 - The icon is Phosphor's `path`, redrawn as a stroke so it draws in:
@@ -104,10 +108,10 @@ lands last, item 8 as listed, deletes the TODO item.
    pioneer stars included, and a solve without it no longer drops it from the
    puzzle's result, nor from its own level's points: neither one with more stars
    nor one on equal stars with fewer moves. The high score, profile and home
-   stats count Stars and Pioneer. A puzzle tops out at 2 stars until item 7.
-   About 16, possibly 32: the three stores, the cookie and the pages change, and
-   splitting the storage from the mark would leave halves. Over budget, approved
-   by Kasper.
+   stats count Stars and Pioneer. The "Solved!" dialog's part is done (decision
+   91). A puzzle tops out at 2 stars until item 7. About 16, possibly 32: the
+   three stores, the cookie and the pages change, and splitting the storage from
+   the mark would leave halves. Over budget, approved by Kasper.
 5. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
    after the celebration's stars land. About 4.
 6. **Easy below the top is one star.** About 4.

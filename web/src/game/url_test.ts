@@ -553,6 +553,12 @@ test("levelQuery() is empty with no level", () => {
   assertEquals(result, "");
 });
 
+test("getResetHref() drops pioneer", () => {
+  const result = getResetHref("http://x/puzzles/karla?pioneer=1");
+
+  assertEquals(result, "http://x/puzzles/karla");
+});
+
 test("getResetHref() drops saved", () => {
   const result = getResetHref("http://x/puzzles/karla?moves=a&saved=1");
 

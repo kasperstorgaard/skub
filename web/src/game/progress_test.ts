@@ -588,7 +588,6 @@ test("getBoardResult() gives the player's result on the puzzle", () => {
   );
 
   assertEquals(result, {
-    stars: ["solve"],
     hasSolved: true,
     bestMoves: 9,
   });

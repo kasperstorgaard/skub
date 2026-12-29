@@ -315,8 +315,8 @@ export function isSolved(
 }
 
 /**
- * What a puzzle's board shows of the player's result on it: the puzzle's stars,
- * and the best at the board's level. Flash has no level, so no best.
+ * What a puzzle's board shows of the player's result on it: whether it is
+ * solved, and the best at the board's level. Flash has no level, so no best.
  */
 export function getBoardResult(
   slug: string,
@@ -324,7 +324,6 @@ export function getBoardResult(
   { level }: { level: Level | null },
 ) {
   return {
-    stars: solved.score[slug] ?? [],
     hasSolved: isSolved(slug, solved),
     bestMoves: level ? solved.bests[slug]?.[level] : undefined,
   };

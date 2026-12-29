@@ -8,7 +8,8 @@ const LOCK = "skub-outbox";
 // Tells open pages what the server answered, whichever tab sent it
 const CHANNEL = "skub-outbox-answers";
 
-type Answer = { id: string; ok: boolean };
+// Pages from before `url` read only `ok`, so both stay
+type Answer = { id: string; ok: boolean; url?: string };
 
 /** What the offline dialog says of the waiting solves. */
 export function getSendingText(count: number): string {
@@ -16,14 +17,15 @@ export function getSendingText(count: number): string {
   return `${solves} will be sent when you're back online.`;
 }
 
-/** Whether the server took the entry, once it has answered it. */
+/** Where the server's answer to the entry landed; false when it was refused. */
 function waitForAnswer(id: string) {
   const channel = new BroadcastChannel(CHANNEL);
-  return new Promise<boolean>((resolve) => {
+  return new Promise<string | false>((resolve) => {
     channel.addEventListener("message", ({ data }: MessageEvent<Answer>) => {
       if (data.id !== id) return;
       channel.close();
-      resolve(data.ok);
+      // A sender from before `url` names none: the page's own address stands
+      resolve(data.ok && (data.url ?? location.href));
     });
   });
 }
@@ -87,7 +89,7 @@ export async function sendOutbox(signal: AbortSignal) {
         );
         /* oxlint-enable no-await-in-loop */
         answers.set(id, response);
-        announce({ id, ok: response.ok });
+        announce({ id, ok: response.ok, url: response.url });
       }
     });
   } catch {
