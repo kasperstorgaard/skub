@@ -67,11 +67,11 @@ self.addEventListener("fetch", (event) => {
   }
   if (request.mode === "navigate") {
     event.respondWith(page(event));
-  } else if (
-    pathname.startsWith("/_astro/") ||
-    pathname.startsWith(getPuzzleFileHref(""))
-  ) {
+  } else if (pathname.startsWith("/_astro/")) {
     event.respondWith(cacheFirst(request));
+  } else if (pathname.startsWith(getPuzzleFileHref(""))) {
+    // This name only: a dropped one may outlast activate
+    event.respondWith(cacheFirst(request, PUZZLE_CACHE));
   }
 });
 
@@ -259,8 +259,9 @@ async function page(event: FetchEvent) {
 }
 
 // Workerd sends Vary: Origin, and module scripts carry an Origin precaching didn't
-async function cacheFirst(request: Request) {
-  const cached = await caches.match(request, { ignoreVary: true });
+async function cacheFirst(request: Request, cacheName?: string) {
+  const options = { cacheName, ignoreVary: true };
+  const cached = await caches.match(request, options);
   return cached ?? fetch(request);
 }
 

@@ -7,7 +7,7 @@ minMoves: 9
 number: 228
 flashStart: C8A8-A2
 mediumStart: C8A8-A2
-easyStart: C8A8-A2-H2
+easyStart: C8A8-A2-H2-G5G7
 ---
 
 ```

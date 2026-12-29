@@ -7,7 +7,7 @@ difficulty: medium
 minMoves: 9
 flashStart: B2B1-E1
 mediumStart: B2B1-E1
-easyStart: B2B1-E1-E6
+easyStart: B2B1-E1-E6-F1F2
 ---
 
 ```

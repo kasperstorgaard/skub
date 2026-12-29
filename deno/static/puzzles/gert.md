@@ -7,7 +7,7 @@ minMoves: 9
 number: 105
 flashStart: A7D7-D5
 mediumStart: A7D7-D5
-easyStart: A7D7-D5-C5
+easyStart: A7D7-D5-C5-C2
 ---
 
 ```
