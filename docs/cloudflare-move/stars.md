@@ -94,10 +94,10 @@ Rule 13 estimates, counting code reach as well as pages
 ([decision 64](decisions.md#64-width-is-the-larger-of-runtime-reach-and-code-reach));
 each PR runs the risk-score skill, by an agent that didn't write it, before it
 opens, and splits by goal if it scores over 8. No item has leave to go over:
-Kasper turned down #603 at 32 (2026-12-29). Items 1 to 11 and 16 have landed.
-Each PR updates design.md and parity.md where it changes what they say; an
-assertion that differs from the Deno suite is a deliberate test difference. The
-PR that lands last, item 16 as listed, deletes the TODO item.
+Kasper turned down #603 at 32 (2026-12-29). Every item has landed. Each PR
+updates design.md and parity.md where it changes what they say; an assertion
+that differs from the Deno suite is a deliberate test difference. The PR that
+lands last, item 16 as listed, deletes the TODO item.
 
 1. **One high score for every level.** `/highscore` has one list, weekly and
    all-time, and no level row; an old `?level=` link shows it. A puzzle counts
@@ -149,8 +149,10 @@ PR that lands last, item 16 as listed, deletes the TODO item.
 13. **The player store counts stars.** The same for a player's own solves.
 14. **The high score store counts stars.** The same for each level's best.
 15. **The top level gives three stars.** Perfect earns 3, within 1–2 moves 2,
-    otherwise 1; stars already stored keep their count. By then it is the score
-    function and the cookie's star bits.
+    otherwise 1; stars already stored keep their count, and the Deno import
+    still awards at most 2. The score function, the third star's bit in the
+    progress cookie (older cookies parse as before) and the points maths (a star
+    is 50, so 200 at most at the top level). Landed.
 16. **Kasper widens pioneer by hand.** The first X players on a path earn it,
     with X read from the variable and passed into the PuzzleDO's claim, which
     today allows one per path.

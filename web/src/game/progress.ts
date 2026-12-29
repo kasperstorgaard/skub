@@ -59,7 +59,7 @@ const SLOT_BYTES = LEVELS.length + 2;
 // Move counts are stored in one byte, 0 meaning unsolved.
 const MAX_MOVES = 255;
 // The score byte: the score kinds' bits and a rated bit.
-const KINDS_MASK = 0x0f;
+const KINDS_MASK = 0x1f;
 const RATED_BIT = 0x80;
 
 /** The bests with a solve's moves in, where they are its level's fewest. */

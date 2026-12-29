@@ -41,9 +41,10 @@ A level is how many moves are left to solve:
   start (see Non-goals: backward walking is its own project). New dailies are
   authored at 9+ moves, so every new daily has all three levels; a puzzle capped
   at medium is mostly an archive case.
-- **Every level earns 1–3 stars** (solve, perfect, first), as a puzzle does
-  today. A solve's `moves` for scoring are the moves played after the level's
-  start. What a level earns changes with [stars.md](stars.md).
+- **A level earns 1–3 stars** by how close the solve is to perfect: 3 at the top
+  level, 2 at most on medium below it, 1 on easy below it
+  ([stars.md](stars.md)). A solve's `moves` for scoring are the moves played
+  after the level's start.
 - **Every puzzle has levels,** dailies and archive alike. The tutorial and the
   onboarding puzzles skip the picker and play as authored.
 
