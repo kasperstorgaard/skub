@@ -1,3 +1,4 @@
+import type { OfflineSolveDialog } from "@/components/offline-solve-dialog.tsx";
 import { getSavedHref } from "@/game/actions/solve.ts";
 
 /**
@@ -6,7 +7,8 @@ import { getSavedHref } from "@/game/actions/solve.ts";
  * server has taken it, the same address shows its stars; a refused one stays.
  */
 export async function showQueued(
-  solve: Parameters<typeof getSavedHref>[0],
+  solve: Parameters<typeof getSavedHref>[0] &
+    Pick<Parameters<typeof OfflineSolveDialog>[0], "puzzle">,
   answered: Promise<boolean>,
 ) {
   // Not for a hint: Firefox asks the player
@@ -24,5 +26,5 @@ export async function showQueued(
   answered.then((isSaved) => isSaved && showStars(getSavedHref(solve)));
   const nextSlug = await findNextPuzzle(solve.slug);
 
-  return <OfflineSolveDialog href={href} nextSlug={nextSlug} />;
+  return <OfflineSolveDialog {...{ href, ...solve, nextSlug }} />;
 }

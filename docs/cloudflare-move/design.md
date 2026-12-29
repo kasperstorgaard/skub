@@ -361,8 +361,10 @@ The client and server never diverge on what a request means or where it lands
    render time, never baked into the redirect. The service worker doesn't
    compute redirects; this stays good practice for the server.
 
-- **Celebration stars** come from the progress cookie on the next render, not
-  from redirect params.
+- **"Solved!" shows this solve's stars,** worked out from the URL's level and
+  moves, never the puzzle's best from the progress cookie. Only pioneer comes
+  from the redirect (`?pioneer=1`), as the store alone knows it
+  ([decision 91](decisions.md#91-solved-shows-the-solve-just-made)).
 - **Moves don't navigate** (see [framework](#framework-and-rendering)).
 
 ## Offline
@@ -555,14 +557,14 @@ lint).
 
 ### Offline solution dialog
 
-The offline solution dialog shows no computed stars, only placeholders, and
-"Saved on this device". The placeholder stars are dashed outlines or question
-marks; the final look is decided in the build. Call to action: "Next puzzle", no
-"See solutions". "Next puzzle" is picked as the offline dialog's puzzle is;
-without one it isn't shown. Every solve is posted, a repeated one too, as
-online: the server decides what is new. A player without a name gets the name
-form; the name is queued with the solve and replayed in order. Until it is sent,
-the offline puzzle page uses the first waiting name as the player's.
+The offline solution dialog shows the solve's stars, worked out on the device as
+online, no pioneer until the solve is sent, and "Saved on this device". Call to
+action: "Next puzzle", no "See solutions". "Next puzzle" is picked as the
+offline dialog's puzzle is; without one it isn't shown. Every solve is posted, a
+repeated one too, as online: the server decides what is new. A player without a
+name gets the name form; the name is queued with the solve and replayed in
+order. Until it is sent, the offline puzzle page uses the first waiting name as
+the player's.
 
 The open dialog follows its own solve: whichever tab sends the queue tells the
 open pages what was answered. Once the server has taken it, the page loads its

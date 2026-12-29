@@ -1,5 +1,5 @@
 import { getMovesLeft, type Level } from "@/game/levels.ts";
-import type { Puzzle } from "@/game/types.ts";
+import type { Move, Puzzle } from "@/game/types.ts";
 
 /**
  * What a solution can score, one point per kind, three at most: solve, plus
@@ -53,6 +53,25 @@ export function getSolveScore(
   if (solve.isNewPath && solve.moves <= left + FIRST_MAX_EXTRA_MOVES)
     kinds.push("first");
   return kinds;
+}
+
+/**
+ * One solve's own stars, as its URL tells them: the level (none in Flash) and
+ * the moves played after its start. A new path is the server's to say.
+ */
+export function getUrlStars(
+  puzzle: Pick<Puzzle, "minMoves">,
+  {
+    moves,
+    level,
+    flash,
+  }: { moves: Move[]; level: Level | null; flash: boolean },
+): ScoreKind[] {
+  return getSolveScore(puzzle, level ?? "hard", {
+    moves: moves.length,
+    isNewPath: false,
+    flash,
+  });
 }
 
 /**

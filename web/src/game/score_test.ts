@@ -11,6 +11,7 @@ import {
   getProgressScore,
   getSolveScore,
   getTotalScore,
+  getUrlStars,
 } from "@/game/score.ts";
 
 // A 7-move puzzle: perfect is 7.
@@ -140,6 +141,24 @@ test("getImportedScore() keeps the first of a solve two moves past minimum", () 
   });
 
   assertEquals(result, ["solve", "first"]);
+});
+
+test("getUrlStars() gives a shortest solve on the URL's level perfect", () => {
+  const result = getUrlStars(
+    { minMoves: 1 },
+    {
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      level: "hard",
+      flash: false,
+    },
+  );
+
+  assertEquals(result, ["solve", "perfect"]);
 });
 
 test("getTotalScore() gives 50 points a star", () => {

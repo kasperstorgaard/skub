@@ -1,11 +1,13 @@
-# Pioneer takes a near-perfect path
+# "Solved!" shows the stars you just earned
 
-Item 3 of [stars.md](docs/cloudflare-move/stars.md).
+The dialog after a solve showed the puzzle's best stars, so a sloppy hard solve
+after a good medium one showed two.
 
-A new path earns pioneer only within 1 move of the level's moves left (was 2),
-on every level, each with its own paths. It still counts as a star.
+It now shows this solve's own stars, worked out from the level and moves in the
+URL, with and without JS, offline and before saving. Pioneer is not a star here:
+it has its own `path` icon beside them, shown when the landing after a save says
+the solve took a new path. Cards, the board button and the profile keep the
+best.
 
-Pioneers already earned stay. The import scores the old app's solves by its own
-rule, written out, so its pioneers two moves over stay too.
-
-Non-goals: the pioneer icon, more than one pioneer per path.
+Non-goals: pioneer's own icon anywhere else, its drawing animation, what a star
+is.
