@@ -1,5 +1,10 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
-import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
+import {
+  fromStarCount,
+  toStarCount,
+  toStarFlags,
+  toStarRank,
+} from "@/db/stars.ts";
 import type { Level } from "@/game/levels.ts";
 import type { StoredProgress } from "@/game/progress.ts";
 import type { Score } from "@/game/score.ts";
@@ -55,6 +60,13 @@ export const playerMigrations: readonly Migration[] = [
   // `skill` is left unread until cleanup.
   ["ALTER TABLE profile ADD COLUMN tutorial_done INTEGER NOT NULL DEFAULT 0"],
   ["ALTER TABLE profile ADD COLUMN level TEXT"],
+  // A solve's number of stars and its pioneer flag; the old columns stay,
+  // unread, until cleanup.
+  [
+    "ALTER TABLE solve ADD COLUMN stars INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE solve ADD COLUMN pioneer INTEGER NOT NULL DEFAULT 0",
+    "UPDATE solve SET stars = MAX(solve, flash) + perfect, pioneer = first",
+  ],
 ];
 
 /**
@@ -242,8 +254,8 @@ export function projectSolve(exec: Exec, row: SolveProjection): void {
   const flags = toStarFlags(row.score);
   exec(
     `INSERT INTO solve
-       (id, slug, move_count, level, solve, perfect, first, flash, rank, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+       (id, slug, move_count, level, solve, perfect, first, flash, rank, stars, pioneer, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
     row.id,
     row.slug,
     row.moveCount,
@@ -253,6 +265,8 @@ export function projectSolve(exec: Exec, row: SolveProjection): void {
     flags.first,
     row.flash ? 1 : 0,
     toStarRank(row.score),
+    toStarCount(row.score),
+    flags.first,
     row.at,
   ).toArray();
 }
@@ -287,14 +301,12 @@ export function readProgress(exec: Exec): StoredProgress {
     slug: string;
     level: Level | null;
     moves: number;
-    solve: number;
-    perfect: number;
-    first: number;
-    flash: number;
+    stars: number;
+    pioneer: number;
   }>(
-    `SELECT slug, level, MIN(move_count) AS moves, solve, perfect, first, flash
+    `SELECT slug, level, MIN(move_count) AS moves, stars, pioneer
      FROM solve WHERE flash = 0
-     GROUP BY slug, level, solve, perfect, first, flash`,
+     GROUP BY slug, level, stars, pioneer`,
   ).toArray();
 
   const flash = exec<{ slug: string }>(
@@ -310,7 +322,7 @@ export function readProgress(exec: Exec): StoredProgress {
       slug: row.slug,
       level: row.level,
       moves: row.moves,
-      score: fromStarFlags(row),
+      score: { stars: fromStarCount(row.stars), pioneer: row.pioneer === 1 },
     })),
     flash: flash.map((row) => row.slug),
     rated: rated.map((row) => row.slug),
