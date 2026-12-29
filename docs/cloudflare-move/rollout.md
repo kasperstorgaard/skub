@@ -359,8 +359,8 @@ After the switch, delete the Deno app entirely:
 - **Log in on `next` to see your real account.** The `auth` sub→userId mapping
   moves with the data, and wins over a login made on `next` before the first
   import.
-- **Writes made on `next` are test data.** They never flow back, the Deno app's
-  data wins, and they are gone at the switch.
+- **Writes made on `next` stay there** and never flow back. Only Kasper tests on
+  it, so what they add there goes live with the switch; nothing is emptied.
 - `next.skub.app` is a separate URL, not a feature flag on `skub.app`, so
   nothing new stands in front of production.
 
@@ -435,7 +435,8 @@ on an iPhone, as no test runs it in Safari:
 1. **Read-only window.** Turn on read-only mode on the Deno app. Players can
    still read, play and log in; other writes are refused.
 2. **Final backup** of Deno KV, with `deno/scripts/backup-kv.ts`.
-3. **Final import** into the DOs, emptied first: until now they held test data.
+3. **Final import** on top of what is there: it adds what is new, and the Deno
+   app's names, logins and firsts win.
 4. **Verify counts:** every solution, player and star in the backup is in the
    new app, apart from the skips the script names.
 5. **Verify the drain:** the import's outbox has fully drained into the PlayerDO
