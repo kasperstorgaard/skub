@@ -259,3 +259,47 @@ test("readBackup() expects a pioneer solve and a perfect solve as both", () => {
     { playerId: "u1", slug: "ada", kinds: ["solve", "perfect", "first"] },
   ]);
 });
+
+test("readBackup() expects the old app's stars merged with a perfect solve", () => {
+  const move = [
+    { x: 0, y: 0 },
+    { x: 0, y: 1 },
+  ];
+  const lines = [
+    {
+      key: ["solution_score_by_user_puzzle", "u1", "ada"],
+      value: ["solve", "first"],
+    },
+    {
+      key: ["solutions_by_puzzle", "ada", "b"],
+      value: {
+        id: "b",
+        puzzleSlug: "ada",
+        name: "A",
+        userId: "u1",
+        moves: [move],
+      },
+    },
+  ];
+
+  const result = readBackup(lines, [{ slug: "ada", minMoves: 1 }]);
+
+  assertEquals(result.scores, [
+    { playerId: "u1", slug: "ada", kinds: ["solve", "perfect", "first"] },
+  ]);
+});
+
+test("readBackup() keeps an old star the solves don't produce", () => {
+  const lines = [
+    {
+      key: ["solution_score_by_user_puzzle", "u1", "ada"],
+      value: ["solve", "perfect"],
+    },
+  ];
+
+  const result = readBackup(lines, [{ slug: "ada", minMoves: 1 }]);
+
+  assertEquals(result.scores, [
+    { playerId: "u1", slug: "ada", kinds: ["solve", "perfect"] },
+  ]);
+});
