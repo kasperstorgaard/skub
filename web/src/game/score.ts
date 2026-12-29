@@ -11,15 +11,10 @@ import type { Move, Puzzle } from "@/game/types.ts";
 export const SCORE_KINDS = ["solve", "perfect", "first"] as const;
 export type ScoreKind = (typeof SCORE_KINDS)[number];
 
-export const STAR_KINDS = ["solve", "perfect"] as const;
+/** A solve's score: its number of stars, and whether it is a first-found path. */
+export type Score = { stars: number; pioneer: boolean };
 
-/** A kind that is a star; first is the pioneer mark, never among the stars. */
-export type StarKind = (typeof STAR_KINDS)[number];
-
-/** A solve's score: its stars, and whether it is a first-found path. */
-export type Score = { stars: StarKind[]; pioneer: boolean };
-
-export const emptyScore: Score = { stars: [], pioneer: false };
+export const emptyScore: Score = { stars: 0, pioneer: false };
 
 /** A player's points per kind, across all puzzles. */
 export type UserScore = Record<ScoreKind, number>;
@@ -54,13 +49,13 @@ export function getSolveScore(
   level: Level,
   solve: ScoreSolve,
 ): Score {
-  if (solve.flash) return { stars: ["solve"], pioneer: false };
+  if (solve.flash) return { stars: 1, pioneer: false };
 
   const left = getMovesLeft(puzzle.minMoves, level);
-  const stars: StarKind[] = ["solve"];
+  let stars = 1;
   const isEasyBelowTop =
     level === "easy" && getLevel(puzzle.minMoves) !== "easy";
-  if (solve.moves <= left && !isEasyBelowTop) stars.push("perfect");
+  if (solve.moves <= left && !isEasyBelowTop) stars++;
   const pioneer =
     solve.isNewPath && solve.moves <= left + FIRST_MAX_EXTRA_MOVES;
   return { stars, pioneer };
@@ -89,15 +84,14 @@ export function getImportedScore(
   puzzle: Pick<Puzzle, "minMoves">,
   solve: { moves: number; isFirst: boolean },
 ): Score {
-  const stars: StarKind[] = ["solve"];
-  if (solve.moves <= puzzle.minMoves) stars.push("perfect");
+  const stars = solve.moves <= puzzle.minMoves ? 2 : 1;
   const pioneer = solve.isFirst && solve.moves <= puzzle.minMoves + 2;
   return { stars, pioneer };
 }
 
 /** Whether a score holds anything: a star or a pioneer. */
 export function isScored(score: Score | undefined): boolean {
-  return score !== undefined && (score.stars.length > 0 || score.pioneer);
+  return score !== undefined && (score.stars > 0 || score.pioneer);
 }
 
 /**
@@ -105,7 +99,7 @@ export function isScored(score: Score | undefined): boolean {
  * wins, as on the highscore. A pioneer counts as a star and a quarter.
  */
 export function getScoreRank(score: Score): number {
-  return score.stars.length + (score.pioneer ? 1.25 : 0);
+  return score.stars + (score.pioneer ? 1.25 : 0);
 }
 
 /**
@@ -113,7 +107,7 @@ export function getScoreRank(score: Score): number {
  * without pioneer, and the pioneer of either. Commutative.
  */
 export function mergeScores(a: Score, b: Score): Score {
-  const best = b.stars.length > a.stars.length ? b : a;
+  const best = b.stars > a.stars ? b : a;
   return { stars: best.stars, pioneer: a.pioneer || b.pioneer };
 }
 
@@ -187,14 +181,18 @@ export function getProgressScore(score: ScoreProgress): UserScore {
 }
 
 function addScore(userScore: UserScore, score: Score) {
-  for (const kind of score.stars) userScore[kind]++;
+  if (score.stars >= 1) userScore.solve++;
+  if (score.stars >= 2) userScore.perfect++;
   if (score.pioneer) userScore.first++;
 }
 
 /** A score as bits, one per kind in {@link SCORE_KINDS} order, for the cookie. */
 export function encodeScore(score: Score): number {
   return SCORE_KINDS.reduce((bits, kind, i) => {
-    const has = kind === "first" ? score.pioneer : score.stars.includes(kind);
+    const has =
+      kind === "first"
+        ? score.pioneer
+        : score.stars >= (kind === "solve" ? 1 : 2);
     return has ? bits | (1 << i) : bits;
   }, 0);
 }
@@ -202,9 +200,7 @@ export function encodeScore(score: Score): number {
 /** A score from {@link encodeScore} bits; bit 3, an old Flash solve, reads as a solve. */
 export function decodeScore(bits: number): Score {
   return {
-    stars: STAR_KINDS.filter(
-      (kind, i) => bits & (1 << i) || (kind === "solve" && bits & 8),
-    ),
+    stars: bits & 2 ? 2 : bits & 9 ? 1 : 0,
     pioneer: !!(bits & 4),
   };
 }

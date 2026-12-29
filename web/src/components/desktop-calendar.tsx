@@ -62,7 +62,7 @@ export function DesktopCalendar({
         const entryScore = score[entry.slug] ?? emptyScore;
         // An old Flash solve counts as solved, but sets no best.
         const isSolved = bestForDay !== undefined || isScored(entryScore);
-        const isOptimal = entryScore.stars.includes("perfect");
+        const isOptimal = entryScore.stars >= 2;
         const label =
           bestForDay !== undefined
             ? `${entry.name}, solved in ${bestForDay} moves${isOptimal ? " (optimal)" : ""}`

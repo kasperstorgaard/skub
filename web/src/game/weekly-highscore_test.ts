@@ -10,13 +10,13 @@ test("mergeWeeklyHighscore() ranks players by their stars across days", () => {
         playerId: "a",
         name: "Ann",
         level: "hard",
-        score: { stars: ["solve"], pioneer: false },
+        score: { stars: 1, pioneer: false },
       },
       {
         playerId: "b",
         name: "Bo",
         level: "hard",
-        score: { stars: ["solve", "perfect"], pioneer: false },
+        score: { stars: 2, pioneer: false },
       },
     ],
     [
@@ -24,7 +24,7 @@ test("mergeWeeklyHighscore() ranks players by their stars across days", () => {
         playerId: "a",
         name: "Ann",
         level: "hard",
-        score: { stars: ["solve", "perfect"], pioneer: true },
+        score: { stars: 2, pioneer: true },
       },
     ],
   ]);
@@ -42,7 +42,7 @@ test("mergeWeeklyHighscore() sums each kind over the days", () => {
         playerId: "a",
         name: "Ann",
         level: "hard",
-        score: { stars: ["solve"], pioneer: true },
+        score: { stars: 1, pioneer: true },
       },
     ],
     [
@@ -50,7 +50,7 @@ test("mergeWeeklyHighscore() sums each kind over the days", () => {
         playerId: "a",
         name: "Ann",
         level: "hard",
-        score: { stars: ["solve"], pioneer: false },
+        score: { stars: 1, pioneer: false },
       },
     ],
   ]);
@@ -69,7 +69,7 @@ test("mergeWeeklyHighscore() names a player by their latest day", () => {
         playerId: "a",
         name: "Old",
         level: "hard",
-        score: { stars: ["solve"], pioneer: false },
+        score: { stars: 1, pioneer: false },
       },
     ],
     [
@@ -77,7 +77,7 @@ test("mergeWeeklyHighscore() names a player by their latest day", () => {
         playerId: "a",
         name: "New",
         level: "hard",
-        score: { stars: ["solve"], pioneer: false },
+        score: { stars: 1, pioneer: false },
       },
     ],
   ]);
@@ -98,13 +98,13 @@ test("mergeWeeklyHighscore() counts a puzzle at the level with the most points",
         playerId: "a",
         name: "Ann",
         level: "easy",
-        score: { stars: ["solve", "perfect"], pioneer: false },
+        score: { stars: 2, pioneer: false },
       },
       {
         playerId: "a",
         name: "Ann",
         level: "hard",
-        score: { stars: ["solve"], pioneer: false },
+        score: { stars: 1, pioneer: false },
       },
     ],
   ]);
@@ -123,13 +123,13 @@ test("mergeWeeklyHighscore() counts the higher level on equal points", () => {
         playerId: "a",
         name: "Ann",
         level: "hard",
-        score: { stars: ["solve", "perfect"], pioneer: false },
+        score: { stars: 2, pioneer: false },
       },
       {
         playerId: "a",
         name: "Ann",
         level: "easy",
-        score: { stars: ["solve"], pioneer: true },
+        score: { stars: 1, pioneer: true },
       },
     ],
   ]);
@@ -148,13 +148,13 @@ test("mergeWeeklyHighscore() keeps a name from a level that doesn't count", () =
         playerId: "a",
         name: "",
         level: "hard",
-        score: { stars: ["solve", "perfect"], pioneer: false },
+        score: { stars: 2, pioneer: false },
       },
       {
         playerId: "a",
         name: "Ann",
         level: "easy",
-        score: { stars: ["solve"], pioneer: false },
+        score: { stars: 1, pioneer: false },
       },
     ],
   ]);

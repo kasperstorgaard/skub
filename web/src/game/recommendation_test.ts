@@ -77,7 +77,7 @@ test("pickRecommendedSlug() skips onboarding once another puzzle has a star with
     {
       progress: {},
       bests: {},
-      score: { yesterday: { stars: ["solve"], pioneer: false } },
+      score: { yesterday: { stars: 1, pioneer: false } },
     },
     {
       manifest: [{ slug: "lars", onboardingLevel: 2 }, { slug: "yesterday" }],
@@ -432,7 +432,7 @@ test("listForDevice() has the solved puzzles with their stars", () => {
   const { solved } = listForDevice(
     {
       progress: { newer: 7 },
-      score: { newer: { stars: ["solve"], pioneer: false } },
+      score: { newer: { stars: 1, pioneer: false } },
     },
     {
       manifest: [
@@ -443,7 +443,7 @@ test("listForDevice() has the solved puzzles with their stars", () => {
     },
   );
 
-  assertEquals(solved, { newer: { stars: ["solve"], pioneer: false } });
+  assertEquals(solved, { newer: { stars: 1, pioneer: false } });
 });
 
 test("listForDevice() holds released puzzles only", () => {
@@ -480,7 +480,7 @@ test("listForDevice() has the onboarding puzzles past the tutorial, in order", (
 
 test("listForDevice() leaves out an onboarding puzzle once solved", () => {
   const result = listForDevice(
-    { progress: {}, score: { lone: { stars: ["solve"], pioneer: false } } },
+    { progress: {}, score: { lone: { stars: 1, pioneer: false } } },
     {
       manifest: [{ slug: "lone", onboardingLevel: 3, hidden: true }],
       today: 2,

@@ -9,17 +9,16 @@ export type StarColumns = Record<ScoreKind, number> & { flash: number };
 /** The score as 0/1 flags. */
 export function toStarFlags(score: Score): StarFlags {
   return {
-    solve: score.stars.includes("solve") ? 1 : 0,
-    perfect: score.stars.includes("perfect") ? 1 : 0,
+    solve: score.stars >= 1 ? 1 : 0,
+    perfect: score.stars >= 2 ? 1 : 0,
     first: score.pioneer ? 1 : 0,
   };
 }
 
 /** The flags as a score. */
 export function fromStarFlags(flags: StarColumns): Score {
-  const stars: Score["stars"] = [];
-  if (flags.solve === 1 || flags.flash === 1) stars.push("solve");
-  if (flags.perfect === 1) stars.push("perfect");
+  const stars =
+    flags.perfect === 1 ? 2 : flags.solve === 1 || flags.flash === 1 ? 1 : 0;
   return { stars, pioneer: flags.first === 1 };
 }
 

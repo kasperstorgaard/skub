@@ -240,7 +240,7 @@ test("readBackup() expects a pioneer solve and a perfect solve as both", () => {
     {
       playerId: "u1",
       slug: "ada",
-      score: { stars: ["solve", "perfect"], pioneer: true },
+      score: { stars: 2, pioneer: true },
     },
   ]);
 });
@@ -273,7 +273,7 @@ test("readBackup() expects the old app's stars merged with a perfect solve", () 
     {
       playerId: "u1",
       slug: "ada",
-      score: { stars: ["solve", "perfect"], pioneer: true },
+      score: { stars: 2, pioneer: true },
     },
   ]);
 });
@@ -292,7 +292,7 @@ test("readBackup() keeps an old star the solves don't produce", () => {
     {
       playerId: "u1",
       slug: "ada",
-      score: { stars: ["solve", "perfect"], pioneer: false },
+      score: { stars: 2, pioneer: false },
     },
   ]);
 });
@@ -351,7 +351,7 @@ test("readBackup() leaves Flash solves behind and keeps a puzzle solved both way
         {
           playerId: "bo",
           slug: "bea",
-          score: { stars: ["solve", "perfect"], pioneer: false },
+          score: { stars: 2, pioneer: false },
         },
       ],
       flashLeftOut: 2,
