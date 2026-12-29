@@ -1,7 +1,9 @@
 import type { Signal } from "@preact/signals";
 import { clsx } from "clsx/lite";
+import { useRef } from "preact/hooks";
 
 import { useGameShortcuts } from "@/client/keyboard.ts";
+import { useLiftInert } from "@/client/lift-inert.ts";
 import { HintFields } from "@/components/hint-fields.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowArcLeft } from "@/components/icons/arrow-arc-left.ts";
@@ -9,6 +11,7 @@ import { ArrowArcRight } from "@/components/icons/arrow-arc-right.ts";
 import { ArrowCounterClockwise } from "@/components/icons/arrow-counter-clockwise.ts";
 import { Lightbulb } from "@/components/icons/lightbulb.ts";
 import { PencilSimple } from "@/components/icons/pencil-simple.ts";
+import { InertUntilHydrated } from "@/components/inert-until-hydrated.tsx";
 import { KeyHint } from "@/components/key-hint.tsx";
 import { Toolbar } from "@/components/toolbar.tsx";
 import {
@@ -87,6 +90,37 @@ function StrikeThrough() {
   );
 }
 
+// The server's small search must not answer a tap the island is about to take
+function HintButton({ used, disabled }: { used: boolean; disabled: boolean }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useLiftInert(ref);
+  const label = used ? "Hint used" : "Get a hint";
+  const off = used || disabled;
+
+  return (
+    <>
+      <button
+        ref={ref}
+        type="submit"
+        className={TOOL}
+        disabled={off}
+        aria-disabled={off ? true : undefined}
+        aria-label={label}
+        title={label}
+      >
+        <span className="relative grid place-items-center">
+          <Icon
+            icon={Lightbulb}
+            className="text-[1.25rem] max-lg:text-[2rem]"
+          />
+          {used && <StrikeThrough />}
+        </span>
+      </button>
+      <InertUntilHydrated />
+    </>
+  );
+}
+
 function HintTool({
   href,
   action,
@@ -96,9 +130,6 @@ function HintTool({
 }: { href: string; onNavigate: (href: string) => void } & NonNullable<
   PlayControlsProps["hint"]
 >) {
-  const label = used ? "Hint used" : "Get a hint";
-  const off = used || disabled;
-
   return (
     <>
       <form
@@ -113,22 +144,7 @@ function HintTool({
         }}
       >
         <HintFields href={href} />
-        <button
-          type="submit"
-          className={TOOL}
-          disabled={off}
-          aria-disabled={off ? true : undefined}
-          aria-label={label}
-          title={label}
-        >
-          <span className="relative grid place-items-center">
-            <Icon
-              icon={Lightbulb}
-              className="text-[1.25rem] max-lg:text-[2rem]"
-            />
-            {used && <StrikeThrough />}
-          </span>
-        </button>
+        <HintButton used={used} disabled={disabled} />
       </form>
       {/* No key yet: the hint column stays empty */}
       <span aria-hidden="true" className="max-lg:hidden" />
