@@ -189,7 +189,7 @@ export function encodeScoreKinds(kinds: ScoreKind[]): number {
   );
 }
 
-/** Kinds from {@link encodeScoreKinds} bits, in display order; bit 3 is an old Flash solve, one solve. */
+/** Kinds from {@link encodeScoreKinds} bits; bit 3, an old Flash solve, reads as a solve. */
 export function decodeScoreKinds(bits: number): ScoreKind[] {
   return SCORE_KINDS.filter(
     (kind, i) => bits & (1 << i) || (kind === "solve" && bits & 8),
