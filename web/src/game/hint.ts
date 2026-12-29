@@ -1,7 +1,9 @@
-import { isLooped, resolveMoves } from "@/game/board.ts";
+import { isLooped, isMoveSame, resolveMoves } from "@/game/board.ts";
 import type { SlideBoard } from "@/game/board.ts";
+import { getLevelStart } from "@/game/level-start.ts";
+import type { Level } from "@/game/levels.ts";
 import type { SolverErrorReason } from "@/game/solver.ts";
-import type { Move } from "@/game/types.ts";
+import type { Move, Puzzle } from "@/game/types.ts";
 
 /** `unsolved`: a search found nothing, or ran out of budget. */
 export type NoHintReason = "no-puck" | "looped" | "unsolved";
@@ -16,6 +18,25 @@ export function getNoHintReason(
   const board = resolveMoves(start, played);
   if (!board.pieces.some((piece) => piece.type === "puck")) return "no-puck";
   if (isLooped(start, played)) return "looped";
+}
+
+/**
+ * The hint the puzzle's starts already hold, no search needed: they open one
+ * optimal solution, so while play follows it, its next move is the hint.
+ */
+export function getStartHint(
+  puzzle: Pick<Puzzle, "minMoves" | "mediumStart" | "easyStart">,
+  play: { moves: Move[]; flash: boolean; level: Level | null },
+): { move: Move; left: number } | undefined {
+  if (play.flash) return undefined;
+  // Easy's start is the longer one, and begins with medium's
+  const opening = puzzle.easyStart ?? puzzle.mediumStart ?? [];
+  const path = [...getLevelStart(puzzle, play.level), ...play.moves];
+  const follows =
+    path.length < opening.length &&
+    path.every((move, index) => isMoveSame(move, opening[index]));
+  if (!follows) return undefined;
+  return { move: opening[path.length], left: puzzle.minMoves - path.length };
 }
 
 /** The solver's answer as a hint. */

@@ -4,6 +4,7 @@ import { test } from "bun:test";
 import {
   getHintView,
   getNoHintReason,
+  getStartHint,
   isNoHintError,
   isOffTrack,
   toHint,
@@ -184,4 +185,170 @@ test("isNoHintError() counts a crash as a fault", () => {
   const result = isNoHintError("failed");
 
   assertEquals(result, false);
+});
+
+test("getStartHint() gives the start's first move on the untouched board", () => {
+  const result = getStartHint(
+    {
+      minMoves: 9,
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+    { moves: [], flash: false, level: null },
+  );
+
+  assertEquals(result, {
+    move: [
+      { x: 0, y: 0 },
+      { x: 7, y: 0 },
+    ],
+    left: 9,
+  });
+});
+
+test("getStartHint() carries on from a level's start into the longer one", () => {
+  const result = getStartHint(
+    {
+      minMoves: 9,
+      mediumStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+        [
+          { x: 7, y: 0 },
+          { x: 7, y: 7 },
+        ],
+      ],
+    },
+    { moves: [], flash: false, level: "medium" },
+  );
+
+  assertEquals(result, {
+    move: [
+      { x: 7, y: 0 },
+      { x: 7, y: 7 },
+    ],
+    left: 8,
+  });
+});
+
+test("getStartHint() is undefined once play leaves the start", () => {
+  const result = getStartHint(
+    {
+      minMoves: 9,
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+        [
+          { x: 7, y: 0 },
+          { x: 7, y: 7 },
+        ],
+      ],
+    },
+    {
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 7 },
+        ],
+      ],
+      flash: false,
+      level: null,
+    },
+  );
+
+  assertEquals(result, undefined);
+});
+
+test("getStartHint() is undefined past the end of the start", () => {
+  const result = getStartHint(
+    {
+      minMoves: 9,
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+    { moves: [], flash: false, level: "easy" },
+  );
+
+  assertEquals(result, undefined);
+});
+
+test("getStartHint() leaves Flash to the search", () => {
+  const result = getStartHint(
+    {
+      minMoves: 9,
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+    { moves: [], flash: true, level: null },
+  );
+
+  assertEquals(result, undefined);
+});
+
+test("getStartHint() follows a move played past the level's own start", () => {
+  const result = getStartHint(
+    {
+      minMoves: 9,
+      mediumStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+        [
+          { x: 7, y: 0 },
+          { x: 7, y: 7 },
+        ],
+        [
+          { x: 7, y: 7 },
+          { x: 0, y: 7 },
+        ],
+      ],
+    },
+    {
+      moves: [
+        [
+          { x: 7, y: 0 },
+          { x: 7, y: 7 },
+        ],
+      ],
+      flash: false,
+      level: "medium",
+    },
+  );
+
+  assertEquals(result, {
+    move: [
+      { x: 7, y: 7 },
+      { x: 0, y: 7 },
+    ],
+    left: 7,
+  });
 });

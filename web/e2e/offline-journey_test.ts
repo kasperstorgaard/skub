@@ -238,7 +238,8 @@ test("@offline a hint used offline is still used after a reload", async ({
   await visitHomeAndKeep(page, slug);
   await context.setOffline(true);
   const puzzle = new PuzzlePage(page);
-  await puzzle.goto(slug);
+  // Easy starts where the puzzle's starts end, so the hint is searched for
+  await page.goto(`/puzzles/${slug}?level=easy`);
   await puzzle.hintButton.click();
   // The answer holds for a few seconds before it shows
   await page

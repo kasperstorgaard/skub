@@ -57,7 +57,9 @@ candidate page. Deno's parser ignores the new keys and keeps reading
 `flashStart`, which stays until cleanup. A backfill script adds missing starts
 to the corpus; it is additive and idempotent, so it can be rerun after any batch
 promoted through the Deno tool. A build check states that every released puzzle
-has exactly the starts its `minMoves` calls for.
+has exactly the starts its `minMoves` calls for. The starts are also the hint's
+answer while play follows them, so a hand-edited start must stay on an optimal
+solution.
 
 ### The level is in the URL
 

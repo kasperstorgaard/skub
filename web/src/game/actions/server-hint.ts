@@ -1,5 +1,5 @@
 import { getHintHref, type HintAction } from "@/game/actions/hint.ts";
-import { getNoHintReason, toHint } from "@/game/hint.ts";
+import { getNoHintReason, getStartHint, toHint } from "@/game/hint.ts";
 import {
   derivePlayRules,
   derivePlayState,
@@ -31,10 +31,23 @@ function solveOrNothing(board: Board, maxStates: number): Move[] | undefined {
   }
 }
 
+/** The hint found by solving here, or nothing on a board too big or too far out. */
+function solveHint(
+  { board, moves }: Pick<PlayState, "board" | "moves">,
+  minMoves: number,
+  maxStates: number,
+): { move: Move; left: number } | undefined {
+  const pieces = board.pieces.length;
+  if (pieces > SERVER_HINT_MAX_PIECES) return undefined;
+  const budget = Math.min(maxStates, Math.floor(PIECE_STATES / pieces));
+  const hint = toHint(solveOrNothing(board, budget), moves.length, minMoves);
+  return hint && { move: hint.move, left: hint.remaining };
+}
+
 /**
  * Where a hint spend lands without JS: the same board, solved here with a
- * small budget, carrying the hinted move; or marked "no hint" when there is
- * none to find. The same board always lands the same.
+ * small budget unless the puzzle's starts hold the move; or marked "no hint"
+ * when there is none to find. The same request always lands the same.
  */
 export function getServerHintHref(
   action: HintAction,
@@ -51,15 +64,10 @@ export function getServerHintHref(
   // The dialog already says why, from the board
   if (getNoHintReason(start, play.moves)) return getHintHref(action);
 
-  const pieces = play.board.pieces.length;
-  const budget = Math.min(maxStates, Math.floor(PIECE_STATES / pieces));
-  const solution =
-    pieces > SERVER_HINT_MAX_PIECES
-      ? undefined
-      : solveOrNothing(play.board, budget);
-  const hint = toHint(solution, play.moves.length, minMoves);
+  const hint =
+    getStartHint(puzzle, play) ?? solveHint(play, minMoves, maxStates);
   const landing = hint
-    ? getHintResultHref(base.href, { move: hint.move, left: hint.remaining })
+    ? getHintResultHref(base.href, hint)
     : getHintNoneHref(base.href);
   const { pathname, search } = new URL(landing);
   return pathname + search;

@@ -51,6 +51,8 @@ type Props = {
   /** The moves played up to the cursor. */
   moves: Move[];
   minMoves: number;
+  /** The hint the puzzle already holds: nothing is solved. */
+  known?: Found;
   /** Hide the optimal move count when the player hasn't solved this puzzle before. */
   hideMinMoves?: boolean;
   /** With JS the links play in place: it gets each link's href instead of a navigation. */
@@ -70,12 +72,21 @@ type Outcome =
   | { type: "none" }
   | { type: "failed" };
 
-/** Solves in the Worker; running out of budget or time is "none", only a crash is "failed". */
+/** The known hint, else a Worker solve: out of budget or time is "none", a crash "failed". */
 async function findHint(
-  { board, moves, minMoves }: Pick<Props, "board" | "moves" | "minMoves">,
+  {
+    board,
+    moves,
+    minMoves,
+    known,
+  }: Pick<Props, "board" | "moves" | "minMoves" | "known">,
   signal: AbortSignal,
   minThink: Promise<unknown>,
 ): Promise<Outcome> {
+  if (known) {
+    await minThink;
+    return { type: "hint", hint: known };
+  }
   try {
     const [solution] = await Promise.all([
       solveInWorker(board, { signal }),
@@ -115,7 +126,7 @@ function useSearch(
   searching: boolean,
   props: Pick<
     Props,
-    "href" | "action" | "board" | "moves" | "minMoves" | "hintUsed"
+    "href" | "action" | "board" | "moves" | "minMoves" | "known" | "hintUsed"
   >,
 ) {
   const { href, action, hintUsed } = props;
