@@ -9,9 +9,9 @@ export type StatCounts = Record<StatKind, number>;
 /** Stars sum the best star of each puzzle; the first-found mark is its own count. */
 export function getStatCounts(
   { currentStreak }: Pick<UserStats, "currentStreak">,
-  { solve, flash, perfect, first }: UserScore,
+  { solve, perfect, first }: UserScore,
 ): StatCounts {
-  return { streak: currentStreak, stars: solve + flash + perfect, first };
+  return { streak: currentStreak, stars: solve + perfect, first };
 }
 
 /** The counts as a short string, for a cookie. */

@@ -40,7 +40,7 @@ const solved = getTopSolvedLevel(progress.bests[slug!]);
 // The cookie marks Flash solves only until a level is solved; past that, only the store knows.
 const mayOutrank = !asked && flashLevel && solved && isAboveLevel(flashLevel, solved);
 const earlyFlash = mayOutrank ? await readOwnFlash() : undefined;
-const hasFlash = earlyFlash ? earlyFlash.length > 0 : !solved && progress.score[slug!]?.includes("flash");
+const hasFlash = earlyFlash ? earlyFlash.length > 0 : !solved && !!progress.score[slug!]?.length;
 const level = getSolutionsLevel(levels, { asked: asked && getPlayedLevel(puzzle, asked), solved, flash: hasFlash ? flashLevel : undefined });
 const feedbackStep = getFeedbackStep(Astro.url);
 const nextHref = feedbackStep === "sent" ? await getNextHref(profile, progress, { daySet: Astro.locals.daySet, current: slug }) : "/";

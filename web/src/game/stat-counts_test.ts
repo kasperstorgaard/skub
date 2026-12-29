@@ -8,19 +8,19 @@ import {
   parseStatCounts,
 } from "@/game/stat-counts.ts";
 
-test("getStatCounts() sums solve, flash and perfect into stars", () => {
+test("getStatCounts() sums solve and perfect into stars", () => {
   const result = getStatCounts(
     { currentStreak: 3 },
-    { solve: 5, flash: 2, perfect: 4, first: 1 },
+    { solve: 5, perfect: 4, first: 1 },
   );
 
-  assertEquals(result.stars, 11);
+  assertEquals(result.stars, 9);
 });
 
 test("getStatCounts() keeps first out of the stars", () => {
   const result = getStatCounts(
     { currentStreak: 3 },
-    { solve: 0, flash: 0, perfect: 0, first: 6 },
+    { solve: 0, perfect: 0, first: 6 },
   );
 
   assertEquals(result, { streak: 3, stars: 0, first: 6 });

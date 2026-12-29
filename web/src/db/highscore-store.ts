@@ -1,5 +1,10 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
-import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
+import {
+  fromStarFlags,
+  type StarColumns,
+  toStarFlags,
+  toStarRank,
+} from "@/db/stars.ts";
 import { LEVELS, type Level } from "@/game/levels.ts";
 import {
   emptyUserScore,
@@ -17,7 +22,7 @@ const LEVEL_HEIGHT = LEVELS.map((level, i) => `WHEN '${level}' THEN ${i}`);
  * higher level on a tie. Mirrors `mergeWeeklyHighscore`.
  */
 function upsertTotals(where: string): string {
-  const { solve, perfect, first, flash } = SCORE_POINTS;
+  const { solve, perfect, first } = SCORE_POINTS;
   return `INSERT INTO player (id, solve, perfect, first, flash, points)
     SELECT player_id, SUM(solve), SUM(perfect), SUM(first), SUM(flash), SUM(points)
     FROM (
@@ -26,7 +31,7 @@ function upsertTotals(where: string): string {
       ) AS place
       FROM (
         SELECT *,
-          solve * ${solve} + perfect * ${perfect} + first * ${first} + flash * ${flash} AS points,
+          solve * ${solve} + perfect * ${perfect} + first * ${first} + flash * ${solve} AS points,
           CASE level ${LEVEL_HEIGHT.join(" ")} END AS height
         FROM level_best ${where}
       )
@@ -156,7 +161,7 @@ export type HighscoreSolve = {
  */
 export function projectSolve(exec: Exec, row: HighscoreSolve): void {
   const { playerId, slug, level, stars } = row;
-  const [stored] = exec<Record<ScoreKind, number>>(
+  const [stored] = exec<StarColumns>(
     `SELECT solve, perfect, first, flash FROM level_best
      WHERE player_id = ? AND level = ? AND slug = ?`,
     playerId,
@@ -169,14 +174,13 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
   exec(
     `INSERT OR REPLACE INTO level_best
        (player_id, level, slug, solve, perfect, first, flash, rank)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
     playerId,
     level,
     slug,
     flags.solve,
     flags.perfect,
     flags.first,
-    flags.flash,
     toStarRank(merged),
   ).toArray();
 
@@ -276,7 +280,7 @@ function toRow(row: TotalRow): HighscoreRow {
   return {
     playerId: row.id,
     name: row.name,
-    userScore: { ...emptyUserScore, solve, perfect, first, flash },
+    userScore: { ...emptyUserScore, solve: solve + flash, perfect, first },
     points: row.points,
   };
 }

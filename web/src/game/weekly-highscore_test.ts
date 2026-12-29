@@ -28,14 +28,13 @@ test("mergeWeeklyHighscore() ranks players by their stars across days", () => {
 test("mergeWeeklyHighscore() sums each kind over the days", () => {
   const result = mergeWeeklyHighscore([
     [{ playerId: "a", name: "Ann", level: "hard", stars: ["solve", "first"] }],
-    [{ playerId: "a", name: "Ann", level: "hard", stars: ["flash"] }],
+    [{ playerId: "a", name: "Ann", level: "hard", stars: ["solve"] }],
   ]);
 
   assertEquals(result[0].userScore, {
-    solve: 1,
+    solve: 2,
     perfect: 0,
     first: 1,
-    flash: 1,
   });
 });
 
@@ -71,7 +70,6 @@ test("mergeWeeklyHighscore() counts a puzzle at the level with the most points",
     solve: 1,
     perfect: 1,
     first: 0,
-    flash: 0,
   });
 });
 
@@ -92,7 +90,6 @@ test("mergeWeeklyHighscore() counts the higher level on equal points", () => {
     solve: 1,
     perfect: 1,
     first: 0,
-    flash: 0,
   });
 });
 
