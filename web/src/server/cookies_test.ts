@@ -192,12 +192,12 @@ test("setHintCookie() scopes the cookie to the puzzle path for a day", () => {
 
 test("getSeenStats() reads back the stats it set", () => {
   const out = new Headers();
-  setSeenStats(out, { streak: 3, solve: 7, perfect: 4, first: 1 }, true);
+  setSeenStats(out, { streak: 3, stars: 11, first: 1 }, true);
   const cookie = out.getSetCookie()[0].split(";")[0];
 
   const result = getSeenStats(new Headers({ cookie }));
 
-  assertEquals(result, { streak: 3, solve: 7, perfect: 4, first: 1 });
+  assertEquals(result, { streak: 3, stars: 11, first: 1 });
 });
 
 test("getProfileCookie() reads the `profile` cookie", async () => {
