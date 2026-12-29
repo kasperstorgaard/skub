@@ -66,7 +66,34 @@ better one: they already say "this route is boring, that one is interesting".
 Rule for every step: fix the definition on examples first, then test it once.
 Don't let a test choose between settings.
 
-### 1. Route-tag test (go/no-go, current counts)
+### 1. Planning depth, defined on examples
+
+Kasper (2026-12-29): the challenge comes from picking options one after
+another, not only from finding the next waypoint by ruling out impossible
+positions. Richness counts the ways forward; it doesn't say how far ahead a
+player must look to choose between them. Two routes can have the same counts at
+every step while one is solved a waypoint at a time and the other needs a plan.
+
+- **Dependency:** move j depends on an earlier move i if i's piece is what stops
+  j, or i cleared or blocked j's path.
+- **Payoff span:** moves until a later move first depends on this one. Span 1 is
+  waypoint-finding; a long span is a setup that has to be planned.
+- **Chain depth:** the longest run of moves that each depend on the previous.
+- **Choice points with a long span:** steps where the route counts show real
+  alternatives and the move taken pays off late. This is where planning depth
+  meets richness.
+- The dependency check is the same one steps 3 and 4 need: independent moves for
+  the sleep sets, "what stopped the puck" for the route key. Timing and reuse
+  (feature 5) likely folds in: a blocker needed for two stops in order is a
+  chain.
+- **Check first:** Kasper names a board with a route whose challenge is this
+  chaining, ideally with a boring route on the same board. Spans and chains are
+  computed for both, and he says whether they match what he sees.
+- **Later, only if this shows a signal:** a search-based version. At each
+  choice point, how many moves the alternatives still look as good before they
+  fail. Closer to what a player experiences, much more expensive.
+
+### 2. Route-tag test (go/no-go, current counts)
 
 The ground truth is `solutionTags` in `deno/candidates/`: 412 tagged boards, 227
 boring and 514 interesting routes, and **65 boards carry both** (minMoves 5–11,
@@ -80,9 +107,10 @@ none over 8 pieces). It was 13 boards in August.
   position for every route on a board, so it can't separate routes.
 - Route grouping for now: land cover over 66%, against every route counted so
   far, not only optimal ones.
-- **Primary reduction, fixed up front:** the mean over steps of log(1 + distinct
-  routes). Others (min over steps, detours per distinct route) are reported as
-  exploratory only.
+- **Two primary measures, fixed up front:** richness, the mean over steps of
+  log(1 + distinct routes), and planning depth from step 1 (the reduction is
+  chosen with the definition). Others (min over steps, detours per distinct
+  route) are reported as exploratory only.
 - **Test:** per board, the mean of the interesting routes vs the mean of the
   boring ones, then a sign test over the 65 boards. Baseline: the stored v5
   per-route composite on the same boards (August: 44%, p = 0.81). Report how
@@ -92,11 +120,11 @@ none over 8 pieces). It was 13 boards in August.
 - **Anchors** in the same run: torstein, malene, erik, kim. Expected: malene
   about 4 distinct routes near optimal, torstein few but more than zero, erik
   and kim low.
-- **Go** if the primary reduction points the right way on at least 2/3 of the
-  boards (≥ 44/65; p < 0.01). Otherwise look at the boards it gets wrong with
+- **Go** for a measure if it points the right way on at least 46/65 boards
+  (p < 0.005 each, since there are two). Otherwise look at the boards it gets wrong with
   Kasper before changing anything.
 
-### 2. Exact counts: partial-order reduction (after a go)
+### 3. Exact counts: partial-order reduction (after a go on richness)
 
 Most of the search is the same moves in a different order. `getCanonicalMoveKey`
 collapses those only after they are found.
@@ -113,7 +141,7 @@ collapses those only after they are found.
   magne, candidate-12, olav, mathilde), and no lower bounds at +0..+3 across the
   pool.
 
-### 3. A canonical route grouping
+### 4. A canonical route grouping
 
 Shortest-first greedy grouping depends on order, and a threshold is one more
 setting. Try a threshold-free **route key**: where the puck comes to rest, plus
@@ -126,34 +154,39 @@ the puck used as a stop.
   anchors. **His judgement picks the grouping, not the test.**
 - Fallback if the key fails on examples: connected groups in the overlap graph,
   where every pair in a group is over the threshold, so overlap can't chain.
-- Rerun step 1 once with the chosen grouping.
+- Rerun step 2 once with the chosen grouping.
 
-### 4. By-product: effective length (difficulty)
+### 5. By-product: effective length (difficulty)
 
 Kasper (2026-12-29): very low richness, such as a railroaded start, makes the
 puzzle effectively shorter, because a forced opening isn't a decision.
 
 - **Effective length** = minMoves − the leading steps with exactly one distinct
   route at +0..+1. Kasper confirms the definition of "forced" on examples first.
+- Planning depth refines it: a forced move with span 1 adds nothing, while a
+  forced move that sets up something far ahead still counts.
 - Test it against behavioural difficulty (`pct_optimal_adj` from
   `deno task behavioral-reports`) vs plain minMoves. It is a difficulty signal,
   kept apart from the quality score.
 
-### 5. Then the board level
+### 6. Then the board level
 
 - Board quality from the route counts: the agreed profile (few but more than
   zero distinct routes at +0..+2, few near-optimal detours, longer routes fine).
 - Picks resume from b002 as a whole-board check, with pairs at equal minMoves
   where possible (`pairs.ts` doesn't match them yet), aiming at about 100
   decisive picks.
-- Features 3–6 (puck locked, stack-only, timing and reuse, clone solutions) wait
-  for this. Clone solutions likely fold into the route grouping.
+- Features 3, 4 and 6 (puck locked, stack-only, clone solutions) wait for this.
+  Clone solutions likely fold into the route grouping, timing and reuse into
+  planning depth.
 
 ### Kasper decides
 
-- Go/no-go after step 1, and what to do with the boards it gets wrong.
-- The route grouping, from examples (step 3).
-- What "forced" means for effective length (step 4).
+- The example board for planning depth, and whether its numbers match (step 1).
+- Go/no-go per measure after step 2, and what to do with the boards it gets
+  wrong.
+- The route grouping, from examples (step 4).
+- What "forced" means for effective length (step 5).
 
 ## Parked
 
