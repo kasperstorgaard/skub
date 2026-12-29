@@ -1,20 +1,15 @@
-import { deleteCookie, getCookies, setCookie } from "@std/http/cookie";
-
 import type { PlayerProgress } from "@/game/progress.ts";
 import { decodeProgress, encodeProgress } from "@/game/progress.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 import { deflate, inflate } from "@/lib/deflate.ts";
 import { signBytes, verifyBytes } from "@/server/signed-cookie.ts";
 
-const PROGRESS_KEY = "progress";
-// Bumping it makes every device rebuild its progress from KV once.
+// Bumping it makes every device rebuild its progress from the store once.
 // 2: solution score beside best moves.
 // 3: best moves and stars per level.
 // 4: a best for each level.
 const PROGRESS_VERSION = 4;
-// 5 years in seconds, same as user_id
-const PROGRESS_DURATION = 60 * 60 * 24 * 365 * 5;
-// Leave headroom under the 4 KB cookie cap; bigger progress stays in KV only.
+// Leave headroom under the 4 KB cookie cap; bigger progress gets no cookie.
 const PROGRESS_MAX_LENGTH = 3800;
 
 const encoder = new TextEncoder();
@@ -22,19 +17,16 @@ const decoder = new TextDecoder();
 
 type Entry = Pick<PuzzleManifestEntry, "slug" | "number">;
 
-type Keys = { secret: string; manifest: Entry[] };
+export type Keys = { secret: string; manifest: Entry[] };
 
 export type ProgressCookie = PlayerProgress;
 
-/** The verified `progress` cookie, or `null` if absent, tampered with or another user's. */
-export async function getProgressCookie(
-  req: Request,
+/** The progress in a `progress` cookie value, or `null` if tampered with or another user's. */
+export async function verifyProgress(
+  value: string,
   userId: string,
   { secret, manifest }: Keys,
 ): Promise<ProgressCookie | null> {
-  const value = getCookies(req.headers)[PROGRESS_KEY];
-  if (!value) return null;
-
   const payload = await verifyBytes(value, secret);
   if (!payload || payload[0] !== PROGRESS_VERSION) return null;
 
@@ -62,25 +54,4 @@ export async function signProgress(
 
   const value = await signBytes(payload, secret);
   return value.length > PROGRESS_MAX_LENGTH ? null : value;
-}
-
-/** Sets the `progress` cookie to a value from {@link signProgress}. */
-export function setProgressCookie(
-  headers: Headers,
-  value: string,
-  secure: boolean,
-): void {
-  setCookie(headers, {
-    name: PROGRESS_KEY,
-    value,
-    httpOnly: true,
-    path: "/",
-    secure,
-    maxAge: PROGRESS_DURATION,
-    sameSite: "Lax",
-  });
-}
-
-export function clearProgressCookie(headers: Headers): void {
-  deleteCookie(headers, PROGRESS_KEY, { path: "/" });
 }

@@ -1,19 +1,15 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { getProfileCookie } from "./profile-cookie.ts";
+import { verifyProfile } from "./profile-cookie.ts";
 
 // A `profile` cookie written by the Deno app (game/profile-cookie.ts) with its dev key.
 
-test("getProfileCookie() reads the profile the Deno app wrote", async () => {
-  const req = new Request("https://skub.app/", {
-    headers: {
-      cookie:
-        "profile=eyJ2IjoxLCJpZCI6IjBiNmYwYzFlLTRkMmEtNGYwZS05YTUxLTZmMWQyYzdlOGEzOSIsInNlc3Npb25JZCI6IjVkM2M4YTUyLTdhMGUtNGI2Yy04ZjFlLTJiOWQ0YzZhMWUwNyIsInN5bmNlZEF0IjoxNzY0MDAwMDAwMDAwLCJza2lsbExldmVsIjoiaW50ZXJtZWRpYXRlIiwidGhlbWUiOiJkcmFjdWxhIiwibmFtZSI6IkFkYSDinKgiLCJlbWFpbCI6ImFkYUBleGFtcGxlLmNvbSJ9.YPWGWEWHa3xOT-_OmpWU5ryzdAB8_On4g9hB0x32Wu8",
-    },
-  });
+test("verifyProfile() reads the profile the Deno app wrote", async () => {
+  const value =
+    "eyJ2IjoxLCJpZCI6IjBiNmYwYzFlLTRkMmEtNGYwZS05YTUxLTZmMWQyYzdlOGEzOSIsInNlc3Npb25JZCI6IjVkM2M4YTUyLTdhMGUtNGI2Yy04ZjFlLTJiOWQ0YzZhMWUwNyIsInN5bmNlZEF0IjoxNzY0MDAwMDAwMDAwLCJza2lsbExldmVsIjoiaW50ZXJtZWRpYXRlIiwidGhlbWUiOiJkcmFjdWxhIiwibmFtZSI6IkFkYSDinKgiLCJlbWFpbCI6ImFkYUBleGFtcGxlLmNvbSJ9.YPWGWEWHa3xOT-_OmpWU5ryzdAB8_On4g9hB0x32Wu8";
 
-  const result = await getProfileCookie(req, "skub-dev-cookie-signing-key");
+  const result = await verifyProfile(value, "skub-dev-cookie-signing-key");
 
   // Deno always writes `skillLevel`; web reads past it.
   assertEquals<unknown>(result, {

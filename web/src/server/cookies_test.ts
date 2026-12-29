@@ -9,14 +9,20 @@ import {
   isHintUsed,
   getLegacyAuthSessionId,
   getLegacyUserId,
+  getProfileCookie,
+  getProgressCookie,
   getSeenStats,
   getSessionCookie,
   setConsentCookie,
   setHintCookie,
   setLegacyAuthSessionId,
   setLegacyUserId,
+  setProfileCookie,
+  setProgressCookie,
   setSeenStats,
   setSessionCookie,
+  signProfile,
+  signProgress,
 } from "./cookies.ts";
 
 test("getSessionCookie() reads back a session it set", async () => {
@@ -192,4 +198,56 @@ test("getSeenStats() reads back the stats it set", () => {
   const result = getSeenStats(new Headers({ cookie }));
 
   assertEquals(result, { streak: 3, solve: 7, perfect: 4, first: 1 });
+});
+
+test("getProfileCookie() reads the `profile` cookie", async () => {
+  const value = await signProfile(`{"v":1,"id":"u1"}`, "key");
+  const req = new Request("https://skub.app/", {
+    headers: { cookie: `profile=${value}` },
+  });
+
+  const result = await getProfileCookie(req, "key");
+
+  assertEquals(result, { id: "u1" });
+});
+
+test("setProfileCookie() sets a five-year httpOnly `profile` cookie", () => {
+  const out = new Headers();
+
+  setProfileCookie(out, "v", true);
+
+  const result = out.getSetCookie();
+  assertEquals(result, [
+    "profile=v; Secure; HttpOnly; Max-Age=157680000; SameSite=Lax; Path=/",
+  ]);
+});
+
+test("getProgressCookie() reads the `progress` cookie", async () => {
+  const keys = { secret: "key", manifest: [{ slug: "karla", number: 1 }] };
+  const progress = {
+    progress: {},
+    score: { karla: ["solve" as const] },
+    levels: {},
+    bests: { karla: { hard: 4 } },
+    rated: [],
+  };
+  const value = await signProgress(progress, "u1", keys);
+  const req = new Request("https://skub.app/", {
+    headers: { cookie: `progress=${value}` },
+  });
+
+  const result = await getProgressCookie(req, "u1", keys);
+
+  assertEquals(result?.bests, { karla: { hard: 4 } });
+});
+
+test("setProgressCookie() sets a five-year httpOnly `progress` cookie", () => {
+  const out = new Headers();
+
+  setProgressCookie(out, "v", true);
+
+  const result = out.getSetCookie();
+  assertEquals(result, [
+    "progress=v; Secure; HttpOnly; Max-Age=157680000; SameSite=Lax; Path=/",
+  ]);
 });
