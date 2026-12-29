@@ -256,7 +256,11 @@ test("readBackup() expects a pioneer solve and a perfect solve as both", () => {
   const result = readBackup(lines, [{ slug: "ada", minMoves: 1 }]);
 
   assertEquals(result.scores, [
-    { playerId: "u1", slug: "ada", kinds: ["solve", "perfect", "first"] },
+    {
+      playerId: "u1",
+      slug: "ada",
+      score: { stars: ["solve", "perfect"], pioneer: true },
+    },
   ]);
 });
 
@@ -285,7 +289,11 @@ test("readBackup() expects the old app's stars merged with a perfect solve", () 
   const result = readBackup(lines, [{ slug: "ada", minMoves: 1 }]);
 
   assertEquals(result.scores, [
-    { playerId: "u1", slug: "ada", kinds: ["solve", "perfect", "first"] },
+    {
+      playerId: "u1",
+      slug: "ada",
+      score: { stars: ["solve", "perfect"], pioneer: true },
+    },
   ]);
 });
 
@@ -300,7 +308,11 @@ test("readBackup() keeps an old star the solves don't produce", () => {
   const result = readBackup(lines, [{ slug: "ada", minMoves: 1 }]);
 
   assertEquals(result.scores, [
-    { playerId: "u1", slug: "ada", kinds: ["solve", "perfect"] },
+    {
+      playerId: "u1",
+      slug: "ada",
+      score: { stars: ["solve", "perfect"], pioneer: false },
+    },
   ]);
 });
 
@@ -321,7 +333,7 @@ test("readBackup() imports a Deno Flash solve as one ordinary star", () => {
 
   const result = readBackup(lines, [{ slug: "ada", minMoves: 8 }]);
 
-  assertEquals(result.scores[0].kinds, ["solve"]);
+  assertEquals(result.scores[0].score, { stars: ["solve"], pioneer: false });
 });
 
 test("readBackup() reads a Deno score of Flash as one solve", () => {
@@ -334,5 +346,5 @@ test("readBackup() reads a Deno score of Flash as one solve", () => {
 
   const result = readBackup(lines, [{ slug: "ada", minMoves: 8 }]);
 
-  assertEquals(result.scores[0].kinds, ["solve"]);
+  assertEquals(result.scores[0].score, { stars: ["solve"], pioneer: false });
 });

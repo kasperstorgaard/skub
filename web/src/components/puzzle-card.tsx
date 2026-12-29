@@ -2,13 +2,13 @@ import { clsx } from "clsx/lite";
 
 import { Stars } from "@/components/stars.tsx";
 import { Thumbnail } from "@/components/thumbnail.tsx";
-import type { ScoreKind } from "@/game/score.ts";
+import { emptyScore, type Score } from "@/game/score.ts";
 import type { Puzzle } from "@/game/types.ts";
 
 type Props = {
   puzzle: Pick<Puzzle, "slug" | "name" | "number" | "board">;
   /** The player's solution score on the puzzle. */
-  score?: ScoreKind[];
+  score?: Score;
   tagline?: string;
   className?: string;
 };
@@ -17,7 +17,12 @@ type Props = {
  * A clickable puzzle: its board drawn small, the earned stars in the top
  * right, and the lead (tagline and number) over the name.
  */
-export function PuzzleCard({ puzzle, score = [], tagline, className }: Props) {
+export function PuzzleCard({
+  puzzle,
+  score = emptyScore,
+  tagline,
+  className,
+}: Props) {
   const lead = [tagline, puzzle.number && `#${puzzle.number}`]
     .filter(Boolean)
     .join(" ");
@@ -36,7 +41,7 @@ export function PuzzleCard({ puzzle, score = [], tagline, className }: Props) {
           className="basis-0 grow aspect-square h-full"
         />
         <Stars
-          kinds={score}
+          score={score}
           className="absolute top-0 right-0 p-2 py-2.5 text-4"
         />
       </div>

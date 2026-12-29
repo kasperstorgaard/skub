@@ -7,7 +7,7 @@ import {
   getTodaysPuzzle,
 } from "@/game/loader.ts";
 import { isSolved, type PlayerProgress } from "@/game/progress.ts";
-import type { ScoreProgress } from "@/game/score.ts";
+import { emptyScore, type ScoreProgress } from "@/game/score.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 
 type RecommendationPool = {
@@ -224,7 +224,7 @@ export function listForDevice(
     onboarding: listUnsolvedOnboarding(player, manifest),
     unsolved: released.filter((slug) => !isDone(slug)),
     solved: Object.fromEntries(
-      solved.map((slug) => [slug, player.score[slug] ?? []]),
+      solved.map((slug) => [slug, player.score[slug] ?? emptyScore]),
     ),
   };
 }

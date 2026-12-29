@@ -226,7 +226,7 @@ test("getProgressCookie() reads the `progress` cookie", async () => {
   const keys = { secret: "key", manifest: [{ slug: "karla", number: 1 }] };
   const progress = {
     progress: {},
-    score: { karla: ["solve" as const] },
+    score: { karla: { stars: ["solve" as const], pioneer: false } },
     bests: { karla: { hard: 4 } },
     rated: [],
   };

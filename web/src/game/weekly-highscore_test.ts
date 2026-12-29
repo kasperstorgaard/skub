@@ -6,15 +6,25 @@ import { mergeWeeklyHighscore } from "./weekly-highscore.ts";
 test("mergeWeeklyHighscore() ranks players by their stars across days", () => {
   const result = mergeWeeklyHighscore([
     [
-      { playerId: "a", name: "Ann", level: "hard", stars: ["solve"] },
-      { playerId: "b", name: "Bo", level: "hard", stars: ["solve", "perfect"] },
+      {
+        playerId: "a",
+        name: "Ann",
+        level: "hard",
+        score: { stars: ["solve"], pioneer: false },
+      },
+      {
+        playerId: "b",
+        name: "Bo",
+        level: "hard",
+        score: { stars: ["solve", "perfect"], pioneer: false },
+      },
     ],
     [
       {
         playerId: "a",
         name: "Ann",
         level: "hard",
-        stars: ["solve", "perfect", "first"],
+        score: { stars: ["solve", "perfect"], pioneer: true },
       },
     ],
   ]);
@@ -27,8 +37,22 @@ test("mergeWeeklyHighscore() ranks players by their stars across days", () => {
 
 test("mergeWeeklyHighscore() sums each kind over the days", () => {
   const result = mergeWeeklyHighscore([
-    [{ playerId: "a", name: "Ann", level: "hard", stars: ["solve", "first"] }],
-    [{ playerId: "a", name: "Ann", level: "hard", stars: ["solve"] }],
+    [
+      {
+        playerId: "a",
+        name: "Ann",
+        level: "hard",
+        score: { stars: ["solve"], pioneer: true },
+      },
+    ],
+    [
+      {
+        playerId: "a",
+        name: "Ann",
+        level: "hard",
+        score: { stars: ["solve"], pioneer: false },
+      },
+    ],
   ]);
 
   assertEquals(result[0].userScore, {
@@ -40,8 +64,22 @@ test("mergeWeeklyHighscore() sums each kind over the days", () => {
 
 test("mergeWeeklyHighscore() names a player by their latest day", () => {
   const result = mergeWeeklyHighscore([
-    [{ playerId: "a", name: "Old", level: "hard", stars: ["solve"] }],
-    [{ playerId: "a", name: "New", level: "hard", stars: ["solve"] }],
+    [
+      {
+        playerId: "a",
+        name: "Old",
+        level: "hard",
+        score: { stars: ["solve"], pioneer: false },
+      },
+    ],
+    [
+      {
+        playerId: "a",
+        name: "New",
+        level: "hard",
+        score: { stars: ["solve"], pioneer: false },
+      },
+    ],
   ]);
 
   assertEquals(result[0].name, "New");
@@ -60,9 +98,14 @@ test("mergeWeeklyHighscore() counts a puzzle at the level with the most points",
         playerId: "a",
         name: "Ann",
         level: "easy",
-        stars: ["solve", "perfect"],
+        score: { stars: ["solve", "perfect"], pioneer: false },
       },
-      { playerId: "a", name: "Ann", level: "hard", stars: ["solve"] },
+      {
+        playerId: "a",
+        name: "Ann",
+        level: "hard",
+        score: { stars: ["solve"], pioneer: false },
+      },
     ],
   ]);
 
@@ -80,9 +123,14 @@ test("mergeWeeklyHighscore() counts the higher level on equal points", () => {
         playerId: "a",
         name: "Ann",
         level: "hard",
-        stars: ["solve", "perfect"],
+        score: { stars: ["solve", "perfect"], pioneer: false },
       },
-      { playerId: "a", name: "Ann", level: "easy", stars: ["solve", "first"] },
+      {
+        playerId: "a",
+        name: "Ann",
+        level: "easy",
+        score: { stars: ["solve"], pioneer: true },
+      },
     ],
   ]);
 
@@ -96,8 +144,18 @@ test("mergeWeeklyHighscore() counts the higher level on equal points", () => {
 test("mergeWeeklyHighscore() keeps a name from a level that doesn't count", () => {
   const result = mergeWeeklyHighscore([
     [
-      { playerId: "a", name: "", level: "hard", stars: ["solve", "perfect"] },
-      { playerId: "a", name: "Ann", level: "easy", stars: ["solve"] },
+      {
+        playerId: "a",
+        name: "",
+        level: "hard",
+        score: { stars: ["solve", "perfect"], pioneer: false },
+      },
+      {
+        playerId: "a",
+        name: "Ann",
+        level: "easy",
+        score: { stars: ["solve"], pioneer: false },
+      },
     ],
   ]);
 

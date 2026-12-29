@@ -70,7 +70,7 @@ function PathItem({ path, viewerId, slug }: PathItemProps) {
             isViewer={claimer.playerId === viewerId}
             className="text-4 font-medium"
           />
-          <Stars kinds={claimer.stars} className="shrink-0 text-2" />
+          <Stars score={claimer.score} className="shrink-0 text-2" />
         </span>
 
         {(others.length > 0 || you) && (
@@ -106,13 +106,13 @@ function Followers({ others, you, viewerId }: FollowersProps) {
             isViewer={solution.playerId === viewerId}
             muted
           />
-          <Stars kinds={solution.stars} className="shrink-0" />
+          <Stars score={solution.score} className="shrink-0" />
         </li>
       ))}
       {you && (
         <li className="flex items-center gap-2 p-0">
           <span className="text-brand">you</span>
-          <Stars kinds={you} className="shrink-0" />
+          <Stars score={you} className="shrink-0" />
         </li>
       )}
     </ul>

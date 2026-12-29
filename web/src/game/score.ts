@@ -11,6 +11,16 @@ import type { Move, Puzzle } from "@/game/types.ts";
 export const SCORE_KINDS = ["solve", "perfect", "first"] as const;
 export type ScoreKind = (typeof SCORE_KINDS)[number];
 
+const STAR_KINDS = ["solve", "perfect"] as const;
+
+/** A kind that is a star; first is the pioneer mark, never among the stars. */
+export type StarKind = (typeof STAR_KINDS)[number];
+
+/** A solve's score: its stars, and whether it is a first-found path. */
+export type Score = { stars: StarKind[]; pioneer: boolean };
+
+export const emptyScore: Score = { stars: [], pioneer: false };
+
 /** A player's points per kind, across all puzzles. */
 export type UserScore = Record<ScoreKind, number>;
 
@@ -43,17 +53,17 @@ export function getSolveScore(
   puzzle: Pick<Puzzle, "minMoves">,
   level: Level,
   solve: ScoreSolve,
-): ScoreKind[] {
-  if (solve.flash) return ["solve"];
+): Score {
+  if (solve.flash) return { stars: ["solve"], pioneer: false };
 
   const left = getMovesLeft(puzzle.minMoves, level);
-  const kinds: ScoreKind[] = ["solve"];
+  const stars: StarKind[] = ["solve"];
   const isEasyBelowTop =
     level === "easy" && getLevel(puzzle.minMoves) !== "easy";
-  if (solve.moves <= left && !isEasyBelowTop) kinds.push("perfect");
-  if (solve.isNewPath && solve.moves <= left + FIRST_MAX_EXTRA_MOVES)
-    kinds.push("first");
-  return kinds;
+  if (solve.moves <= left && !isEasyBelowTop) stars.push("perfect");
+  const pioneer =
+    solve.isNewPath && solve.moves <= left + FIRST_MAX_EXTRA_MOVES;
+  return { stars, pioneer };
 }
 
 /**
@@ -63,7 +73,7 @@ export function getSolveScore(
 export function getUrlStars(
   puzzle: Pick<Puzzle, "minMoves">,
   { moves, level }: { moves: Move[]; level: Level | null },
-): ScoreKind[] {
+): Score {
   return getSolveScore(puzzle, level ?? "hard", {
     moves: moves.length,
     isNewPath: false,
@@ -78,35 +88,35 @@ export function getUrlStars(
 export function getImportedScore(
   puzzle: Pick<Puzzle, "minMoves">,
   solve: { moves: number; isFirst: boolean; flash: boolean },
-): ScoreKind[] {
-  if (solve.flash) return ["solve"];
+): Score {
+  if (solve.flash) return { stars: ["solve"], pioneer: false };
 
-  const kinds: ScoreKind[] = ["solve"];
-  if (solve.moves <= puzzle.minMoves) kinds.push("perfect");
-  if (solve.isFirst && solve.moves <= puzzle.minMoves + 2) kinds.push("first");
-  return kinds;
+  const stars: StarKind[] = ["solve"];
+  if (solve.moves <= puzzle.minMoves) stars.push("perfect");
+  const pioneer = solve.isFirst && solve.moves <= puzzle.minMoves + 2;
+  return { stars, pioneer };
+}
+
+/** Whether a score holds anything: a star or a pioneer. */
+export function isScored(score: Score | undefined): boolean {
+  return score !== undefined && (score.stars.length > 0 || score.pioneer);
 }
 
 /**
- * How a solution's kinds compare: more is better, and on as many stars first
- * wins, as on the highscore.
+ * How a solution's scores compare: more is better, and on as many stars first
+ * wins, as on the highscore. A pioneer counts as a star and a quarter.
  */
-export function getScoreRank(kinds: ScoreKind[]): number {
-  return kinds.length + (kinds.includes("first") ? 0.25 : 0);
+export function getScoreRank(score: Score): number {
+  return score.stars.length + (score.pioneer ? 1.25 : 0);
 }
 
 /**
  * Two solves of one puzzle at one level as a result: the better stars, compared
  * without pioneer, and the pioneer of either. Commutative.
  */
-export function mergeScores(a: ScoreKind[], b: ScoreKind[]): ScoreKind[] {
-  const stars = (kinds: ScoreKind[]) =>
-    kinds.filter((kind) => kind !== "first");
-  const best = getScoreRank(stars(b)) > getScoreRank(stars(a)) ? b : a;
-  const isFirst = a.includes("first") || b.includes("first");
-  return SCORE_KINDS.filter((kind) =>
-    kind === "first" ? isFirst : best.includes(kind),
-  );
+export function mergeScores(a: Score, b: Score): Score {
+  const best = b.stars.length > a.stars.length ? b : a;
+  return { stars: best.stars, pioneer: a.pioneer || b.pioneer };
 }
 
 /**
@@ -144,14 +154,12 @@ export type HighscoreEntry = { userId: string; userScore: UserScore };
  * to kinds per puzzle. Ties past the rank go by user id, highest first, as the
  * stored highscore reads.
  */
-export function getHighscore(
-  scores: Map<string, ScoreKind[]>[],
-): HighscoreEntry[] {
+export function getHighscore(scores: Map<string, Score>[]): HighscoreEntry[] {
   const byUser = new Map<string, UserScore>();
   for (const score of scores) {
-    for (const [userId, kinds] of score) {
+    for (const [userId, solveScore] of score) {
       const userScore = byUser.get(userId) ?? { ...emptyUserScore };
-      for (const kind of kinds) userScore[kind]++;
+      addScore(userScore, solveScore);
       byUser.set(userId, userScore);
     }
   }
@@ -169,29 +177,36 @@ export function getHighscore(
     });
 }
 
-/** A player's solution score per puzzle, by slug, each in display order. */
-export type ScoreProgress = Record<string, ScoreKind[]>;
+/** A player's solution score per puzzle, by slug. */
+export type ScoreProgress = Record<string, Score>;
 
 /** A player's points per kind, from their solution score on each puzzle. */
 export function getProgressScore(score: ScoreProgress): UserScore {
   const userScore = { ...emptyUserScore };
-  for (const kinds of Object.values(score)) {
-    for (const kind of kinds) userScore[kind]++;
-  }
+  for (const solveScore of Object.values(score))
+    addScore(userScore, solveScore);
   return userScore;
 }
 
-/** Kinds as bits, one per kind in {@link SCORE_KINDS} order, for the cookie. */
-export function encodeScoreKinds(kinds: ScoreKind[]): number {
-  return SCORE_KINDS.reduce(
-    (bits, kind, i) => (kinds.includes(kind) ? bits | (1 << i) : bits),
-    0,
-  );
+function addScore(userScore: UserScore, score: Score) {
+  for (const kind of score.stars) userScore[kind]++;
+  if (score.pioneer) userScore.first++;
 }
 
-/** Kinds from {@link encodeScoreKinds} bits; bit 3, an old Flash solve, reads as a solve. */
-export function decodeScoreKinds(bits: number): ScoreKind[] {
-  return SCORE_KINDS.filter(
-    (kind, i) => bits & (1 << i) || (kind === "solve" && bits & 8),
-  );
+/** A score as bits, one per kind in {@link SCORE_KINDS} order, for the cookie. */
+export function encodeScore(score: Score): number {
+  return SCORE_KINDS.reduce((bits, kind, i) => {
+    const has = kind === "first" ? score.pioneer : score.stars.includes(kind);
+    return has ? bits | (1 << i) : bits;
+  }, 0);
+}
+
+/** A score from {@link encodeScore} bits; bit 3, an old Flash solve, reads as a solve. */
+export function decodeScore(bits: number): Score {
+  return {
+    stars: STAR_KINDS.filter(
+      (kind, i) => bits & (1 << i) || (kind === "solve" && bits & 8),
+    ),
+    pioneer: !!(bits & 4),
+  };
 }

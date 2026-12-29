@@ -3,9 +3,14 @@ import { clsx } from "clsx/lite";
 import { Icon } from "@/components/icon.tsx";
 import { Path } from "@/components/icons/path.ts";
 import { STAR_PATH } from "@/components/star-path.ts";
-import type { ScoreKind } from "@/game/score.ts";
+import {
+  isScored,
+  type Score,
+  type ScoreKind,
+  type StarKind,
+} from "@/game/score.ts";
 
-const STAR_ORDER: ScoreKind[] = ["solve", "perfect"];
+const STAR_ORDER: StarKind[] = ["solve", "perfect"];
 
 const LABELS: Record<ScoreKind, string> = {
   solve: "Solved",
@@ -18,8 +23,8 @@ const STROKE = 14;
 const KNOCKOUT = 64;
 
 type StarsProps = {
-  /** Earned kinds. Nothing earned renders nothing. */
-  kinds: ScoreKind[];
+  /** Nothing earned renders nothing. */
+  score: Score;
   className?: string;
   /** Draws the stars in, rightmost first (celebration only). */
   draw?: boolean;
@@ -31,12 +36,12 @@ type StarsProps = {
  * cuts a gap out of the one behind in `--star-knockout`, which the container
  * sets to its own background; the page surface otherwise.
  */
-export function Stars({ kinds, className, draw }: StarsProps) {
-  if (kinds.length === 0) return null;
-  const stars = kinds
-    .filter((kind) => kind !== "first")
-    .toSorted((a, b) => STAR_ORDER.indexOf(a) - STAR_ORDER.indexOf(b));
-  const label = [...stars, ...kinds.filter((kind) => kind === "first")]
+export function Stars({ score, className, draw }: StarsProps) {
+  if (!isScored(score)) return null;
+  const stars = score.stars.toSorted(
+    (a, b) => STAR_ORDER.indexOf(a) - STAR_ORDER.indexOf(b),
+  );
+  const label = [...stars, ...(score.pioneer ? (["first"] as const) : [])]
     .map((kind) => LABELS[kind])
     .join(", ");
 
@@ -51,7 +56,7 @@ export function Stars({ kinds, className, draw }: StarsProps) {
       )}
     >
       {/* Pioneer is its own mark, never one of the stars. */}
-      {kinds.includes("first") && <Icon icon={Path} />}
+      {score.pioneer && <Icon icon={Path} />}
       {/* Right to left in the DOM, laid out reversed, so the left star is on top. */}
       <span className="inline-flex flex-row-reverse justify-end items-center">
         {stars.toReversed().map((kind, i) => (

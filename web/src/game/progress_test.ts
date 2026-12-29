@@ -22,13 +22,13 @@ test("withSolveResult() sets the best, moves and stars of a first solve", () => 
       slug: "a",
       level: "medium",
       moves: 7,
-      stars: ["solve", "perfect"],
+      score: { stars: ["solve", "perfect"], pioneer: false },
     },
   );
 
   assertEquals(result, {
     progress: { a: 7 },
-    score: { a: ["solve", "perfect"] },
+    score: { a: { stars: ["solve", "perfect"], pioneer: false } },
     bests: { a: { medium: 7 } },
     rated: ["b"],
   });
@@ -38,7 +38,7 @@ test("withSolveResult() takes a solve with more stars", () => {
   const result = withSolveResult(
     {
       progress: { a: 12 },
-      score: { a: ["solve"] },
+      score: { a: { stars: ["solve"], pioneer: false } },
       bests: { a: { hard: 12 } },
       rated: [],
     },
@@ -46,13 +46,13 @@ test("withSolveResult() takes a solve with more stars", () => {
       slug: "a",
       level: "medium",
       moves: 7,
-      stars: ["solve", "perfect"],
+      score: { stars: ["solve", "perfect"], pioneer: false },
     },
   );
 
   assertEquals(result, {
     progress: { a: 7 },
-    score: { a: ["solve", "perfect"] },
+    score: { a: { stars: ["solve", "perfect"], pioneer: false } },
     bests: { a: { medium: 7, hard: 12 } },
     rated: [],
   });
@@ -62,7 +62,7 @@ test("withSolveResult() takes the fewer moves on equal stars", () => {
   const result = withSolveResult(
     {
       progress: { a: 10 },
-      score: { a: ["solve", "first"] },
+      score: { a: { stars: ["solve"], pioneer: true } },
       bests: { a: { hard: 10 } },
       rated: [],
     },
@@ -70,18 +70,20 @@ test("withSolveResult() takes the fewer moves on equal stars", () => {
       slug: "a",
       level: "easy",
       moves: 5,
-      stars: ["solve", "perfect"],
+      score: { stars: ["solve", "perfect"], pioneer: false },
     },
   );
 
-  assertEquals(result.score, { a: ["solve", "perfect", "first"] });
+  assertEquals(result.score, {
+    a: { stars: ["solve", "perfect"], pioneer: true },
+  });
 });
 
 test("withSolveResult() takes a pioneer on equal stars and moves", () => {
   const result = withSolveResult(
     {
       progress: { a: 5 },
-      score: { a: ["solve", "perfect"] },
+      score: { a: { stars: ["solve", "perfect"], pioneer: false } },
       bests: { a: { easy: 5 } },
       rated: [],
     },
@@ -89,22 +91,29 @@ test("withSolveResult() takes a pioneer on equal stars and moves", () => {
       slug: "a",
       level: "medium",
       moves: 5,
-      stars: ["solve", "first"],
+      score: { stars: ["solve"], pioneer: true },
     },
   );
 
-  assertEquals(result.score, { a: ["solve", "perfect", "first"] });
+  assertEquals(result.score, {
+    a: { stars: ["solve", "perfect"], pioneer: true },
+  });
 });
 
 test("withSolveResult() keeps the stars over a higher level with fewer", () => {
   const result = withSolveResult(
     {
       progress: { a: 7 },
-      score: { a: ["solve", "perfect"] },
+      score: { a: { stars: ["solve", "perfect"], pioneer: false } },
       bests: { a: { medium: 7 } },
       rated: [],
     },
-    { slug: "a", level: "hard", moves: 12, stars: ["solve"] },
+    {
+      slug: "a",
+      level: "hard",
+      moves: 12,
+      score: { stars: ["solve"], pioneer: false },
+    },
   );
 
   assertEquals(result.progress, { a: 7 });
@@ -114,11 +123,16 @@ test("withSolveResult() keeps the best of a solve that isn't the result", () => 
   const result = withSolveResult(
     {
       progress: { a: 7 },
-      score: { a: ["solve", "perfect"] },
+      score: { a: { stars: ["solve", "perfect"], pioneer: false } },
       bests: { a: { medium: 7 } },
       rated: [],
     },
-    { slug: "a", level: "hard", moves: 12, stars: ["solve"] },
+    {
+      slug: "a",
+      level: "hard",
+      moves: 12,
+      score: { stars: ["solve"], pioneer: false },
+    },
   );
 
   assertEquals(result.bests, { a: { medium: 7, hard: 12 } });
@@ -128,25 +142,37 @@ test("withSolveResult() keeps the pioneer on equal stars and fewer moves", () =>
   const result = withSolveResult(
     {
       progress: { a: 7 },
-      score: { a: ["solve", "perfect", "first"] },
+      score: { a: { stars: ["solve", "perfect"], pioneer: true } },
       bests: { a: { medium: 7 } },
       rated: [],
     },
-    { slug: "a", level: "medium", moves: 5, stars: ["solve", "perfect"] },
+    {
+      slug: "a",
+      level: "medium",
+      moves: 5,
+      score: { stars: ["solve", "perfect"], pioneer: false },
+    },
   );
 
-  assertEquals(result.score, { a: ["solve", "perfect", "first"] });
+  assertEquals(result.score, {
+    a: { stars: ["solve", "perfect"], pioneer: true },
+  });
 });
 
 test("withSolveResult() takes the fewer moves of a solve that adds no pioneer", () => {
   const result = withSolveResult(
     {
       progress: { a: 7 },
-      score: { a: ["solve", "perfect", "first"] },
+      score: { a: { stars: ["solve", "perfect"], pioneer: true } },
       bests: { a: { medium: 7 } },
       rated: [],
     },
-    { slug: "a", level: "medium", moves: 5, stars: ["solve", "perfect"] },
+    {
+      slug: "a",
+      level: "medium",
+      moves: 5,
+      score: { stars: ["solve", "perfect"], pioneer: false },
+    },
   );
 
   assertEquals(result.progress, { a: 5 });
@@ -156,16 +182,21 @@ test("withSolveResult() keeps the pioneer under better stars without it", () => 
   const result = withSolveResult(
     {
       progress: { a: 9 },
-      score: { a: ["solve", "first"] },
+      score: { a: { stars: ["solve"], pioneer: true } },
       bests: { a: { hard: 9 } },
       rated: [],
     },
-    { slug: "a", level: "easy", moves: 4, stars: ["solve", "perfect"] },
+    {
+      slug: "a",
+      level: "easy",
+      moves: 4,
+      score: { stars: ["solve", "perfect"], pioneer: false },
+    },
   );
 
   assertEquals(result, {
     progress: { a: 4 },
-    score: { a: ["solve", "perfect", "first"] },
+    score: { a: { stars: ["solve", "perfect"], pioneer: true } },
     bests: { a: { easy: 4, hard: 9 } },
     rated: [],
   });
@@ -175,16 +206,21 @@ test("withSolveResult() adds a pioneer to stars it doesn't beat", () => {
   const result = withSolveResult(
     {
       progress: { a: 5 },
-      score: { a: ["solve", "perfect"] },
+      score: { a: { stars: ["solve", "perfect"], pioneer: false } },
       bests: { a: { easy: 5 } },
       rated: [],
     },
-    { slug: "a", level: "hard", moves: 12, stars: ["solve", "first"] },
+    {
+      slug: "a",
+      level: "hard",
+      moves: 12,
+      score: { stars: ["solve"], pioneer: true },
+    },
   );
 
   assertEquals(result, {
     progress: { a: 5 },
-    score: { a: ["solve", "perfect", "first"] },
+    score: { a: { stars: ["solve", "perfect"], pioneer: true } },
     bests: { a: { easy: 5, hard: 12 } },
     rated: [],
   });
@@ -194,11 +230,16 @@ test("withSolveResult() keeps a pioneer from another level than the result's", (
   const result = withSolveResult(
     {
       progress: { a: 5 },
-      score: { a: ["solve", "perfect"] },
+      score: { a: { stars: ["solve", "perfect"], pioneer: false } },
       bests: { a: { easy: 5 } },
       rated: [],
     },
-    { slug: "a", level: "hard", moves: 12, stars: ["solve", "first"] },
+    {
+      slug: "a",
+      level: "hard",
+      moves: 12,
+      score: { stars: ["solve"], pioneer: true },
+    },
   );
 
   assertEquals(result.bests, { a: { easy: 5, hard: 12 } });
@@ -206,11 +247,23 @@ test("withSolveResult() keeps a pioneer from another level than the result's", (
 
 test("withSolveResult() puts a perfect solve in place of a one-star result", () => {
   const result = withSolveResult(
-    { progress: {}, score: { a: ["solve"] }, bests: {}, rated: [] },
-    { slug: "a", level: "hard", moves: 12, stars: ["solve", "perfect"] },
+    {
+      progress: {},
+      score: { a: { stars: ["solve"], pioneer: false } },
+      bests: {},
+      rated: [],
+    },
+    {
+      slug: "a",
+      level: "hard",
+      moves: 12,
+      score: { stars: ["solve", "perfect"], pioneer: false },
+    },
   );
 
-  assertEquals(result.score, { a: ["solve", "perfect"] });
+  assertEquals(result.score, {
+    a: { stars: ["solve", "perfect"], pioneer: false },
+  });
 });
 
 // encode / decode
@@ -259,7 +312,7 @@ test("decodeProgress() round trips a result and its stars", () => {
       {
         bests: { a: { hard: 11 } },
         progress: { a: 11 },
-        score: { a: ["solve", "perfect", "first"] },
+        score: { a: { stars: ["solve", "perfect"], pioneer: true } },
       },
       entries,
     ),
@@ -268,7 +321,7 @@ test("decodeProgress() round trips a result and its stars", () => {
 
   assertEquals(result, {
     progress: { a: 11 },
-    score: { a: ["solve", "perfect", "first"] },
+    score: { a: { stars: ["solve", "perfect"], pioneer: true } },
     bests: { a: { hard: 11 } },
     rated: [],
   });
@@ -278,13 +331,16 @@ test("decodeProgress() round trips a star with no best", () => {
   const entries = [{ slug: "a", number: 1 }];
 
   const result = decodeProgress(
-    encodeProgress({ bests: {}, score: { a: ["solve"] } }, entries),
+    encodeProgress(
+      { bests: {}, score: { a: { stars: ["solve"], pioneer: false } } },
+      entries,
+    ),
     entries,
   );
 
   assertEquals(result, {
     progress: {},
-    score: { a: ["solve"] },
+    score: { a: { stars: ["solve"], pioneer: false } },
     bests: {},
     rated: [],
   });
@@ -325,13 +381,17 @@ test("decodeProgress() round trips rated puzzles, solved or not", () => {
 test("decodeProgress() keeps the stars of a rated puzzle", () => {
   const entries = [{ slug: "a", number: 1 }];
   const bytes = encodeProgress(
-    { bests: {}, score: { a: ["solve", "first"] }, rated: ["a"] },
+    {
+      bests: {},
+      score: { a: { stars: ["solve"], pioneer: true } },
+      rated: ["a"],
+    },
     entries,
   );
 
   const result = decodeProgress(bytes, entries);
 
-  assertEquals(result.score, { a: ["solve", "first"] });
+  assertEquals(result.score, { a: { stars: ["solve"], pioneer: true } });
 });
 
 test("decodeProgress() doesn't count a rated, unsolved puzzle as solved", () => {
@@ -361,7 +421,7 @@ test("encodeProgress() drops a slug with no number or reserved slot", () => {
   const bytes = encodeProgress(
     {
       bests: { gone: { hard: 9 }, a: { easy: 6 } },
-      score: { gone: ["solve"] },
+      score: { gone: { stars: ["solve"], pioneer: false } },
       rated: ["gone"],
     },
     entries,
@@ -398,7 +458,12 @@ test("buildProgress() counts a solve with no level at the authored level", () =>
   const result = buildProgress(
     {
       solves: [
-        { slug: "a", level: null, moves: 10, kinds: ["solve", "perfect"] },
+        {
+          slug: "a",
+          level: null,
+          moves: 10,
+          score: { stars: ["solve", "perfect"], pioneer: false },
+        },
       ],
       flash: [],
       rated: [],
@@ -408,7 +473,7 @@ test("buildProgress() counts a solve with no level at the authored level", () =>
 
   assertEquals(result, {
     progress: { a: 10 },
-    score: { a: ["solve", "perfect"] },
+    score: { a: { stars: ["solve", "perfect"], pioneer: false } },
     bests: { a: { hard: 10 } },
     rated: [],
   });
@@ -422,9 +487,14 @@ test("buildProgress() takes the most stars, with the moves played after that lev
           slug: "a",
           level: "easy",
           moves: 10,
-          kinds: ["solve", "perfect"],
+          score: { stars: ["solve", "perfect"], pioneer: false },
         },
-        { slug: "a", level: "medium", moves: 11, kinds: ["solve"] },
+        {
+          slug: "a",
+          level: "medium",
+          moves: 11,
+          score: { stars: ["solve"], pioneer: false },
+        },
       ],
       flash: [],
       rated: [],
@@ -434,7 +504,7 @@ test("buildProgress() takes the most stars, with the moves played after that lev
 
   assertEquals(result, {
     progress: { a: 6 },
-    score: { a: ["solve", "perfect"] },
+    score: { a: { stars: ["solve", "perfect"], pioneer: false } },
     bests: { a: { easy: 6, medium: 9 } },
     rated: [],
   });
@@ -444,8 +514,18 @@ test("buildProgress() joins a level and an old solve at the authored level", () 
   const result = buildProgress(
     {
       solves: [
-        { slug: "a", level: null, moves: 12, kinds: ["solve"] },
-        { slug: "a", level: "hard", moves: 11, kinds: ["solve", "first"] },
+        {
+          slug: "a",
+          level: null,
+          moves: 12,
+          score: { stars: ["solve"], pioneer: false },
+        },
+        {
+          slug: "a",
+          level: "hard",
+          moves: 11,
+          score: { stars: ["solve"], pioneer: true },
+        },
       ],
       flash: [],
       rated: [],
@@ -453,15 +533,25 @@ test("buildProgress() joins a level and an old solve at the authored level", () 
     [{ slug: "a", minMoves: 10 }],
   );
 
-  assertEquals(result.score, { a: ["solve", "first"] });
+  assertEquals(result.score, { a: { stars: ["solve"], pioneer: true } });
 });
 
 test("buildProgress() keeps the better stars over a weaker row after them", () => {
   const result = buildProgress(
     {
       solves: [
-        { slug: "a", level: "hard", moves: 12, kinds: ["solve", "perfect"] },
-        { slug: "a", level: "hard", moves: 11, kinds: ["solve"] },
+        {
+          slug: "a",
+          level: "hard",
+          moves: 12,
+          score: { stars: ["solve", "perfect"], pioneer: false },
+        },
+        {
+          slug: "a",
+          level: "hard",
+          moves: 11,
+          score: { stars: ["solve"], pioneer: false },
+        },
       ],
       flash: [],
       rated: [],
@@ -469,7 +559,9 @@ test("buildProgress() keeps the better stars over a weaker row after them", () =
     [{ slug: "a", minMoves: 10 }],
   );
 
-  assertEquals(result.score, { a: ["solve", "perfect"] });
+  assertEquals(result.score, {
+    a: { stars: ["solve", "perfect"], pioneer: false },
+  });
 });
 
 test("buildProgress() keeps the pioneer of a row with fewer moves and equal stars after it", () => {
@@ -480,9 +572,14 @@ test("buildProgress() keeps the pioneer of a row with fewer moves and equal star
           slug: "a",
           level: "hard",
           moves: 12,
-          kinds: ["solve", "perfect", "first"],
+          score: { stars: ["solve", "perfect"], pioneer: true },
         },
-        { slug: "a", level: "hard", moves: 11, kinds: ["solve", "perfect"] },
+        {
+          slug: "a",
+          level: "hard",
+          moves: 11,
+          score: { stars: ["solve", "perfect"], pioneer: false },
+        },
       ],
       flash: [],
       rated: [],
@@ -490,7 +587,9 @@ test("buildProgress() keeps the pioneer of a row with fewer moves and equal star
     [{ slug: "a", minMoves: 10 }],
   );
 
-  assertEquals(result.score, { a: ["solve", "perfect", "first"] });
+  assertEquals(result.score, {
+    a: { stars: ["solve", "perfect"], pioneer: true },
+  });
 });
 
 test("buildProgress() gives a puzzle with only a Flash solve one solve star", () => {
@@ -500,7 +599,7 @@ test("buildProgress() gives a puzzle with only a Flash solve one solve star", ()
 
   assertEquals(result, {
     progress: {},
-    score: { a: ["solve"] },
+    score: { a: { stars: ["solve"], pioneer: false } },
     bests: {},
     rated: [],
   });
@@ -509,20 +608,34 @@ test("buildProgress() gives a puzzle with only a Flash solve one solve star", ()
 test("buildProgress() lets a full solve take the place of a Flash solve", () => {
   const result = buildProgress(
     {
-      solves: [{ slug: "a", level: "hard", moves: 11, kinds: ["solve"] }],
+      solves: [
+        {
+          slug: "a",
+          level: "hard",
+          moves: 11,
+          score: { stars: ["solve"], pioneer: false },
+        },
+      ],
       flash: ["a"],
       rated: [],
     },
     [{ slug: "a", minMoves: 10 }],
   );
 
-  assertEquals(result.score, { a: ["solve"] });
+  assertEquals(result.score, { a: { stars: ["solve"], pioneer: false } });
 });
 
 test("buildProgress() leaves out puzzles the manifest lacks", () => {
   const result = buildProgress(
     {
-      solves: [{ slug: "gone", level: "hard", moves: 9, kinds: ["solve"] }],
+      solves: [
+        {
+          slug: "gone",
+          level: "hard",
+          moves: 9,
+          score: { stars: ["solve"], pioneer: false },
+        },
+      ],
       flash: ["gone"],
       rated: ["gone"],
     },
@@ -562,7 +675,10 @@ test("isSolved() counts a best", () => {
 });
 
 test("isSolved() counts any star", () => {
-  const result = isSolved("a", { progress: {}, score: { a: ["solve"] } });
+  const result = isSolved("a", {
+    progress: {},
+    score: { a: { stars: ["solve"], pioneer: false } },
+  });
 
   assertEquals(result, true);
 });
@@ -577,13 +693,13 @@ test("mergeProgress() takes a result with more stars from the store", () => {
   const result = mergeProgress(
     {
       progress: { a: 12 },
-      score: { a: ["solve"] },
+      score: { a: { stars: ["solve"], pioneer: false } },
       bests: { a: { hard: 12 } },
       rated: [],
     },
     {
       progress: { a: 4 },
-      score: { a: ["solve", "perfect"] },
+      score: { a: { stars: ["solve", "perfect"], pioneer: false } },
       bests: { a: { easy: 4 } },
       rated: [],
     },
@@ -591,7 +707,7 @@ test("mergeProgress() takes a result with more stars from the store", () => {
 
   assertEquals(result, {
     progress: { a: 4 },
-    score: { a: ["solve", "perfect"] },
+    score: { a: { stars: ["solve", "perfect"], pioneer: false } },
     bests: { a: { easy: 4, hard: 12 } },
     rated: [],
   });
@@ -601,13 +717,13 @@ test("mergeProgress() keeps the cookie's stars over fewer from the store", () =>
   const result = mergeProgress(
     {
       progress: { a: 9 },
-      score: { a: ["solve", "perfect"] },
+      score: { a: { stars: ["solve", "perfect"], pioneer: false } },
       bests: { a: { hard: 9 } },
       rated: [],
     },
     {
       progress: { a: 6 },
-      score: { a: ["solve"] },
+      score: { a: { stars: ["solve"], pioneer: false } },
       bests: { a: { easy: 6 } },
       rated: [],
     },
@@ -615,7 +731,7 @@ test("mergeProgress() keeps the cookie's stars over fewer from the store", () =>
 
   assertEquals(result, {
     progress: { a: 9 },
-    score: { a: ["solve", "perfect"] },
+    score: { a: { stars: ["solve", "perfect"], pioneer: false } },
     bests: { a: { easy: 6, hard: 9 } },
     rated: [],
   });
@@ -625,26 +741,28 @@ test("mergeProgress() adds the store's pioneer to a cookie without it", () => {
   const result = mergeProgress(
     {
       progress: { a: 4 },
-      score: { a: ["solve", "perfect"] },
+      score: { a: { stars: ["solve", "perfect"], pioneer: false } },
       bests: { a: { easy: 4 } },
       rated: [],
     },
     {
       progress: { a: 9 },
-      score: { a: ["solve", "first"] },
+      score: { a: { stars: ["solve"], pioneer: true } },
       bests: { a: { hard: 9 } },
       rated: [],
     },
   );
 
-  assertEquals(result.score, { a: ["solve", "perfect", "first"] });
+  assertEquals(result.score, {
+    a: { stars: ["solve", "perfect"], pioneer: true },
+  });
 });
 
 test("mergeProgress() keeps a solve the store doesn't have yet", () => {
   const result = mergeProgress(
     {
       progress: { a: 6 },
-      score: { a: ["solve"] },
+      score: { a: { stars: ["solve"], pioneer: false } },
       bests: { a: { medium: 6 } },
       rated: [],
     },
@@ -653,7 +771,7 @@ test("mergeProgress() keeps a solve the store doesn't have yet", () => {
 
   assertEquals(result, {
     progress: { a: 6 },
-    score: { a: ["solve"] },
+    score: { a: { stars: ["solve"], pioneer: false } },
     bests: { a: { medium: 6 } },
     rated: [],
   });
@@ -662,10 +780,15 @@ test("mergeProgress() keeps a solve the store doesn't have yet", () => {
 test("mergeProgress() adds a star with no best from the store", () => {
   const result = mergeProgress(
     { progress: {}, score: {}, bests: {}, rated: [] },
-    { progress: {}, score: { a: ["solve"] }, bests: {}, rated: [] },
+    {
+      progress: {},
+      score: { a: { stars: ["solve"], pioneer: false } },
+      bests: {},
+      rated: [],
+    },
   );
 
-  assertEquals(result.score, { a: ["solve"] });
+  assertEquals(result.score, { a: { stars: ["solve"], pioneer: false } });
 });
 
 test("mergeProgress() unites the rated puzzles", () => {
@@ -682,7 +805,11 @@ test("mergeProgress() unites the rated puzzles", () => {
 test("getBoardResult() gives the player's result on the puzzle", () => {
   const result = getBoardResult(
     "a",
-    { progress: { a: 9 }, score: { a: ["solve"] }, bests: { a: { hard: 9 } } },
+    {
+      progress: { a: 9 },
+      score: { a: { stars: ["solve"], pioneer: false } },
+      bests: { a: { hard: 9 } },
+    },
     { level: "hard" },
   );
 
@@ -706,8 +833,18 @@ test("buildProgress() keeps the best at every level solved", () => {
   const result = buildProgress(
     {
       solves: [
-        { slug: "a", level: "medium", moves: 9, kinds: ["solve"] },
-        { slug: "a", level: "easy", moves: 10, kinds: ["solve"] },
+        {
+          slug: "a",
+          level: "medium",
+          moves: 9,
+          score: { stars: ["solve"], pioneer: false },
+        },
+        {
+          slug: "a",
+          level: "easy",
+          moves: 10,
+          score: { stars: ["solve"], pioneer: false },
+        },
       ],
       flash: [],
       rated: [],

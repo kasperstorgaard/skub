@@ -29,7 +29,7 @@ test("a redelivered solve projection changes nothing", () => {
     moveCount: 5,
     flash: false,
     level: "hard",
-    stars: ["solve"],
+    score: { stars: ["solve"], pioneer: false },
     at: 1,
   };
   projectSolve(
@@ -66,7 +66,7 @@ test("the cookie rebuild read gives the fewest moves of each set of stars", () =
       moveCount: 6,
       flash: false,
       level: "medium",
-      stars: ["solve"],
+      score: { stars: ["solve"], pioneer: false },
       at: 1,
     },
   );
@@ -80,7 +80,7 @@ test("the cookie rebuild read gives the fewest moves of each set of stars", () =
       moveCount: 5,
       flash: false,
       level: "medium",
-      stars: ["solve"],
+      score: { stars: ["solve"], pioneer: false },
       at: 2,
     },
   );
@@ -90,7 +90,12 @@ test("the cookie rebuild read gives the fewest moves of each set of stars", () =
   })).solves;
 
   assertEquals(result, [
-    { slug: "a", level: "medium", moves: 5, kinds: ["solve"] },
+    {
+      slug: "a",
+      level: "medium",
+      moves: 5,
+      score: { stars: ["solve"], pioneer: false },
+    },
   ]);
 });
 
@@ -109,7 +114,7 @@ test("a solve projection keeps its level", () => {
       moveCount: 6,
       flash: false,
       level: "medium",
-      stars: ["solve"],
+      score: { stars: ["solve"], pioneer: false },
       at: 1,
     },
   );
@@ -228,7 +233,7 @@ test("the cookie rebuild read returns the projected progress", () => {
       moveCount: 9,
       flash: false,
       level: "medium",
-      stars: ["solve"],
+      score: { stars: ["solve"], pioneer: false },
       at: 1,
     },
   );
@@ -242,7 +247,7 @@ test("the cookie rebuild read returns the projected progress", () => {
       moveCount: 7,
       flash: false,
       level: "medium",
-      stars: ["solve", "perfect"],
+      score: { stars: ["solve", "perfect"], pioneer: false },
       at: 2,
     },
   );
@@ -256,7 +261,7 @@ test("the cookie rebuild read returns the projected progress", () => {
       moveCount: 3,
       flash: true,
       level: null,
-      stars: ["solve"],
+      score: { stars: ["solve"], pioneer: false },
       at: 3,
     },
   );
@@ -270,7 +275,7 @@ test("the cookie rebuild read returns the projected progress", () => {
       moveCount: 11,
       flash: false,
       level: null,
-      stars: ["solve"],
+      score: { stars: ["solve"], pioneer: false },
       at: 4,
     },
   );
@@ -287,9 +292,24 @@ test("the cookie rebuild read returns the projected progress", () => {
 
   assertEquals(result, {
     solves: [
-      { slug: "a", level: null, moves: 11, kinds: ["solve"] },
-      { slug: "a", level: "medium", moves: 9, kinds: ["solve"] },
-      { slug: "a", level: "medium", moves: 7, kinds: ["solve", "perfect"] },
+      {
+        slug: "a",
+        level: null,
+        moves: 11,
+        score: { stars: ["solve"], pioneer: false },
+      },
+      {
+        slug: "a",
+        level: "medium",
+        moves: 9,
+        score: { stars: ["solve"], pioneer: false },
+      },
+      {
+        slug: "a",
+        level: "medium",
+        moves: 7,
+        score: { stars: ["solve", "perfect"], pioneer: false },
+      },
     ],
     flash: ["a"],
     rated: ["a"],

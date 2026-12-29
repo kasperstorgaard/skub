@@ -1,9 +1,11 @@
 import { getLevel, getStartLength, LEVELS, type Level } from "@/game/levels.ts";
 import {
-  decodeScoreKinds,
-  encodeScoreKinds,
+  decodeScore,
+  emptyScore,
+  encodeScore,
   mergeScores,
-  type ScoreKind,
+  isScored,
+  type Score,
   type ScoreProgress,
 } from "@/game/score.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
@@ -33,7 +35,7 @@ export type StoredProgress = {
     slug: string;
     level: Level | null;
     moves: number;
-    kinds: ScoreKind[];
+    score: Score;
   }[];
   flash: string[];
   rated: string[];
@@ -69,15 +71,12 @@ function withBest(
   return { ...bests, [slug]: { ...bests[slug], [level]: best } };
 }
 
-type Result = { moves: number; stars: ScoreKind[] };
-
-const countStars = (kinds: ScoreKind[]) =>
-  kinds.filter((kind) => kind !== "first").length;
+type Result = { moves: number; score: Score };
 
 /** More stars win, pioneer not counted among them, then fewer moves. */
 function isBetter(next: Result, current: Result): boolean {
   const diff =
-    countStars(next.stars) - countStars(current.stars) ||
+    next.score.stars.length - current.score.stars.length ||
     current.moves - next.moves;
   return diff > 0;
 }
@@ -88,7 +87,7 @@ function isBetter(next: Result, current: Result): boolean {
  */
 function withResult(
   current: PlayerProgress,
-  { slug, moves, stars }: Result & { slug: string },
+  { slug, moves, score }: Result & { slug: string },
 ): PlayerProgress {
   // A Flash star has no moves: any full solve takes its place.
   const held = current.progress[slug];
@@ -96,15 +95,15 @@ function withResult(
     return {
       ...current,
       progress: { ...current.progress, [slug]: moves },
-      score: { ...current.score, [slug]: stars },
+      score: { ...current.score, [slug]: score },
     };
   }
-  const heldStars = current.score[slug] ?? [];
-  const isNext = isBetter({ moves, stars }, { moves: held, stars: heldStars });
+  const heldScore = current.score[slug] ?? emptyScore;
+  const isNext = isBetter({ moves, score }, { moves: held, score: heldScore });
   return {
     ...current,
     progress: { ...current.progress, [slug]: isNext ? moves : held },
-    score: { ...current.score, [slug]: mergeScores(heldStars, stars) },
+    score: { ...current.score, [slug]: mergeScores(heldScore, score) },
   };
 }
 
@@ -120,12 +119,12 @@ export function withSolveResult(
     /** Moves played after the level's start. */
     moves: number;
     /** This solve's stars, as the store counted them. */
-    stars: ScoreKind[];
+    score: Score;
   },
 ): PlayerProgress {
-  const { slug, level, moves, stars } = solve;
+  const { slug, level, moves, score } = solve;
   const bests = withBest(current.bests, { slug, level, moves });
-  return withResult({ ...current, bests }, { slug, moves, stars });
+  return withResult({ ...current, bests }, { slug, moves, score });
 }
 
 /** The cookie with what the store holds added; nothing in it is lost. */
@@ -140,8 +139,8 @@ export function mergeProgress(
     rated: [...new Set([...current.rated, ...stored.rated])],
   };
   for (const [slug, moves] of Object.entries(stored.progress)) {
-    const stars = stored.score[slug] ?? [];
-    result = withResult(result, { slug, moves, stars });
+    const score = stored.score[slug] ?? emptyScore;
+    result = withResult(result, { slug, moves, score });
   }
   let { bests } = result;
   for (const [slug, atLevel] of Object.entries(stored.bests)) {
@@ -213,8 +212,8 @@ export function encodeProgress(
   for (const [slug, moves] of Object.entries(progress)) {
     setMoves(slug, RESULT_AT, moves);
   }
-  for (const [slug, kinds] of Object.entries(score)) {
-    addBits(slug, encodeScoreKinds(kinds));
+  for (const [slug, slugScore] of Object.entries(score)) {
+    addBits(slug, encodeScore(slugScore));
   }
   for (const slug of rated) addBits(slug, RATED_BIT);
 
@@ -231,7 +230,7 @@ function decodeSlot(slot: Uint8Array) {
   const kindBits = bits & KINDS_MASK;
   return {
     bests,
-    kinds: kindBits ? decodeScoreKinds(kindBits) : undefined,
+    score: kindBits ? decodeScore(kindBits) : undefined,
     moves: slot[RESULT_AT],
     isRated: (bits & RATED_BIT) !== 0,
   };
@@ -260,7 +259,7 @@ export function decodeProgress(
     const at = number * SLOT_BYTES;
     const slot = decodeSlot(bytes.subarray(at, at + SLOT_BYTES));
     if (Object.keys(slot.bests).length) result.bests[slug] = slot.bests;
-    if (slot.kinds) result.score[slug] = slot.kinds;
+    if (slot.score) result.score[slug] = slot.score;
     if (slot.moves) result.progress[slug] = slot.moves;
     if (slot.isRated) result.rated.push(slug);
   }
@@ -286,7 +285,7 @@ export function buildProgress(
     bests: {},
     rated: stored.rated,
   };
-  for (const { slug, level, moves, kinds } of stored.solves) {
+  for (const { slug, level, moves, score } of stored.solves) {
     const minMoves = minMovesBySlug.get(slug);
     if (minMoves === undefined) continue;
     const at = level ?? getLevel(minMoves);
@@ -294,12 +293,15 @@ export function buildProgress(
       slug,
       level: at,
       moves: Math.max(moves - getStartLength(minMoves, at), 1),
-      stars: kinds,
+      score,
     });
   }
   for (const slug of stored.flash) {
     if (!minMovesBySlug.has(slug) || slug in result.progress) continue;
-    result = { ...result, score: { ...result.score, [slug]: ["solve"] } };
+    result = {
+      ...result,
+      score: { ...result.score, [slug]: { stars: ["solve"], pioneer: false } },
+    };
   }
 
   return result;
@@ -310,7 +312,7 @@ export function isSolved(
   slug: string,
   { progress, score }: { progress: Progress; score: ScoreProgress },
 ) {
-  return slug in progress || (score[slug]?.length ?? 0) > 0;
+  return slug in progress || isScored(score[slug]);
 }
 
 /**

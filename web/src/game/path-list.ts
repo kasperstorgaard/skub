@@ -1,4 +1,4 @@
-import type { ScoreKind } from "@/game/score.ts";
+import type { Score } from "@/game/score.ts";
 
 /** Paths the list shows, and the players named under a path's claimer. */
 export const LISTED_PATHS = 6;
@@ -9,7 +9,7 @@ export type PathSolution = {
   id: string;
   playerId: string;
   name: string;
-  stars: ScoreKind[];
+  score: Score;
 };
 
 /** A path, how many players found it, and the first of them, earliest first. */
@@ -29,11 +29,11 @@ export type ListedPath<T> = {
   /** Players on the path past the ones named */
   more: number;
   /** The viewer found it but isn't named: "you" stands in with these stars, out of `more`. */
-  you: ScoreKind[] | null;
+  you: Score | null;
 };
 
 /** A path a player found, and the stars it earned them. */
-export type FoundPath = { canonicalKey: string; stars: ScoreKind[] };
+export type FoundPath = { canonicalKey: string; score: Score };
 
 export type PathViewer<T> = {
   id: string;
@@ -85,7 +85,7 @@ function listPath<T extends { playerId: string }>(
   const mine = viewer.found.find(
     (path) => path.canonicalKey === group.canonicalKey,
   );
-  const you = mine && !isNamed ? mine.stars : null;
+  const you = mine && !isNamed ? mine.score : null;
   return {
     canonicalKey: group.canonicalKey,
     moves: group.moves,

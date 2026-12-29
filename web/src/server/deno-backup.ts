@@ -6,8 +6,8 @@ import { getLevel, type Level } from "@/game/levels.ts";
 import {
   getImportedScore,
   mergeScores,
-  SCORE_KINDS,
-  type ScoreKind,
+  type Score,
+  type StarKind,
 } from "@/game/score.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
@@ -64,7 +64,7 @@ export function listRatings(feedback: ImportedFeedback[]) {
 export type ImportedScore = {
   playerId: string;
   slug: string;
-  kinds: ScoreKind[];
+  score: Score;
 };
 
 export type Backup = {
@@ -258,11 +258,12 @@ function readScores(
     if (!known.has(slug)) continue;
     const stored = value as string[];
     // The old app's Flash kind is one solve here.
-    const kinds = SCORE_KINDS.filter(
-      (kind) =>
-        stored.includes(kind) || (kind === "solve" && stored.includes("flash")),
-    );
-    scores.set(`${playerId}\n${slug}`, { playerId, slug, kinds });
+    const stars: StarKind[] = [];
+    if (stored.includes("solve") || stored.includes("flash"))
+      stars.push("solve");
+    if (stored.includes("perfect")) stars.push("perfect");
+    const score = { stars, pioneer: stored.includes("first") };
+    scores.set(`${playerId}\n${slug}`, { playerId, slug, score });
   }
 
   for (const [key, derived] of getSolveScores(solves, puzzles)) {
@@ -270,9 +271,9 @@ function readScores(
     scores.set(key, {
       playerId: derived.playerId,
       slug: derived.slug,
-      kinds: current
-        ? mergeScores(current.kinds, derived.kinds)
-        : derived.kinds,
+      score: current
+        ? mergeScores(current.score, derived.score)
+        : derived.score,
     });
   }
   return [...scores.values()];
@@ -288,16 +289,16 @@ function getSolveScores(
   for (const solve of solves) {
     const { playerId, slug, flash } = solve;
     if (playerId === null) continue;
-    const kinds = getImportedScore(
+    const score = getImportedScore(
       { minMoves: minMoves.get(slug) ?? 0 },
       { moves: solve.moves.length, isFirst: solve.isFirst, flash },
     );
     const key = `${playerId}\n${slug}`;
     const current = scores.get(key);
     if (!current || (current.isFlash && !flash)) {
-      scores.set(key, { playerId, slug, kinds, isFlash: flash });
+      scores.set(key, { playerId, slug, score, isFlash: flash });
     } else if (current.isFlash === flash) {
-      current.kinds = mergeScores(current.kinds, kinds);
+      current.score = mergeScores(current.score, score);
     }
   }
   return scores;
