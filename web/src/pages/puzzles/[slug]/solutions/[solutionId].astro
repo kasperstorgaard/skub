@@ -26,15 +26,11 @@ const puzzle = await getPlayablePuzzle(slug!);
 if (!puzzle) return new Response(null, { status: 404 });
 
 const { url } = Astro;
-// Flash is gone: a stored Flash solve lands on the list.
-const toList = () => Astro.redirect(`/puzzles/${slug}/solutions`, 303);
-
 const solution = await readWithRetry(
   () => puzzleStore(slug!),
   (stub) => stub.readSolution(solutionId!),
 );
 if (!solution) return new Response(null, { status: 404 });
-if (solution.flash) return toList();
 
 // A solve replays from its level's start.
 const level = solution.level ?? getLevel(puzzle.minMoves);

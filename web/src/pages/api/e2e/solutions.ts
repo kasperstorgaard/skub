@@ -46,7 +46,6 @@ export const POST: APIRoute = async ({ request }) => {
     playerId: body.userId,
     name: body.name,
     moves: [...getLevelStart(puzzle, body.level ?? null), ...body.moves],
-    flash: false,
     level: body.level ?? getLevel(puzzle.minMoves),
     at: Date.now(),
     puzzle,

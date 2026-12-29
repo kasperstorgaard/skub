@@ -69,7 +69,6 @@ if (Astro.request.method === "POST") {
     // Names are permanent: one typed again offline doesn't replace it
     name: profile.name ?? action.name,
     moves,
-    flash: false,
     level,
     at: Date.now(),
     puzzle,
