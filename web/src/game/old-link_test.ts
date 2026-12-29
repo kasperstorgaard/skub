@@ -94,19 +94,17 @@ test("a bare URL needs no redirect", () => {
   assertEquals(result, null);
 });
 
-test("an old Flash tab link to the solutions goes to the level's tab", () => {
+test("an old Flash link to the solutions goes to the page without its variant", () => {
   const result = getOldSolutionsHref(
     new URL("https://skub.app/puzzles/karla/solutions?variant=flash"),
-    "easy",
   );
 
-  assertEquals(result, "https://skub.app/puzzles/karla/solutions?level=easy");
+  assertEquals(result, "https://skub.app/puzzles/karla/solutions");
 });
 
-test("a solutions link without the Flash tab needs no redirect", () => {
+test("a solutions link without the Flash variant needs no redirect", () => {
   const result = getOldSolutionsHref(
     new URL("https://skub.app/puzzles/karla/solutions?level=hard"),
-    "easy",
   );
 
   assertEquals(result, null);

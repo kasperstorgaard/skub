@@ -32,15 +32,12 @@ export function toStarRank(score: Score): number {
   return getScoreRank(score) * 4;
 }
 
-/** The score's number of stars, as stored. */
+/** The score's number of stars. */
 export function toStarCount(score: Score): number {
   return score.stars.length;
 }
 
-/** A stored number of stars, and the pioneer flag, as a score. */
-export function fromStarCount(stars: number, pioneer: boolean): Score {
-  const kinds: Score["stars"] = [];
-  if (stars >= 1) kinds.push("solve");
-  if (stars >= 2) kinds.push("perfect");
-  return { stars: kinds, pioneer };
+/** A number of stars as a score's stars, without the pioneer flag. */
+export function fromStarCount(count: number): Score["stars"] {
+  return (["solve", "perfect"] as const).slice(0, count);
 }

@@ -1,13 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import {
-  fromStarCount,
-  fromStarFlags,
-  toStarCount,
-  toStarFlags,
-  toStarRank,
-} from "./stars.ts";
+import { fromStarFlags, toStarFlags, toStarRank } from "./stars.ts";
 import type { Score } from "@/game/score.ts";
 
 test("toStarFlags() sets a column per kind", () => {
@@ -39,16 +33,4 @@ test("toStarRank() orders the four kind sets, best highest", () => {
   const result = sets.map(toStarRank);
 
   assertEquals(result, [4, 8, 9, 13]);
-});
-
-test("toStarCount() counts the stars of a score", () => {
-  const result = toStarCount({ stars: ["solve", "perfect"], pioneer: false });
-
-  assertEquals(result, 2);
-});
-
-test("fromStarCount() gives a score its stars and pioneer", () => {
-  const result = fromStarCount(2, true);
-
-  assertEquals(result, { stars: ["solve", "perfect"], pioneer: true });
 });

@@ -322,7 +322,7 @@ export function readProgress(exec: Exec): StoredProgress {
       slug: row.slug,
       level: row.level,
       moves: row.moves,
-      score: fromStarCount(row.stars, row.pioneer === 1),
+      score: { stars: fromStarCount(row.stars), pioneer: row.pioneer === 1 },
     })),
     flash: flash.map((row) => row.slug),
     rated: rated.map((row) => row.slug),

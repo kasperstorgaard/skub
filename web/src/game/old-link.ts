@@ -2,7 +2,6 @@ import {
   getLevel,
   getOfferedFlashLevel,
   getOfferedLevels,
-  type Level,
 } from "@/game/levels.ts";
 import type { Puzzle } from "@/game/types.ts";
 import { getLevelParam, getResetHref, isFlashVariant } from "@/game/url.ts";
@@ -38,11 +37,10 @@ export function getOldLinkHref(
   return next.href;
 }
 
-/** Where an old Flash tab link to the solutions goes, or null when it isn't one. */
-export function getOldSolutionsHref(url: URL, level: Level): string | null {
+/** Where an old Flash link to the solutions goes: the page without its variant, or null when it isn't one. */
+export function getOldSolutionsHref(url: URL): string | null {
   if (!isFlashVariant(url.searchParams)) return null;
   const next = new URL(url);
   next.searchParams.delete("variant");
-  next.searchParams.set("level", level);
   return next.href;
 }

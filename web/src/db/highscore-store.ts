@@ -1,7 +1,7 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import {
-  fromStarFlags,
-  type StarColumns,
+  fromStarCount,
+  toStarCount,
   toStarFlags,
   toStarRank,
 } from "@/db/stars.ts";
@@ -23,16 +23,16 @@ const LEVEL_HEIGHT = LEVELS.map((level, i) => `WHEN '${level}' THEN ${i}`);
  * higher level on a tie. Mirrors `mergeWeeklyHighscore`.
  */
 function upsertTotals(where: string): string {
-  const { solve, perfect, first } = SCORE_POINTS;
-  return `INSERT INTO player (id, solve, perfect, first, flash, points)
-    SELECT player_id, SUM(solve), SUM(perfect), SUM(first), SUM(flash), SUM(points)
+  const { solve, first } = SCORE_POINTS;
+  return `INSERT INTO player (id, solve, perfect, first, points)
+    SELECT player_id, SUM(MIN(stars, 1)), SUM(MAX(stars - 1, 0)), SUM(pioneer), SUM(points)
     FROM (
       SELECT *, ROW_NUMBER() OVER (
         PARTITION BY player_id, slug ORDER BY points DESC, height DESC
       ) AS place
       FROM (
         SELECT *,
-          solve * ${solve} + perfect * ${perfect} + first * ${first} + flash * ${solve} AS points,
+          stars * ${solve} + pioneer * ${first} AS points,
           CASE level ${LEVEL_HEIGHT.join(" ")} END AS height
         FROM level_best ${where}
       )
@@ -43,7 +43,6 @@ function upsertTotals(where: string): string {
       solve = excluded.solve,
       perfect = excluded.perfect,
       first = excluded.first,
-      flash = excluded.flash,
       points = excluded.points`;
 }
 
@@ -134,6 +133,37 @@ export const highscoreMigrations: readonly Migration[] = [
     "DROP INDEX player_by_rank",
     "CREATE INDEX player_by_rank ON player (points DESC, first DESC, id DESC)",
   ],
+  // Each level's best counts its stars beside the pioneer flag; `solve`,
+  // `perfect`, `first` and `flash` stay, unread by the ranking. An old flash solve
+  // counts as a solve. Totals are recomputed from the stars, each puzzle at its
+  // most points, the higher level on a tie; written out, so later changes
+  // leave this step as it ran.
+  [
+    "ALTER TABLE level_best ADD COLUMN stars INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE level_best ADD COLUMN pioneer INTEGER NOT NULL DEFAULT 0",
+    "UPDATE level_best SET pioneer = first",
+    "UPDATE level_best SET stars = (CASE WHEN solve = 1 OR flash = 1 THEN 1 ELSE 0 END) + perfect",
+    "UPDATE player SET solve = 0, perfect = 0, first = 0, points = 0",
+    `INSERT INTO player (id, solve, perfect, first, points)
+     SELECT player_id, SUM(MIN(stars, 1)), SUM(MAX(stars - 1, 0)), SUM(pioneer), SUM(points)
+     FROM (
+       SELECT *, ROW_NUMBER() OVER (
+         PARTITION BY player_id, slug ORDER BY points DESC, height DESC
+       ) AS place
+       FROM (
+         SELECT *, (stars + pioneer) * 50 AS points,
+           CASE level WHEN 'easy' THEN 0 WHEN 'medium' THEN 1 WHEN 'hard' THEN 2 END AS height
+         FROM level_best
+       )
+     )
+     WHERE place = 1
+     GROUP BY player_id
+     ON CONFLICT (id) DO UPDATE SET
+       solve = excluded.solve,
+       perfect = excluded.perfect,
+       first = excluded.first,
+       points = excluded.points`,
+  ],
 ];
 
 /**
@@ -162,8 +192,8 @@ export type HighscoreSolve = {
  */
 export function projectSolve(exec: Exec, row: HighscoreSolve): void {
   const { playerId, slug, level, score } = row;
-  const [stored] = exec<StarColumns>(
-    `SELECT solve, perfect, first, flash FROM level_best
+  const [stored] = exec<{ stars: number; pioneer: number }>(
+    `SELECT stars, pioneer FROM level_best
      WHERE player_id = ? AND level = ? AND slug = ?`,
     playerId,
     level,
@@ -171,19 +201,23 @@ export function projectSolve(exec: Exec, row: HighscoreSolve): void {
   ).toArray();
 
   const merged = mergeScores(
-    stored ? fromStarFlags(stored) : emptyScore,
+    stored
+      ? { stars: fromStarCount(stored.stars), pioneer: stored.pioneer === 1 }
+      : emptyScore,
     score,
   );
   const flags = toStarFlags(merged);
   exec(
     `INSERT OR REPLACE INTO level_best
-       (player_id, level, slug, solve, perfect, first, flash, rank)
-     VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
+       (player_id, level, slug, solve, perfect, first, flash, stars, pioneer, rank)
+     VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
     playerId,
     level,
     slug,
     flags.solve,
     flags.perfect,
+    flags.first,
+    toStarCount(merged),
     flags.first,
     toStarRank(merged),
   ).toArray();
@@ -272,19 +306,18 @@ type TotalRow = {
   solve: number;
   perfect: number;
   first: number;
-  flash: number;
   points: number;
 };
 
 const SELECT_TOTALS =
-  "SELECT id, name, solve, perfect, first, flash, points FROM player";
+  "SELECT id, name, solve, perfect, first, points FROM player";
 
 function toRow(row: TotalRow): HighscoreRow {
-  const { solve, perfect, first, flash } = row;
+  const { solve, perfect, first } = row;
   return {
     playerId: row.id,
     name: row.name,
-    userScore: { ...emptyUserScore, solve: solve + flash, perfect, first },
+    userScore: { ...emptyUserScore, solve, perfect, first },
     points: row.points,
   };
 }
