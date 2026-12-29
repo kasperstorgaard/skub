@@ -10,13 +10,11 @@
   --size-7: 2rem;
   --size-8: 3rem;
   --size-10: 5rem;
-  --size-14: 20rem;
   --size-fluid-1: max(0.5rem, min(1vw, 1rem));
   --size-fluid-2: max(1rem, min(2vw, 1.5rem));
   --size-fluid-3: max(1.5rem, min(3vw, 2rem));
   --size-fluid-4: max(2rem, min(4vw, 3rem));
   --size-fluid-5: max(4rem, min(5vw, 5rem));
-  --size-fluid-7: max(7.5rem, min(10vw, 10rem));
   --size-content-1: 20ch;
   --size-content-2: 45ch;
   --size-content-3: 60ch;
@@ -46,7 +44,6 @@
   --font-lineheight-3: 1.5;
   --font-lineheight-4: 1.75;
   --font-lineheight-5: 2;
-  --font-size-00: 0.5rem;
   --font-size-0: 0.75rem;
   --font-size-1: 1rem;
   --font-size-2: 1.1rem;
@@ -104,17 +101,12 @@
   --ease-2: cubic-bezier(0.25, 0, 0.4, 1);
   --ease-3: cubic-bezier(0.25, 0, 0.3, 1);
   --ease-out-3: cubic-bezier(0, 0, 0.3, 1);
-  --ease-in-out-3: cubic-bezier(0.5, 0, 0.5, 1);
 
   /* Animations */
   --animation-fade-in: fade-in 0.5s var(--ease-3);
-  --animation-shake-z: shake-z 1s var(--ease-in-out-3);
-  --animation-spin: spin 2s linear infinite;
   --animation-blink: blink 1s var(--ease-out-3) infinite;
-  --animation-pulse: pulse 2s var(--ease-out-3) infinite;
 
   /* Layers */
-  --layer-1: 1;
   --layer-5: 5;
 
   /* Aspects */
@@ -172,31 +164,6 @@
 @keyframes fade-in {
   to {
     opacity: 1;
-  }
-}
-
-@keyframes pulse {
-  50% {
-    transform: scale(0.9);
-  }
-}
-
-@keyframes shake-z {
-  0%,
-  to {
-    transform: rotate(0deg);
-  }
-  20% {
-    transform: rotate(-2deg);
-  }
-  40% {
-    transform: rotate(2deg);
-  }
-  60% {
-    transform: rotate(-2deg);
-  }
-  80% {
-    transform: rotate(2deg);
   }
 }
 

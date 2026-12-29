@@ -36,40 +36,10 @@
     font-size: var(--font-size-3);
   }
 
-  .icon-btn {
-    display: inline-flex;
-    padding: calc(var(--size-fluid-1) - 6px);
-    aspect-ratio: 1 / 1;
-    align-items: center;
-    justify-content: center;
-    min-width: 48px;
-    min-height: 44px;
-
-    font-size: var(--font-size-fluid-1);
-    font-weight: var(--font-weight-semibold);
-    text-decoration: none;
-    line-height: 1;
-    color: var(--color-text-1);
-    border: var(--border-size-2) solid var(--color-link);
-    border-radius: var(--radius-2);
-    background-color: color-mix(in srgb, var(--color-link) 10%, transparent);
-  }
-
-  .icon-btn[data-size="lg"] {
-    padding: calc(var(--size-3) - 6px);
-    font-size: var(--text-5);
-  }
-
-  .icon-btn[data-size="sm"] {
-    padding: calc(var(--size-fluid-0) - 2px);
-    font-size: var(--text-3);
-  }
-
   .btn:is(:hover, :focus, [aria-current="true"]):not(
       [disabled],
       [aria-disabled]
-    ),
-  .icon-btn:is(:hover, :focus):not([disabled], [aria-disabled]) {
+    ) {
     cursor: pointer;
     color: var(--btn-active-text);
     background-color: var(--color-link);
@@ -101,35 +71,28 @@
     mask-image: linear-gradient(to right, transparent, #000, transparent);
   }
 
-  .btn:is([disabled], [aria-disabled]),
-  .icon-btn:is([disabled], [aria-disabled]) {
+  .btn:is([disabled], [aria-disabled]) {
     filter: opacity(0.4);
     cursor: not-allowed;
   }
 
-  .btn:active:not(:focus-visible),
-  .icon-btn:active:not(:focus-visible) {
+  .btn:active:not(:focus-visible) {
     position: relative;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .btn:focus,
-    .icon-btn:focus {
+    .btn:focus {
       transition: outline-offset 0.25s ease;
     }
-    .btn:focus:not(:active),
-    .icon-btn:focus:not(:active) {
+    .btn:focus:not(:active) {
       outline-offset: 5px;
     }
   }
 
-  /* Pearl ring, outside retro and high contrast. A masked ::before, so the
-     button stays see-through. */
-  :root:not(
-    [data-theme-section="retro"],
-    [data-theme-section="accessibility"]
-  ) {
-    :is(.btn, .icon-btn) {
+  /* Pearl ring, outside high contrast. A masked ::before, so the button
+     stays see-through. */
+  :root:not([data-theme-section="accessibility"]) {
+    .btn {
       position: relative;
       border: 3px solid transparent;
 
@@ -149,19 +112,12 @@
       }
 
       /* Solid mixes into the page colour, not transparency, so buttons look
-         the same on the page and on the darker sidebar */
+         the same on the page and on the darker sidebar. The doubled class
+         outranks the current-page fill above. */
       &.btn {
         background-color: color-mix(
           in srgb,
           var(--color-link) 12%,
-          var(--color-surface-1)
-        );
-      }
-
-      &.icon-btn {
-        background-color: color-mix(
-          in srgb,
-          var(--color-link) 10%,
           var(--color-surface-1)
         );
       }

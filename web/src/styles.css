@@ -20,55 +20,11 @@
 /* Tailwind v4 theme configuration */
 @theme {
   /* Colors - Open Props integration */
-  --color-gray-0: var(--gray-0);
-  --color-gray-1: var(--gray-1);
-  --color-gray-2: var(--gray-2);
-  --color-gray-3: var(--gray-3);
-  --color-gray-4: var(--gray-4);
-  --color-gray-5: var(--gray-5);
-  --color-gray-6: var(--gray-6);
-  --color-gray-7: var(--gray-7);
-  --color-gray-8: var(--gray-8);
-  --color-gray-9: var(--gray-9);
-  --color-gray-12: var(--gray-12);
-
-  --color-stone-0: var(--stone-0);
   --color-stone-7: var(--stone-7);
   --color-stone-9: var(--stone-9);
-
-  --color-red-2: var(--red-2);
-  --color-red-3: var(--red-3);
-  --color-red-6: var(--red-6);
-  --color-red-9: var(--red-9);
-
-  --color-pink-5: var(--pink-5);
-  --color-pink-7: var(--pink-7);
-
-  --color-purple-2: var(--purple-2);
-  --color-purple-3: var(--purple-3);
-  --color-purple-7: var(--purple-7);
-
   --color-violet-5: var(--violet-5);
-  --color-violet-6: var(--violet-6);
-
-  --color-indigo-2: var(--indigo-2);
-  --color-indigo-3: var(--indigo-3);
-  --color-indigo-7: var(--indigo-7);
-  --color-indigo-9: var(--indigo-9);
-
-  --color-blue-3: var(--blue-3);
-  --color-blue-4: var(--blue-4);
-  --color-blue-5: var(--blue-5);
-
-  --color-teal-3: var(--teal-3);
   --color-teal-4: var(--teal-4);
-
-  --color-green-1: var(--green-1);
-  --color-green-9: var(--green-9);
-
-  --color-yellow-3: var(--yellow-3);
   --color-yellow-7: var(--yellow-7);
-
   --color-orange-6: var(--orange-6);
 
   /* Theme colors */
@@ -82,7 +38,6 @@
   --color-text-3: var(--color-text-3);
   --color-brand: var(--color-brand);
   --color-link: var(--color-link);
-  --color-link-visited: var(--color-link);
   --color-ui-1: var(--color-ui-1);
   --color-ui-2: var(--color-ui-2);
   --color-ui-3: var(--color-ui-3);
@@ -94,9 +49,7 @@
 
   /* Animations */
   --animate-fade-in: var(--animation-fade-in);
-  --animate-spin: var(--animation-spin);
   --animate-blink: var(--animation-blink);
-  --animate-pulse: var(--animation-pulse);
   /* Slides in once the page has settled */
   --animate-slide-in-bottom: slide-in-bottom 700ms var(--ease-out-3) 500ms both;
   --animate-slide-in-left: slide-in-left 700ms var(--ease-out-3) 500ms both;
@@ -115,28 +68,6 @@
   --ease-2: var(--ease-2);
   --ease-3: var(--ease-3);
   --ease-out-3: var(--ease-out-3);
-  --ease-in-out-3: var(--ease-in-out-3);
-
-  /* Transition durations */
-  --duration-50: 50ms;
-  --duration-75: 75ms;
-  --duration-100: 100ms;
-  --duration-150: 150ms;
-  --duration-200: 200ms;
-  --duration-300: 300ms;
-  --duration-500: 500ms;
-  --duration-700: 700ms;
-  --duration-1000: 1000ms;
-
-  /* Animation/transition delays */
-  --delay-75: 75ms;
-  --delay-100: 100ms;
-  --delay-150: 150ms;
-  --delay-200: 200ms;
-  --delay-300: 300ms;
-  --delay-500: 500ms;
-  --delay-700: 700ms;
-  --delay-1000: 1000ms;
 
   /* Border radius */
   --radius-1: var(--radius-1);
@@ -153,18 +84,14 @@
   --spacing-4: var(--size-4);
   --spacing-5: var(--size-5);
   --spacing-7: var(--size-7);
-  --spacing-8: var(--size-8);
   --spacing-10: var(--size-10);
-  --spacing-14: var(--size-14);
   --spacing-fl-1: var(--size-fluid-1);
   --spacing-fl-2: var(--size-fluid-2);
   --spacing-fl-3: var(--size-fluid-3);
   --spacing-fl-4: var(--size-fluid-4);
   --spacing-fl-5: var(--size-fluid-5);
-  --spacing-fl-7: var(--size-fluid-7);
 
   /* Text size utilities (text-00, text-0, text-1, etc) */
-  --text-00: var(--font-size-00);
   --text-0: var(--font-size-0);
   --text-1: var(--font-size-1);
   --text-2: var(--font-size-2);
@@ -183,15 +110,11 @@
   /* Border Width */
   --border-width-1: var(--border-size-1);
   --border-width-2: var(--border-size-2);
-  --border-width-3: var(--border-size-3);
 
   /* Box Shadow */
   --shadow-3: var(--shadow-3);
   --shadow-4: var(--shadow-4);
   --shadow-6: var(--shadow-6);
-
-  /* Font Family */
-  --font-family-mono: var(--font-mono);
 
   /* Font Weight */
   --font-weight-3: var(--font-weight-3);
@@ -204,21 +127,13 @@
   --leading-flat: var(--font-lineheight-00);
   --leading-tight: var(--font-lineheight-1);
   --leading-snug: var(--font-lineheight-2);
-  --leading-normal: var(--font-lineheight-3);
   --leading-relaxed: var(--font-lineheight-4);
   --leading-loose: var(--font-lineheight-5);
 
   /* Width utilities (in addition to spacing values) */
   --width-full: 100%;
-  --width-content-1: var(--size-content-1);
-  --width-content-2: var(--size-content-2);
-  --width-content-3: var(--size-content-3);
-  --width-header-1: var(--size-header-1);
-  --width-header-2: var(--size-header-2);
-  --width-header-3: var(--size-header-3);
 
   /* Z-Index */
-  --z-index-1: var(--layer-1);
   --z-index-5: var(--layer-5);
 }
 
@@ -237,7 +152,6 @@
      light themes: surface-1 = lightest bg, surface-3 = most elevated (darkest) */
 :root {
   color-scheme: dark;
-  --hover-brightness: 1.4;
   --btn-active-text: var(--stone-0);
 
   --color-brand: var(--pink-7);
@@ -389,13 +303,10 @@
     font-weight: inherit;
   }
 
-  /* Grain over the surface, outside retro (own backdrops) and high contrast.
+  /* Grain over the surface, outside high contrast.
      Fixed layers on html, so body goes see-through. */
   @media screen {
-    :root:not(
-      [data-theme-section="retro"],
-      [data-theme-section="accessibility"]
-    ) {
+    :root:not([data-theme-section="accessibility"]) {
       body {
         background: transparent;
       }
@@ -548,32 +459,6 @@
   }
 }
 
-@layer components {
-  .callout {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--size-fluid-2) - 6px);
-
-    padding: var(--size-fluid-1) var(--size-fluid-2);
-    margin: 0;
-
-    background-color: var(--color-surface-2);
-    border-radius: var(--radius-2);
-    color: var(--color-text-2);
-    font-size: var(--text-fl-0);
-  }
-
-  .callout > i {
-    flex-shrink: 0;
-    font-size: var(--font-size-2);
-    line-height: var(--font-lineheight-3);
-  }
-
-  .callout > * {
-    margin: 0;
-  }
-}
-
 /*
   Newly available custom properties definition syntax,
   which allows us to transition values without javascript.
@@ -607,14 +492,6 @@
   line-height: var(--font-lineheight-0);
 }
 
-@utility type-tag {
-  font-size: var(--font-size-0);
-  font-weight: var(--font-weight-5);
-  line-height: var(--font-lineheight-00);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 @utility slashed {
   background-image: linear-gradient(
     to bottom right,
@@ -632,36 +509,11 @@
   }
 }
 
-@utility pulse-puck {
-  animation: var(--animation-pulse);
-}
-
-@utility jiggle {
-  animation: var(--animation-shake-z);
-  animation-iteration-count: infinite;
-  transform-origin: center;
-}
-
 @layer components {
   /* A replay's moves snap to their cell as each one starts, not slide */
   @media (prefers-reduced-motion: reduce) {
     .board {
       --replay-easing: step-start;
-    }
-  }
-
-  /* A star flying in from the top left in a straight line, fading in. Its
-     start and delay come as --fly-x / --fly-y / --fly-delay. */
-  @media (prefers-reduced-motion: no-preference) {
-    .star-fly {
-      animation: star-fly 800ms ease-out var(--fly-delay, 0ms) both;
-    }
-  }
-
-  @keyframes star-fly {
-    from {
-      opacity: 0;
-      transform: translate(var(--fly-x), var(--fly-y)) scale(0.6);
     }
   }
 

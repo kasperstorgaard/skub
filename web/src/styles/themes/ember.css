@@ -5,7 +5,6 @@
 
 :root[data-theme="ember"] {
   color-scheme: light;
-  --hover-brightness: 0.71;
   --btn-active-text: #ffffff;
   --color-surface-1: #ffffff;
   --color-surface-2: #faf6f1;

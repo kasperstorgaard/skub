@@ -5,7 +5,6 @@
 
 :root[data-theme="catppuccin"] {
   color-scheme: light;
-  --hover-brightness: 0.71;
   --btn-active-text: #eff1f5;
   --color-surface-1: #eff1f5;
   --color-surface-2: #e1e4ec;
