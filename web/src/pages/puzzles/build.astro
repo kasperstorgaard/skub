@@ -21,7 +21,7 @@ const record = await playerStore(id).getProfile();
 const puzzle = record?.draft ? parsePuzzle(record.draft, { validate: false }) : newPuzzleDraft(Date.now());
 ---
 
-<Layout title="Build a puzzle · Skub">
+<Layout aside="none" title="Build a puzzle · Skub">
   <Main className="lg:relative">
     <Header back={{ href: "/" }} />
 
