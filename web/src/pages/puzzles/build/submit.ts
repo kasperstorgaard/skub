@@ -9,6 +9,8 @@ import {
 } from "@/game/actions/submit.ts";
 import { parsePuzzle } from "@/game/parser.ts";
 import type { Puzzle } from "@/game/types.ts";
+import { track } from "@/server/analytics.ts";
+import { getPuzzleSubmittedProperties } from "@/server/sent-events.ts";
 
 const respond = (step: SubmitStep) =>
   new Response(null, {
@@ -29,8 +31,9 @@ export const POST: APIRoute = async ({ locals, request }) => {
   }
 
   const { name, replyTo } = getSubmitSender(profile, action);
+  let isNew: boolean;
   try {
-    await feedbackStore().sendSubmission({
+    ({ isNew } = await feedbackStore().sendSubmission({
       id: action.id,
       playerId,
       name,
@@ -41,12 +44,21 @@ export const POST: APIRoute = async ({ locals, request }) => {
       minMoves: puzzle.minMoves,
       markdown: action.markdown,
       at: Date.now(),
-    });
+    }));
   } catch (error) {
     console.error("Saving a submission failed", error);
     return respond("failed");
   }
 
+  if (isNew)
+    track(
+      request,
+      "puzzle_submitted",
+      getPuzzleSubmittedProperties(puzzle, {
+        replyTo,
+        message: action.message,
+      }),
+    );
   return respond("sent");
 };
 
