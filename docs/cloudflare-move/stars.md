@@ -50,8 +50,11 @@ it offers). Perfect is solving in the level's moves left.
   equal points the higher level counts (lead's call).
 - **The high score counts Stars and Pioneer,** in place of Solved, Perfect and
   Pioneer, from the levels that count, so a row adds up to its points. The
-  profile and home stats follow the same rule (lead's call). Ties break on most
-  pioneers, then most stars.
+  profile and home stats add up the cards instead: each puzzle's best stars, and
+  the puzzles you're a pioneer on. They can differ from your high score row,
+  where a puzzle's best stars and its pioneer come from two levels and one level
+  counts (lead's call: the progress cookie holds no stars per level). Ties break
+  on most pioneers, then most stars.
 
 **Pioneer** leaves the stars and gets its own icon.
 
@@ -86,11 +89,12 @@ it offers). Perfect is solving in the level's moves left.
 
 Rule 13 estimates, counting code reach as well as pages
 ([decision 64](decisions.md#64-width-is-the-larger-of-runtime-reach-and-code-reach));
-each PR runs the risk-score skill when it opens and splits by goal if it scores
-over 8. Items 4 and 7 run over budget, which Kasper has approved. Each PR
+each PR runs the risk-score skill, by an agent that didn't write it, before it
+opens, and splits by goal if it scores over 8. No item has leave to go over:
+Kasper turned down #603 at 32 (2026-12-29). Items 1 to 3 have landed. Each PR
 updates design.md and parity.md where it changes what they say; an assertion
 that differs from the Deno suite is a deliberate test difference. The PR that
-lands last, item 8 as listed, deletes the TODO item.
+lands last, item 16 as listed, deletes the TODO item.
 
 1. **One high score for every level.** `/highscore` has one list, weekly and
    all-time, and no level row; an old `?level=` link shows it. A puzzle counts
@@ -104,25 +108,46 @@ lands last, item 8 as listed, deletes the TODO item.
    pioneer solve is never dropped. About 8.
 3. **Pioneer takes a near-perfect path.** A new path earns it only within 1 move
    of perfect, on every level. It still shows as a star until item 4. About 4.
-4. **Pioneer has its own mark.** It is the `path` icon and no longer a star, old
-   pioneer stars included, and a solve without it no longer drops it from the
-   puzzle's result, nor from its own level's points: neither one with more stars
-   nor one on equal stars with fewer moves. The high score, profile and home
-   stats count Stars and Pioneer. The "Solved!" dialog's part is done (decision
-   91). A puzzle tops out at 2 stars until item 7. About 16, possibly 32: the
-   three stores, the cookie and the pages change, and splitting the storage from
-   the mark would leave halves. Over budget, approved by Kasper.
-5. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
-   after the celebration's stars land. About 4.
-6. **Easy below the top is one star.** About 4.
-7. **The top level gives three stars.** Perfect earns 3, within 1–2 moves 2,
-   otherwise 1; stars already stored keep their count. It replaces what a star
-   is in the score functions, the three stores, the cookie and the pages, and
-   has no smaller goal that stands on its own. About 16, possibly 32. Over
-   budget, approved by Kasper.
-8. **Kasper widens pioneer by hand.** The first X players on a path earn it,
-   with X read from the variable and passed into the PuzzleDO's claim, which
-   today allows one per path. About 8.
+4. **Pioneer is its own mark on cards and solutions.** The `path` icon beside
+   the stars instead of one of them, wherever `Stars` draws: the cards, the
+   calendar, the solutions list and the replay, old pioneer stars included.
+   "Solved!" already does this
+   ([decision 91](decisions.md#91-solved-shows-the-solve-just-made)). What is
+   stored stays as it is. A puzzle tops out at 2 stars until item 15.
+5. **A puzzle keeps your pioneer.** Whichever comes first, a better solve
+   without it or a pioneer solve that isn't better: the puzzle's result has the
+   best stars and the pioneer. Stars are compared without it. The progress
+   cookie, merging it, and its rebuild from the store, which brings back
+   pioneers already dropped.
+6. **The high score keeps your pioneer.** A level's points are its best stars
+   and its pioneer, from one solve or two, weekly and all-time. All-time holds
+   one solve per level, so it applies to solves from then on; nobody loses
+   points (lead's call).
+7. **The high score counts Stars and Pioneer.** In place of Solved, Perfect and
+   Pioneer. Ties break on most pioneers, then most stars.
+8. **The profile and home stats count Stars and Pioneer.** Lands close to item
+   7, so the two don't use different words for long.
+9. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
+   after the celebration's stars land.
+10. **Easy below the top is one star.**
+11. **Stars are a number in the code.** A solve's score is a number of stars,
+    whether it is a pioneer and whether it is an old Flash solve, whose star
+    keeps its look; today it is a list of kinds that can't say 3. The stores and
+    the cookie translate at their edges (`db/stars.ts`). Nothing visible
+    changes. The likeliest to need another split, as every page that draws stars
+    reads the list.
+12. **The puzzle store counts stars.** A solve is stored with its number of
+    stars beside its pioneer, where today it has a flag for solved and one for
+    perfect. Stored solves keep their count. Nothing visible changes. The old
+    columns stay, unread, until cleanup.
+13. **The player store counts stars.** The same for a player's own solves.
+14. **The high score store counts stars.** The same for each level's best.
+15. **The top level gives three stars.** Perfect earns 3, within 1–2 moves 2,
+    otherwise 1; stars already stored keep their count. By then it is the score
+    function and the cookie's star bits.
+16. **Kasper widens pioneer by hand.** The first X players on a path earn it,
+    with X read from the variable and passed into the PuzzleDO's claim, which
+    today allows one per path.
 
 The KV import ([levels.md](levels.md), item 8) maps old pioneer stars to the
 icon.
