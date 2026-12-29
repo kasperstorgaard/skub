@@ -1786,3 +1786,15 @@ design in [design.md](design.md).
 - **Why:** Kasper: "Flash is dead". Levels replaced it
   ([67](#67-levels-replace-flash-and-skill-before-the-switch)) and nothing
   reached the play path.
+
+## 93. Tracing is Cloudflare's built-in Workers tracing
+
+- **Date:** 2026-12-29
+- **Decision:** `web/` turns on Cloudflare's built-in Workers tracing
+  (`observability.traces`, default sampling) and reads traces in the Cloudflare
+  dashboard. There is no external backend and no `@opentelemetry/api`. Seven-day
+  retention is accepted. A custom span, if ever needed, uses `tracing` from
+  `cloudflare:workers`.
+- **Alternatives:** OTLP export to an external backend, never chosen.
+- **Why:** Kasper: Cloudflare has tracing built in. Handler, fetch, binding and
+  Durable Object calls get spans with no code.

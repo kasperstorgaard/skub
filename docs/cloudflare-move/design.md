@@ -20,7 +20,7 @@ PR may improve this design, as long as it keeps the rules.
 | Caching        | Shared store reads are not edge-cached. No page is prerendered. Early Hints. Prefetch.                                                                                                                                     |
 | Solver         | TypeScript, in the browser only, in a Web Worker started by the page                                                                                                                                                       |
 | Cron           | Cron Triggers: creates the next daily's PuzzleDO before release                                                                                                                                                            |
-| Observability  | OTLP export to an external backend. PostHog via `waitUntil`, `/ph` proxy.                                                                                                                                                  |
+| Observability  | Cloudflare's built-in Workers tracing, no external backend. PostHog via `waitUntil`, `/ph` proxy.                                                                                                                          |
 | Platform CLI   | `cf` with `cloudflare.config.ts` and `@cloudflare/vite-plugin` v2. No Wrangler.                                                                                                                                            |
 | Toolchain      | Bun (installs, scripts, `bun test`, Playwright), Node ≥ 22.18 for Astro, Vite 8, Oxlint + Oxfmt, TypeScript 7                                                                                                              |
 | Previews + e2e | One Worker Preview per branch, each with its own DO storage. `@playwright/test` against it.                                                                                                                                |
@@ -818,8 +818,12 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
 
 ## Observability
 
-- Tracing uses `@opentelemetry/api` in code, exported over OTLP (HTTP/JSON) to
-  an external backend (open); PostHog takes logs, not traces.
+- Tracing is Cloudflare's built-in Workers tracing
+  ([decision 93](decisions.md#93-tracing-is-cloudflares-built-in-workers-tracing)):
+  `observability.traces` on in the Worker config, viewed in the Cloudflare
+  dashboard, kept seven days. Handler, fetch, binding and Durable Object calls
+  get spans on their own. There is no `@opentelemetry/api` and no external
+  backend; a custom span would use `tracing` from `cloudflare:workers`.
 - Product analytics is server-side `posthog-node`, flushed with `ctx.waitUntil`;
   the `/ph` proxy stays.
 - Outbox health: a counter of stopped rows per object, plus projection lag.
@@ -862,7 +866,3 @@ from production builds: the production route list equals the public route list.
   [TODO.md](../../TODO.md). Moves never navigate, so there are no transitions
   per move. Nothing in the port should block them: keep stable element
   identities for the board and thumbnails.
-
-## Open
-
-- OTLP backend.
