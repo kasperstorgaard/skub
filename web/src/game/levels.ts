@@ -79,21 +79,12 @@ export function getMovesLabel({
   return level ? `Level: ${LEVEL_NAMES[level]}. ${text}` : text;
 }
 
-/** The levels of solves stored without one: the authored board's, for full and Flash ones alike. */
-export function getStoredLevels(puzzle: Pick<Puzzle, "minMoves">): {
-  full: Level;
-  flash: Level;
-} {
-  const full = getLevel(puzzle.minMoves);
-  return { full, flash: full };
-}
-
-/** The level a solve counts at: its own, else where one stored without it sits. */
+/** The level a solve counts at: its own, else the authored board's. */
 export function getSolveLevel(
-  solve: { level: Level | null; flash: boolean },
-  stored: { full: Level; flash: Level },
+  solve: { level: Level | null },
+  authored: Level,
 ): Level {
-  return solve.level ?? (solve.flash ? stored.flash : stored.full);
+  return solve.level ?? authored;
 }
 
 /** The solutions tab to show: the one asked for, else the highest the viewer has solved, else the top one. */

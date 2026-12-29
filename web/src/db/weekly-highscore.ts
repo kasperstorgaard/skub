@@ -5,7 +5,7 @@ import {
   mergeWeeklyHighscore,
   type WeeklyEntry,
 } from "@/game/weekly-highscore.ts";
-import { getAvailableEntries, levelsOf } from "@/server/puzzles.ts";
+import { authoredLevelOf, getAvailableEntries } from "@/server/puzzles.ts";
 
 /**
  * The week's ranking: the released dailies of the week `today` falls in,
@@ -27,7 +27,7 @@ export async function getWeeklyHighscore(
     entries.map(({ slug }) =>
       readWithRetry(
         () => puzzle(slug),
-        (stub) => stub.listBestSolves(levelsOf(slug)),
+        (stub) => stub.listBestSolves(authoredLevelOf(slug)),
       ),
     ),
   );
