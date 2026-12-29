@@ -303,3 +303,36 @@ test("readBackup() keeps an old star the solves don't produce", () => {
     { playerId: "u1", slug: "ada", kinds: ["solve", "perfect"] },
   ]);
 });
+
+test("readBackup() imports a Deno Flash solve as one ordinary star", () => {
+  const lines = [
+    {
+      key: ["solutions_by_puzzle", "ada", "01arz3ndektsv4rrffq69g5fav"],
+      value: {
+        id: "01arz3ndektsv4rrffq69g5fav",
+        puzzleSlug: "ada",
+        name: "Bo",
+        userId: "bo",
+        moves: [],
+        flash: true,
+      },
+    },
+  ];
+
+  const result = readBackup(lines, [{ slug: "ada", minMoves: 8 }]);
+
+  assertEquals(result.scores[0].kinds, ["solve"]);
+});
+
+test("readBackup() reads a Deno score of Flash as one solve", () => {
+  const lines = [
+    {
+      key: ["solution_score_by_user_puzzle", "bo", "ada"],
+      value: ["flash"],
+    },
+  ];
+
+  const result = readBackup(lines, [{ slug: "ada", minMoves: 8 }]);
+
+  assertEquals(result.scores[0].kinds, ["solve"]);
+});

@@ -11,7 +11,7 @@ test("verifyProgress() reads back the progress signProgress() signed", async () 
     score: {
       karla: ["solve" as const, "perfect" as const],
       heino: ["solve" as const, "first" as const],
-      felix: ["flash" as const],
+      felix: ["solve" as const],
     },
     bests: { karla: { easy: 3, hard: 4 }, heino: { easy: 6 } },
     rated: ["karla"],

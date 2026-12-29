@@ -60,14 +60,14 @@ export function DesktopCalendar({
         const bestForDay = bestMoves[entry.slug];
         // Kinds come stored per puzzle, not worked out from the moves.
         const kinds = score[entry.slug] ?? [];
-        // A Flash solve counts as solved, but sets no best.
+        // An old Flash solve counts as solved, but sets no best.
         const isSolved = bestForDay !== undefined || kinds.length > 0;
         const isOptimal = kinds.includes("perfect");
         const label =
           bestForDay !== undefined
             ? `${entry.name}, solved in ${bestForDay} moves${isOptimal ? " (optimal)" : ""}`
             : isSolved
-              ? `${entry.name}, solved from the Flash start`
+              ? `${entry.name}, solved`
               : `${entry.name}, unsolved`;
 
         return (

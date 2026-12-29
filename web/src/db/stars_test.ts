@@ -7,7 +7,7 @@ import type { ScoreKind } from "@/game/score.ts";
 test("toStarFlags() sets a column per kind", () => {
   const result = toStarFlags(["solve", "first"]);
 
-  assertEquals(result, { solve: 1, perfect: 0, first: 1, flash: 0 });
+  assertEquals(result, { solve: 1, perfect: 0, first: 1 });
 });
 
 test("fromStarFlags() gives the kinds back in display order", () => {
@@ -16,15 +16,14 @@ test("fromStarFlags() gives the kinds back in display order", () => {
   assertEquals(result, ["solve", "perfect", "first"]);
 });
 
-test("fromStarFlags() reads Flash alone", () => {
+test("fromStarFlags() reads a stored Flash star as one solve", () => {
   const result = fromStarFlags({ solve: 0, perfect: 0, first: 0, flash: 1 });
 
-  assertEquals(result, ["flash"]);
+  assertEquals(result, ["solve"]);
 });
 
-test("toStarRank() orders the five kind sets, best highest", () => {
+test("toStarRank() orders the four kind sets, best highest", () => {
   const sets: ScoreKind[][] = [
-    ["flash"],
     ["solve"],
     ["solve", "perfect"],
     ["solve", "first"],
@@ -33,5 +32,5 @@ test("toStarRank() orders the five kind sets, best highest", () => {
 
   const result = sets.map(toStarRank);
 
-  assertEquals(result, [2, 4, 8, 9, 13]);
+  assertEquals(result, [4, 8, 9, 13]);
 });

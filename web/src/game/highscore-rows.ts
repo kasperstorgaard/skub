@@ -45,13 +45,13 @@ export function placeAllTimeViewer(
 }
 
 /**
- * What a score is made of: its stars, Flash among them, and its pioneers. A
+ * What a score is made of: its stars and its pioneers. A
  * point is 50 for either, so a row adds up to its points.
  */
 export function getRowCounts(userScore: UserScore): {
   stars: number;
   pioneers: number;
 } {
-  const { solve, perfect, flash, first } = userScore;
-  return { stars: solve + perfect + flash, pioneers: first };
+  const { solve, perfect, first } = userScore;
+  return { stars: solve + perfect, pioneers: first };
 }

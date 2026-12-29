@@ -256,8 +256,11 @@ function readScores(
   )) {
     const [, playerId, slug] = key as string[];
     if (!known.has(slug)) continue;
-    const kinds = SCORE_KINDS.filter((kind) =>
-      (value as string[]).includes(kind),
+    const stored = value as string[];
+    // The old app's Flash kind is one solve here.
+    const kinds = SCORE_KINDS.filter(
+      (kind) =>
+        stored.includes(kind) || (kind === "solve" && stored.includes("flash")),
     );
     scores.set(`${playerId}\n${slug}`, { playerId, slug, kinds });
   }
