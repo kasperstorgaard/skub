@@ -8,7 +8,7 @@ import { readWithRetry } from "@/db/retry.ts";
 import { puzzle as puzzleStore } from "@/db/store.ts";
 import { resolveMoves } from "@/game/board.ts";
 import { getLevelStart } from "@/game/level-start.ts";
-import { getLevel, getOfferedFlashLevel, getOfferedLevels } from "@/game/levels.ts";
+import { getLevel } from "@/game/levels.ts";
 import {
   getReplayLandingHref,
   getReplayMoves,
@@ -25,38 +25,35 @@ const puzzle = await getPlayablePuzzle(slug!);
 // Unreleased puzzles 404, except in dev.
 if (!puzzle) return new Response(null, { status: 404 });
 
+const { url } = Astro;
+// Flash is gone: a stored Flash solve lands on the list.
+const toList = () => Astro.redirect(`/puzzles/${slug}/solutions`, 303);
+
 const solution = await readWithRetry(
   () => puzzleStore(slug!),
   (stub) => stub.readSolution(solutionId!),
 );
 if (!solution) return new Response(null, { status: 404 });
+if (solution.flash) return toList();
 
-const { url } = Astro;
-// A solve replays from the start it was played from: Flash's, or its level's.
-const flash = solution.flash && !!puzzle.flashStart;
+// A solve replays from its level's start.
 const level = solution.level ?? getLevel(puzzle.minMoves);
-const opening = flash ? puzzle.flashStart! : getLevelStart(puzzle, level);
+const opening = getLevelStart(puzzle, level);
 const replayMoves = getReplayMoves(solution.moves, opening);
 
-// A read redirect: the variant or level and the moves go into the URL.
+// A read redirect: the level and the moves go into the URL.
 const asked = getLevelParam(url.searchParams);
-if (!url.searchParams.has("moves") || (!flash && asked !== level)) {
+if (!url.searchParams.has("moves") || asked !== level) {
   return Astro.redirect(
-    getReplayLandingHref(url.href, { moves: replayMoves, flash, level }),
+    getReplayLandingHref(url.href, { moves: replayMoves, level }),
     303,
   );
 }
-
-// A Flash solve's list is the tab its board maps to.
-const listLevel = flash
-  ? getOfferedFlashLevel(getOfferedLevels(puzzle), { minMoves: puzzle.minMoves, flashStart: puzzle.flashStart! })
-  : level;
-
 ---
 
 <Layout title={`Solution by ${solution.name} · ${puzzle.name} · Skub`}>
   <Main>
-    <Header back={{ href: getSolutionsBackHref(slug!, listLevel) }} />
+    <Header back={{ href: getSolutionsBackHref(slug!, level) }} />
 
     <div class="flex items-end justify-between gap-fl-1 w-full flex-wrap">
       <h1 class="text-text-1">

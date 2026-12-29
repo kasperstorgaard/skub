@@ -191,22 +191,6 @@ test("buildPuzzle - carries the candidate's board, difficulty and move count", (
   );
 });
 
-test("buildPuzzle - leaves a short puzzle without a Flash start", () => {
-  const board = { walls: [], pieces: [], holes: [], portals: [] };
-
-  const result = buildPuzzle(
-    { difficulty: "easy", minMoves: 2, board },
-    {
-      number: 9,
-      name: "Erik",
-      slug: "erik",
-      createdAt: new Date("2026-12-23"),
-    },
-  );
-
-  assertEquals(result.flashStart, undefined);
-});
-
 test("buildPuzzle - cuts the easy start from a 9-move puzzle's solution", () => {
   const result = buildPuzzle(
     {

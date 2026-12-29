@@ -10,14 +10,13 @@ export const GET: APIRoute = async ({ params }) => {
   if (!puzzle) return new Response(null, { status: 404 });
 
   const { name, number, onboardingLevel, board, minMoves } = puzzle;
-  const { flashStart, mediumStart, easyStart } = puzzle;
+  const { mediumStart, easyStart } = puzzle;
   const file: PuzzleFile = {
     name,
     number,
     onboardingLevel,
     board,
     minMoves,
-    flashStart,
     mediumStart,
     easyStart,
     archiveHref: getPuzzleArchiveHref(puzzle),

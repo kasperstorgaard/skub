@@ -1,10 +1,5 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
-import {
-  fromStarFlags,
-  type StarColumns,
-  toStarFlags,
-  toStarRank,
-} from "@/db/stars.ts";
+import { toStarFlags, toStarRank } from "@/db/stars.ts";
 import type { FeedbackSource, Rating } from "@/game/feedback.ts";
 import { getStartLength, getLevel, type Level } from "@/game/levels.ts";
 import {
@@ -82,6 +77,13 @@ export const puzzleMigrations: readonly Migration[] = [
     "DROP INDEX solution_claimed_path",
     "CREATE INDEX solution_claims_by_path ON solution (level, path) WHERE claimed = 1",
   ],
+  // A solve's stars as a count beside its pioneer flag; the old columns stay, unread.
+  // A Flash row reads as one solve, plus perfect when it has it.
+  [
+    "ALTER TABLE solution ADD COLUMN stars INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE solution ADD COLUMN pioneer INTEGER NOT NULL DEFAULT 0",
+    "UPDATE solution SET stars = MAX(solve, flash) + perfect, pioneer = first",
+  ],
 ];
 
 /**
@@ -90,6 +92,14 @@ export const puzzleMigrations: readonly Migration[] = [
  */
 export function migratePuzzle(exec: Exec): void {
   migrate(exec, puzzleMigrations);
+}
+
+/** A row's star count beside its pioneer flag. */
+export type StarCount = { stars: number; pioneer: number };
+
+/** A stored row as a score. */
+export function fromStarRow(row: StarCount): Score {
+  return { stars: row.stars, pioneer: row.pioneer === 1 };
 }
 
 export type SolveInput = {
@@ -119,7 +129,7 @@ export type SolveResult = {
   score: Score;
 };
 
-type StoredSolution = { id: string; claimed: number } & StarColumns;
+type StoredSolution = { id: string; claimed: number } & StarCount;
 
 /**
  * Stores a solve, claims its path, and flags it for the outbox. Pure on
@@ -162,7 +172,7 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
     isNew: false,
     isNewPath: isRedelivery && stored.claimed === 1,
     score: isRedelivery
-      ? fromStarFlags(stored)
+      ? fromStarRow(stored)
       : getSolveScore(puzzle, input.level, {
           moves: played.length,
           isNewPath: false,
@@ -188,11 +198,12 @@ function insertSolution(
   const { level, path, claimed, score } = decided;
   const { id, playerId, name, moves, at, flash } = input;
   const flags = toStarFlags(score);
+  const stars = score.stars;
   return (
     exec(
       `INSERT INTO solution
-         (id, player_id, name, moves, move_count, level, path, solve, perfect, first, flash, rank, claimed, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         (id, player_id, name, moves, move_count, level, path, solve, perfect, first, flash, rank, claimed, created_at, stars, pioneer)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT DO NOTHING RETURNING id`,
       id,
       playerId,
@@ -208,6 +219,8 @@ function insertSolution(
       toStarRank(score),
       claimed ? 1 : 0,
       at,
+      stars,
+      score.pioneer ? 1 : 0,
     ).toArray().length > 0
   );
 }
@@ -307,7 +320,7 @@ function dropRepeat(
   exec(
     `DELETE FROM solution
      WHERE player_id = ? AND level = ? AND path = ? AND flash = 0
-       AND first = 0 AND claimed = 0
+       AND pioneer = 0 AND claimed = 0
        AND NOT EXISTS (SELECT 1 FROM solution WHERE id = ?)`,
     playerId,
     level,
@@ -364,7 +377,7 @@ function findSolution(
 ): StoredSolution {
   const { id, playerId, flash } = input;
   const [stored] = exec<StoredSolution>(
-    `SELECT id, claimed, solve, perfect, first, flash FROM solution
+    `SELECT id, claimed, stars, pioneer FROM solution
      WHERE id = ? OR (player_id = ? AND level IS ? AND path = ? AND flash = ?)
      ORDER BY id = ? DESC LIMIT 1`,
     id,
@@ -486,20 +499,20 @@ export function listBestSolves(
       claimed: number;
       rank: number;
       move_count: number;
-    } & StarColumns
+    } & StarCount
   >(
     `WITH leveled AS (
        SELECT *, COALESCE(level, CASE flash WHEN 1 THEN ? ELSE ? END) AS at_level
        FROM solution
      ), placed AS (
        SELECT *, ROW_NUMBER() OVER (
-         PARTITION BY player_id, at_level ORDER BY rank - 5 * first DESC, created_at, id
+         PARTITION BY player_id, at_level ORDER BY rank - 5 * pioneer DESC, created_at, id
        ) AS place,
-       MAX(first) OVER (PARTITION BY player_id, at_level) AS any_first
+       MAX(pioneer) OVER (PARTITION BY player_id, at_level) AS any_first
        FROM leveled
      )
-     SELECT player_id, name, at_level, solve, perfect, any_first AS first, flash,
-            claimed, rank + 5 * (any_first - first) AS rank, move_count
+     SELECT player_id, name, at_level, stars, any_first AS pioneer,
+            claimed, rank + 5 * (any_first - pioneer) AS rank, move_count
      FROM placed WHERE place = 1`,
     stored.flash,
     stored.full,
@@ -508,7 +521,7 @@ export function listBestSolves(
     playerId: row.player_id,
     name: row.name,
     level: row.at_level,
-    score: fromStarFlags(row),
+    score: fromStarRow(row),
     claimed: row.claimed === 1,
     rank: row.rank,
     moveCount: row.move_count,
@@ -522,16 +535,16 @@ type PathRow = {
   path: string;
   move_count: number;
   total: number;
-} & StarColumns;
+} & StarCount;
 
 function toPathSolution(
-  row: { id: string; player_id: string; name: string } & StarColumns,
+  row: { id: string; player_id: string; name: string } & StarCount,
 ): PathSolution {
   return {
     id: row.id,
     playerId: row.player_id,
     name: row.name,
-    score: fromStarFlags(row),
+    score: fromStarRow(row),
   };
 }
 
@@ -563,7 +576,7 @@ function listPathRows(
        WHERE ${predicate} AND (? IS NULL OR path = ?)
        GROUP BY path ORDER BY move_count, found_at, path LIMIT ?
      )
-     SELECT s.id, s.player_id, s.name, s.path, s.solve, s.perfect, s.first, s.flash,
+     SELECT s.id, s.player_id, s.name, s.path, s.stars, s.pioneer,
             g.move_count, g.total
      FROM grouped g
      JOIN solution s ON s.id IN (
@@ -605,14 +618,14 @@ export function readOwnPaths(
   exec: Exec,
   { playerId, ...board }: LevelBoard & { playerId: string },
 ): { found: FoundPath[]; latest: PathSummary<PathSolution> | null } {
-  const found = exec<{ path: string } & StarColumns>(
-    `SELECT path, solve, perfect, first, flash FROM solution
+  const found = exec<{ path: string } & StarCount>(
+    `SELECT path, stars, pioneer FROM solution
      WHERE player_id = ? AND ${levelPredicate(board.level, board.minMoves)}
      ORDER BY created_at, id`,
     playerId,
   )
     .toArray()
-    .map((row) => ({ canonicalKey: row.path, score: fromStarFlags(row) }));
+    .map((row) => ({ canonicalKey: row.path, score: fromStarRow(row) }));
   const [latest] = found.length
     ? listPathRows(exec, board, { path: found.at(-1)?.canonicalKey, paths: 1 })
     : [];
@@ -634,9 +647,9 @@ export function readOwnFlashPaths(
       name: string;
       path: string;
       move_count: number;
-    } & StarColumns
+    } & StarCount
   >(
-    `SELECT id, player_id, name, path, move_count, solve, perfect, first, flash
+    `SELECT id, player_id, name, path, move_count, stars, pioneer
      FROM solution WHERE player_id = ? AND flash = 1
      ORDER BY move_count, created_at, id`,
     playerId,
@@ -671,9 +684,10 @@ export function readSolution(exec: Exec, id: string): StoredSolve | undefined {
       name: string;
       moves: string;
       level: Level | null;
-    } & StarColumns
+      flash: number;
+    } & StarCount
   >(
-    `SELECT id, player_id, name, moves, level, solve, perfect, first, flash
+    `SELECT id, player_id, name, moves, level, stars, pioneer, flash
      FROM solution WHERE id = ?`,
     id,
   ).toArray();
@@ -685,6 +699,6 @@ export function readSolution(exec: Exec, id: string): StoredSolve | undefined {
     moves: decodeMoves(row.moves),
     flash: row.flash === 1,
     level: row.level,
-    score: fromStarFlags(row),
+    score: fromStarRow(row),
   };
 }
