@@ -2,9 +2,9 @@ import { assertEquals } from "@std/assert";
 import { Database } from "bun:sqlite";
 import { test } from "bun:test";
 
-import { listPlayers, migrateRegistry, register } from "./registry-store.ts";
+import { migrateRegistry, register } from "./registry-store.ts";
 
-test("a registered player is listed", () => {
+test("a registered player is stored", () => {
   const db = new Database(":memory:");
   migrateRegistry((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -16,14 +16,9 @@ test("a registered player is listed", () => {
     { playerId: "p1", at: 100 },
   );
 
-  const result = listPlayers(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { limit: 10 },
-  );
+  const result = db.query("SELECT id, legacy, created_at FROM player").all();
 
-  assertEquals(result, [{ playerId: "p1", legacy: false, at: 100, cursor: 1 }]);
+  assertEquals(result, [{ id: "p1", legacy: 0, created_at: 100 }]);
 });
 
 test("a redelivered registration changes nothing", () => {
@@ -44,47 +39,12 @@ test("a redelivered registration changes nothing", () => {
     { playerId: "p1", at: 200 },
   );
 
-  const result = listPlayers(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { limit: 10 },
-  );
+  const result = db.query("SELECT id, legacy, created_at FROM player").all();
 
-  assertEquals(result, [{ playerId: "p1", legacy: false, at: 100, cursor: 1 }]);
+  assertEquals(result, [{ id: "p1", legacy: 0, created_at: 100 }]);
 });
 
-test("the list pages in order across a cursor", () => {
-  const db = new Database(":memory:");
-  migrateRegistry((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  for (const [i, playerId] of ["p1", "p2", "p3"].entries()) {
-    register(
-      (sql, ...p) => ({
-        toArray: () => db.query<never, typeof p>(sql).all(...p),
-      }),
-      { playerId, at: i },
-    );
-  }
-  const [first] = listPlayers(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { limit: 1 },
-  );
-
-  const result = listPlayers(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { after: first.cursor, limit: 10 },
-  ).map((player) => player.playerId);
-
-  assertEquals(result, ["p2", "p3"]);
-});
-
-test("the legacy flag round-trips", () => {
+test("a legacy registration is flagged", () => {
   const db = new Database(":memory:");
   migrateRegistry((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -96,14 +56,9 @@ test("the legacy flag round-trips", () => {
     { playerId: "old", legacy: true, at: 100 },
   );
 
-  const [result] = listPlayers(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { limit: 10 },
-  );
+  const result = db.query("SELECT legacy FROM player").all();
 
-  assertEquals(result.legacy, true);
+  assertEquals(result, [{ legacy: 1 }]);
 });
 
 test("a later legacy registration upgrades a new one", () => {
@@ -124,14 +79,9 @@ test("a later legacy registration upgrades a new one", () => {
     { playerId: "p1", legacy: true, at: 200 },
   );
 
-  const result = listPlayers(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { limit: 10 },
-  );
+  const result = db.query("SELECT id, legacy, created_at FROM player").all();
 
-  assertEquals(result, [{ playerId: "p1", legacy: true, at: 100, cursor: 1 }]);
+  assertEquals(result, [{ id: "p1", legacy: 1, created_at: 100 }]);
 });
 
 test("a later new registration does not clear the legacy flag", () => {
@@ -152,12 +102,7 @@ test("a later new registration does not clear the legacy flag", () => {
     { playerId: "p1", at: 200 },
   );
 
-  const [result] = listPlayers(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { limit: 10 },
-  );
+  const result = db.query("SELECT legacy FROM player").all();
 
-  assertEquals(result.legacy, true);
+  assertEquals(result, [{ legacy: 1 }]);
 });

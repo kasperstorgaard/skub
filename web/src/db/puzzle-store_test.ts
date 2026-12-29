@@ -4,7 +4,6 @@ import { test } from "bun:test";
 
 import {
   importSolves,
-  latestRating,
   listBestSolves,
   listPathGroups,
   migratePuzzle,
@@ -536,99 +535,13 @@ test("a redelivered submission with a later time changes nothing", () => {
     }),
     { id: "f1", playerId: "p1", source: "panel", at: 3, difficulty: "hard" },
   );
-  const result = latestRating(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    "p1",
-  );
-
-  assertEquals(result, { difficulty: "easy" });
-});
-
-test("the latest rating wins on read", () => {
-  const db = new Database(":memory:");
-  migratePuzzle((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-
-  sendFeedback(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { id: "f1", playerId: "p1", source: "panel", at: 1, difficulty: "hard" },
-  );
-  sendFeedback(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { id: "f2", playerId: "p1", source: "panel", at: 2, difficulty: "easy" },
-  );
-  const result = latestRating(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    "p1",
-  );
-
-  assertEquals(result, { difficulty: "easy" });
-});
-
-test("a later liked-only rating clears difficulty", () => {
-  const db = new Database(":memory:");
-  migratePuzzle((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-
-  sendFeedback(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
-      id: "f1",
-      playerId: "p1",
-      source: "panel",
-      at: 1,
-      difficulty: "hard",
-      liked: false,
-    },
-  );
-  sendFeedback(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { id: "f2", playerId: "p1", source: "panel", at: 2, liked: true },
-  );
-  const result = latestRating(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    "p1",
-  );
-
-  assertEquals(result, { liked: true });
-});
-
-test("a message-only submission is not a rating", () => {
-  const db = new Database(":memory:");
-  migratePuzzle((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-
-  sendFeedback(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { id: "f1", playerId: "p1", source: "panel", at: 1, message: "Hi" },
-  );
-  const result = latestRating(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    "p1",
-  );
-
-  assertEquals(result, undefined);
+  const result = db
+    .query("SELECT id, difficulty, created_at FROM feedback ORDER BY id")
+    .all();
+  assertEquals(result, [
+    { id: "f1", difficulty: "hard", created_at: 1 },
+    { id: "f2", difficulty: "easy", created_at: 2 },
+  ]);
 });
 
 test("a player with several solves is listed once, with their best", () => {

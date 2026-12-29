@@ -1,6 +1,6 @@
 import { migrate, type Exec, type Migration } from "@/db/sql.ts";
 import { fromStarFlags, toStarFlags, toStarRank } from "@/db/stars.ts";
-import type { Difficulty, FeedbackSource, Rating } from "@/game/feedback.ts";
+import type { FeedbackSource, Rating } from "@/game/feedback.ts";
 import { getStartLength, getLevel, type Level } from "@/game/levels.ts";
 import {
   LISTED_PATHS,
@@ -464,21 +464,6 @@ export function checkFeedback(
         ).toArray().length === 0,
     )
     .map(({ playerId }) => playerId);
-}
-
-/** A player's latest rating: the newest submission that rated, whole. */
-export function latestRating(exec: Exec, playerId: string): Rating | undefined {
-  const [row] = exec<{ difficulty: Difficulty | null; liked: number | null }>(
-    `SELECT difficulty, liked FROM feedback
-     WHERE player_id = ? AND (difficulty IS NOT NULL OR liked IS NOT NULL)
-     ORDER BY created_at DESC, rowid DESC LIMIT 1`,
-    playerId,
-  ).toArray();
-  if (!row) return undefined;
-  return {
-    ...(row.difficulty !== null && { difficulty: row.difficulty }),
-    ...(row.liked !== null && { liked: row.liked === 1 }),
-  };
 }
 
 export type BestSolve = {

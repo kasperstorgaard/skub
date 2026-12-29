@@ -10,7 +10,6 @@ import {
   importPlayer,
   isProfileWrong,
   isRegistrationPending,
-  listSessions,
   migratePlayer,
   projectRated,
   projectSolve,
@@ -317,34 +316,6 @@ test("registration is pending after the first write", () => {
   }));
 
   assertEquals(result, true);
-});
-
-test("every session is listed in creation order", () => {
-  const db = new Database(":memory:");
-  migratePlayer((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  createSession(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { id: "a", sub: "auth0|1", at: 1 },
-  );
-  createSession(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { id: "b", sub: "auth0|1", at: 2 },
-  );
-
-  const result = listSessions((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-
-  assertEquals(
-    result.map((s) => s.id),
-    ["a", "b"],
-  );
 });
 
 test("an imported name replaces the one set here", () => {

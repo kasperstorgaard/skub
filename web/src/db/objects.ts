@@ -201,10 +201,6 @@ export class PuzzleDO extends StoreObject {
     return this.write((exec) => puzzle.sendFeedback(exec, input));
   }
 
-  latestRating(playerId: string) {
-    return this.read(undefined, (exec) => puzzle.latestRating(exec, playerId));
-  }
-
   listBestSolves(stored: { full: Level; flash: Level }) {
     return this.read([], (exec) => puzzle.listBestSolves(exec, stored));
   }
@@ -299,10 +295,6 @@ export class PlayerDO extends StoreObject {
 
   getSession(id: string): player.Session | null {
     return this.read(null, (exec) => player.getSession(exec, id));
-  }
-
-  listSessions(): player.Session[] {
-    return this.read([], player.listSessions);
   }
 
   deleteSession(id: string): void {
@@ -402,10 +394,6 @@ export class AuthDO extends StoreObject {
     return this.read(undefined, (exec) => auth.findSub(exec, sub));
   }
 
-  subsOf(playerId: string): string[] {
-    return this.read([], (exec) => auth.subsOf(exec, playerId));
-  }
-
   linkLegacySession(id: string, playerId: string): Promise<string> {
     return this.write((exec) => auth.linkLegacySession(exec, id, playerId));
   }
@@ -457,10 +445,6 @@ export class RegistryDO extends StoreObject {
 
   register(input: Parameters<typeof registry.register>[1]): Promise<void> {
     return this.write((exec) => registry.register(exec, input));
-  }
-
-  listPlayers(input: Parameters<typeof registry.listPlayers>[1]) {
-    return this.read([], (exec) => registry.listPlayers(exec, input));
   }
 }
 

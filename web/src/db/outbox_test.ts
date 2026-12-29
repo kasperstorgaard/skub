@@ -2,13 +2,7 @@ import { assertEquals } from "@std/assert";
 import { Database } from "bun:sqlite";
 import { test } from "bun:test";
 
-import {
-  drain,
-  outboxMigration,
-  restore,
-  revive,
-  countUndelivered,
-} from "./outbox.ts";
+import { drain, outboxMigration, revive, countUndelivered } from "./outbox.ts";
 
 test("a delivered row is no longer pending", async () => {
   const db = new Database(":memory:");
@@ -149,34 +143,6 @@ test("nothing pending means no next run", async () => {
   );
 
   assertEquals(result.nextAt, null);
-});
-
-test("a restored dead row is delivered again", async () => {
-  const db = new Database(":memory:");
-  db.run(
-    "CREATE TABLE rating (player_id TEXT PRIMARY KEY, difficulty TEXT, pending INTEGER NOT NULL DEFAULT 1)",
-  );
-  db.run(outboxMigration[0]);
-  db.run("INSERT INTO rating (player_id, difficulty) VALUES ('p1', 'easy')");
-  db.run("INSERT INTO outbox_attempt VALUES ('rating', 'p1', 3, 'down', 0, 1)");
-  restore(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    { table: "rating", key: "player_id" },
-  );
-  const result = await drain(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
-      sources: [{ table: "rating", key: "player_id" }],
-      deliver: async () => {},
-      now: 1000,
-    },
-  );
-
-  assertEquals(result.delivered, 1);
 });
 
 test("a row changed during delivery stays pending", async () => {

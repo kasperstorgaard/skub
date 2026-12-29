@@ -52,16 +52,6 @@ export function findSub(exec: Exec, sub: string): string | undefined {
   return row?.player_id;
 }
 
-/** Every sub mapped to a player. Pure on `exec`. */
-export function subsOf(exec: Exec, playerId: string): string[] {
-  return exec<{ sub: string }>(
-    "SELECT sub FROM sub WHERE player_id = ? ORDER BY sub",
-    playerId,
-  )
-    .toArray()
-    .map((row) => row.sub);
-}
-
 /** Maps a legacy session to a player once, never overwritten; returns the winning player id. Pure on `exec`. */
 export function linkLegacySession(
   exec: Exec,
