@@ -422,7 +422,7 @@ test("getPuzzleState: a solved board with no name asks for one", () => {
   assertEquals(result, { kind: "name" });
 });
 
-test("getPuzzleState: a solved board with a name offers to save", () => {
+test("getPuzzleState: a solved board marked saved offers no save", () => {
   const result = getPuzzleState(
     new URL("https://skub.app/puzzles/x?saved=1"),
     { name: "Ada" },
