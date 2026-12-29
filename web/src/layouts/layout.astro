@@ -44,7 +44,7 @@ const theme = resolveTheme(Astro.locals.player?.profile.theme);
 // Today's unsolved puzzles, for the service worker to keep; error pages have none.
 const unsolved = Astro.locals.daySet?.filter((slug) => !isSolved(slug, Astro.locals.player.progress));
 // PostHog: inline, not bundled (the service worker keeps every bundled file); pageviews on load only.
-const tracking = bare || offlineCopy ? null : getClientTracking(readEnv().posthogApiKey, getConsentCookie(Astro.request.headers));
+const tracking = bare || offlineCopy ? null : getClientTracking(readEnv().posthogApiKey, readEnv().appEnvironment, getConsentCookie(Astro.request.headers));
 const description = "Slide the puck to the target. Fewest moves wins.";
 ---
 
@@ -66,7 +66,7 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     </script>
     {
       tracking && (
-        <script is:inline define:vars={{ apiKey: tracking.apiKey, trackingId: tracking.trackingId }}>
+        <script is:inline define:vars={{ apiKey: tracking.apiKey, environment: tracking.environment, trackingId: tracking.trackingId }}>
           addEventListener("load", () => {
             const script = document.createElement("script");
             script.async = true;
@@ -78,6 +78,11 @@ const description = "Slide the puck to the target. Fewest moves wins.";
                 defaults: "2025-11-30",
                 capture_pageview: true,
                 cookieless_mode: "on_reject",
+                // Every event, the first pageview too, says where it came from
+                before_send: (event) => {
+                  if (event) event.properties.environment = environment;
+                  return event;
+                },
               });
               if (trackingId) {
                 posthog.identify(trackingId);
