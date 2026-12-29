@@ -1,6 +1,6 @@
 /**
  * What the browser's PostHog needs, or null when it must not load: no key
- * (previews, dev), or no answer to the banner yet.
+ * (dev), or no answer to the banner yet.
  * @param apiKey - the PostHog key, if the build has one
  * @param environment - the app environment, registered on every event so PostHog can filter previews
  * @param choice - the consent cookie: a tracking id, "declined", or undefined

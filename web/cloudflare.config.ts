@@ -43,8 +43,8 @@ export default defineConfig((ctx) => {
               RESEND_API_KEY: bindings.secret(),
               SUBMISSIONS_EMAIL: buildVar("SUBMISSIONS_EMAIL"),
             }),
-        // Optional: unset, no binding, and analytics is a no-op.
-        ...(!ctx.isPreview && process.env.POSTHOG_API_KEY
+        // Optional, in previews too (filtered by `environment` in PostHog): unset, no binding, and analytics is a no-op.
+        ...(process.env.POSTHOG_API_KEY
           ? { POSTHOG_API_KEY: bindings.text(process.env.POSTHOG_API_KEY) }
           : {}),
         // Optional, production only: unset, no binding, and one player claims a path.

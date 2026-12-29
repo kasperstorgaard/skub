@@ -7,7 +7,7 @@ export type ServerEnv = {
   e2eSecret: string | undefined;
   /** Set only while the old app's players are imported. */
   importSecret: string | undefined;
-  /** Set only in production, and only once the variable is: unset, analytics is a no-op. */
+  /** Set in previews and production, and only once the variable is: unset, analytics is a no-op. */
   posthogApiKey: string | undefined;
   /** How many players claim a path: the build variable when a positive integer, else 1. */
   pioneerPathLimit: number;
@@ -44,7 +44,7 @@ export function resolveAppEnvironment(raw: {
  * @param raw.cookieSigningKey - the `COOKIE_SIGNING_KEY` Worker secret
  * @param raw.e2eSecret - the `E2E_SECRET` Worker secret; dropped in production
  * @param raw.importSecret - the `IMPORT_SECRET` Worker secret, usually unset
- * @param raw.posthogApiKey - the `POSTHOG_API_KEY` build variable; dropped outside production
+ * @param raw.posthogApiKey - the `POSTHOG_API_KEY` build variable; dropped in development
  * @param raw.pioneerPathLimit - the `PIONEER_PATH_LIMIT` build variable; production only
  * @throws outside development when the secret is missing; it never falls back to the dev key
  */
@@ -79,10 +79,7 @@ export function resolveEnv(raw: {
     e2eSecret:
       appEnvironment === "preview" ? raw.e2eSecret || undefined : undefined,
     importSecret: raw.importSecret || undefined,
-    posthogApiKey:
-      appEnvironment === "production"
-        ? raw.posthogApiKey || undefined
-        : undefined,
+    posthogApiKey: raw.posthogApiKey || undefined,
     pioneerPathLimit:
       appEnvironment === "production"
         ? parsePathLimit(raw.pioneerPathLimit)

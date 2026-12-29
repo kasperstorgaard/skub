@@ -9,12 +9,12 @@ function sendInBackground(
   request: Request,
   send: (
     client: PostHog,
-    ctx: { distinctId: string; accepted: boolean },
+    ctx: { distinctId: string; accepted: boolean; environment: string },
   ) => Promise<void>,
   consent?: string,
 ): void {
   try {
-    const apiKey = readEnv().posthogApiKey;
+    const { posthogApiKey: apiKey, appEnvironment: environment } = readEnv();
     if (!apiKey) return;
 
     const choice = consent ?? getConsentCookie(request.headers);
@@ -25,6 +25,7 @@ function sendInBackground(
         await send(client, {
           distinctId: accepted ? choice : crypto.randomUUID(),
           accepted,
+          environment,
         });
       } catch {
         // Analytics never fails a request.
@@ -51,12 +52,13 @@ export function track(
 ): void {
   sendInBackground(
     request,
-    (client, { distinctId, accepted }) =>
+    (client, { distinctId, accepted, environment }) =>
       client.captureImmediate({
         distinctId,
         event,
         properties: {
           ...properties,
+          environment,
           $current_url: request.url,
           $process_person_profile: accepted,
         },
@@ -74,10 +76,11 @@ export function trackException(
   error: unknown,
   status: number,
 ): void {
-  sendInBackground(request, (client, { distinctId, accepted }) =>
+  sendInBackground(request, (client, { distinctId, accepted, environment }) =>
     client.captureExceptionImmediate(error, {
       distinctId,
       properties: {
+        environment,
         $current_url: request.url,
         status,
         $process_person_profile: accepted,
