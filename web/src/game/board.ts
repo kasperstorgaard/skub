@@ -533,6 +533,7 @@ export function getSlides(
  * @param src The starting position
  * @param board The board state
  * @returns The possible target positions of the piece
+ * @lintignore Grandfathered: only tests call it.
  */
 export function getTargets(src: Position, board: SlideBoard): Targets {
   const lookup: Targets = {};
@@ -578,6 +579,7 @@ export function getMoveSlide(move: Move, board: SlideBoard): Slide | undefined {
  * @param move
  * @param board
  * @returns true if valid, otherwise false
+ * @lintignore Grandfathered: only tests call it.
  */
 export function isValidMove(move: Move, board: SlideBoard) {
   return getMoveSlide(move, board) != null;

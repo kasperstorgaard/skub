@@ -28,6 +28,7 @@ export default [
   [".oxlintrc.json", "none"],
   [".oxfmtrc.json", "none"],
   ["bunfig.toml", "none"],
+  ["knip.json", "none"],
   [".gitignore", "none"],
 
   ["package.json", "full"],
