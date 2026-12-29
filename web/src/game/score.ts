@@ -103,6 +103,20 @@ export function getScoreRank(kinds: ScoreKind[]): number {
 }
 
 /**
+ * Two solves of one puzzle at one level as a result: the better stars, compared
+ * without pioneer, and the pioneer of either. Commutative.
+ */
+export function mergeScores(a: ScoreKind[], b: ScoreKind[]): ScoreKind[] {
+  const stars = (kinds: ScoreKind[]) =>
+    kinds.filter((kind) => kind !== "first");
+  const best = getScoreRank(stars(b)) > getScoreRank(stars(a)) ? b : a;
+  const isFirst = a.includes("first") || b.includes("first");
+  return SCORE_KINDS.filter((kind) =>
+    kind === "first" ? isFirst : best.includes(kind),
+  );
+}
+
+/**
  * Points per star: 150 at most per puzzle. Stars alone would make a week's
  * best 21; 1,050 reads like the high score it is.
  */
