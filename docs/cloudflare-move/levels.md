@@ -238,10 +238,9 @@ difference), and design.md and rollout.md where it changes what they say.
    **Then: a board URL always names its level,** the authored one included, so
    only links from before levels lack it. Landed.
 
-10. **Old links land on a level.** Puzzle URLs with moves and no level, or with
-    `?variant=flash`, 303 to their level; the og-image draws the URL's level.
-    web/ never had `?tab=flash`: its Flash tab moves with item 15. Landed.
-    About 4.
+10. **Old links land on a level.** Puzzle URLs with moves and no level 303 to
+    their level; the og-image draws the URL's level. web/ never had
+    `?tab=flash`: its Flash tab moves with item 15. Landed. About 4.
 11. **Pick a level before playing.** The picker sub-state on a bare URL, its
     dialog and Play going to `?level=` (a form POST since
     [decision 72](decisions.md#72-hard-mode-is-set-from-the-picker-and-the-profile)).
