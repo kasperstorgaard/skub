@@ -3126,3 +3126,37 @@ test("a solve with no region counts the claims of every region", () => {
 
   assertEquals(result.isNewPath, false);
 });
+
+test("a stored solve keeps its country and timezone", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      at: 1,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+      country: "DK",
+      timezone: "Europe/Copenhagen",
+    },
+  );
+
+  const result = db
+    .query("SELECT country, timezone FROM solution WHERE id = 's1'")
+    .get();
+
+  assertEquals(result, { country: "DK", timezone: "Europe/Copenhagen" });
+});
