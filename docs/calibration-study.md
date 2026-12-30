@@ -201,29 +201,39 @@ The planning-depth test waits for the example check.
   point, how many moves the alternatives still look as good before they fail.
   Closer to what a player experiences, much more expensive.
 
-**Examples Kasper named (2026-12-30).** Span is the largest stopper span on a
-route, counted to the setup's first payoff.
+**Examples Kasper named (2026-12-30),** with two readings of planning depth,
+stoppers only, largest value on each optimal route:
 
-| Board    | His words                               | Optimal solutions | Span per route | A piece stops another, then moves on |
-| -------- | --------------------------------------- | ----------------- | -------------- | ------------------------------------ |
-| vera     | diverse (it has 4 optimal), pretty good | 4                 | 1, 1, 1, 1     | the puck, on both interesting routes |
-| dagmar   | interesting but borderline too easy     | 5                 | 1, 1, 1, 1, 1  | on one route                         |
-| preben   | ok, but a bit easy                      | 4, samey          | 1, 1, 1, 1     | on two routes                        |
-| birgit   | nice, but very repeated in solution     | 7, repeated       | all 1          | no                                   |
-| camilla  | (tags) 2 interesting, 2 boring          | 4                 | 5, 5 and 1, 2  |                                      |
-| torstein | anchor, top                             | 1                 | 4              | yes                                  |
-| erik     | anchor, easy                            | 2                 | 1, 1           | no                                   |
-| kim      | anchor, floor                           | 2                 | 3, 3           |                                      |
+- **Span:** from the move that puts the stopper in place to its first payoff.
+- **Trip:** from the first move of that piece's run to the same payoff, so a
+  blocker that takes five moves to get into place counts five.
 
+| Board    | His words                               | Optimal solutions | Span per route      | Trip per route      |
+| -------- | --------------------------------------- | ----------------- | ------------------- | ------------------- |
+| carsten  | great                                   | 3                 | 1, 1, 1             | 3, 2, 5             |
+| vera     | diverse (it has 4 optimal), pretty good | 4                 | 1, 1, 1, 1          | 4, 5, 5, 4          |
+| birgit   | nice, but very repeated in solution     | 7, repeated       | 1, 2, 1, 1, 1, 1, 1 | 2, 2, 2, 3, 6, 6, 6 |
+| dagmar   | interesting but borderline too easy     | 5                 | 1, 1, 1, 1, 1       | 1, 1, 1, 1, 2       |
+| preben   | ok, but a bit easy                      | 4, samey          | 1, 1, 1, 1          | 2, 3, 2, 3          |
+| camilla  | (tags) 2 interesting, 2 boring          | 4                 | 5, 5 and 1, 2       | 6, 5 and 4, 4       |
+| torstein | anchor, top                             | 1                 | 4                   | 5                   |
+| erik     | anchor, easy                            | 2                 | 1, 1                | 3, 3                |
+| kim      | anchor, floor                           | 2                 | 3, 3                | 5, 6                |
+
+- **Span misses carsten and vera:** 1 on every route of a board he calls great
+  and one he calls pretty good. What those routes have is a blocker making a
+  long trip to where it is needed, with nothing in between once it arrives.
+- **Trip fits his words on eight of the nine** by a board's longest: 5 or 6 on
+  carsten, vera, camilla, torstein and birgit, 2 or 3 on dagmar, preben and
+  erik. Trip is the reading to test; span is reported beside it.
+- **Kim fits neither:** trip 5 and 6 on the board he rates lowest, though for
+  wasted space, not for being hard.
 - **Span is counted to the first payoff.** On preben a blocker is placed to stop
   the puck on the next move and happens to stop another blocker five moves
-  later. Counting that second use gives a span of 4 on a board he calls a bit
-  easy. A setup that pays off at once is not a commitment.
-- The three boards he calls easy or a bit easy all come out at 1. Kim is the one
-  that doesn't fit: span 3 on a board he rates lowest, though for wasted space,
-  not for being hard.
-- Vera, dagmar and preben were read before the reading of payoff was fixed, so
-  they are examples the definition was shaped on, not evidence for it.
+  later; counting that second use would give a span of 4 on a board he calls a
+  bit easy.
+- All of these boards were read before the definition was fixed, so they are
+  examples it was shaped on, not evidence for it.
 
 ### 2. Route-tag test (go/no-go)
 
@@ -419,10 +429,8 @@ puzzle effectively shorter, because a forced opening isn't a decision.
 
 - The example board for planning depth, and whether its numbers match (step 1).
 - Whether moving a piece out of the way is a payoff, or only putting a stopper
-  in place (step 1). On camilla it decides the result: with stoppers only the
-  largest span is 5 and 5 on the interesting routes and 1 and 2 on the boring
-  ones; with clearing counted it is 6 and 5 against 4 and 4. Kim comes out at 3
-  either way, against the prediction of a short span.
+  in place (step 1). The examples lean to stoppers only: with clearing counted,
+  camilla's boring routes and dagmar stop looking easy.
 - Whether an untagged route sits above or below a boring one, and whether
   untagged always means seen (step 2).
 - Go/no-go per measure after step 2, and what to do with the boards it gets
