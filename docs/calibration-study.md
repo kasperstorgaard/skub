@@ -318,6 +318,16 @@ from A6 or from H6.
   (dylan's two optimal routes, dylan's +1 detour, candidate-20-m's +1 route) and
   on the anchors. **His judgement and the labels pick the grouping, not the
   boring/interesting test.**
+- **Two boards where the 66% grouping disagrees with Kasper, in opposite
+  directions.** Malene: he sees about 4 routes, the grouping 7 (it splits too
+  much). Vera (candidate-39-d): he calls it diverse because it has 4 optimal
+  solutions, the grouping sees 2 (it folds too much). On vera, routes 1 and 4
+  differ only in where the F2 blocker steps aside, and route 3 shares its last
+  five moves with route 2. A grouping has to get both boards right.
+- **Vera's tags follow the mid-move block, not span.** In both interesting
+  routes the puck is parked at A3, stops the blocker and moves on. Both untagged
+  routes use the F2 blocker stepping out and back. Largest span is 1 on the
+  interesting and unique route under either reading of payoff.
 - Fallback if the key fails: connected groups in the overlap graph, where every
   pair in a group is over the threshold, so overlap can't chain.
 - Rerun step 2 once with the chosen grouping.
