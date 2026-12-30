@@ -16,17 +16,20 @@ type StarsProps = {
   /** Nothing earned renders nothing. */
   score: Score;
   className?: string;
+  /** The pioneer mark right of the stars (solutions list only). */
+  markLast?: boolean;
   /** Draws the stars in, rightmost first (celebration only). */
   draw?: boolean;
 };
 
 /**
- * The pioneer mark, then earned stars in the theme's puck colour, stacked with
- * an overlap, each over the one to its right. Drawn right to left, so each star after the rightmost
- * cuts a gap out of the one behind in `--star-knockout`, which the container
- * sets to its own background; the page surface otherwise.
+ * The pioneer mark (before the stars, or after with `markLast`) and the earned
+ * stars in the theme's puck colour, stacked with an overlap, each over the one
+ * to its right. Drawn right to left, so each star after the rightmost cuts a gap
+ * out of the one behind in `--star-knockout`, which the container sets to its
+ * own background; the page surface otherwise.
  */
-export function Stars({ score, className, draw }: StarsProps) {
+export function Stars({ score, className, markLast, draw }: StarsProps) {
   if (!isScored(score)) return null;
   const count = Math.min(score.stars, 3);
   const label = [
@@ -45,7 +48,12 @@ export function Stars({ score, className, draw }: StarsProps) {
       )}
     >
       {/* Pioneer is its own mark, never one of the stars. */}
-      {score.pioneer && <Icon icon={Path} className="text-ui-1" />}
+      {score.pioneer && (
+        <Icon
+          icon={Path}
+          className={clsx("text-ui-1", markLast && "order-last")}
+        />
+      )}
       {/* Right to left in the DOM, laid out reversed, so the left star is on top. */}
       <span className="inline-flex flex-row-reverse justify-end items-center">
         {Array.from({ length: count }, (_, i) => (

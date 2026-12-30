@@ -82,8 +82,8 @@ function PathItem({ path, viewerId, slug }: PathItemProps) {
             isViewer={claimer.playerId === viewerId}
             className="text-4 font-medium"
           />
+          <Stars score={claimer.score} markLast className="shrink-0 text-2" />
           <RegionName score={claimer.score} region={claimer.region} />
-          <Stars score={claimer.score} className="shrink-0 text-2" />
         </span>
 
         {(others.length > 0 || you) && (
@@ -111,7 +111,7 @@ type FollowersProps = Pick<ListedPath<PathSolution>, "others" | "you"> & {
 /** The players who found a path after its claimer, one a line with their stars. */
 function Followers({ others, you, viewerId }: FollowersProps) {
   return (
-    <ul className="m-0 p-0 list-none text-1 text-text-3">
+    <ul className="min-w-0 m-0 p-0 list-none text-1 text-text-3">
       {others.map((solution) => (
         <li key={solution.id} className="flex items-center gap-2 p-0">
           <Name
@@ -119,29 +119,32 @@ function Followers({ others, you, viewerId }: FollowersProps) {
             isViewer={solution.playerId === viewerId}
             muted
           />
+          <Stars score={solution.score} markLast className="shrink-0" />
           <RegionName score={solution.score} region={solution.region} />
-          <Stars score={solution.score} className="shrink-0" />
         </li>
       ))}
       {you && (
         <li className="flex items-center gap-2 p-0">
           <span className="text-brand">you</span>
+          <Stars score={you.score} markLast className="shrink-0" />
           <RegionName score={you.score} region={you.region} />
-          <Stars score={you.score} className="shrink-0" />
         </li>
       )}
     </ul>
   );
 }
 
-/** A Pathfinder's region, left of its mark; outside `Stars`, so it is read out. */
+/** A Pathfinder's region, right of its mark; screen readers get what the word covers. */
 function RegionName({ score, region }: { score: Score; region?: Region }) {
   if (!score.pioneer || !region) return null;
   const { word, covers } = REGION_WORDS[region];
   return (
-    <span className="text-1 text-text-3" title={covers}>
-      {word}
-    </span>
+    <>
+      <span className="text-1 text-text-3" title={covers} aria-hidden="true">
+        {word}
+      </span>
+      <span className="sr-only">{covers}</span>
+    </>
   );
 }
 
