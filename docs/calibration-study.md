@@ -33,6 +33,7 @@ Run from `web/`. Outputs go to `web/scoring/study/` (gitignored).
 | `features.ts --feature=filler\|filler-v1\|openings`                         | per-board feature tables and top/bottom 4              |
 | `viz-steps.ts --metric=moves\|solutions --budget=remaining\|total\|compare` | waveform PNG, one track per board (`--rows`, `--refs`) |
 | `detours.ts`                                                                | distinct routes vs detours by length, overlap examples |
+| `route-tags-report.ts`                                                      | the route-tag test: every comparison, per measure      |
 
 The base pieces are `stop-events.ts` (what stops each move), `pool.ts` and
 `solve-worker.ts` (the compare-batch pool, with cached solves), `canonical.ts`
@@ -129,9 +130,10 @@ Two pieces need no decision and don't touch each other:
 - **The dependency graph** with payoff span and chain depth, and a script that
   prints both per move for any board's routes. This is what Kasper reads for the
   example check in step 1; it picks no reduction.
-- **The route-tag harness** (`route-tags.ts`, step 2): load the tagged boards,
-  sort routes into interesting-only, boring-only, mixed and untagged, run the
-  sign test, and reproduce the three baselines.
+- **The route-tag harness** (step 2), built: `route-tags.ts` sorts routes into
+  kinds and runs the sign test, and `bun scripts/study/route-tags-report.ts`
+  prints every comparison for each measure in its `MEASURES` list. A new measure
+  is one entry there.
 
 Sameness and richness along a route come next, on top of the harness. The
 planning-depth test itself waits for the example check.
@@ -222,8 +224,12 @@ interesting, mixed, untagged. Where boring sits against untagged is open.
 
   Interesting against untagged is the large one and should hold clearly. The two
   smallest are reported, not tested. There are 491 untagged optimal routes on
-  tagged boards; 26 of those boards have 8 or more optimal routes, where an
-  untagged route may be one nobody looked at, so report them apart.
+  tagged boards. 15 of the 111 boards have 8 or more optimal routes, where an
+  untagged route may be one nobody looked at, so they are reported apart.
+
+  No stored value holds on interesting against untagged: `deception` 38 right
+  and 33 wrong, `coverage` 40 and 40, the composite 33 and 72. With this many
+  ties, read right against wrong, not p.
 - Exploratory: a mixed route's per-step values should spread wider than a clear
   route's. The tags don't say which part is which, so this can't be tested step
   by step.
