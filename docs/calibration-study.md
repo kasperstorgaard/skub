@@ -1,13 +1,15 @@
 # Calibration study: handoff
 
-Branch `study/compare-picks`, last updated 2026-12-29. No PR. `CALIBRATION` and
+Branch `study/compare-picks`, last updated 2026-12-30. No PR. `CALIBRATION` and
 `compositeScore` are unchanged and stay that way until Kasper says otherwise.
 
 ## Where it stands
 
+- **Next:** the plan below, planning only so far; nothing of it is built.
+  Step 1 waits on Kasper naming an example board for planning depth.
 - **Branch:** `main` is merged in (at `82fbfc7`); the study code sits on top.
-- **Picks:** b001 is judged (31 lines, one same-family pair: lilli-e vs
-  lilli-d). b002 is queued, 30 pairs, none same-family, not picked yet.
+- **Picks:** b001 is judged (31 lines: 30 pairs, 10 ties, about 20 decisive;
+  one same-family pair: lilli-e vs lilli-d). b002 is queued, 30 pairs, none same-family, not picked yet.
 - **Pairing:** from b003, batches never pair two edits of one board, including
   a shipped puzzle and the edits of the candidate it was promoted from
   (`lineage` in `deno/scripts/study/pairs.ts`).
