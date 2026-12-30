@@ -12,7 +12,11 @@ mark: West (the Americas), Central (Europe, the Middle East and Africa) or East
 (Asia and the Pacific), spelled out on hover. A solve with none shows the mark
 alone.
 
+A row there reads name, stars, mark, region word, so the word follows what it
+qualifies. Screen readers get what the word covers in place of the word.
+
 ## Non-goals
 
-No change to the mark or its label, and no region on the replay, celebration,
-cards, stats line or high score. No icons, legend or filter.
+The mark's icon and label are unchanged, and everywhere else it stays left of
+the stars. No region on the replay, celebration, cards, stats line or high
+score. No icons, legend or filter.
