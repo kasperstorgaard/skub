@@ -1,7 +1,8 @@
 // oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 /**
- * Richness and sameness for every stored route on the tagged boards, written to
- * `scoring/study/along-routes.json`. Positions are cached, so reruns resume.
+ * Richness, sameness and the moves that matter for every stored route on the
+ * tagged boards, written to `scoring/study/along-routes.json` and
+ * `moves-that-matter.json`. Positions are cached, so reruns resume.
  *
  *   bun scripts/study/along-route-run.ts [--main] [--anchors] [--workers=8]
  */
@@ -18,19 +19,28 @@ import { join } from "node:path";
 
 import { encodeBoard, resolveMoves } from "../../src/game/board.ts";
 import { type Candidate, parseCandidate } from "../../src/game/candidates.ts";
-import { decodeMoves } from "../../src/game/strings.ts";
+import { decodeMoves, encodeMove } from "../../src/game/strings.ts";
 import type { Board, Move } from "../../src/game/types.ts";
 import { CORPUS_ROOT, flag } from "../lib/solve-boards.ts";
-import { routeMeasures, type Step, stepCounts } from "./along-route.ts";
+import {
+  firstMoveCounts,
+  openingMoves,
+  routeMeasures,
+  type Step,
+  stepCounts,
+} from "./along-route.ts";
 import { countSolutions } from "./canonical.ts";
+import { dependencyGraph } from "./dependency.ts";
 import { measureGrowth, slotsOf } from "./growth.ts";
 import { distinct, moveKeys } from "./overlap.ts";
 import { STUDY_DIR } from "./pool.ts";
 import { routeKind } from "./route-tags.ts";
+import { legalMoves } from "./stop-events.ts";
 
 const CACHE_DIR = join(STUDY_DIR, "positions");
 export const RESULTS = join(STUDY_DIR, "along-routes.json");
-const CACHE_VERSION = 2;
+const MATTER_RESULTS = join(STUDY_DIR, "moves-that-matter.json");
+const CACHE_VERSION = 3;
 const EXTRA = 3;
 const LIMITS = { nodes: 3_000_000, cap: 10_000 };
 // The distance graph; a board that fills it is reported apart, as a lower bound.
@@ -41,6 +51,12 @@ const ANCHORS = ["torstein", "malene", "erik", "kim"];
 
 type Position = {
   step: Step;
+  /** Distinct first moves within +0 to +3. */
+  matter: number[];
+  /** Distinct legal moves at the position. */
+  legal: number;
+  /** First moves that aren't legal there; expected to be 0. */
+  strays: number;
   /** Moves to the goal by the distance function. */
   distance: number;
   /** The search stopped before completing the last length. */
@@ -81,8 +97,11 @@ const cachePath = (state: Board, remaining: number) => {
 const readPosition = (path: string): Position =>
   JSON.parse(readFileSync(path, "utf8"));
 
+// A move is its from and to cells.
+const moveKey = ([from, to]: Move) => encodeMove([from, to]);
+
 /** The routes that replay, and the positions each one passes through. */
-function positionsOf(puzzle: Candidate, anchor: boolean) {
+function positionsOf(puzzle: Candidate) {
   const routes = (puzzle.scoring?.solutions ?? []).map(({ moves }) => ({
     name: moves,
     moves: decodeMoves(moves),
@@ -94,12 +113,7 @@ function positionsOf(puzzle: Candidate, anchor: boolean) {
     routes: good.map(({ name, moves }) => ({
       name,
       moves,
-      steps: moves.flatMap((_, k) => {
-        if (k === 0 && !anchor) return [];
-        const state = resolveMoves(puzzle.board, moves.slice(0, k));
-        const remaining = moves.length - k;
-        return [{ k, state, remaining, path: cachePath(state, remaining) }];
-      }),
+      steps: stepsOf(puzzle.board, moves),
     })),
   };
 }
@@ -128,28 +142,38 @@ function solvePosition(
     direct.map((moves, i) => ({ length: moves.length, route: routes[i] })),
     remaining,
   );
+  const opened = direct.map((moves) => ({
+    length: moves.length,
+    firstMoves: openingMoves(dependencyGraph(state, moves), moves).map(moveKey),
+  }));
+  const legal = new Set(legalMoves(state).map(({ move }) => moveKey(move)));
+  const first = new Set(opened.flatMap((s) => s.firstMoves));
 
   return {
     step,
+    matter: firstMoveCounts(opened, remaining),
+    legal: legal.size,
+    strays: [...first].filter((move) => !legal.has(move)).length,
     distance,
     lowerBound: found.capped || found.levels.at(-1)?.length !== budget,
   };
 }
 
-/** One board's uncached positions; `--start` adds the start position. */
-function work(slug: string, start: boolean) {
-  const puzzle = load(slug);
-  const { routes } = positionsOf(puzzle, start);
-  const steps = routes.flatMap((route) => route.steps);
+/** Computes the positions not yet cached; `route` is one optimal solution. */
+function ensurePositions(
+  board: Board,
+  route: Move[],
+  steps: { state: Board; remaining: number; path: string }[],
+) {
   const todo = new Map(
     steps.filter((s) => !existsSync(s.path)).map((s) => [s.path, s]),
   );
   if (!todo.size) return;
 
-  const length = routes[0].moves.length;
+  const length = route.length;
   // The graph reaches twice the moves it is given, and only `length + 3` is used.
-  const prefix = routes[0].moves.slice(0, Math.ceil((length + EXTRA) / 2));
-  const growth = measureGrowth(puzzle.board, prefix, STATES);
+  const prefix = route.slice(0, Math.ceil((length + EXTRA) / 2));
+  const growth = measureGrowth(board, prefix, STATES);
   const graphShort = growth.complete < Math.min(length + EXTRA, 2 * length);
 
   for (const { state, remaining, path } of todo.values()) {
@@ -162,14 +186,39 @@ function work(slug: string, start: boolean) {
   }
 }
 
-async function runBoards(slugs: string[], workers: number, start: boolean) {
+const stepsOf = (board: Board, moves: Move[]) =>
+  moves.map((_, k) => {
+    const state = resolveMoves(board, moves.slice(0, k));
+    const remaining = moves.length - k;
+    return { k, state, remaining, path: cachePath(state, remaining) };
+  });
+
+/** Every position along an optimal solution, from the start. */
+export function positionsAlong(board: Board, route: Move[]) {
+  mkdirSync(CACHE_DIR, { recursive: true });
+  const steps = stepsOf(board, route);
+  ensurePositions(board, route, steps);
+  return steps.map(({ path }) => readPosition(path));
+}
+
+function work(slug: string) {
+  const puzzle = load(slug);
+  const { routes } = positionsOf(puzzle);
+  if (!routes.length) return;
+  ensurePositions(
+    puzzle.board,
+    routes[0].moves,
+    routes.flatMap((route) => route.steps),
+  );
+}
+
+async function runBoards(slugs: string[], workers: number) {
   const queue = [...slugs];
   let done = 0;
   const drain = async () => {
     for (let slug = queue.shift(); slug; slug = queue.shift()) {
       const started = performance.now();
       const args = [process.execPath, import.meta.path, `--board=${slug}`];
-      if (start) args.push("--start");
       const worker = Bun.spawn(args, { stdout: "inherit", stderr: "inherit" });
       // oxlint-disable-next-line no-await-in-loop -- one board per lane
       if ((await worker.exited) !== 0) console.warn(`Failed: ${slug}`);
@@ -196,9 +245,7 @@ function taggedBoards(mainOnly: boolean) {
       }
       if (!mainOnly) return true;
       const kinds = new Set(
-        positionsOf(puzzle, false).routes.map((r) =>
-          routeKind(tags[r.name] ?? []),
-        ),
+        positionsOf(puzzle).routes.map((r) => routeKind(tags[r.name] ?? [])),
       );
       return kinds.has("interesting-only") && kinds.has("boring-only");
     });
@@ -207,6 +254,8 @@ function taggedBoards(mainOnly: boolean) {
 
 function collect(slugs: string[]) {
   const boards: Record<string, { routes: Record<string, object> }> = {};
+  const matter: typeof boards = {};
+  let strays = 0;
   const broken: string[] = [];
   const unfinished: string[] = [];
   const mismatches: string[] = [];
@@ -217,17 +266,20 @@ function collect(slugs: string[]) {
   const positions = new Set<string>();
 
   for (const slug of slugs) {
-    const found = positionsOf(load(slug), false);
+    const found = positionsOf(load(slug));
     broken.push(...found.broken.map((name) => `${slug} ${name}`));
     boards[slug] = { routes: {} };
+    matter[slug] = { routes: {} };
 
     for (const route of found.routes) {
       if (!route.steps.every((s) => existsSync(s.path))) {
         unfinished.push(`${slug} ${route.name}`);
         continue;
       }
-      const steps = route.steps.map(({ k, remaining, path }) => {
-        const { step, distance, lowerBound, shortGraph } = readPosition(path);
+      const all = route.steps.map(({ k, remaining, path }) => {
+        const position = readPosition(path);
+        const { step, distance, lowerBound, shortGraph } = position;
+        if (!positions.has(path)) strays += position.strays;
         positions.add(path);
         if (lowerBound) add(capped, slug, path);
         if (shortGraph) add(short, slug, path);
@@ -236,9 +288,17 @@ function collect(slugs: string[]) {
             `${slug} ${route.name} step ${k}: ${remaining} vs ${distance}`,
           );
         }
-        return { k, ...step, lowerBound: lowerBound || shortGraph };
+        const bound = lowerBound || shortGraph;
+        const { matter: counts, legal } = position;
+        return {
+          along: { k, ...step, lowerBound: bound },
+          matter: { k, counts, legal, lowerBound: bound },
+        };
       });
+      // Richness and sameness leave out the start, which every route shares.
+      const steps = all.slice(1).map((s) => s.along);
       boards[slug].routes[route.name] = { ...routeMeasures(steps), steps };
+      matter[slug].routes[route.name] = { steps: all.map((s) => s.matter) };
     }
   }
 
@@ -251,7 +311,9 @@ function collect(slugs: string[]) {
     mismatches,
     cappedSearch: perBoard(capped),
     shortGraph: perBoard(short),
+    strays,
     boards,
+    matter,
   };
 }
 
@@ -262,10 +324,10 @@ async function main() {
   const elapsed = () => ((performance.now() - started) / 1000).toFixed(0);
 
   if (process.argv.includes("--anchors")) {
-    await runBoards(ANCHORS, workers, true);
+    await runBoards(ANCHORS, workers);
     console.log("\nAnchors, from the start: solutions / routes at +0 +1 +2 +3");
     for (const slug of ANCHORS) {
-      const [route] = positionsOf(load(slug), true).routes;
+      const [route] = positionsOf(load(slug)).routes;
       const { step, lowerBound, shortGraph } = readPosition(
         route.steps[0].path,
       );
@@ -278,17 +340,18 @@ async function main() {
   }
 
   const { slugs, skipped } = taggedBoards(process.argv.includes("--main"));
-  await runBoards(slugs, workers, false);
-  const results = { skippedBoards: skipped, ...collect(slugs) };
-  writeFileSync(RESULTS, JSON.stringify(results));
+  await runBoards(slugs, workers);
+  const { boards, matter, ...rest } = collect(slugs);
+  const summary = { skippedBoards: skipped, ...rest };
+  writeFileSync(RESULTS, JSON.stringify({ ...summary, boards }));
+  writeFileSync(MATTER_RESULTS, JSON.stringify({ ...summary, boards: matter }));
 
-  const { boards: _, ...summary } = results;
   console.log(JSON.stringify(summary, null, 2));
   console.log(`${slugs.length} boards in ${elapsed()}s`);
 }
 
 if (import.meta.main) {
   const slug = flag("--board=");
-  if (slug) work(slug, process.argv.includes("--start"));
+  if (slug) work(slug);
   else await main();
 }

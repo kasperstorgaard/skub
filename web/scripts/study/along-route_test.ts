@@ -2,7 +2,12 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { routeMeasures, stepCounts } from "./along-route.ts";
+import {
+  firstMoveCounts,
+  openingMoves,
+  routeMeasures,
+  stepCounts,
+} from "./along-route.ts";
 
 test("counts solutions and routes by moves over the remaining optimum", () => {
   const kept = [
@@ -59,4 +64,57 @@ test("longer variations leave out steps with no route two or three over", () => 
   const result = routeMeasures(steps).longerVariations;
 
   assertEquals(result, 3);
+});
+
+test("a move that another must precede, even indirectly, can't open", () => {
+  const graph = {
+    nodes: [null, null, null, null],
+    edges: [
+      { from: 0, to: 1, type: "precedes" as const },
+      { from: 1, to: 2, type: "enables" as const, reason: "stopper" as const },
+    ],
+  };
+  const moves: [{ x: number; y: number }, { x: number; y: number }][] = [
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+    [
+      { x: 0, y: 1 },
+      { x: 1, y: 1 },
+    ],
+    [
+      { x: 0, y: 2 },
+      { x: 1, y: 2 },
+    ],
+    [
+      { x: 0, y: 3 },
+      { x: 1, y: 3 },
+    ],
+  ];
+
+  const result = openingMoves(graph, moves);
+
+  assertEquals(result, [
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+    [
+      { x: 0, y: 3 },
+      { x: 1, y: 3 },
+    ],
+  ]);
+});
+
+test("first moves are counted once each, adding up over longer lengths", () => {
+  const kept = [
+    { length: 3, firstMoves: ["a", "b"] },
+    { length: 4, firstMoves: ["b", "c"] },
+    { length: 6, firstMoves: ["a", "d"] },
+  ];
+
+  const result = firstMoveCounts(kept, 3);
+
+  assertEquals(result, [2, 3, 3, 4]);
 });

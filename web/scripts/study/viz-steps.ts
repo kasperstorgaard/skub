@@ -1,9 +1,9 @@
 // oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 /**
  * A measure at each step of a board's first optimal solution, drawn as one
- * waveform track per board into `scoring/study/{steps,solutions*}.{svg,png}`.
+ * waveform track per board into `scoring/study/{steps,solutions*,moves-that-matter}.{svg,png}`.
  *
- *   bun run scripts/study/viz-steps.ts [--metric=moves|solutions]
+ *   bun run scripts/study/viz-steps.ts [--metric=moves|solutions|matter]
  *     [--budget=remaining|total|compare]  (solutions only)
  *     [--rows="label=ref,ref;label=ref"] [--refs=ref,ref]
  */
@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { decodeMoves } from "../../src/game/strings.ts";
 import type { Move } from "../../src/game/types.ts";
 import { flag } from "../lib/solve-boards.ts";
+import { positionsAlong } from "./along-route-run.ts";
 import { measureSteps } from "./openings.ts";
 import { loadPool, type PoolBoard, solvePool, STUDY_DIR } from "./pool.ts";
 import { type Budget, cachedCounts } from "./solution-counts.ts";
@@ -40,14 +41,17 @@ const MUTED = "#666666";
 const LIGHT = "#84b9f3";
 const DARK = "#1757ac";
 
-/** One bar: `outer` and the `core` within it, in the metric's scale units. */
-type Step = { outer: number; core: number; bound: boolean; note: string };
+/** One bar: nested `layers`, outermost first, in the metric's scale units. */
+type Step = { layers: number[]; bound: boolean; note: string };
 
 type Metric = {
   file: string;
   title: string;
   subtitle: string;
+  /** One per layer, with its colour; `spacing` between legend entries. */
   legend: string[];
+  colors: string[];
+  spacing: number;
   /** Pixels per scale unit, and the scale key. */
   unit: number;
   key: { units: number; label: string; width: number };
@@ -60,8 +64,7 @@ type Metric = {
 
 const moves = (board: PoolBoard, solutions: Move[][]): Step[] =>
   measureSteps(board.puzzle.board, solutions)[0].map((s) => ({
-    outer: s.choices,
-    core: s.good,
+    layers: [s.choices, s.good],
     bound: false,
     note: `${s.good}/${s.choices}`,
   }));
@@ -70,11 +73,20 @@ const counts =
   (budget: Budget) =>
   (board: PoolBoard, solutions: Move[][]): Step[] =>
     cachedCounts(board.puzzle.board, solutions[0], budget).map((c) => ({
-      outer: Math.log10(c.irreducible),
-      core: Math.log10(c.direct),
+      layers: [Math.log10(c.irreducible), Math.log10(c.direct)],
       bound: c.lowerBound,
       note: `${c.direct}/${c.irreducible}${c.lowerBound ? "*" : ""}`,
     }));
+
+const matter = (board: PoolBoard, solutions: Move[][]): Step[] =>
+  positionsAlong(board.puzzle.board, solutions[0]).map((p) => {
+    const bound = p.lowerBound || p.shortGraph;
+    return {
+      layers: p.matter.toReversed(),
+      bound,
+      note: `${p.matter.join(" ")}${bound ? "*" : ""} |`,
+    };
+  });
 
 const BUDGETS = {
   remaining: {
@@ -104,9 +116,25 @@ function pickMetric(name: string, budget: string): Metric {
       title: "Moves at each step",
       subtitle: "First optimal solution, step 1 on the left",
       legend: ["legal moves", "good (stays optimal)"],
+      colors: [LIGHT, DARK],
+      spacing: 108,
       unit: 2,
       key: { units: 10, label: "10 moves", width: 66 },
       panels: [{ label: "", measure: moves }],
+    };
+  }
+  if (name === "matter") {
+    return {
+      file: "moves-that-matter",
+      title: "Moves that matter at each step",
+      subtitle:
+        "Distinct first moves, by moves over optimal. Start position on the left",
+      legend: ["+3", "+2", "+1", "+0"],
+      colors: ["#cde2fa", LIGHT, "#3d7fd0", "#0d3568"],
+      spacing: 52,
+      unit: 4,
+      key: { units: 5, label: "5 moves", width: 60 },
+      panels: [{ label: "", measure: matter }],
     };
   }
   if (name !== "solutions") throw new Error(`Unknown metric: ${name}`);
@@ -118,6 +146,8 @@ function pickMetric(name: string, budget: string): Metric {
     title: "Solutions from each step",
     subtitle: `${subtitle}, log scale, step 1 on the left`,
     legend: ["irreducible", "direct (no detours)"],
+    colors: [LIGHT, DARK],
+    spacing: 108,
     unit: 16,
     key: { units: 1, label: "×10 solutions", width: 96 },
     panels,
@@ -164,7 +194,7 @@ const SECTION = 40;
 
 const trackHeight = Math.max(
   28,
-  Math.max(...all.flatMap((t) => t.panels.flat().map((s) => s.outer))) *
+  Math.max(...all.flatMap((t) => t.panels.flat().map((s) => s.layers[0]))) *
     metric.unit +
     14,
 );
@@ -200,8 +230,8 @@ parts.push(text(PAD, 52, metric.subtitle, small));
 // Legend and scale key.
 const keyY = 72;
 for (const [i, label] of metric.legend.entries()) {
-  const x = PAD + i * 108;
-  const color = [LIGHT, DARK][i];
+  const x = PAD + i * metric.spacing;
+  const color = metric.colors[i];
   parts.push(
     `<rect x="${x}" y="${keyY}" width="10" height="10" rx="2" fill="${color}"/>`,
   );
@@ -256,11 +286,12 @@ for (const group of groups) {
       for (const [i, step] of steps.entries()) {
         const x = LEFT + p * panelWidth + i * PITCH;
         parts.push(
-          bar(x, middle, step.outer, LIGHT),
-          bar(x, middle, step.core, DARK),
+          ...step.layers.map((value, l) =>
+            bar(x, middle, value, metric.colors[l]),
+          ),
         );
         if (step.bound) {
-          const top = middle - barHeight(step.outer) / 2;
+          const top = middle - barHeight(step.layers[0]) / 2;
           parts.push(boundMark(x + BAR / 2, top - 5));
         }
       }
@@ -272,7 +303,7 @@ for (const group of groups) {
 if (all.some((t) => t.panels.flat().some((step) => step.bound))) {
   y += 20;
   parts.push(boundMark(PAD + 3, y - 4));
-  const note = "lower bound: the search stopped short of the budget";
+  const note = "lower bound: the search may have missed solutions";
   parts.push(text(PAD + 12, y, note, small));
 }
 if (all.some((t) => t.capped)) {

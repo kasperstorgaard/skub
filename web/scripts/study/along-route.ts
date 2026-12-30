@@ -1,5 +1,7 @@
 // oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
-/** Richness and sameness along a route: per step, then per route. */
+/** Richness, sameness and the moves that matter along a route. */
+import type { Move } from "../../src/game/types.ts";
+import { mustPrecede } from "./dependency.ts";
 
 /** A solution kept at a step; `route` is false for a variation of one. */
 export type Kept = { length: number; route: boolean };
@@ -47,4 +49,24 @@ export function routeMeasures(steps: readonly Step[]) {
     /** At +2 and +3. */
     longerVariations: perRoute(2, 4),
   };
+}
+
+/** The moves no other move of the solution must precede. */
+export function openingMoves(
+  graph: Parameters<typeof mustPrecede>[0],
+  moves: Move[],
+) {
+  const before = mustPrecede(graph);
+  return moves.filter((_, i) => moves.every((__, j) => !before(j, i)));
+}
+
+/** Distinct first moves of the solutions at most +0, +1, +2 and +3 over. */
+export function firstMoveCounts(
+  kept: readonly { length: number; firstMoves: string[] }[],
+  remaining: number,
+) {
+  return Array.from({ length: EXCESS }, (_, excess) => {
+    const within = kept.filter((s) => s.length <= remaining + excess);
+    return new Set(within.flatMap((s) => s.firstMoves)).size;
+  });
 }
