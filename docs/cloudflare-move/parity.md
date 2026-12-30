@@ -112,10 +112,10 @@ No-JS is not a goal for the editor: it needs JS.
 
 ## Policy pages and consent
 
-| Flow          | Routes               | No-JS behaviour                                     | E2E today         | Keep? | Ported | Passes on next | Notes                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------- | -------------------- | --------------------------------------------------- | ----------------- | ----- | ------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cookie policy | `GET /cookie-policy` | Server-rendered.                                    | `consent_test.ts` |       | yes    | yes            | Rendered on demand on next, not prerendered: the layout reads the consent cookie for the banner.                                                                                                                                                                                                                                                                                                                                  |
-| Cookie banner | `POST /api/consent`  | Accept, decline or reset; 303 back to the referrer. | `consent_test.ts` |       | yes    | yes            | The e2e helpers set a cookie to hide the banner. Slides in only with JS, as the dialogs do (Deno slides in without JS too). Redirects to a same-origin referrer only. Once the banner is answered, the next page loads PostHog's browser client (accepted: identified by the tracking id and opted in; declined: opted out); before that, nothing loads. Sends `cookie_consent` on accept and decline, under the new tracking id. |
+| Flow          | Routes               | No-JS behaviour                                     | E2E today         | Keep? | Ported | Passes on next | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------- | -------------------- | --------------------------------------------------- | ----------------- | ----- | ------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cookie policy | `GET /cookie-policy` | Server-rendered.                                    | `consent_test.ts` |       | yes    | yes            | Rendered on demand on next, not prerendered: the layout reads the consent cookie for the banner.                                                                                                                                                                                                                                                                                                                                                                          |
+| Cookie banner | `POST /api/consent`  | Accept, decline or reset; 303 back to the referrer. | `consent_test.ts` |       | yes    | yes            | The e2e helpers set a cookie to hide the banner. Slides in only with JS, as the dialogs do (Deno slides in without JS too). Redirects to a same-origin referrer only. Once the banner is answered, the next page loads PostHog's browser client for replays and the like, not pageviews (accepted: identified by the tracking id and opted in; declined: opted out); before that, nothing loads. Sends `cookie_consent` on accept and decline, under the new tracking id. |
 
 ## Cross-cutting
 
@@ -209,9 +209,17 @@ test, the assertion, and why.
   the route.
 - `profile_test.ts`: seeds `dracula`, not the retro `dookie` (retro themes are
   cut).
-- PostHog's browser client counts a pageview on page load only, not on every URL
-  change (`capture_pageview: true`; Deno's `defaults` count history changes):
-  the new app changes the URL on every move.
+- Pageviews come from the server: the middleware sends a `$pageview` for each
+  page render (GET, 200, HTML), not for pages loaded ahead (`x-ahead`), the
+  service worker's stored copies, `/switch-check` or authoring pages. The
+  browser client sends none (`capture_pageview: false`, no pageleave), so the
+  URL changes on every move are not counted (Deno's `defaults` count history
+  changes).
+- Server events (pageviews, game events, exceptions) carry country, continent
+  and timezone from Cloudflare's `request.cf`, as `$geoip_country_code`,
+  `$geoip_country_name`, `$geoip_continent_code` and `$geoip_time_zone`; Deno
+  sends none. `$browser`, `$os` and `$device_type` stay empty on server events,
+  since PostHog doesn't parse the user agent for them.
 - Profile name: once set it is read-only, with no Update button. A product
   change the owner chose over decision 58 (flows stay as they are): a set name
   can't be changed. Deno still renames until the switch.

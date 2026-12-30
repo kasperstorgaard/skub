@@ -1,4 +1,5 @@
 ---
+import { CreditLinks } from "@/components/credit-links.tsx";
 import { Header } from "@/components/header.tsx";
 import { Icon } from "@/components/icon.tsx";
 import { ArrowRight } from "@/components/icons/arrow-right.ts";
@@ -50,7 +51,7 @@ const letters = [..."Skub"];
 const { onboardingLevel } = recommendedPuzzle;
 ---
 
-<Layout offlineCopy={offlineCopy}>
+<Layout offlineCopy={offlineCopy} linksInStats={stats.totalSolves > 0}>
   <Main className="max-lg:row-span-full items-stretch place-content-stretch">
     <Header />
 
@@ -75,7 +76,7 @@ const { onboardingLevel } = recommendedPuzzle;
       {/* Offline there is one stored Home, with one puzzle */}
       {tutorialDone && !onboardingLevel && !offlineCopy && (
         <a href={`/?not=${recommendedPuzzle.slug}`} class="icon-btn shrink-0 in-data-offline:hidden" data-shuffle aria-label="Shuffle" title="Shuffle">
-          <Icon icon={Shuffle} className="text-[calc(1em+4px)]" />
+          <Icon icon={Shuffle} className="text-4" />
         </a>
       )}
     </div>
@@ -109,8 +110,9 @@ const { onboardingLevel } = recommendedPuzzle;
   </Main>
 
   {stats.totalSolves > 0 && (
-    <div slot="panel" class="col-[2/3] flex flex-col items-start gap-fl-2 text-2 text-text-2 lg:col-auto lg:row-start-3 lg:self-stretch">
+    <div slot="panel" class="col-[2/3] flex items-center lg:items-end justify-between gap-fl-2 text-2 text-text-2 lg:col-auto lg:row-start-3 lg:self-stretch">
       <StatsSummary stats={stats} userScore={userScore} seen={seen} className="lg:w-full" />
+      <CreditLinks iconOnly className="lg:hidden" />
     </div>
   )}
 </Layout>

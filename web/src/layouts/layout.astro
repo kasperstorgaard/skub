@@ -16,6 +16,8 @@ type Props = {
   ogImage?: string;
   /** Opposite the panel's credits; "feedback" adds its dialog, over this page. */
   aside?: "builder" | "feedback" | "none";
+  /** The page shows the credit links in its stats row below `lg`. */
+  linksInStats?: boolean;
   /** Offline pages: the banner's answer couldn't be sent. */
   hideCookieBanner?: boolean;
   /** The copy the service worker keeps of a page: it shows as offline until it loads the real one. */
@@ -24,7 +26,7 @@ type Props = {
   bare?: boolean;
 };
 
-const { title = "Skub", ogImage, aside = "builder", hideCookieBanner, offlineCopy, bare } = Astro.props;
+const { title = "Skub", ogImage, aside = "builder", hideCookieBanner, offlineCopy, bare, linksInStats } = Astro.props;
 // An offline copy has no aside: there may be no script to hide its link
 const asideProps =
   aside === "feedback" ? { aside, feedbackFrom: Astro.url.href } : { aside: offlineCopy ? ("none" as const) : aside };
@@ -40,7 +42,7 @@ const bodyClass = [
 const theme = resolveTheme(Astro.locals.player?.profile.theme);
 // Today's unsolved puzzles, for the service worker to keep; error pages have none.
 const unsolved = Astro.locals.daySet?.filter((slug) => !isSolved(slug, Astro.locals.player.progress));
-// PostHog: inline, not bundled (the service worker keeps every bundled file); pageviews on load only.
+// PostHog: inline, not bundled (the service worker keeps every bundled file); replays and the like only.
 const tracking = bare || offlineCopy ? null : getClientTracking(readEnv().posthogApiKey, readEnv().appEnvironment, getConsentCookie(Astro.request.headers));
 const description = "Slide the puck to the target. Fewest moves wins.";
 ---
@@ -74,9 +76,10 @@ const description = "Slide the puck to the target. Fewest moves wins.";
                 api_host: "/ph",
                 ui_host: "https://eu.posthog.com",
                 defaults: "2025-11-30",
-                capture_pageview: true,
+                capture_pageview: false,
+                capture_pageleave: false,
                 cookieless_mode: "on_reject",
-                // Every event, the first pageview too, says where it came from
+                // Every event says where it came from
                 before_send: (event) => {
                   if (event) event.properties.environment = environment;
                   return event;
@@ -179,7 +182,7 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     {feedbackStep && <GameFeedback step={feedbackStep} />}
     {
       !bare && (
-        <Panel {...asideProps}>
+        <Panel {...asideProps} linksInStats={linksInStats}>
           {Astro.slots.has("panel") && <slot name="panel" />}
         </Panel>
       )

@@ -7,6 +7,7 @@ import {
 } from "@/components/panel-credits.tsx";
 
 type PanelProps = PanelAsideProps & {
+  linksInStats?: boolean;
   children?: ComponentChildren;
   className?: string;
 };
@@ -16,7 +17,12 @@ type PanelProps = PanelAsideProps & {
  * - Mobile/tablet: bottom panel spanning full width
  * - Large screens: right sidebar
  */
-export function Panel({ children, className, ...asideProps }: PanelProps) {
+export function Panel({
+  children,
+  className,
+  linksInStats,
+  ...asideProps
+}: PanelProps) {
   return (
     <aside
       className={clsx(
@@ -29,7 +35,11 @@ export function Panel({ children, className, ...asideProps }: PanelProps) {
     >
       {children}
 
-      <PanelCredits {...asideProps} className="not-first:mt-fl-4" />
+      <PanelCredits
+        {...asideProps}
+        linksInStats={linksInStats}
+        className="not-first:mt-fl-4"
+      />
     </aside>
   );
 }
