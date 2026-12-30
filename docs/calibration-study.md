@@ -28,16 +28,21 @@ in the code until the new score replaces them.
 
 Run from `web/`. Outputs go to `web/scoring/study/` (gitignored).
 
-| Script                                                                      | What it does                                           |
-| --------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `features.ts --feature=filler\|filler-v1\|openings`                         | per-board feature tables and top/bottom 4              |
-| `viz-steps.ts --metric=moves\|solutions --budget=remaining\|total\|compare` | waveform PNG, one track per board (`--rows`, `--refs`) |
-| `detours.ts`                                                                | distinct routes vs detours by length, overlap examples |
-| `route-tags-report.ts`                                                      | the route-tag test: every comparison, per measure      |
+| Script                                                                      | What it does                                                         |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `features.ts --feature=filler\|filler-v1\|openings`                         | per-board feature tables and top/bottom 4                            |
+| `viz-steps.ts --metric=moves\|solutions --budget=remaining\|total\|compare` | waveform PNG, one track per board (`--rows`, `--refs`)               |
+| `detours.ts`                                                                | distinct routes vs detours by length, overlap examples               |
+| `route-tags-report.ts`                                                      | the route-tag test: every comparison, per measure                    |
+| `depth.ts --only=<slug,...>`                                                | the dependency graph of each stored route: payoff spans, chain depth |
+| `reorder-report.ts`                                                         | every order a stored route's moves can be played in, by brute force  |
+| `graph-check.ts`                                                            | the graph's order against `reorder-report.ts`                        |
 
 The base pieces are `stop-events.ts` (what stops each move), `pool.ts` and
 `solve-worker.ts` (the compare-batch pool, with cached solves), `canonical.ts`
-(solution enumeration from a position) and `overlap.ts` (the detour rule).
+(solution enumeration from a position), `overlap.ts` (the detour rule),
+`dependency.ts` (the graph), `reorder.ts` (brute-force orders) and
+`route-tags.ts` (route kinds and the sign test).
 
 ## What we learned (2026-12-26)
 
@@ -80,7 +85,8 @@ Don't let a test choose between settings.
 1. **Canonical identity, strict.** A solution is a dependency graph: each move a
    node, with two kinds of edge.
    - **Enables:** a puts the piece that stops b in place, a moves a piece out of
-     b's path, or a is the same piece's previous move.
+     b's path (any earlier move of that piece, not only its last), or a is the
+     same piece's previous move.
    - **Must precede:** b would block a's path or change where a stops if it came
      first.
 
@@ -123,31 +129,33 @@ distinct routes and whose move pays off late. A choice where every option leads
 to a variation of the same route is a free choice, the common case with many
 blockers.
 
-### Ready to build
+### Built so far
 
-Two pieces need no decision and don't touch each other:
+- **The dependency graph** (`dependency.ts`), checked against brute force. On
+  1,223 stored routes of the tagged boards its order equals the pairs that hold
+  in every valid order on 1,215. The other 8 can't be written as "this before
+  that" at all (either of two moves may go first, but not neither), and there
+  the graph keeps orders apart, the safe side. It never folds too much.
+- **The route-tag harness** (step 2): `route-tags.ts` sorts routes into kinds
+  and runs the sign test, and `bun scripts/study/route-tags-report.ts` prints
+  every comparison for each measure in its `MEASURES` list. A new measure is one
+  entry there.
 
-- **The dependency graph** with payoff span and chain depth, and a script that
-  prints both per move for any board's routes. This is what Kasper reads for the
-  example check in step 1; it picks no reduction.
-- **The route-tag harness** (step 2), built: `route-tags.ts` sorts routes into
-  kinds and runs the sign test, and `bun scripts/study/route-tags-report.ts`
-  prints every comparison for each measure in its `MEASURES` list. A new measure
-  is one entry there.
-
-Sameness and richness along a route come next, on top of the harness. The
-planning-depth test itself waits for the example check.
+The planning-depth test waits for the example check.
 
 ### 1. Planning depth, defined on examples
 
-- Planning depth reads the **enables** edges only. A must-precede edge is an
-  order to respect, not a setup that pays off.
-- **Payoff span:** dependency levels until a later move first depends on this
-  one, in the graph, not in the move list, so swapping independent moves can't
-  change it. Span 1 is waypoint-finding; a long span is a setup that has to be
-  planned.
-- **Chain depth:** the graph's height. It grows with move count, so it is
-  compared at equal length, or as a share of the moves.
+- **A payoff** is another piece's move that this move sets up, as its stopper or
+  by clearing its path. A piece's consecutive moves are one setup, so a move's
+  payoff is found by following the piece until one of its moves has one. A
+  piece's own next move is not a payoff.
+- **Payoff span:** 1 + the moves that are forced between a move and its first
+  payoff, whatever the order. Span 1 is a setup that can be played right before
+  it is used; a long span is a commitment that pays off late. Both edge kinds
+  decide what is forced; only enabling edges are payoffs.
+- **Chain depth:** the most setups in a row, each one enabling the next. A
+  piece's own consecutive moves don't add to it. It grows with move count, so it
+  is compared at equal length, or as a share of the moves.
 - The dependency check is shared: layer 1 and the route key (step 4) use it too.
   Timing and reuse (feature 5) likely folds in: a blocker needed for two stops
   in order is a chain.
@@ -247,8 +255,8 @@ only when two of its valid orders give different graphs.
 
 - For each move set found, enumerate its valid orders and group them by graph.
   Most have one. List every split.
-- **Check on small boards:** enumerate every solution with no folding at all,
-  group by graph, and compare the counts.
+- **Check:** `graph-check.ts` compares the graph with brute force on every
+  stored route. Extend it to the solutions the search finds.
 - **If a position caps at +3:** about 90% of the solutions the search finds are
   padded (manfred at +3: 16 irreducible of 1,103), so prune during the search.
   Stop a path as soon as one slide could replace two of a piece's moves.
