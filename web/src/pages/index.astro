@@ -75,7 +75,7 @@ const { onboardingLevel } = recommendedPuzzle;
       {/* Offline there is one stored Home, with one puzzle */}
       {tutorialDone && !onboardingLevel && !offlineCopy && (
         <a href={`/?not=${recommendedPuzzle.slug}`} class="icon-btn shrink-0 in-data-offline:hidden" data-shuffle aria-label="Shuffle" title="Shuffle">
-          <Icon icon={Shuffle} className="text-[calc(1em+4px)]" />
+          <Icon icon={Shuffle} className="text-4" />
         </a>
       )}
     </div>
