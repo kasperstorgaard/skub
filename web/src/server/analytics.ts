@@ -2,15 +2,16 @@ import { waitUntil } from "cloudflare:workers";
 import { PostHog } from "posthog-node";
 
 import { getConsentCookie } from "@/server/cookies.ts";
+import { getLocationProperties } from "@/server/location.ts";
 import { getPageviewProperties } from "@/server/pageview.ts";
 import { readEnv } from "@/server/read-env.ts";
 
-/** Runs `send` with a client and the visitor's id, flushed in `waitUntil`. No-op without the key. */
+/** Runs `send` with a client, the visitor's id and the properties every event carries, flushed in `waitUntil`. No-op without the key. */
 function sendInBackground(
   request: Request,
   send: (
     client: PostHog,
-    ctx: { distinctId: string; accepted: boolean; environment: string },
+    ctx: { distinctId: string; common: Record<string, unknown> },
   ) => Promise<void>,
   consent?: string,
 ): void {
@@ -20,13 +21,23 @@ function sendInBackground(
 
     const choice = consent ?? getConsentCookie(request.headers);
     const accepted = !!choice && choice !== "declined";
+    // Incoming requests carry the incoming fields; the type is the union with the outgoing ones
+    const location = request.cf
+      ? getLocationProperties(request.cf as IncomingRequestCfProperties)
+      : {};
+    const common = {
+      environment,
+      ...location,
+      $process_person_profile: accepted,
+      // Only accepted visitors have a person to carry it
+      ...(accepted ? { $set: location } : {}),
+    };
     const client = new PostHog(apiKey, { host: "https://eu.i.posthog.com" });
     const run = async () => {
       try {
         await send(client, {
           distinctId: accepted ? choice : crypto.randomUUID(),
-          accepted,
-          environment,
+          common,
         });
       } catch {
         // Analytics never fails a request.
@@ -53,15 +64,14 @@ export function track(
 ): void {
   sendInBackground(
     request,
-    (client, { distinctId, accepted, environment }) =>
+    (client, { distinctId, common }) =>
       client.captureImmediate({
         distinctId,
         event,
         properties: {
           ...properties,
-          environment,
+          ...common,
           $current_url: request.url,
-          $process_person_profile: accepted,
         },
       }),
     consent,
@@ -73,14 +83,13 @@ export function track(
  * @param request - the page request; the visitor's headers and URL are the event
  */
 export function trackPageview(request: Request): void {
-  sendInBackground(request, (client, { distinctId, accepted, environment }) =>
+  sendInBackground(request, (client, { distinctId, common }) =>
     client.captureImmediate({
       distinctId,
       event: "$pageview",
       properties: {
         ...getPageviewProperties(request),
-        environment,
-        $process_person_profile: accepted,
+        ...common,
       },
     }),
   );
@@ -95,14 +104,13 @@ export function trackException(
   error: unknown,
   status: number,
 ): void {
-  sendInBackground(request, (client, { distinctId, accepted, environment }) =>
+  sendInBackground(request, (client, { distinctId, common }) =>
     client.captureExceptionImmediate(error, {
       distinctId,
       properties: {
-        environment,
+        ...common,
         $current_url: request.url,
         status,
-        $process_person_profile: accepted,
       },
     }),
   );

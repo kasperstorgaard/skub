@@ -215,6 +215,11 @@ test, the assertion, and why.
   browser client sends none (`capture_pageview: false`, no pageleave), so the
   URL changes on every move are not counted (Deno's `defaults` count history
   changes).
+- Server events (pageviews, game events, exceptions) carry country, continent
+  and timezone from Cloudflare's `request.cf`, as `$geoip_country_code`,
+  `$geoip_country_name`, `$geoip_continent_code` and `$geoip_time_zone`; Deno
+  sends none. `$browser`, `$os` and `$device_type` stay empty on server events,
+  since PostHog doesn't parse the user agent for them.
 - Profile name: once set it is read-only, with no Update button. A product
   change the owner chose over decision 58 (flows stay as they are): a set name
   can't be changed. Deno still renames until the switch.
