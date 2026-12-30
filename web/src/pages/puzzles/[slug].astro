@@ -22,13 +22,13 @@ import { getNamedLevel, getPlayedLevel, getStartLength } from "@/game/levels.ts"
 import { getOldLinkHref } from "@/game/old-link.ts";
 import { getBoardResult, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getBoardUrl, getPuzzleState, getRememberedHref } from "@/game/puzzle-state.ts";
-import { getRegion } from "@/game/region.ts";
 import { getOnboardingLabel, isTutorialDone } from "@/game/tutorial.ts";
 import { getBackLink, getLevelCloseHref, getLevelParam, getPuzzleArchiveHref, getStartOverHref, levelQuery } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { track } from "@/server/analytics.ts";
 import { isHintUsed, writeProfileCookie, writeProgressCookie } from "@/server/cookies.ts";
+import { getRequestRegion } from "@/server/get-request-region.ts";
 import { getNextHref } from "@/server/next-href.ts";
 import { withProfileUpdate } from "@/server/player.ts";
 import { getPlayablePuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
@@ -43,7 +43,7 @@ const isDev = readEnv().appEnvironment === "development";
 
 const { url } = Astro;
 const { id, profile, progress } = Astro.locals.player;
-const region = getRegion(Astro.request.cf?.timezone as string | undefined);
+const region = getRequestRegion(Astro.request);
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();

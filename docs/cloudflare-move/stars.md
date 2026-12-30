@@ -120,7 +120,8 @@ lands last, item 16 as listed, deletes the TODO item.
    calendar, the solutions list and the replay, old pioneer stars included.
    "Solved!" already does this
    ([decision 91](decisions.md#91-solved-shows-the-solve-just-made)). What is
-   stored stays as it is. A puzzle tops out at 2 stars until item 15.
+   stored stays as it is. A puzzle tops out at 2 stars until item 15. Amended by
+   [decision 99](decisions.md#99-the-pathfinder-mark-is-a-globe-of-your-region).
 5. **A puzzle keeps your pioneer.** Whichever comes first, a better solve
    without it or a pioneer solve that isn't better: the puzzle's result has the
    best stars and the pioneer. Stars are compared without it. The progress
@@ -134,9 +135,12 @@ lands last, item 16 as listed, deletes the TODO item.
    and Pioneer. Ties break on most pioneers, then most stars.
 8. **The profile and home stats count Stars and Pathfinders.** Each puzzle's
    best stars, and the puzzles you're first on, never among the stars. Streak,
-   Stars and Pathfinders; the seen-stats cookie holds three counts.
+   Stars and Pathfinders; the seen-stats cookie holds three counts. Amended by
+   [decision 99](decisions.md#99-the-pathfinder-mark-is-a-globe-of-your-region).
 9. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
    after the celebration's stars, which draw in right to left, and left of them.
+   Amended by
+   [decision 99](decisions.md#99-the-pathfinder-mark-is-a-globe-of-your-region).
 10. **Easy below the top is one star.** Amended by item 17.
 11. **Stars are a number in the code.** A solve's score is a number of stars and
     whether it is a pioneer, where today it is a list of kinds that can't say 3.

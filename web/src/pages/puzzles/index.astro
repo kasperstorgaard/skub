@@ -7,11 +7,11 @@ import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
 import { getArchiveMonths, getMonthName } from "@/game/archive.ts";
 import { getPuzzleDate, getPuzzleNumber, getWeekRange } from "@/game/date.ts";
-import { getRegion } from "@/game/region.ts";
 import { isScored } from "@/game/score.ts";
 import { getArchiveDate } from "@/game/url.ts";
 import { ArchiveHeading } from "@/islands/archive-heading.tsx";
 import Layout from "@/layouts/layout.astro";
+import { getRequestRegion } from "@/server/get-request-region.ts";
 import {
   getArchiveBounds,
   getAvailableEntries,
@@ -19,7 +19,7 @@ import {
 } from "@/server/puzzles.ts";
 
 const { progress } = Astro.locals.player;
-const region = getRegion(Astro.request.cf?.timezone as string | undefined);
+const region = getRequestRegion(Astro.request);
 
 const bounds = await getArchiveBounds();
 const today = Temporal.Now.plainDateISO();
