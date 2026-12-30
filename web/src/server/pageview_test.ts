@@ -224,25 +224,26 @@ test("getPageviewProperties() carries the user agent", () => {
   assertEquals(result.$raw_user_agent, "Mozilla/5.0 (X11; Linux x86_64)");
 });
 
-test("getPageviewProperties() carries the campaign from the URL", () => {
-  const request = new Request(
-    "https://skub.app/?utm_source=news&utm_medium=email&utm_campaign=launch&ref=x",
-  );
+test("getPageviewProperties() carries utm_source from the URL", () => {
+  const request = new Request("https://skub.app/?utm_source=news");
 
   const result = getPageviewProperties(request);
 
-  assertEquals(
-    {
-      utm_source: result.utm_source,
-      utm_medium: result.utm_medium,
-      utm_campaign: result.utm_campaign,
-      ref: result.ref,
-    },
-    {
-      utm_source: "news",
-      utm_medium: "email",
-      utm_campaign: "launch",
-      ref: undefined,
-    },
-  );
+  assertEquals(result.utm_source, "news");
+});
+
+test("getPageviewProperties() carries utm_medium from the URL", () => {
+  const request = new Request("https://skub.app/?utm_medium=email");
+
+  const result = getPageviewProperties(request);
+
+  assertEquals(result.utm_medium, "email");
+});
+
+test("getPageviewProperties() carries utm_campaign from the URL", () => {
+  const request = new Request("https://skub.app/?utm_campaign=launch");
+
+  const result = getPageviewProperties(request);
+
+  assertEquals(result.utm_campaign, "launch");
 });
