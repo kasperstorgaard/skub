@@ -95,6 +95,11 @@ export const puzzleMigrations: readonly Migration[] = [
   ],
   // The region a solve was made from; null before regions, or when unknown.
   ["ALTER TABLE solution ADD COLUMN region TEXT"],
+  // What the region was derived from, and the country, kept so regions can be redrawn.
+  [
+    "ALTER TABLE solution ADD COLUMN country TEXT",
+    "ALTER TABLE solution ADD COLUMN timezone TEXT",
+  ],
 ];
 
 /**
@@ -129,6 +134,10 @@ export type SolveInput = {
   pathLimit?: number;
   /** Where the solve was made from; unset, every claim on the path counts. */
   region?: Region;
+  /** ISO 3166-1 alpha-2; stored, not read. */
+  country?: string;
+  /** IANA name; stored, not read. */
+  timezone?: string;
 };
 
 export type SolveResult = {
@@ -191,10 +200,7 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
 /** False when the id or the player's path is already stored. */
 function insertSolution(
   exec: Exec,
-  input: Pick<
-    SolveInput,
-    "id" | "playerId" | "name" | "moves" | "at" | "region"
-  >,
+  input: Omit<SolveInput, "level" | "puzzle" | "pathLimit">,
   decided: {
     level: Level | null;
     path: string;
@@ -203,14 +209,14 @@ function insertSolution(
   },
 ): boolean {
   const { level, path, claimed, score } = decided;
-  const { id, playerId, name, moves, at, region } = input;
+  const { id, playerId, name, moves, at, region, country, timezone } = input;
   const flags = toStarFlags(score);
   const stars = score.stars;
   return (
     exec(
       `INSERT INTO solution
-         (id, player_id, name, moves, move_count, level, path, solve, perfect, first, rank, claimed, created_at, stars, pioneer, region)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         (id, player_id, name, moves, move_count, level, path, solve, perfect, first, rank, claimed, created_at, stars, pioneer, region, country, timezone)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT DO NOTHING RETURNING id`,
       id,
       playerId,
@@ -228,6 +234,8 @@ function insertSolution(
       stars,
       score.pioneer ? 1 : 0,
       region ?? null,
+      country ?? null,
+      timezone ?? null,
     ).toArray().length > 0
   );
 }

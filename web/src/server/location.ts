@@ -1,3 +1,5 @@
+import { getRegion } from "@/game/region.ts";
+
 // Cloudflare's codes for Tor and unknown, which are not places.
 const NOT_PLACES = new Set(["T1", "XX"]);
 
@@ -7,8 +9,7 @@ export function getLocationProperties(cf: {
   continent?: string;
   timezone?: string;
 }): Record<string, string> {
-  const country =
-    cf.country && !NOT_PLACES.has(cf.country) ? cf.country : undefined;
+  const country = getCountry(cf.country);
 
   return {
     ...(country
@@ -24,4 +25,22 @@ export function getLocationProperties(cf: {
       : {}),
     ...(cf.timezone ? { $geoip_time_zone: cf.timezone } : {}),
   };
+}
+
+/** What a solve keeps of where it was sent from: nothing finer than country. */
+export function getSolveLocation(request: { cf?: unknown }) {
+  const { country, timezone } = (request.cf ?? {}) as {
+    country?: string;
+    timezone?: string;
+  };
+
+  return {
+    region: getRegion(timezone),
+    country: getCountry(country),
+    timezone,
+  };
+}
+
+function getCountry(code: string | undefined): string | undefined {
+  return code && !NOT_PLACES.has(code) ? code : undefined;
 }

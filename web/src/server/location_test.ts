@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import { getLocationProperties } from "@/server/location.ts";
+import { getLocationProperties, getSolveLocation } from "@/server/location.ts";
 
 test("getLocationProperties() names the country, continent and timezone", () => {
   const result = getLocationProperties({
@@ -32,4 +32,26 @@ test("getLocationProperties() skips Tor, which is no place", () => {
   });
 
   assertEquals(result, { $geoip_time_zone: "UTC" });
+});
+
+test("getSolveLocation() gives the region, country and timezone", () => {
+  const result = getSolveLocation({
+    cf: { country: "DK", city: "Aarhus", timezone: "Europe/Copenhagen" },
+  });
+
+  assertEquals(result, {
+    region: "europe_africa",
+    country: "DK",
+    timezone: "Europe/Copenhagen",
+  });
+});
+
+test("getSolveLocation() keeps no country for Tor, which is no place", () => {
+  const result = getSolveLocation({ cf: { country: "T1" } });
+
+  assertEquals(result, {
+    region: undefined,
+    country: undefined,
+    timezone: undefined,
+  });
 });

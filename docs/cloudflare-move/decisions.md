@@ -1882,7 +1882,10 @@ design in [design.md](design.md).
   sent from. A path's claim counts the claims of the same region and those with
   none, so a claim from before regions closes the path for every region. A solve
   with no region counts every claim. `PIONEER_PATH_LIMIT` is per region. Points
-  are unchanged. Amends "the first X players on a path" in
+  are unchanged. Beside the derived region, each solve stores the country and
+  time zone Cloudflare reported for its request, so the regions can be redefined
+  later, down to country, without losing past solves. Nothing finer than country
+  is kept. Amends "the first X players on a path" in
   [74](#74-stars-reward-the-harder-levels).
 - **Alternatives:** one race for the world.
 - **Why:** a puzzle is released at midnight UTC, so one race goes to whoever is

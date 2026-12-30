@@ -13,6 +13,10 @@ Europe and Africa, and Asia and Oceania, split by the UTC offset of the time
 zone at a fixed January date. The region belongs to the solve: it comes from the
 solve request and is stored with the solve, not on the player.
 
+The solve also keeps the request's country and time zone, so the regions can be
+redrawn later, down to country, without losing past solves. Nothing finer than
+country is kept.
+
 A claim made before regions counts in every region, so paths already found stay
 closed and nothing is handed out retroactively. A solve with no region counts
 every claim on the path. `PIONEER_PATH_LIMIT` now applies per region.

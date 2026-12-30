@@ -22,13 +22,13 @@ import { getNamedLevel, getPlayedLevel, getStartLength } from "@/game/levels.ts"
 import { getOldLinkHref } from "@/game/old-link.ts";
 import { getBoardResult, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getBoardUrl, getPuzzleState, getRememberedHref } from "@/game/puzzle-state.ts";
-import { getRegion } from "@/game/region.ts";
 import { getOnboardingLabel, isTutorialDone } from "@/game/tutorial.ts";
 import { getBackLink, getLevelCloseHref, getLevelParam, getPuzzleArchiveHref, getStartOverHref, levelQuery } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { track } from "@/server/analytics.ts";
 import { isHintUsed, writeProfileCookie, writeProgressCookie } from "@/server/cookies.ts";
+import { getSolveLocation } from "@/server/location.ts";
 import { getNextHref } from "@/server/next-href.ts";
 import { withProfileUpdate } from "@/server/player.ts";
 import { getPlayablePuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
@@ -74,7 +74,7 @@ if (Astro.request.method === "POST") {
     at: Date.now(),
     puzzle,
     pathLimit: readEnv().pioneerPathLimit,
-    region: getRegion(Astro.request.cf?.timezone as string | undefined),
+    ...getSolveLocation(Astro.request),
   });
 
   if (result.isNew) {
