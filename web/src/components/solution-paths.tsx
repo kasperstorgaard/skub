@@ -140,7 +140,11 @@ function RegionName({ score, region }: { score: Score; region?: Region }) {
   const { word, covers } = REGION_WORDS[region];
   return (
     <>
-      <span className="text-1 text-text-3" title={covers} aria-hidden="true">
+      <span
+        className="text-0 uppercase tracking-wider text-text-3"
+        title={covers}
+        aria-hidden="true"
+      >
         {word}
       </span>
       <span className="sr-only">{covers}</span>
