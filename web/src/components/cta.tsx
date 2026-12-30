@@ -14,7 +14,7 @@ export function Cta({ kind, children, className }: CtaProps) {
     return (
       <div
         className={clsx(
-          "grid justify-items-center gap-fl-2 mt-fl-3 print:hidden",
+          "grid justify-items-center gap-fl-1 mt-fl-3 print:hidden",
           className,
         )}
       >
