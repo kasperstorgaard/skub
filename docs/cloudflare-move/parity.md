@@ -220,6 +220,11 @@ test, the assertion, and why.
   `$geoip_country_name`, `$geoip_continent_code` and `$geoip_time_zone`; Deno
   sends none. `$browser`, `$os` and `$device_type` stay empty on server events,
   since PostHog doesn't parse the user agent for them.
+- For accepted visitors, server events carry `$session_id` from PostHog's own
+  cookie (`ph_<key>_posthog`) when the session is live (active within 30
+  minutes, started within 24 hours), so they sit in the same session as the
+  replay. The first page after accepting has no cookie yet and goes without;
+  server-only browsing past 30 minutes stops carrying one; Deno sends none.
 - PostHog's web analytics browser, OS and device tiles read those properties
   from `$pageview`, so they show "(not set)". Accepted visitors' browser events
   (identify, web vitals, exceptions) carry them and copy them onto the person.
