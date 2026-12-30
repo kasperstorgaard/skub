@@ -471,9 +471,10 @@ on an iPhone, as no test runs it in Safari:
      Hints 103 and the other zone settings, and the perf budgets.
    - Detach it.
 
-   It can't show what happens to players' cookies: neither app sets a `Domain`,
-   so `skub.app` cookies are never sent to `next.skub.app`. The import's
-   `--check` and `skub.app/switch-check` cover that.
+   It can't show what happens to players' cookies: neither app sets a `Domain`
+   on its own cookies, so players' `skub.app` cookies (identity, session,
+   progress) are never sent to `next.skub.app`. The import's `--check` and
+   `skub.app/switch-check` cover that.
 2. **Read-only window.** Turn on read-only mode on the Deno app. Players can
    still read, play and log in; other writes are refused.
 3. **Final backup** of Deno KV, with `deno/scripts/backup-kv.ts`.
@@ -540,8 +541,8 @@ writing them; reading them stays until cleanup.
 | `cf` and Vite plugin v2 beta  | Both are beta. Wrangler gets 18 months after the `cf` beta ends.                                                                                                                | Spiked: `cf` replaces Wrangler fully. Deploy and previews checked; previews isolate DO storage only via `exports`, not a named binding.                             |
 | Astro adapter vs Vite 8       | `@astrojs/cloudflare` has to work with Vite 8, `cf` and the plugin v2, and export the DOs.                                                                                      | The DO entrypoint spike. Fallback: own thin layer (Hono + Vite + Preact, ~800 lines).                                                                               |
 | Hot-DO ceiling                | ~1,000 req/s soft limit and 10 GB per object. `locationHint` is best effort and permanent once set.                                                                             | Skub's write rate is far below the limit. Shard when a limit is measured: drafts first, then by puzzle. Revisit placement if non-EU traffic grows.                  |
-| Data drift                    | The Deno app keeps shipping. A new KV key or field the import doesn't map silently stops flowing to `next`.                                                                     | The same-PR rule. Counts verified at every import.                                                                                                                  |
-| `game/` copy drift            | No code is shared. A rule change on the Deno app that misses the new app's copy plays differently on `next`.                                                                    | The same-PR rule, or a line in parity.md. A game rule's e2e test fails on `next` if the copy misses it.                                                             |
+| Data drift                    | The Deno app keeps shipping. A new KV key or field the import doesn't map silently stops flowing to the new app.                                                                | The same-PR rule. Counts verified at every import.                                                                                                                  |
+| `game/` copy drift            | No code is shared. A rule change on the Deno app that misses the new app's copy plays differently on the new app.                                                               | The same-PR rule, or a line in parity.md. A game rule's e2e test fails on the new app if the copy misses it.                                                        |
 | Test drift between the copies | The two e2e suites are separate copies. A test changed on one app and not the other stops them comparing.                                                                       | The parity rule: ported tests are copied as they are; deliberate differences get a line in parity.md.                                                               |
 | Rules too tight early         | Step 0.5 writes the rules before any flow is ported.                                                                                                                            | Play and solve may amend a rule; later flows follow the settled rules.                                                                                              |
 | PR 0's Deploy setting         | Deno Deploy's app directory is app-wide. Open branches' previews break until rebased, and PR 0 is a production deploy before the switch.                                        | Confirm the setting exists first; fallback: Deno at the root, the new app in `next/`. Verify on PR 0's branch URL, flip the setting as it merges.                   |

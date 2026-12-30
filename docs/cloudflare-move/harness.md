@@ -315,8 +315,9 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   session's player (the session's player wins), and logout (a follow-up request
   is anonymous with a new id, every identity cookie cleared).
 - **Why:** the new app is tested on other hosts (`skub.skub.workers.dev`, then
-  `next.skub.app`), which `skub.app` cookies are never sent to, so old cookies
-  don't meet the new code there.
+  `next.skub.app`). Neither app sets a `Domain` on its own cookies, so players'
+  `skub.app` cookies (identity, session, progress) are never sent there, and old
+  cookies don't meet the new code.
 - **On real data:** the import's own check visits the new app with every old
   session after each import. A `skub.app/switch-check` page, one Worker route on
   the live domain, shows who a real browser's old cookies log in as. It sets no
