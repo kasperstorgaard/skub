@@ -68,8 +68,8 @@ const analyticsCookies = [
         Nothing from your browser is recorded. The game sends a few events, like
         a page being opened or a puzzle being solved, each with a new random id
         and the country and timezone your network is in, so they can't be tied
-        to you or to each other. If you say no, the tracking_id cookie remembers
-        that for a year.
+        to you or to each other. If you say no, PostHog never loads in your browser,
+        and the tracking_id cookie remembers that for a year.
       </p>
 
       <h3 class="text-2 font-semibold mt-fl-1">If you say yes</h3>
@@ -101,7 +101,7 @@ const analyticsCookies = [
       <p class="text-text-2">With them, I see:</p>
 
       <ul class="text-text-2">
-        <li>Which pages you visit and what you click</li>
+        <li>Which pages you visit</li>
         <li>How long you play</li>
         <li>
           Recordings of your visits (what's typed into fields is hidden), kept
