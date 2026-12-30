@@ -21,6 +21,7 @@ import {
 } from "./dependency.ts";
 import { line } from "./print.ts";
 import { compare, type RouteKind, routeKind, signTest } from "./route-tags.ts";
+import { type Rule, ruleScore, WEIGHTS } from "./rule-score.ts";
 
 type Route = StoredSolution & { tags: SolutionTag[] };
 type TaggedBoard = { slug: string; puzzle: Candidate; routes: Route[] };
@@ -48,6 +49,21 @@ function fromGraph(
   return measure(graph);
 }
 
+// NaN as above; a penalty's points are negative, so higher is better for all.
+function fromRules(
+  board: TaggedBoard,
+  route: Route,
+  measure: (score: ReturnType<typeof ruleScore>) => number,
+) {
+  let score;
+  try {
+    score = ruleScore(board.puzzle.board, decodeMoves(route.moves));
+  } catch {
+    return Number.NaN;
+  }
+  return measure(score);
+}
+
 /** A new measure is one entry here. */
 const MEASURES: Record<string, (route: Route, board: TaggedBoard) => number> = {
   deception: (route) => route.metrics.deception,
@@ -59,6 +75,14 @@ const MEASURES: Record<string, (route: Route, board: TaggedBoard) => number> = {
   trip: (route, board) => fromGraph(board, route, longestTrip),
   span: (route, board) => fromGraph(board, route, longestSpan),
   depth: (route, board) => fromGraph(board, route, chainDepth),
+  rules: (route, board) => fromRules(board, route, (score) => score.total),
+  ...Object.fromEntries(
+    Object.keys(WEIGHTS).map((rule) => [
+      rule,
+      (route: Route, board: TaggedBoard) =>
+        fromRules(board, route, (score) => score.rules[rule as Rule].points),
+    ]),
+  ),
 };
 
 function loadBoards() {
