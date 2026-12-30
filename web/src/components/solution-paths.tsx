@@ -7,10 +7,14 @@ import type { ListedPath, PathSolution } from "@/game/path-list.ts";
 import type { Region } from "@/game/region.ts";
 import type { Score } from "@/game/score.ts";
 
-const REGION_NAMES: Record<Region, string> = {
-  americas: "Americas",
-  europe_africa: "Europe and Africa",
-  asia_oceania: "Asia and Oceania",
+/** The word shown for a region, and what it covers. */
+const REGION_WORDS: Record<Region, { word: string; covers: string }> = {
+  americas: { word: "West", covers: "The Americas" },
+  europe_africa: {
+    word: "Central",
+    covers: "Europe, the Middle East and Africa",
+  },
+  asia_oceania: { word: "East", covers: "Asia and the Pacific" },
 };
 
 type SolutionPathsProps = {
@@ -133,7 +137,12 @@ function Followers({ others, you, viewerId }: FollowersProps) {
 /** A Pathfinder's region, left of its mark; outside `Stars`, so it is read out. */
 function RegionName({ score, region }: { score: Score; region?: Region }) {
   if (!score.pioneer || !region) return null;
-  return <span className="text-1 text-text-3">{REGION_NAMES[region]}</span>;
+  const { word, covers } = REGION_WORDS[region];
+  return (
+    <span className="text-1 text-text-3" title={covers}>
+      {word}
+    </span>
+  );
 }
 
 type NameProps = {

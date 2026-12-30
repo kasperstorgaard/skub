@@ -7,8 +7,10 @@ all alike, so nothing says why there are several.
 
 ## Approach
 
-A Pathfinder there shows the name of the region stored on its solve beside the
-mark. A solve with none shows the mark alone.
+A Pathfinder there shows a word for the region stored on its solve beside the
+mark: West (the Americas), Central (Europe, the Middle East and Africa) or East
+(Asia and the Pacific), spelled out on hover. A solve with none shows the mark
+alone.
 
 ## Non-goals
 
