@@ -50,7 +50,7 @@ type PathItemProps = {
   slug: string;
 };
 
-/** One path: its moves, the player who claimed it, the ones who found it after, then Watch. */
+/** One path: its moves, its first named player, the others, then Watch. */
 function PathItem({ path, viewerId, slug }: PathItemProps) {
   const { claimer, others, more, you } = path;
 
@@ -95,7 +95,7 @@ type FollowersProps = Pick<ListedPath<PathSolution>, "others" | "you"> & {
   viewerId: string;
 };
 
-/** The players who found a path after its claimer, one a line with their stars. */
+/** The path's other players, one a line with their stars. */
 function Followers({ others, you, viewerId }: FollowersProps) {
   return (
     <ul className="m-0 p-0 list-none text-1 text-text-3">

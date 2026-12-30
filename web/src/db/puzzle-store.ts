@@ -570,7 +570,7 @@ function levelPredicate(level: Level, minMoves: number): string {
 export type LevelBoard = { level: Level; minMoves: number };
 
 /**
- * The level's shortest paths, each with its first players, in one query;
+ * The level's shortest paths, each with its Pathfinders then its first players, in one query;
  * `path` narrows it to that one path.
  */
 function listPathRows(
@@ -595,9 +595,9 @@ function listPathRows(
      JOIN solution s ON s.id IN (
        SELECT t.id FROM solution t
        WHERE t.path = g.path AND ${predicate}
-       ORDER BY t.created_at, t.id LIMIT ?
+       ORDER BY t.pioneer DESC, t.created_at, t.id LIMIT ?
      )
-     ORDER BY g.move_count, g.found_at, g.path, s.created_at, s.id`,
+     ORDER BY g.move_count, g.found_at, g.path, s.pioneer DESC, s.created_at, s.id`,
     path,
     path,
     paths,
@@ -618,7 +618,7 @@ function listPathRows(
   return [...summaries.values()];
 }
 
-/** The level's paths, shortest first, ties by who found theirs first, each with its first players. */
+/** The level's paths, shortest first, ties by who found theirs first, each with its Pathfinders then its first players. */
 export function listPathGroups(
   exec: Exec,
   board: LevelBoard,

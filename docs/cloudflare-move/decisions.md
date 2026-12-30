@@ -1887,3 +1887,17 @@ design in [design.md](design.md).
 - **Alternatives:** one race for the world.
 - **Why:** a puzzle is released at midnight UTC, so one race goes to whoever is
   awake then, and Europe and Africa sleep through it.
+
+## 99. A player's own Pathfinder shows no region
+
+- **Date:** 2026-12-30
+- **Decision:** a solve's region decides the claim
+  ([98](#98-pathfinder-is-raced-once-per-region)). A player's own surfaces (the
+  celebration, their cards, the stats line, the high score) don't show it: the
+  mark, its label and the stats line are unchanged. On the solutions page a
+  path's Pathfinders are listed first, then its other solves, each by time.
+- **Alternatives:** a globe of the region in place of the mark, on every
+  surface.
+- **Why:** with a Pathfinder in each region, listing by time alone puts a later
+  one below solves without the mark, with nothing to explain it. Kasper: a
+  player's own Pathfinder stays as it is.

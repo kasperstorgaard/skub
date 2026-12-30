@@ -868,7 +868,7 @@ test("a path's solutions carry the stars they earned", () => {
   ]);
 });
 
-test("only the first six players of a path are read, in the order they found it", () => {
+test("only six players of a path are read", () => {
   const db = new Database(":memory:");
   migratePuzzle((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -1191,6 +1191,52 @@ test("a solution is read by id with its moves and stars", () => {
     level: "easy",
     score: { stars: 3, pioneer: true },
   });
+});
+
+test("a later Pathfinder is listed before earlier solves without the mark", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  for (const [at, name, region] of [
+    [1, "Ann", "americas"],
+    [2, "Bo", "americas"],
+    [3, "Cy", "americas"],
+    [4, "Di", "americas"],
+    [5, "Ed", "americas"],
+    [6, "Flo", "americas"],
+    [7, "Gus", "europe_africa"],
+  ] as const) {
+    solve(
+      (sql, ...p) => ({
+        toArray: () => db.query<never, typeof p>(sql).all(...p),
+      }),
+      {
+        id: name,
+        playerId: name,
+        name,
+        moves: [
+          [
+            { x: 0, y: 0 },
+            { x: 0, y: 5 },
+          ],
+        ],
+        at,
+        level: "easy" as const,
+        puzzle: { minMoves: 1 },
+        region,
+      },
+    );
+  }
+
+  const result = listPathGroups(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { level: "easy", minMoves: 1 },
+  )[0].solutions.map((solution) => solution.name);
+
+  assertEquals(result, ["Ann", "Gus", "Bo", "Cy", "Di", "Ed"]);
 });
 
 test("an unknown solution id reads as nothing", () => {

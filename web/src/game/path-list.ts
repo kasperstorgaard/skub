@@ -12,7 +12,7 @@ export type PathSolution = {
   score: Score;
 };
 
-/** A path, how many players found it, and the first of them, earliest first. */
+/** A path, how many players found it, and the ones to name: Pathfinders first, then by time. */
 export type PathSummary<T> = {
   canonicalKey: string;
   moves: number;
@@ -20,7 +20,7 @@ export type PathSummary<T> = {
   solutions: T[];
 };
 
-/** A path as the page lists it: who claimed it, and who found it after. */
+/** A path as the page lists it: the first of its named players, and the rest. */
 export type ListedPath<T> = {
   canonicalKey: string;
   moves: number;
