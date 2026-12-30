@@ -1,9 +1,4 @@
-import {
-  getLevel,
-  getMovesLeft,
-  isAboveLevel,
-  type Level,
-} from "@/game/levels.ts";
+import { getLevel, getMovesLeft, LEVELS, type Level } from "@/game/levels.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
 /**
@@ -45,9 +40,9 @@ export const TOP_MAX_EXTRA_MOVES = 2;
 /**
  * The stars a solve scores at a level, and first. At the puzzle's top level
  * (or above it) perfect is three stars and within {@link TOP_MAX_EXTRA_MOVES}
- * of it two; below the top, medium perfect is two and easy is one. First needs a new path within
- * {@link FIRST_MAX_EXTRA_MOVES} of it, or any detour would find one, by the
- * level's moves left.
+ * of it two; one level below the top, perfect is two; two below, one. First
+ * needs a new path within {@link FIRST_MAX_EXTRA_MOVES} of it, or any detour
+ * would find one, by the level's moves left.
  */
 export function getSolveScore(
   puzzle: Pick<Puzzle, "minMoves">,
@@ -56,12 +51,12 @@ export function getSolveScore(
 ): Score {
   const left = getMovesLeft(puzzle.minMoves, level);
   const top = getLevel(puzzle.minMoves);
-  const isTop = !isAboveLevel(top, level);
+  const below = LEVELS.indexOf(top) - LEVELS.indexOf(level);
   let stars = 1;
-  if (isTop) {
+  if (below <= 0) {
     if (solve.moves <= left) stars = 3;
     else if (solve.moves <= left + TOP_MAX_EXTRA_MOVES) stars = 2;
-  } else if (level === "medium" && solve.moves <= left) {
+  } else if (below === 1 && solve.moves <= left) {
     stars = 2;
   }
   const pioneer =
