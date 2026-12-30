@@ -103,7 +103,7 @@ test("a viewer who found a path but isn't named is 'you', out of the rest", () =
 
   assertEquals(
     [result.paths[0].you, result.paths[0].more],
-    [{ stars: 1, pioneer: false }, 1],
+    [{ canonicalKey: "a", score: { stars: 1, pioneer: false } }, 1],
   );
 });
 

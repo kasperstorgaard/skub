@@ -1903,3 +1903,16 @@ design in [design.md](design.md).
 - **Why:** the race is per region, so the mark says which one. A card shows
   where the viewer is now, not where the claim was made: the progress cookie
   holds no region.
+- **Amended by [100](#100-a-listed-solve-shows-its-own-region):** the solutions
+  page and the replay show each solve's stored region.
+
+## 100. A listed solve shows its own region
+
+- **Date:** 2026-12-30
+- **Decision:** on the solutions page and the replay, a solve's mark shows the
+  region stored on that solve, the viewer's own included. A solve with none
+  shows the world globe. Amends
+  [99](#99-the-pathfinder-mark-is-a-globe-of-your-region).
+- **Alternatives:** the world globe on every listed solve.
+- **Why:** a path can have a Pathfinder in each region, and the list is where
+  they sit side by side.

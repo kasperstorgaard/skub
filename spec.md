@@ -1,21 +1,18 @@
-# The Pathfinder mark is a globe of your region
+# The solutions page shows each Pathfinder's region
 
 ## Problem
 
-Pathfinder is raced once in each of three regions, but the mark looks the same
-everywhere and says "first to find this path", as if it were first in the world.
+A path can have a Pathfinder in each of three regions, but the solutions page
+and the replay mark them all with the same world globe, so they can't be told
+apart.
 
 ## Approach
 
-The mark is a globe. On a player's own mark, the celebration after a solve and
-their puzzle cards, it shows the region of the page's request, and its label
-names that region without saying who is looking. Where it stands for a count or
-for another player, or the request has no time zone, it shows the world.
-
-The stats on Home and the profile count "Discoveries".
+A solve's mark there shows the region stored on that solve, the viewer's own
+included. A solve with none keeps the world globe.
 
 ## Non-goals
 
-No change to the claim or what is stored, no region on the player or in a
-cookie, no per-row regions on the solutions page (next), and no change to
-points, the high score's wording or analytics.
+No change to the claim, to how a region is assigned or to the grouping by path,
+no region names as text, legend or filter, and no change to the high score,
+stats, celebration or cards.

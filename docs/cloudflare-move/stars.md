@@ -88,9 +88,11 @@ it offers). Perfect is solving in the level's moves left.
   stored with `first`, and Deno history through the import.
 - The icon is a globe in strokes so it draws in
   ([decision 99](decisions.md#99-the-pathfinder-mark-is-a-globe-of-your-region)):
-  the viewer's region on their own mark, the world on a count or another
-  player's. `stroke-dashoffset`, CSS only, after the stars land, and drawn at
-  once under reduced motion.
+  the viewer's region on their own mark, the solve's stored region on the
+  solutions page and replay
+  ([decision 100](decisions.md#100-a-listed-solve-shows-its-own-region)), the
+  world on a count or a high score row. `stroke-dashoffset`, CSS only, after the
+  stars land, and drawn at once under reduced motion.
 
 ## Stack (bottom first)
 

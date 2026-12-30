@@ -15,7 +15,7 @@ const KNOCKOUT = 64;
 type StarsProps = {
   /** Nothing earned renders nothing. */
   score: Score;
-  /** The viewer's, for their own pioneer mark only. */
+  /** The pioneer mark's globe; unset, the world. */
   region?: Region;
   className?: string;
   /** Draws the stars in, rightmost first (celebration only). */
