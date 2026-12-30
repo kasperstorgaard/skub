@@ -1884,8 +1884,9 @@ design in [design.md](design.md).
   with no region counts every claim. `PIONEER_PATH_LIMIT` is per region. Points
   are unchanged. Beside the derived region, each solve stores the country and
   time zone Cloudflare reported for its request, so the regions can be redefined
-  later, down to country, without losing past solves. Nothing finer than country
-  is kept. Amends "the first X players on a path" in
+  later, down to country, without losing past solves. No city, subdivision,
+  coordinates or IP address is kept; the time zone can place a player within
+  part of a large country. Amends "the first X players on a path" in
   [74](#74-stars-reward-the-harder-levels).
 - **Alternatives:** one race for the world.
 - **Why:** a puzzle is released at midnight UTC, so one race goes to whoever is
