@@ -90,7 +90,8 @@ function isWalled(cell: Position, direction: Direction, walls: Wall[]) {
   return getSlide(cell, direction, alone)!.segments[0].length === 1;
 }
 
-function findStop(
+/** What ends `slide`; `mover` indexes `board.pieces`, `ids` names them. */
+export function findStop(
   board: SlideBoard,
   slide: Slide,
   direction: Direction,
