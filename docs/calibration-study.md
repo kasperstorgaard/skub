@@ -6,8 +6,7 @@ Branch `study/compare-picks`, last updated 2026-12-30. No PR. `CALIBRATION` and
 ## Where it stands
 
 - **Next:** the plan below, planning only so far; nothing of it is built. Step 1
-  waits on Kasper naming an example board for planning depth, and step 2 on what
-  a route tagged both boring and interesting means.
+  waits on Kasper naming an example board for planning depth.
 - **Branch:** `main` is merged in (at `82fbfc7`); the study code sits on top.
 - **Picks:** b001 is judged (31 lines: 30 pairs, 10 ties, about 20 decisive; one
   same-family pair: lilli-e vs lilli-d). b002 is queued, 30 pairs, none
@@ -143,13 +142,14 @@ blockers.
 
 The ground truth is `solutionTags` in `deno/candidates/`: 412 tagged boards and
 752 tagged routes (514 interesting, 227 boring, 45 of them both). Tags sit only
-on stored optimal routes, so the routes on one board share a length.
+on stored optimal routes, so the routes on one board share a length. A route
+tagged both is **mixed**: some parts of it are interesting and some boring
+(Kasper, 2026-12-30). It is not a neutral route.
 
 - **Test set: 30 boards** with an interesting-only route and a boring-only
   route. minMoves 6–11, 3–7 pieces, 30 different board families, all with stored
-  v5 route metrics. Routes tagged both are left out of both sides, which drops
-  35 boards: 25 with a both-tagged route against one clear side, 10 with only
-  both-tagged routes.
+  v5 route metrics. Mixed routes belong to neither side, so they sit out of this
+  test.
 - A new `web/scripts/study/route-tags.ts` loads every candidate with tags,
   whatever its source. `loadPool` drops corpus and promoted ones, so it can't be
   reused as is.
@@ -186,6 +186,13 @@ on stored optimal routes, so the routes on one board share a length.
   A measure has to add to `deception`. List the boards each one gets right; a
   measure that only repeats `deception`'s boards is redundant. Report how
   strongly the measures correlate, for the same reason.
+- **Mixed routes as a second check:** a mixed route should land between the two
+  clear kinds. 23 boards have one beside an interesting-only route, where the
+  interesting-only route should come out higher on planning depth. Only 6 have
+  one beside a boring-only route, so that side is reported, not tested.
+  Exploratory: a mixed route's per-step values should spread wider than a clear
+  route's. The tags don't say which part is which, so this can't be tested step
+  by step.
 - **Without the too-easy routes** (22 boards left): boring carries some
   easiness, 60 of 227 boring routes are also tagged too-easy against 24 of 514
   interesting ones. The direction should hold there too.
@@ -265,8 +272,6 @@ puzzle effectively shorter, because a forced opening isn't a decision.
 
 ### Kasper decides
 
-- What a route tagged both boring and interesting means: a mixed route, or a tag
-  left over from an earlier pass. Until then those 45 routes sit out (step 2).
 - The example board for planning depth, and whether its numbers match (step 1).
 - Go/no-go per measure after step 2, and what to do with the boards it gets
   wrong.
