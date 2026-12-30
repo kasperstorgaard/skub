@@ -1839,3 +1839,16 @@ design in [design.md](design.md).
 - **Alternatives:** keeping each Flash solve as one ordinary star.
 - **Why:** Kasper: "Existing flash solves can go, it is an acceptable loss." and
   "Flash goes entirely."
+
+## 96. A level below the top gives one star fewer
+
+- **Date:** 2026-12-30
+- **Decision:** the star cap follows the distance from the puzzle's top level,
+  not the level's name: 3 at the top, 2 at most one level below it (perfect is
+  2, otherwise 1), 1 two below. On a medium-top puzzle (7–8 moves) easy now
+  gives 2 for a perfect solve, where it gave 1. Hard-top puzzles, top-level
+  scoring and pioneer are unchanged, and stars already stored stay as earned.
+  Amends the star table in [74](#74-stars-reward-the-harder-levels).
+- **Alternatives:** the cap by the level's name (medium 2, easy 1).
+- **Why:** Kasper: "Star cap is by top level, completing perfect with Pathfinder
+  on a min 8 max gives 3 stars and pathfinder. Easy on the same gives 2."

@@ -1259,7 +1259,7 @@ test("a solve is scored and claimed from after its level's start", () => {
     },
   );
 
-  assertEquals(result.score, { stars: 1, pioneer: true });
+  assertEquals(result.score, { stars: 2, pioneer: true });
 });
 
 test("the same path is claimed once per level", () => {

@@ -18,8 +18,8 @@ PR finishes only part of an item, trim the item to what is left.
   and decision 67, and amending decision 70:
   - **Stars:** at the puzzle's top level (hard, or medium/easy when that's the
     hardest it offers) 3 for perfect, 2 within 1–2 moves of perfect, 1
-    otherwise. Medium below the top: 2 for perfect, else 1. Easy below the top:
-    always 1.
+    otherwise. One level below the top: 2 for perfect, else 1. Two below: always
+    1.
   - **Pioneer leaves the stars:** its own icon, earned on every level. The first
     X players on a path earn it. X is set by hand (a plain Cloudflare variable,
     decision 69), starting at 1, so today it is still unique. Judged once, when

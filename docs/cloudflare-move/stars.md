@@ -22,11 +22,11 @@ scores like a hard one.
 against the puzzle's top level (hard, or medium or easy when that's the hardest
 it offers). Perfect is solving in the level's moves left.
 
-| Level played      | 3 stars | 2 stars                | 1 star    |
-| ----------------- | ------- | ---------------------- | --------- |
-| The top level     | Perfect | Within 1–2 moves of it | Otherwise |
-| Medium, below top | –       | Perfect                | Otherwise |
-| Easy, below top   | –       | –                      | Always    |
+| Level played            | 3 stars | 2 stars                | 1 star    |
+| ----------------------- | ------- | ---------------------- | --------- |
+| The top level           | Perfect | Within 1–2 moves of it | Otherwise |
+| One level below the top | –       | Perfect                | Otherwise |
+| Two levels below        | –       | –                      | Always    |
 
 - **A puzzle's best stars count,** whatever level earned them: a 1-star hard
   never replaces a 2-star medium.
@@ -43,14 +43,15 @@ it offers). Perfect is solving in the level's moves left.
   pioneer are worth 50 points each. A puzzle counts once per player, at the
   level that gives them the most points: levels never add up.
 
-  | Level played     | Stars | Pioneer | Most points |
-  | ---------------- | ----- | ------- | ----------- |
-  | The top level    | 3     | 1       | 200         |
-  | Medium below top | 2     | 1       | 150         |
-  | Easy below top   | 1     | 1       | 100         |
+  | Level played            | Stars | Pioneer | Most points |
+  | ----------------------- | ----- | ------- | ----------- |
+  | The top level           | 3     | 1       | 200         |
+  | One level below the top | 2     | 1       | 150         |
+  | Two levels below        | 1     | 1       | 100         |
 
   A level's points are its best stars and its pioneer, from one solve or two. On
   equal points the higher level counts (lead's call).
+
 - **The high score counts Stars and Pathfinder,** in place of Solved, Perfect
   and Pioneer, from the levels that count, so a row adds up to its points. The
   profile and home stats add up the cards instead: each puzzle's best stars, and
@@ -133,7 +134,7 @@ lands last, item 16 as listed, deletes the TODO item.
    Stars and Pathfinders; the seen-stats cookie holds three counts.
 9. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
    after the celebration's stars, which draw in right to left, and left of them.
-10. **Easy below the top is one star.**
+10. **Easy below the top is one star.** Amended by item 17.
 11. **Stars are a number in the code.** A solve's score is a number of stars and
     whether it is a pioneer, where today it is a list of kinds that can't say 3.
     The stores hold no Flash, so the score has no Flash marker
@@ -156,6 +157,12 @@ lands last, item 16 as listed, deletes the TODO item.
 16. **Kasper widens pioneer by hand.** The first X players on a path earn it,
     with X read from the variable and passed into the PuzzleDO's claim, which
     today allows one per path.
+17. **A level below the top gives one star fewer.** The cap follows the distance
+    from the puzzle's top level, not the level's name: on a medium-top puzzle,
+    easy gives 2 for a perfect solve and 1 otherwise. The score function and its
+    tests; stars already stored stay
+    ([decision 96](decisions.md#96-a-level-below-the-top-gives-one-star-fewer)).
+    Landed.
 
 The KV import ([levels.md](levels.md), item 8) maps old pioneer stars to the
 icon.
