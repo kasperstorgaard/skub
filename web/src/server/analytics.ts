@@ -2,6 +2,7 @@ import { waitUntil } from "cloudflare:workers";
 import { PostHog } from "posthog-node";
 
 import { getConsentCookie } from "@/server/cookies.ts";
+import { getPageviewProperties } from "@/server/pageview.ts";
 import { readEnv } from "@/server/read-env.ts";
 
 /** Runs `send` with a client and the visitor's id, flushed in `waitUntil`. No-op without the key. */
@@ -64,6 +65,24 @@ export function track(
         },
       }),
     consent,
+  );
+}
+
+/**
+ * Sends a server-side `$pageview` for a page render, same id and flush rules as `track`.
+ * @param request - the page request; the visitor's headers and URL are the event
+ */
+export function trackPageview(request: Request): void {
+  sendInBackground(request, (client, { distinctId, accepted, environment }) =>
+    client.captureImmediate({
+      distinctId,
+      event: "$pageview",
+      properties: {
+        ...getPageviewProperties(request),
+        environment,
+        $process_person_profile: accepted,
+      },
+    }),
   );
 }
 
