@@ -186,6 +186,36 @@ once, with its definition fixed first.
 
 The planning-depth test waits for the example check.
 
+### The rule list (Kasper, 2026-12-30)
+
+"Just fairly simple opinions from building 300+ puzzles": a solution starts at
+5, each rule adds or takes a little, and the total stays within 0 and 10. Being
+built as `rule-score.ts`, with every rule also run on its own through the
+route-tag test and against the ratings.
+
+| Rule                                                            | Score      |
+| --------------------------------------------------------------- | ---------- |
+| A piece is moved out of the way as its only move                | −0.5       |
+| Something bounces off the yellow                                | +1         |
+| A portal is used                                                | +0.5, once |
+| The yellow moves 3+ times in a 3×3 section, at the start or end | −1         |
+| The yellow moves 2+ times in a 2×2 section, at the start or end | −0.5       |
+| Fewer than half of the bouncers are used                        | −0.5       |
+| All bouncers are used                                           | +1         |
+| 3+ bouncers are stacked                                         | −0.5       |
+| Fewer than 1/4 of the board's squares are used (pending tuning) | −0.5       |
+| More than 1/3 of the board's squares are used (pending tuning)  | +0.5       |
+
+How the first build reads them, each one Kasper's to correct:
+
+- Out of the way and bouncing off the yellow count once per piece or per bounce;
+  the others count once.
+- A bouncer is used when it moves or when something stops against it.
+- The 2×2 rule doesn't fire when the 3×3 rule does.
+- A stack is three or more pieces in a line where a move comes to rest, counting
+  the piece that moved.
+- A square is used when any piece starts on it, passes over it or lands on it.
+
 ### 1. Planning depth, defined on examples
 
 - **A payoff** is another piece's move that this move sets up, as its stopper or
