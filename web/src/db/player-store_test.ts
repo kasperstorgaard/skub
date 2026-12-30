@@ -28,7 +28,6 @@ test("a redelivered solve projection changes nothing", () => {
     id: "s1",
     slug: "a",
     moveCount: 5,
-    flash: false,
     level: "hard",
     score: { stars: 1, pioneer: false },
     at: 1,
@@ -65,7 +64,6 @@ test("the cookie rebuild read gives the fewest moves of each set of stars", () =
       id: "s1",
       slug: "a",
       moveCount: 6,
-      flash: false,
       level: "medium",
       score: { stars: 1, pioneer: false },
       at: 1,
@@ -79,7 +77,6 @@ test("the cookie rebuild read gives the fewest moves of each set of stars", () =
       id: "s2",
       slug: "a",
       moveCount: 5,
-      flash: false,
       level: "medium",
       score: { stars: 1, pioneer: false },
       at: 2,
@@ -113,7 +110,6 @@ test("a solve projection keeps its level", () => {
       id: "s1",
       slug: "a",
       moveCount: 6,
-      flash: false,
       level: "medium",
       score: { stars: 1, pioneer: false },
       at: 1,
@@ -232,7 +228,6 @@ test("the cookie rebuild read returns the projected progress", () => {
       id: "s1",
       slug: "a",
       moveCount: 9,
-      flash: false,
       level: "medium",
       score: { stars: 1, pioneer: false },
       at: 1,
@@ -246,7 +241,6 @@ test("the cookie rebuild read returns the projected progress", () => {
       id: "s2",
       slug: "a",
       moveCount: 7,
-      flash: false,
       level: "medium",
       score: { stars: 2, pioneer: false },
       at: 2,
@@ -257,24 +251,9 @@ test("the cookie rebuild read returns the projected progress", () => {
       toArray: () => db.query<never, typeof p>(sql).all(...p),
     }),
     {
-      id: "s3",
-      slug: "a",
-      moveCount: 3,
-      flash: true,
-      level: null,
-      score: { stars: 1, pioneer: false },
-      at: 3,
-    },
-  );
-  projectSolve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
       id: "s4",
       slug: "a",
       moveCount: 11,
-      flash: false,
       level: null,
       score: { stars: 1, pioneer: false },
       at: 4,
@@ -312,7 +291,7 @@ test("the cookie rebuild read returns the projected progress", () => {
         score: { stars: 2, pioneer: false },
       },
     ],
-    flash: ["a"],
+    flash: [],
     rated: ["a"],
   });
 });
@@ -436,24 +415,23 @@ test("a stored first row is backfilled as a pioneer", () => {
   assertEquals(result, { pioneer: 1 });
 });
 
-test("a stored Flash row is backfilled with one star", () => {
+test("the migration removes a Flash solve and keeps an ordinary one", () => {
   const db = new Database(":memory:");
-  for (const statement of playerMigrations.slice(0, 5).flat())
+  for (const statement of playerMigrations.slice(0, 6).flat())
     db.run(statement);
   db.run("CREATE TABLE schema_version (version INTEGER NOT NULL)");
-  db.run("INSERT INTO schema_version (version) VALUES (5)");
+  db.run("INSERT INTO schema_version (version) VALUES (6)");
   db.run(
-    `INSERT INTO solve (id, slug, move_count, solve, perfect, first, flash, rank, created_at)
-     VALUES ('s1', 'a', 5, 0, 0, 0, 1, 0, 1)`,
+    `INSERT INTO solve (id, slug, move_count, solve, perfect, first, flash, rank, created_at, stars, pioneer)
+     VALUES ('ordinary', 'a', 5, 1, 0, 0, 0, 4, 1, 1, 0),
+            ('flash', 'b', 3, 0, 0, 0, 1, 0, 2, 1, 0)`,
   );
   migratePlayer((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
   }));
 
-  const result = db
-    .query<{ stars: number }, []>("SELECT stars FROM solve")
-    .get();
-  assertEquals(result, { stars: 1 });
+  const result = db.query<{ id: string }, []>("SELECT id FROM solve").all();
+  assertEquals(result, [{ id: "ordinary" }]);
 });
 
 test("a new solve is stored with its number of stars", () => {
@@ -469,7 +447,6 @@ test("a new solve is stored with its number of stars", () => {
       id: "s1",
       slug: "a",
       moveCount: 5,
-      flash: false,
       level: "hard",
       score: { stars: 2, pioneer: true },
       at: 1,
