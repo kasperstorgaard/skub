@@ -3,6 +3,7 @@ import type { APIRoute } from "astro";
 import { puzzle as puzzleStore } from "@/db/store.ts";
 import { getLevelStart } from "@/game/level-start.ts";
 import { getLevel, type Level } from "@/game/levels.ts";
+import { getRegion } from "@/game/region.ts";
 import type { Move } from "@/game/types.ts";
 import { isE2eAuthorized } from "@/server/e2e-auth.ts";
 import { getPuzzle } from "@/server/puzzles.ts";
@@ -49,6 +50,7 @@ export const POST: APIRoute = async ({ request }) => {
     level: body.level ?? getLevel(puzzle.minMoves),
     at: Date.now(),
     puzzle,
+    region: getRegion(request.cf?.timezone as string | undefined),
   });
   if (!result.isNew) return new Response("Duplicate solution", { status: 409 });
 

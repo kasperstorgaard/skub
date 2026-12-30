@@ -9,6 +9,7 @@ import {
   type PathSolution,
   type PathSummary,
 } from "@/game/path-list.ts";
+import type { Region } from "@/game/region.ts";
 import { getImportedScore, getSolveScore, type Score } from "@/game/score.ts";
 import {
   decodeMoves,
@@ -92,6 +93,8 @@ export const puzzleMigrations: readonly Migration[] = [
     "ALTER TABLE solution DROP COLUMN flash",
     "CREATE UNIQUE INDEX solution_by_player_path ON solution (player_id, COALESCE(level, ''), path)",
   ],
+  // The region a solve was made from; null before regions, or when unknown.
+  ["ALTER TABLE solution ADD COLUMN region TEXT"],
 ];
 
 /**
@@ -122,8 +125,10 @@ export type SolveInput = {
   /** Epoch ms. */
   at: number;
   puzzle: Pick<Puzzle, "minMoves">;
-  /** How many players claim a path, the first ones; unset, one. */
+  /** How many players claim a path in each region, the first ones; unset, one. */
   pathLimit?: number;
+  /** Where the solve was made from; unset, every claim on the path counts. */
+  region?: Region;
 };
 
 export type SolveResult = {
@@ -150,7 +155,8 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
   setLegacyLevel(exec, getLevel(puzzle.minMoves));
 
   // Decided here, once: `first` is an event the player has already seen.
-  const claimed = countClaims(exec, level, path) < (input.pathLimit ?? 1);
+  const claims = countClaims(exec, { level, path, region: input.region });
+  const claimed = claims < (input.pathLimit ?? 1);
   const score = getSolveScore(puzzle, level, {
     moves: played.length,
     isNewPath: claimed,
@@ -185,7 +191,10 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
 /** False when the id or the player's path is already stored. */
 function insertSolution(
   exec: Exec,
-  input: Pick<SolveInput, "id" | "playerId" | "name" | "moves" | "at">,
+  input: Pick<
+    SolveInput,
+    "id" | "playerId" | "name" | "moves" | "at" | "region"
+  >,
   decided: {
     level: Level | null;
     path: string;
@@ -194,14 +203,14 @@ function insertSolution(
   },
 ): boolean {
   const { level, path, claimed, score } = decided;
-  const { id, playerId, name, moves, at } = input;
+  const { id, playerId, name, moves, at, region } = input;
   const flags = toStarFlags(score);
   const stars = score.stars;
   return (
     exec(
       `INSERT INTO solution
-         (id, player_id, name, moves, move_count, level, path, solve, perfect, first, rank, claimed, created_at, stars, pioneer)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         (id, player_id, name, moves, move_count, level, path, solve, perfect, first, rank, claimed, created_at, stars, pioneer, region)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT DO NOTHING RETURNING id`,
       id,
       playerId,
@@ -218,6 +227,7 @@ function insertSolution(
       at,
       stars,
       score.pioneer ? 1 : 0,
+      region ?? null,
     ).toArray().length > 0
   );
 }
@@ -343,7 +353,7 @@ function claimPath(
       level,
       path,
     ).toArray();
-  } else if (countClaims(exec, level, path) > 0) {
+  } else if (countClaims(exec, { level, path }) > 0) {
     return;
   }
   exec("UPDATE solution SET claimed = 1 WHERE id = ?", id).toArray();
@@ -354,12 +364,26 @@ function setLegacyLevel(exec: Exec, level: Level): void {
   exec("UPDATE solution SET level = ? WHERE level IS NULL", level).toArray();
 }
 
-/** The solves that have claimed this path at the level. */
-function countClaims(exec: Exec, level: Level | null, path: string): number {
-  const [row] = exec<{ claims: number }>(
-    "SELECT COUNT(*) AS claims FROM solution WHERE level IS ? AND path = ? AND claimed = 1",
+/**
+ * The claims on this path at the level that count in a region: its own and
+ * those with none. Without a region, all of them.
+ */
+function countClaims(
+  exec: Exec,
+  {
     level,
     path,
+    region = null,
+  }: { level: Level | null; path: string; region?: Region | null },
+): number {
+  const [row] = exec<{ claims: number }>(
+    `SELECT COUNT(*) AS claims FROM solution
+     WHERE level IS ? AND path = ? AND claimed = 1
+       AND (? IS NULL OR region IS NULL OR region = ?)`,
+    level,
+    path,
+    region,
+    region,
   ).toArray();
   return row.claims;
 }

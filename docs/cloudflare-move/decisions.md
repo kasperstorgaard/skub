@@ -1870,3 +1870,20 @@ design in [design.md](design.md).
   planned. It was never attached.
 - **Why:** Kasper: "I will use the current for testing, then the subdomain on
   the day of the switch for a short rehearsal".
+
+## 98. Pathfinder is raced once per region
+
+- **Date:** 2026-12-30
+- **Decision:** there are three regions, by UTC offset: the Americas (below
+  −2 h), Europe and Africa (−2 h to +4 h) and Asia and Oceania (above +4 h). The
+  offset is the zone's at a fixed January date, so daylight saving never moves
+  it. The region is the solve request's (`request.cf.timezone`), stored on the
+  solve and nowhere on the player; an offline solve gets the region it is sent
+  from. A path's claim counts the claims of the same region and those with none,
+  so a claim from before regions closes the path for every region. A solve with
+  no region counts every claim. `PIONEER_PATH_LIMIT` is per region. Points are
+  unchanged. Amends "the first X players on a path" in
+  [74](#74-stars-reward-the-harder-levels).
+- **Alternatives:** one race for the world.
+- **Why:** a puzzle is released at midnight UTC, so one race goes to whoever is
+  awake then, and Europe and Africa sleep through it.
