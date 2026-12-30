@@ -8,6 +8,7 @@ import { buildProgress, mergeProgress } from "@/game/progress.ts";
 import { pickDaySet } from "@/game/recommendation.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 import { buildLinkHeader } from "@/lib/early-hints.ts";
+import { trackPageview } from "@/server/analytics.ts";
 import {
   clearLegacyAuthSession,
   type ProgressCookie,
@@ -29,6 +30,7 @@ import {
   writeProgressCookie,
 } from "@/server/cookies.ts";
 import { type Identity, resolveIdentity } from "@/server/identity.ts";
+import { shouldCountPageview } from "@/server/pageview.ts";
 import {
   buildProfile,
   emptyProgress,
@@ -214,6 +216,13 @@ function hintAssets(response: Response) {
   if (isPage) response.headers.set("link", buildLinkHeader(sharedAssets));
 }
 
+/** The response, with its hints, and counted when it is a page the player was shown. */
+function shown(request: Request, response: Response) {
+  hintAssets(response);
+  if (shouldCountPageview(request, response)) trackPageview(request);
+  return response;
+}
+
 async function recognise(
   { request, locals }: APIContext,
   next: MiddlewareNext,
@@ -261,8 +270,7 @@ async function recognise(
   writeLegacyCookies(out, identity, { authSessionId, userId, secure });
 
   const response = withHeaders(await next(), out);
-  hintAssets(response);
-  return response;
+  return shown(request, response);
 }
 
 export const onRequest = defineMiddleware((context, next) =>

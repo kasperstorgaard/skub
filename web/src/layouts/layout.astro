@@ -42,7 +42,7 @@ const bodyClass = [
 const theme = resolveTheme(Astro.locals.player?.profile.theme);
 // Today's unsolved puzzles, for the service worker to keep; error pages have none.
 const unsolved = Astro.locals.daySet?.filter((slug) => !isSolved(slug, Astro.locals.player.progress));
-// PostHog: inline, not bundled (the service worker keeps every bundled file); pageviews on load only.
+// PostHog: inline, not bundled (the service worker keeps every bundled file); replays and the like only.
 const tracking = bare || offlineCopy ? null : getClientTracking(readEnv().posthogApiKey, readEnv().appEnvironment, getConsentCookie(Astro.request.headers));
 const description = "Slide the puck to the target. Fewest moves wins.";
 ---
@@ -76,9 +76,10 @@ const description = "Slide the puck to the target. Fewest moves wins.";
                 api_host: "/ph",
                 ui_host: "https://eu.posthog.com",
                 defaults: "2025-11-30",
-                capture_pageview: true,
+                capture_pageview: false,
+                capture_pageleave: false,
                 cookieless_mode: "on_reject",
-                // Every event, the first pageview too, says where it came from
+                // Every event says where it came from
                 before_send: (event) => {
                   if (event) event.properties.environment = environment;
                   return event;
