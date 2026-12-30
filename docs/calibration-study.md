@@ -77,14 +77,18 @@ Don't let a test choose between settings.
 **Two layers.** Only the first one decides what a solution is.
 
 1. **Canonical identity, strict.** A solution is a dependency graph: each move a
-   node, an edge where one move changes another (it stops it, or clears or
-   blocks its path) and between two moves of one piece. The same moves in
-   another order are one solution only when no move changes another, so x-then-y
-   and y-then-x fold only when they don't touch. Blocker identity stays: A6→E6
-   and H6→E6 are two solutions. The sorted `getCanonicalMoveKey` merges slightly
-   more: it also folds two orders where the order changes what stops what. A
-   mistake here silently deletes real solutions, so nothing else belongs in this
-   layer.
+   node, with two kinds of edge.
+   - **Enables:** a puts the piece that stops b in place, a moves a piece out of
+     b's path, or a is the same piece's previous move.
+   - **Must precede:** b would block a's path or change where a stops if it came
+     first.
+
+   The same moves in another order are one solution only when no edge joins
+   them, so x-then-y and y-then-x fold only when they don't touch. Blocker
+   identity stays: A6→E6 and H6→E6 are two solutions. The sorted
+   `getCanonicalMoveKey` merges slightly more: it also folds two orders where
+   the order changes what stops what. A mistake here silently deletes real
+   solutions, so nothing else belongs in this layer.
 2. **Grouping, measured, never deleting.** Samey vs distinct is a similarity
    between solutions that exist. It decides what counts as a variation of a
    route, never removes one. Interchangeable blockers, overlap thresholds and
@@ -118,8 +122,24 @@ distinct routes and whose move pays off late. A choice where every option leads
 to a variation of the same route is a free choice, the common case with many
 blockers.
 
+### Ready to build
+
+Two pieces need no decision and don't touch each other:
+
+- **The dependency graph** with payoff span and chain depth, and a script that
+  prints both per move for any board's routes. This is what Kasper reads for the
+  example check in step 1; it picks no reduction.
+- **The route-tag harness** (`route-tags.ts`, step 2): load the tagged boards,
+  sort routes into interesting-only, boring-only, mixed and untagged, run the
+  sign test, and reproduce the three baselines.
+
+Sameness and richness along a route come next, on top of the harness. The
+planning-depth test itself waits for the example check.
+
 ### 1. Planning depth, defined on examples
 
+- Planning depth reads the **enables** edges only. A must-precede edge is an
+  order to respect, not a setup that pays off.
 - **Payoff span:** dependency levels until a later move first depends on this
   one, in the graph, not in the move list, so swapping independent moves can't
   change it. Span 1 is waypoint-finding; a long span is a setup that has to be
