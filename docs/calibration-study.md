@@ -201,6 +201,29 @@ The planning-depth test waits for the example check.
   point, how many moves the alternatives still look as good before they fail.
   Closer to what a player experiences, much more expensive.
 
+**Examples Kasper named (2026-12-30).** Span is the largest stopper span on a
+route, counted to the setup's first payoff.
+
+| Board    | His words                               | Optimal solutions | Span per route | A piece stops another, then moves on |
+| -------- | --------------------------------------- | ----------------- | -------------- | ------------------------------------ |
+| vera     | diverse (it has 4 optimal), pretty good | 4                 | 1, 1, 1, 1     | the puck, on both interesting routes |
+| dagmar   | interesting but borderline too easy     | 5                 | 1, 1, 1, 1, 1  | on one route                         |
+| preben   | ok, but a bit easy                      | 4, samey          | 1, 1, 1, 1     | on two routes                        |
+| camilla  | (tags) 2 interesting, 2 boring          | 4                 | 5, 5 and 1, 2  |                                      |
+| torstein | anchor, top                             | 1                 | 4              | yes                                  |
+| erik     | anchor, easy                            | 2                 | 1, 1           | no                                   |
+| kim      | anchor, floor                           | 2                 | 3, 3           |                                      |
+
+- **Span is counted to the first payoff.** On preben a blocker is placed to stop
+  the puck on the next move and happens to stop another blocker five moves
+  later. Counting that second use gives a span of 4 on a board he calls a bit
+  easy. A setup that pays off at once is not a commitment.
+- The three boards he calls easy or a bit easy all come out at 1. Kim is the one
+  that doesn't fit: span 3 on a board he rates lowest, though for wasted space,
+  not for being hard.
+- Vera, dagmar and preben were read before the reading of payoff was fixed, so
+  they are examples the definition was shaped on, not evidence for it.
+
 ### 2. Route-tag test (go/no-go)
 
 The ground truth is `solutionTags` in `deno/candidates/`: 412 tagged boards and
@@ -324,12 +347,12 @@ from A6 or from H6.
   solutions, the grouping sees 2 (it folds too much). On vera, routes 1 and 4
   differ only in where the F2 blocker steps aside, and route 3 shares its last
   five moves with route 2. A grouping has to get both boards right.
-- **Dagmar,** a third: Kasper counts its 5 optimal solutions as 5 (interesting,
-  borderline too easy), the grouping sees 3. So with few optimal solutions he
-  takes the plain count of move sets; it is on malene's 20 that he groups. Every
-  stopper span on dagmar's five routes is 1, and vera has one of 4, which fits
-  "rich and easy" against "rich and pretty good" in the table above. Two boards,
-  not a test.
+- **Dagmar,** a third: Kasper counts its 5 optimal solutions as 5, the grouping
+  sees 3. So with few optimal solutions he takes the plain count of move sets;
+  it is on malene's 20 that he groups.
+- **Preben** is the samey case: its 4 optimal solutions are one route with two
+  free choices (which blocker comes down to D3, and which side C3 is reached
+  from). The grouping sees 2; a route key on stop cells would see 1.
 - **Vera's tags follow the mid-move block, not span.** In both interesting
   routes the puck is parked at A3, stops the blocker and moves on. Both untagged
   routes use the F2 blocker stepping out and back. Largest span is 1 on the
