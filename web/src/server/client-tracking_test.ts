@@ -13,14 +13,10 @@ test("an accepted visitor gets the key and their tracking id", () => {
   });
 });
 
-test("a visitor who declined gets the key and no tracking id", () => {
+test("a visitor who declined gets nothing", () => {
   const result = getClientTracking("phc_key", "preview", "declined");
 
-  assertEquals(result, {
-    apiKey: "phc_key",
-    environment: "preview",
-    trackingId: null,
-  });
+  assertEquals(result, null);
 });
 
 test("a visitor who has not answered the banner gets nothing", () => {
