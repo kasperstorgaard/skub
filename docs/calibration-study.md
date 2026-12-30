@@ -34,6 +34,7 @@ Run from `web/`. Outputs go to `web/scoring/study/` (gitignored).
 | `viz-steps.ts --metric=moves\|solutions --budget=remaining\|total\|compare` | waveform PNG, one track per board (`--rows`, `--refs`)               |
 | `detours.ts`                                                                | distinct routes vs detours by length, overlap examples               |
 | `route-tags-report.ts`                                                      | the route-tag test: every comparison, per measure                    |
+| `along-route-run.ts [--main] [--anchors]`                                   | richness and sameness along every stored route, cached per position  |
 | `depth.ts --only=<slug,...>`                                                | the dependency graph of each stored route: payoff spans, chain depth |
 | `reorder-report.ts`                                                         | every order a stored route's moves can be played in, by brute force  |
 | `graph-check.ts`                                                            | the graph's order against `reorder-report.ts`                        |
@@ -140,6 +141,35 @@ blockers.
   and runs the sign test, and `bun scripts/study/route-tags-report.ts` prints
   every comparison for each measure in its `MEASURES` list. A new measure is one
   entry there.
+
+- **Richness and sameness along a route** (`along-route.ts`), run on all 410
+  playable tagged boards in about 9 minutes.
+
+### Results so far (2026-12-30)
+
+Main test, 30 boards, right / wrong / tie. Go is 23 right.
+
+| Measure      | All routes  | Too-easy routes left out (22) |
+| ------------ | ----------- | ----------------------------- |
+| sameness     | 14 / 14 / 2 | 11 / 10 / 1                   |
+| richness     | 16 / 13 / 1 | 13 / 8 / 1                    |
+| `deception`  | 17 / 4 / 9  | 13 / 2 / 7                    |
+| `coverage`   | 18 / 7 / 5  | 15 / 3 / 4                    |
+| v5 composite | 14 / 14 / 2 | 6 / 15 / 1                    |
+
+- **Sameness is a no-go with the 66% grouping.** It gets one more run, with the
+  grouping chosen in step 4, and no other change. It rests entirely on the
+  grouping, and the grouping splits more than expected: malene has 7 routes at
+  +0, from 20 solutions, where Kasper sees about 4.
+- **Richness shows no direction,** as the model says. On the anchors it behaves
+  as predicted: torstein has 1 route at +0 and none at +1, malene 7 and 19.
+- Neither holds on interesting against untagged (richness 48 right and 51 wrong,
+  sameness 44 and 49).
+- **Lower bounds:** 12 boards have positions where the distance graph filled up
+  (12 million states), so their counts may be low. One, jacob, is in the test
+  set and counts as right for both measures.
+- Step 3 isn't triggered: no go on sameness, and no position hit the node limit
+  or the solution cap.
 
 The planning-depth test waits for the example check.
 
