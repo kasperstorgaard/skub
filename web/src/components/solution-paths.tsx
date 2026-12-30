@@ -4,6 +4,14 @@ import { Icon } from "@/components/icon.tsx";
 import { Play } from "@/components/icons/play.ts";
 import { Stars } from "@/components/stars.tsx";
 import type { ListedPath, PathSolution } from "@/game/path-list.ts";
+import type { Region } from "@/game/region.ts";
+import type { Score } from "@/game/score.ts";
+
+const REGION_NAMES: Record<Region, string> = {
+  americas: "Americas",
+  europe_africa: "Europe and Africa",
+  asia_oceania: "Asia and Oceania",
+};
 
 type SolutionPathsProps = {
   paths: ListedPath<PathSolution>[];
@@ -70,6 +78,7 @@ function PathItem({ path, viewerId, slug }: PathItemProps) {
             isViewer={claimer.playerId === viewerId}
             className="text-4 font-medium"
           />
+          <RegionName score={claimer.score} region={claimer.region} />
           <Stars score={claimer.score} className="shrink-0 text-2" />
         </span>
 
@@ -106,17 +115,25 @@ function Followers({ others, you, viewerId }: FollowersProps) {
             isViewer={solution.playerId === viewerId}
             muted
           />
+          <RegionName score={solution.score} region={solution.region} />
           <Stars score={solution.score} className="shrink-0" />
         </li>
       ))}
       {you && (
         <li className="flex items-center gap-2 p-0">
           <span className="text-brand">you</span>
-          <Stars score={you} className="shrink-0" />
+          <RegionName score={you.score} region={you.region} />
+          <Stars score={you.score} className="shrink-0" />
         </li>
       )}
     </ul>
   );
+}
+
+/** A Pathfinder's region, left of its mark; outside `Stars`, so it is read out. */
+function RegionName({ score, region }: { score: Score; region?: Region }) {
+  if (!score.pioneer || !region) return null;
+  return <span className="text-1 text-text-3">{REGION_NAMES[region]}</span>;
 }
 
 type NameProps = {

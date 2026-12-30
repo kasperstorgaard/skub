@@ -1,23 +1,16 @@
-# A path's Pathfinder goes to the first in each region
+# On the solutions page, a Pathfinder shows its region
 
 ## Problem
 
-Pathfinder goes to the first players on a path anywhere in the world. A puzzle
-is released at midnight UTC, so the race goes to whoever is awake then, and
-Europe and Africa sleep through it.
+A path can have a Pathfinder in each region, and the solutions page marks them
+all alike, so nothing says why there are several.
 
 ## Approach
 
-Run the same race once per region. There are three, by the clock: the Americas,
-Europe and Africa, and Asia and Oceania, split by the UTC offset of the time
-zone at a fixed January date. The region belongs to the solve: it comes from the
-solve request and is stored with the solve, not on the player.
-
-A claim made before regions counts in every region, so paths already found stay
-closed and nothing is handed out retroactively. A solve with no region counts
-every claim on the path. `PIONEER_PATH_LIMIT` now applies per region.
+A Pathfinder there shows the name of the region stored on its solve beside the
+mark. A solve with none shows the mark alone.
 
 ## Non-goals
 
-No UI, copy, solutions page or analytics change, and no change to points or the
-high score. Those come later.
+No change to the mark or its label, and no region on the replay, celebration,
+cards, stats line or high score. No icons, legend or filter.

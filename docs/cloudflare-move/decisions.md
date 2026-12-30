@@ -1887,3 +1887,15 @@ design in [design.md](design.md).
 - **Alternatives:** one race for the world.
 - **Why:** a puzzle is released at midnight UTC, so one race goes to whoever is
   awake then, and Europe and Africa sleep through it.
+
+## 99. The solutions page names a Pathfinder's region
+
+- **Date:** 2026-12-30
+- **Decision:** on the solutions page a Pathfinder shows the name of the region
+  stored on its solve beside the mark, the viewer's own line included. A solve
+  with none shows the mark alone. Nowhere else is the region shown; the mark,
+  its label and the stats line are unchanged. Follows
+  [98](#98-pathfinder-is-raced-once-per-region).
+- **Alternatives:** a globe of the region, as the mark or beside it.
+- **Why:** a path can have a Pathfinder in each region, and the list is where
+  they sit side by side. Kasper chose the name over an icon.
