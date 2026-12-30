@@ -42,7 +42,7 @@ A level is how many moves are left to solve:
   authored at 9+ moves, so every new daily has all three levels; a puzzle capped
   at medium is mostly an archive case.
 - **A level earns 1–3 stars** by how close the solve is to perfect: 3 at the top
-  level, 2 at most on medium below it, 1 on easy below it
+  level, 2 at most one level below it, 1 two below
   ([stars.md](stars.md)). A solve's `moves` for scoring are the moves played
   after the level's start.
 - **Every puzzle has levels,** dailies and archive alike. The tutorial and the

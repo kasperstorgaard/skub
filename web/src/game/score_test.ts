@@ -78,9 +78,18 @@ test("getSolveScore() gives a perfect easy solve of a 10-move puzzle just solve"
   assertEquals(result, { stars: 1, pioneer: false });
 });
 
-test("getSolveScore() gives a perfect easy solve of a 7-move puzzle just solve", () => {
+test("getSolveScore() gives a perfect easy solve of a 7-move puzzle two stars", () => {
   const result = getSolveScore({ minMoves: 7 }, "easy", {
-    moves: 4,
+    moves: 5,
+    isNewPath: false,
+  });
+
+  assertEquals(result, { stars: 2, pioneer: false });
+});
+
+test("getSolveScore() gives an easy solve of a 7-move puzzle one move over one star", () => {
+  const result = getSolveScore({ minMoves: 7 }, "easy", {
+    moves: 6,
     isNewPath: false,
   });
 
