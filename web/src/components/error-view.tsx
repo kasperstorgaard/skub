@@ -11,7 +11,7 @@ type Props = {
 export function ErrorView({ status, title, message }: Props) {
   return (
     <>
-      <Main className="max-lg:row-span-full">
+      <Main className="md:max-lg:row-span-full">
         <Header back={{ href: "/" }} />
 
         <div className="flex flex-col gap-fl-2 py-fl-3">
