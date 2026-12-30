@@ -209,6 +209,7 @@ route, counted to the setup's first payoff.
 | vera     | diverse (it has 4 optimal), pretty good | 4                 | 1, 1, 1, 1     | the puck, on both interesting routes |
 | dagmar   | interesting but borderline too easy     | 5                 | 1, 1, 1, 1, 1  | on one route                         |
 | preben   | ok, but a bit easy                      | 4, samey          | 1, 1, 1, 1     | on two routes                        |
+| birgit   | nice, but very repeated in solution     | 7, repeated       | all 1          | no                                   |
 | camilla  | (tags) 2 interesting, 2 boring          | 4                 | 5, 5 and 1, 2  |                                      |
 | torstein | anchor, top                             | 1                 | 4              | yes                                  |
 | erik     | anchor, easy                            | 2                 | 1, 1           | no                                   |
@@ -353,6 +354,25 @@ from A6 or from H6.
 - **Preben** is the samey case: its 4 optimal solutions are one route with two
   free choices (which blocker comes down to D3, and which side C3 is reached
   from). The grouping sees 2; a route key on stop cells would see 1.
+- **Birgit** is the repeated case: 7 optimal solutions, the same three puck
+  moves in all of them, and one of two ideas for getting a blocker to G5, done
+  with whichever blocker is at hand.
+- **No simple key matches his words on all five.** Routes counted at optimal
+  length:
+
+  | Board  | His words     | Solutions | 66% cover | Puck stop cells | All stop cells | Graph shape |
+  | ------ | ------------- | --------- | --------- | --------------- | -------------- | ----------- |
+  | vera   | diverse       | 4         | 2         | 1               | 4              | 4           |
+  | dagmar | interesting   | 5         | 3         | 5               | 5              | 5           |
+  | preben | samey         | 4         | 2         | 1               | 1              | 2           |
+  | birgit | very repeated | 7         | 5         | 1               | 5              | 4           |
+  | malene | about 4       | 20        | 7         | 6               | 10             | 17          |
+
+  The puck-stop key proposed above fails on vera, where the puck makes the same
+  two moves in all four and the variety is in the blocker's trip. Keying on
+  every move's stop cell gets vera, dagmar and preben, and leaves birgit and
+  malene split, because a mirrored blocker lands on other cells. Graph shape
+  (who sets up whom, cells ignored) was a quick hash, not a careful one.
 - **Vera's tags follow the mid-move block, not span.** In both interesting
   routes the puck is parked at A3, stops the blocker and moves on. Both untagged
   routes use the F2 blocker stepping out and back. Largest span is 1 on the
