@@ -1,8 +1,6 @@
 import { clsx } from "clsx/lite";
 
-import { Icon } from "@/components/icon.tsx";
-import { GithubLogo } from "@/components/icons/github-logo.ts";
-import { LinkedinLogo } from "@/components/icons/linkedin-logo.ts";
+import { CreditLinks } from "@/components/credit-links.tsx";
 import { getFeedbackHref } from "@/game/actions/feedback.ts";
 
 /** Opposite the credits: the builder link, a feedback link over `feedbackFrom`, or nothing. */
@@ -10,7 +8,11 @@ export type PanelAsideProps =
   | { aside?: "builder" | "none"; feedbackFrom?: never }
   | { aside: "feedback"; feedbackFrom: string };
 
-type PanelCreditsProps = PanelAsideProps & { className?: string };
+/** `linksInStats`: the page shows the links in its stats row below `lg`. */
+type PanelCreditsProps = PanelAsideProps & {
+  className?: string;
+  linksInStats?: boolean;
+};
 
 function BuilderLink() {
   return (
@@ -47,6 +49,7 @@ export function PanelCredits({
   aside = "builder",
   feedbackFrom,
   className,
+  linksInStats,
 }: PanelCreditsProps) {
   return (
     <div
@@ -67,22 +70,9 @@ export function PanelCredits({
           </a>
         </p>
 
-        <div className="flex gap-2 lg:flex-col text-2">
-          <a
-            href="https://github.com/kasperstorgaard/ricochet"
-            className="flex gap-1 text-text-2"
-          >
-            <Icon icon={GithubLogo} />
-            GitHub
-          </a>
-          <a
-            href="https://www.linkedin.com/in/kasper-storgaard-t-lead"
-            className="flex gap-1 text-text-2"
-          >
-            <Icon icon={LinkedinLogo} />
-            LinkedIn
-          </a>
-        </div>
+        <CreditLinks
+          className={clsx("lg:flex-col", linksInStats && "max-lg:hidden")}
+        />
       </footer>
 
       {aside === "builder" && <BuilderLink />}
