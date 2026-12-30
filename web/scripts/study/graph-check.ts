@@ -29,7 +29,7 @@ function closure(edges: { from: number; to: number }[], size: number) {
   for (const { from, to } of edges) after[from].add(to);
   // Edges only run forward, so one backward pass closes them.
   for (let i = size - 1; i >= 0; i--) {
-    for (const j of [...after[i]]) for (const k of after[j]) after[i].add(k);
+    for (const j of after[i]) for (const k of after[j]) after[i].add(k);
   }
   return new Set(after.flatMap((set, i) => [...set].map((j) => i * size + j)));
 }
