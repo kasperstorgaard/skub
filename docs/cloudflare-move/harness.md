@@ -237,7 +237,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   - Puzzle page render time in workerd: measured in the Astro spike; above ~20
     ms, revisit edge-caching the shell.
   - GET TTFB ≤ 150 ms warm from EU, solve POST ≤ 400 ms: measured on
-    `next.skub.app` before the switch and on `skub.app` after it.
+    `skub.skub.workers.dev` before the switch, on `next.skub.app` in the
+    switch-day rehearsal, where the zone applies, and on `skub.app` after.
 - **Why:** performance is the first principle. A budget nobody measures drifts.
 - **When:** size checks in step 2, render time in the spikes, TTFB and solve
   before step 7.
@@ -313,8 +314,10 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
   asserts two cases: a logged-in second device whose `user_id` differs from the
   session's player (the session's player wins), and logout (a follow-up request
   is anonymous with a new id, every identity cookie cleared).
-- **Why:** `next.skub.app` is a different host, so old cookies have never met
-  the new code before the switch.
+- **Why:** the new app is tested on other hosts (`skub.skub.workers.dev`, then
+  `next.skub.app`). Neither app sets a `Domain` on its own cookies, so players'
+  `skub.app` cookies (identity, session, progress) are never sent there, and old
+  cookies don't meet the new code.
 - **On real data:** the import's own check visits the new app with every old
   session after each import. A `skub.app/switch-check` page, one Worker route on
   the live domain, shows who a real browser's old cookies log in as. It sets no
