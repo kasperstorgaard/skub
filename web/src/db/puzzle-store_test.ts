@@ -55,7 +55,7 @@ test("a solve claims the path and computes its stars", () => {
     id: "s1",
     isNew: true,
     isNewPath: true,
-    score: { stars: 2, pioneer: true },
+    score: { stars: 3, pioneer: true },
   });
 });
 
@@ -166,7 +166,7 @@ test("a second player on the same path does not claim it", () => {
     },
   );
 
-  assertEquals(result.score, { stars: 2, pioneer: false });
+  assertEquals(result.score, { stars: 3, pioneer: false });
 });
 
 test("the same player finding the same path under a new id changes nothing", () => {
@@ -259,7 +259,7 @@ test("the same player under a new id gets no first", () => {
     id: "s1",
     isNew: false,
     isNewPath: false,
-    score: { stars: 2, pioneer: false },
+    score: { stars: 3, pioneer: false },
   });
 });
 
@@ -414,7 +414,7 @@ test("a player with several solves is listed once, with their best", () => {
 
   assertEquals(
     result.map(({ score, moveCount }) => ({ score, moveCount })),
-    [{ score: { stars: 2, pioneer: true }, moveCount: 1 }],
+    [{ score: { stars: 3, pioneer: true }, moveCount: 1 }],
   );
 });
 
@@ -563,12 +563,12 @@ test("a player on a path another claimed is listed without first", () => {
     {
       name: "Ann",
       claimed: true,
-      score: { stars: 2, pioneer: true },
+      score: { stars: 3, pioneer: true },
     },
     {
       name: "Bo",
       claimed: false,
-      score: { stars: 2, pioneer: false },
+      score: { stars: 3, pioneer: false },
     },
   ]);
 });
@@ -863,8 +863,8 @@ test("a path's solutions carry the stars they earned", () => {
   )[0].solutions.map((solution) => solution.score);
 
   assertEquals(result, [
-    { stars: 2, pioneer: true },
-    { stars: 2, pioneer: false },
+    { stars: 3, pioneer: true },
+    { stars: 3, pioneer: false },
   ]);
 });
 
@@ -1121,8 +1121,8 @@ test("a player's own paths carry their stars, and the latest path its players", 
     ],
     [
       [
-        { stars: 1, pioneer: true },
         { stars: 2, pioneer: true },
+        { stars: 3, pioneer: true },
       ],
       1,
       2,
@@ -1189,7 +1189,7 @@ test("a solution is read by id with its moves and stars", () => {
       ],
     ],
     level: "easy",
-    score: { stars: 2, pioneer: true },
+    score: { stars: 3, pioneer: true },
   });
 });
 
@@ -2363,7 +2363,7 @@ test("with a limit of two a second player claims the path too", () => {
       pathLimit: 2,
     },
   );
-  assertEquals(result.score, { stars: 2, pioneer: true });
+  assertEquals(result.score, { stars: 3, pioneer: true });
 });
 
 test("with a limit of two a third player does not claim the path", () => {
@@ -2470,7 +2470,7 @@ test("a redelivered claiming solve returns its stored claim", () => {
     id: "s1",
     isNew: false,
     isNewPath: true,
-    score: { stars: 2, pioneer: true },
+    score: { stars: 3, pioneer: true },
   });
 });
 
@@ -2696,7 +2696,7 @@ test("raising the limit leaves the first claimer's pioneer", () => {
     }),
     "s1",
   );
-  assertEquals(result?.score, { stars: 2, pioneer: true });
+  assertEquals(result?.score, { stars: 3, pioneer: true });
 });
 
 test("an imported first is the path's claim, so a later solve does not claim it", () => {
@@ -2840,7 +2840,7 @@ test("a new solve is stored with its stars and pioneer", () => {
     .query("SELECT stars, pioneer FROM solution WHERE id = 's1'")
     .get();
 
-  assertEquals(result, { stars: 2, pioneer: 1 });
+  assertEquals(result, { stars: 3, pioneer: 1 });
 });
 
 test("the migration removes a Flash solve and keeps an ordinary one", () => {

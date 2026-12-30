@@ -3,15 +3,10 @@ import { clsx } from "clsx/lite";
 import { Icon } from "@/components/icon.tsx";
 import { Path } from "@/components/icons/path.ts";
 import { STAR_PATH } from "@/components/star-path.ts";
-import { isScored, type Score, type ScoreKind } from "@/game/score.ts";
+import { isScored, type Score } from "@/game/score.ts";
 
-const STAR_KINDS: ScoreKind[] = ["solve", "perfect"];
-
-const LABELS: Record<ScoreKind, string> = {
-  solve: "Solved",
-  perfect: "Perfect",
-  first: "Pathfinder: first to find this path",
-};
+const STAR_LABELS = ["1 star", "2 stars", "3 stars"];
+const FIRST_LABEL = "Pathfinder: first to find this path";
 
 // A touch slimmer than Phosphor's regular, and the gap the knock-out cuts.
 const STROKE = 14;
@@ -33,10 +28,11 @@ type StarsProps = {
  */
 export function Stars({ score, className, draw }: StarsProps) {
   if (!isScored(score)) return null;
-  const stars = STAR_KINDS.slice(0, score.stars);
-  const label = [...stars, ...(score.pioneer ? (["first"] as const) : [])]
-    .map((kind) => LABELS[kind])
-    .join(", ");
+  const count = Math.min(score.stars, 3);
+  const label = [
+    ...(count > 0 ? [STAR_LABELS[count - 1]] : []),
+    ...(score.pioneer ? [FIRST_LABEL] : []),
+  ].join(", ");
 
   return (
     <span
@@ -52,8 +48,8 @@ export function Stars({ score, className, draw }: StarsProps) {
       {score.pioneer && <Icon icon={Path} className="text-ui-1" />}
       {/* Right to left in the DOM, laid out reversed, so the left star is on top. */}
       <span className="inline-flex flex-row-reverse justify-end items-center">
-        {stars.toReversed().map((kind, i) => (
-          <Star key={kind} index={draw ? i : undefined} />
+        {Array.from({ length: count }, (_, i) => (
+          <Star key={i} index={draw ? i : undefined} />
         ))}
       </span>
     </span>

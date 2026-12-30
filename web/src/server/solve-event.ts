@@ -3,8 +3,6 @@ import type { Level } from "@/game/levels.ts";
 import type { Score } from "@/game/score.ts";
 import type { Puzzle } from "@/game/types.ts";
 
-const STAR_NAMES = ["solve", "perfect"];
-
 /** The `puzzle_solved` properties: moves and minimum are the played level's. */
 export function getPuzzleSolvedProperties(
   puzzle: Pick<Puzzle, "slug" | "minMoves">,
@@ -16,10 +14,8 @@ export function getPuzzleSolvedProperties(
     game_moves:
       solve.moves.length - getStartLength(puzzle.minMoves, solve.level),
     level: solve.level,
-    stars: [
-      ...STAR_NAMES.slice(0, solve.score.stars),
-      ...(solve.score.pioneer ? ["first"] : []),
-    ],
+    stars: solve.score.stars,
+    pioneer: solve.score.pioneer,
   };
 }
 

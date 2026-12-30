@@ -1,4 +1,9 @@
-import { getLevel, getMovesLeft, type Level } from "@/game/levels.ts";
+import {
+  getLevel,
+  getMovesLeft,
+  isAboveLevel,
+  type Level,
+} from "@/game/levels.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
 /**
@@ -37,12 +42,15 @@ export const emptyUserScore: UserScore = {
 /** How far past a level's moves left a new path still earns first. */
 export const FIRST_MAX_EXTRA_MOVES = 1;
 
+/** How far past a top level's moves left still earns its second star. */
+export const TOP_MAX_EXTRA_MOVES = 2;
+
 /**
- * The kinds a solve scores at a level, earned or not. Perfect is solving in
- * the level's moves left, and first needs a new path within
- * {@link FIRST_MAX_EXTRA_MOVES} of it, or any detour would find one. Easy
- * below the puzzle's top level is one star, never perfect; first still goes by
- * the level's moves left. A Flash solve is one solve star.
+ * The stars a solve scores at a level, and first. At the puzzle's top level
+ * (or above it) perfect is three stars and within {@link TOP_MAX_EXTRA_MOVES}
+ * of it two; below the top, medium perfect is two and easy is one. First needs a new path within
+ * {@link FIRST_MAX_EXTRA_MOVES} of it, or any detour would find one, by the
+ * level's moves left. A Flash solve is one solve star.
  */
 export function getSolveScore(
   puzzle: Pick<Puzzle, "minMoves">,
@@ -52,10 +60,15 @@ export function getSolveScore(
   if (solve.flash) return { stars: 1, pioneer: false };
 
   const left = getMovesLeft(puzzle.minMoves, level);
+  const top = getLevel(puzzle.minMoves);
+  const isTop = !isAboveLevel(top, level);
   let stars = 1;
-  const isEasyBelowTop =
-    level === "easy" && getLevel(puzzle.minMoves) !== "easy";
-  if (solve.moves <= left && !isEasyBelowTop) stars++;
+  if (isTop) {
+    if (solve.moves <= left) stars = 3;
+    else if (solve.moves <= left + TOP_MAX_EXTRA_MOVES) stars = 2;
+  } else if (level === "medium" && solve.moves <= left) {
+    stars = 2;
+  }
   const pioneer =
     solve.isNewPath && solve.moves <= left + FIRST_MAX_EXTRA_MOVES;
   return { stars, pioneer };
@@ -112,7 +125,8 @@ export function mergeScores(a: Score, b: Score): Score {
 }
 
 /**
- * Points per star: 150 at most per puzzle. Stars alone would make a week's
+ * Points per star or pioneer: 100, 150 and 200 at most per puzzle at easy,
+ * medium and hard. Stars alone would make a week's
  * best 21; 1,050 reads like the high score it is.
  */
 export const SCORE_POINTS: UserScore = {
@@ -182,25 +196,29 @@ export function getProgressScore(score: ScoreProgress): UserScore {
 
 function addScore(userScore: UserScore, score: Score) {
   if (score.stars >= 1) userScore.solve++;
-  if (score.stars >= 2) userScore.perfect++;
+  userScore.perfect += Math.max(score.stars - 1, 0);
   if (score.pioneer) userScore.first++;
 }
 
+/** The cookie bit of a third star; bits 1, 2 and 4 are solve, perfect and first. */
+const THIRD_STAR_BIT = 16;
+
 /** A score as bits, one per kind in {@link SCORE_KINDS} order, for the cookie. */
 export function encodeScore(score: Score): number {
-  return SCORE_KINDS.reduce((bits, kind, i) => {
+  const bits = SCORE_KINDS.reduce((bits, kind, i) => {
     const has =
       kind === "first"
         ? score.pioneer
         : score.stars >= (kind === "solve" ? 1 : 2);
     return has ? bits | (1 << i) : bits;
   }, 0);
+  return score.stars >= 3 ? bits | THIRD_STAR_BIT : bits;
 }
 
 /** A score from {@link encodeScore} bits; bit 3, an old Flash solve, reads as a solve. */
 export function decodeScore(bits: number): Score {
   return {
-    stars: (bits & 9 ? 1 : 0) + (bits & 2 ? 1 : 0),
+    stars: (bits & 9 ? 1 : 0) + (bits & 2 ? 1 : 0) + (bits & 16 ? 1 : 0),
     pioneer: !!(bits & 4),
   };
 }
