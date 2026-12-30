@@ -15,6 +15,7 @@ import { RESULTS } from "./along-route-run.ts";
 import {
   type DependencyGraph,
   dependencyGraph,
+  chainDepth,
   longestSpan,
   longestTrip,
 } from "./dependency.ts";
@@ -57,6 +58,7 @@ const MEASURES: Record<string, (route: Route, board: TaggedBoard) => number> = {
   "-sameness": (route, board) => -alongRoute(board, route, "sameness"),
   trip: (route, board) => fromGraph(board, route, longestTrip),
   span: (route, board) => fromGraph(board, route, longestSpan),
+  depth: (route, board) => fromGraph(board, route, chainDepth),
 };
 
 function loadBoards() {

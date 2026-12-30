@@ -154,17 +154,19 @@ once, with its definition fixed first.
 | ------------ | ----------- | ----------------------------- |
 | trip         | 12 / 15 / 3 | 6 / 13 / 3                    |
 | span         | 8 / 10 / 12 | 5 / 9 / 8                     |
+| chain depth  | 8 / 11 / 11 | 5 / 9 / 8                     |
 | sameness     | 14 / 14 / 2 | 11 / 10 / 1                   |
 | richness     | 16 / 13 / 1 | 13 / 8 / 1                    |
 | `deception`  | 17 / 4 / 9  | 13 / 2 / 7                    |
 | `coverage`   | 18 / 7 / 5  | 15 / 3 / 4                    |
 | v5 composite | 14 / 14 / 2 | 6 / 15 / 1                    |
 
-- **Planning depth is a no-go, as trip and as span.** Trip leans the wrong way,
-  more so with the too-easy routes left out: on many boards the boring route has
-  the longer trip (atlas 7 against 2, vilde 8 against 5 and 3, candidate-28-f 5
-  and 5 against 2). The definition was shaped on nine boards Kasper named and
-  did not carry to the 30. A long trip is as often a trudge as a plan.
+- **Planning depth is a no-go, as trip, as span and as chain depth.** Trip leans
+  the wrong way, more so with the too-easy routes left out: on many boards the
+  boring route has the longer trip (atlas 7 against 2, vilde 8 against 5 and 3,
+  candidate-28-f 5 and 5 against 2). The definition was shaped on nine boards
+  Kasper named and did not carry to the 30. A long trip is as often a trudge as
+  a plan.
 - **Nothing new beats `deception`.** On the boards trip gets wrong, the
   interesting route usually has the higher `deception` (sebastian 7 against 1,
   camilla 9 against 5, mark-d 4 against 1, luffe-h 4 against 2).
