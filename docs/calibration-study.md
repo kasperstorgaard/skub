@@ -38,12 +38,13 @@ Run from `web/`. Outputs go to `web/scoring/study/` (gitignored).
 | `depth.ts --only=<slug,...>`                                                | the dependency graph of each stored route: payoff spans, chain depth |
 | `reorder-report.ts`                                                         | every order a stored route's moves can be played in, by brute force  |
 | `graph-check.ts`                                                            | the graph's order against `reorder-report.ts`                        |
+| `rule-score-report.ts [--refs=p:carsten,...]`                               | the rule list: fire rates, ratings, named boards                     |
 
 The base pieces are `stop-events.ts` (what stops each move), `pool.ts` and
 `solve-worker.ts` (the compare-batch pool, with cached solves), `canonical.ts`
 (solution enumeration from a position), `overlap.ts` (the detour rule),
-`dependency.ts` (the graph), `reorder.ts` (brute-force orders) and
-`route-tags.ts` (route kinds and the sign test).
+`dependency.ts` (the graph), `reorder.ts` (brute-force orders), `route-tags.ts`
+(route kinds and the sign test) and `rule-score.ts` (the rule list).
 
 ## What we learned (2026-12-26)
 
@@ -189,37 +190,123 @@ The planning-depth test waits for the example check.
 ### The rule list (Kasper, 2026-12-30)
 
 "Just fairly simple opinions from building 300+ puzzles": a solution starts at
-5, each rule adds or takes a little, and the total stays within 0 and 10. Being
-built as `rule-score.ts`, with every rule also run on its own through the
-route-tag test and against the ratings.
+5, each rule adds or takes a little, and the total stays within 0 and 10. Built
+as `rule-score.ts`, weights in one table; `rule-score-report.ts` prints fire
+rates, ratings and named boards, and every rule is also a measure in the
+route-tag test.
 
-| Rule                                                            | Score      |
-| --------------------------------------------------------------- | ---------- |
-| A piece is moved out of the way as its only move                | −0.5       |
-| Something bounces off the yellow                                | +1         |
-| A portal is used                                                | +0.5, once |
-| The yellow moves 3+ times in a 3×3 section, at the start or end | −1         |
-| The yellow moves 2+ times in a 2×2 section, at the start or end | −0.5       |
-| Fewer than half of the bouncers are used                        | −0.5       |
-| All bouncers are used                                           | +1         |
-| 3+ bouncers are stacked                                         | −0.5       |
-| Fewer than 1/4 of the board's squares are used (pending tuning) | −0.5       |
-| More than 1/3 of the board's squares are used (pending tuning)  | +0.5       |
+| Rule                                                            | Score      | Name              |
+| --------------------------------------------------------------- | ---------- | ----------------- |
+| A piece is moved out of the way as its only move                | −0.5       | `only-clears`     |
+| Something bounces off the yellow                                | +1         | `bounce-off-puck` |
+| A portal is used                                                | +0.5, once | `portal`          |
+| The yellow moves 3+ times in a 3×3 section, at the start or end | −1         | `puck-3x3`        |
+| The yellow moves 2+ times in a 2×2 section, at the start or end | −0.5       | `puck-2x2`        |
+| Fewer than half of the bouncers are used                        | −0.5       | `few-bouncers`    |
+| 2 bouncers are used                                             | +0.5       | `two-bouncers`    |
+| 3+ bouncers are used                                            | +1         | `three-bouncers`  |
+| The board has 6+ bouncers                                       | −0.5       | `six-bouncers`    |
+| 3+ bouncers are stacked                                         | −0.5       | `stack`           |
+| Fewer than 1/4 of the board's squares are used (pending tuning) | −0.5       | `small-area`      |
+| More than 1/3 of the board's squares are used (pending tuning)  | +0.5       | `large-area`      |
 
-How the first build reads them, each one Kasper's to correct:
+Bouncers on the board (Kasper): 6+ is bad, 5 is ok, 2 is fine, 1 is a change of
+pace. Kasper gave no weight for 6+; −0.5 is a placeholder. His ratings agree:
+
+| Bouncers on the board | 1   | 2    | 3    | 4    | 5    | 6    | 7   | 8   |
+| --------------------- | --- | ---- | ---- | ---- | ---- | ---- | --- | --- |
+| Rated boards          | 2   | 34   | 170  | 186  | 57   | 23   | 5   | 4   |
+| Mean rating           | 3.0 | 3.09 | 3.34 | 3.25 | 3.31 | 2.72 | 2.1 | 2.5 |
+
+How the build reads the rules, each one Kasper's to correct:
 
 - Out of the way and bouncing off the yellow count once per piece or per bounce;
   the others count once.
-- A bouncer is used when it moves or when something stops against it.
-- The 2×2 rule doesn't fire when the 3×3 rule does.
+- Out of the way also fires when the piece drops into a hole (9 routes).
+- A bounce off the yellow counts before the yellow has moved (58 routes), and a
+  bouncer held at a portal exit by the yellow counts as bouncing off it (4).
+- A bouncer is used when it moves or when it is the nearest piece something
+  stops against.
+- The 2×2 rule doesn't fire when the 3×3 rule does. Both read the yellow's stop
+  cells only.
 - A stack is three or more pieces in a line where a move comes to rest, counting
   the piece that moved.
 - A square is used when any piece starts on it, passes over it or lands on it.
-- **The 2×2 and 3×3 rules probably miss too much** (Kasper) and may need a
-  better framing. An earlier version, any piece's moves ending in any 3×3
-  window, erred the other way: it flagged half the pool and showed no signal.
-  Before reframing, list the near misses (the yellow in a 4×4, or cramped in the
-  middle of a route) and let him say which he means.
+  Under 16 squares is small, 22 or more is large.
+
+**Results.** Untuned, on the main test the total gets 20 right, 4 wrong, 6 ties
+(go is 23); with too-easy routes left out 14 / 4 / 4. That is the best total so
+far, ahead of `deception` (17 / 4 / 9) and `coverage` (18 / 7 / 5). Wrong:
+eyvind, frank-b, mathilde, sebastian. Against the ratings (415 boards, first
+stored route) it does as well as the fitted v5 composite: ρ 0.283 overall and
+0.205 at equal length, against 0.301 and 0.217.
+
+The bouncer rules were reframed before Kasper saw a result. The first build had
+"all bouncers used, +1" in place of the three bouncer-count rules and read 18 /
+7 / 5 and ρ 0.289 / 0.226.
+
+| Rule              | Fires on (of 1,235 routes) | Main test, right / wrong  | Over untagged, right / wrong | ρ with rating, overall / equal length |
+| ----------------- | -------------------------- | ------------------------- | ---------------------------- | ------------------------------------- |
+| `only-clears`     | 9.2%                       | 1 / 1                     | 3 / 15                       | 0.12 / 0.10                           |
+| `bounce-off-puck` | 17.9%                      | 6 / 2                     | 17 / 22                      | 0.13 / 0.06                           |
+| `portal`          | 28.7%                      | 8 / 0                     | 8 / 2                        | 0.25 / 0.26                           |
+| `puck-3x3`        | 7.9%                       | 5 / 1                     | 6 / 5                        | 0.08 / 0.08                           |
+| `puck-2x2`        | 6.1%                       | 1 / 1                     | 7 / 1                        | −0.06 / −0.04                         |
+| `few-bouncers`    | 22.2%                      | 5 / 2                     | 11 / 15                      | 0.13 / 0.06                           |
+| `two-bouncers`    | 42.4%                      | 10 / 7                    | 28 / 22                      | 0.03 / 0.04                           |
+| `three-bouncers`  | 42.5%                      | 7 / 7                     | 15 / 20                      | 0.05 / 0.00                           |
+| `six-bouncers`    | 8.7%                       | same for a board's routes | same                         | 0.19 / 0.14                           |
+| `stack`           | 25.9%                      | 6 / 5                     | 32 / 18                      | 0.04 / 0.10                           |
+| `small-area`      | 8.7%                       | 3 / 4                     | 10 / 3                       | 0.12 / 0.01                           |
+| `large-area`      | 50.5%                      | 7 / 1                     | 32 / 14                      | 0.18 / 0.07                           |
+
+A positive ρ means the rule agrees with the ratings (a penalty sits on lower
+rated boards). The rest of each test's boards are ties: most rules give both
+routes of a board the same points.
+
+- **Clear agreement:** `portal`, `large-area`, `six-bouncers`, `puck-3x3`.
+- **No direction:** `two-bouncers` and `three-bouncers`. 85% of routes use 2 or
+  more bouncers, so the pair is close to a constant. `stack` and `small-area`
+  split too.
+- **Against the tags:** `only-clears` on interesting over untagged (3 / 15):
+  interesting routes clear a path more often than untagged ones.
+- Totals run from 2.5 to 8.5, most at 5.5 to 6.5. The cap at 10 is never
+  reached.
+- The total doesn't hold on interesting over untagged (50 / 36 / 25) or mixed
+  over untagged (1 / 2 / 7).
+
+First optimal solution of the named boards:
+
+| Board    | Total | Fired                                               |
+| -------- | ----- | --------------------------------------------------- |
+| carsten  | 5.5   | `three-bouncers`, `stack`                           |
+| vera     | 7     | `portal`, `three-bouncers`, `large-area`            |
+| camilla  | 7     | `bounce-off-puck`, `two-bouncers`, `large-area`     |
+| torstein | 6.5   | `three-bouncers`, `large-area`                      |
+| dagmar   | 4     | `puck-3x3`, `three-bouncers`, `stack`, `small-area` |
+| preben   | 5.5   | `three-bouncers`, `six-bouncers`                    |
+| birgit   | 6.5   | `three-bouncers`, `large-area`                      |
+| erik     | 4.5   | `few-bouncers`                                      |
+| kim      | 7     | `bounce-off-puck`, `two-bouncers`, `large-area`     |
+| malene   | 5     | `puck-3x3`, `three-bouncers`                        |
+
+Misfits: kim, a low anchor, scores 7; malene, a top board, takes the 3×3
+penalty; carsten ("great") gets 5.5.
+
+**The 2×2 and 3×3 rules probably miss too much** (Kasper) and may need a better
+framing. An earlier version, any piece's moves ending in any 3×3 window, erred
+the other way: it flagged half the pool and showed no signal. Near misses over
+the 1,235 routes, for him to say which he means:
+
+| The yellow                                                   | Routes | Share |
+| ------------------------------------------------------------ | ------ | ----- |
+| 3 moves in a 3×3, at the start or end (the rule)             | 97     | 7.9%  |
+| 2 moves in a 2×2, at the start or end (the rule, before 3×3) | 121    | 9.8%  |
+| 3 moves in a 4×4 but not a 3×3, at the start or end          | 179    | 14.5% |
+| 2 short hops (2 squares or fewer) at the start or end        | 262    | 21.2% |
+| 3 short hops in a row anywhere, not in a 3×3                 | 61     | 4.9%  |
+| 2 moves in a 2×2, only in the middle                         | 49     | 4.0%  |
+| 3 moves in a 3×3, only in the middle                         | 19     | 1.5%  |
 
 ### 1. Planning depth, defined on examples
 
