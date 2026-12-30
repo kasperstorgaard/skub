@@ -1,10 +1,24 @@
 import { waitUntil } from "cloudflare:workers";
-import { PostHog } from "posthog-node";
+import {
+  cookieStoreFromHeader,
+  getPostHogCookieName,
+  parsePostHogCookie,
+  PostHog,
+} from "posthog-node";
 
 import { getConsentCookie } from "@/server/cookies.ts";
 import { getLocationProperties } from "@/server/location.ts";
 import { getPageviewProperties } from "@/server/pageview.ts";
 import { readEnv } from "@/server/read-env.ts";
+import { getLinkedSessionId } from "@/server/session-link.ts";
+
+/** PostHog's own cookie as the browser set it, whose session id ties an event to the replay. */
+function readPostHogCookie(headers: Headers, apiKey: string) {
+  const store = cookieStoreFromHeader(headers.get("cookie") ?? "");
+  return parsePostHogCookie(
+    store.get(getPostHogCookieName(apiKey))?.value ?? "",
+  );
+}
 
 /** Runs `send` with a client, the visitor's id and the properties every event carries, flushed in `waitUntil`. No-op without the key. */
 function sendInBackground(
@@ -25,9 +39,15 @@ function sendInBackground(
     const location = request.cf
       ? getLocationProperties(request.cf as IncomingRequestCfProperties)
       : {};
+    const sessionId = getLinkedSessionId(
+      accepted,
+      readPostHogCookie(request.headers, apiKey),
+      Date.now(),
+    );
     const common = {
       environment,
       ...location,
+      ...(sessionId ? { $session_id: sessionId } : {}),
       $process_person_profile: accepted,
       // Only accepted visitors have a person to carry it
       ...(accepted ? { $set: location } : {}),
