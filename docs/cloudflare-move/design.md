@@ -824,9 +824,10 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   backend; a custom span would use `tracing` from `cloudflare:workers`.
 - Product analytics is server-side `posthog-node`, flushed with `ctx.waitUntil`,
   pageviews included (sent by the middleware for each page render); the browser
-  client loads only for visitors who accepted, for replays, exceptions and web vitals (no autocapture, no feature flags); the `/ph` proxy stays. Every server event
-  carries country, continent and timezone from Cloudflare's `request.cf` as
-  PostHog's `$geoip_*` properties (nothing finer, no IP); absent `cf`, absent
+  client loads only for visitors who accepted, for replays, exceptions and web
+  vitals (no autocapture, no feature flags); the `/ph` proxy stays. Every server
+  event carries country, continent and timezone from Cloudflare's `request.cf`
+  as PostHog's `$geoip_*` properties (nothing finer, no IP); absent `cf`, absent
   properties.
 - Outbox health: a counter of stopped rows per object, plus projection lag.
 
