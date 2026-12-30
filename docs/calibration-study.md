@@ -345,6 +345,7 @@ Within +1, per step from the start position, first optimal solution:
 | birgit   | nice, repeated       | 12 7 4 2 2 2 1 1             |
 | erik     | low anchor           | 1 3 3 2 1 1 1                |
 | kim      | low anchor           | 4 3 1 2 1 1 1 1              |
+| malene   | top anchor           | 15 11 5 2 1 3 1 1 1          |
 
 Kasper on the picture: open early, then narrow-ish is good. Great is when it
 still gives a couple of "flair" ways to solve it, like carsten. What counts as
