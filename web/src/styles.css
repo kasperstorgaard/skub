@@ -212,7 +212,7 @@
   --color-portal: var(--blue-4);
   --color-portal-alt: var(--indigo-9);
 
-  /* Pearl: brand/link sheen with a soft highlight, Flash mode's own look */
+  /* Pearl: brand/link sheen with a soft highlight */
   --pearl:
     radial-gradient(
       ellipse at 25% 10%,

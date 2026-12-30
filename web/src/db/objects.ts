@@ -309,7 +309,7 @@ export class PlayerDO extends StoreObject {
   }
 
   readProgress(): StoredProgress {
-    return this.read({ solves: [], flash: [], rated: [] }, player.readProgress);
+    return this.read({ solves: [], rated: [] }, player.readProgress);
   }
 }
 

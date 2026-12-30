@@ -315,7 +315,6 @@ export function readProgress(exec: Exec): StoredProgress {
       moves: row.moves,
       score: { stars: row.stars, pioneer: row.pioneer === 1 },
     })),
-    flash: [],
     rated: rated.map((row) => row.slug),
   };
 }

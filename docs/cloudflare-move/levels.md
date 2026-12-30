@@ -149,9 +149,8 @@ earns, which stars a puzzle shows and where pioneer goes
   (`/highscore?level=easy|medium|hard`); such a link now shows the shared list.
 - **History is sorted by moves left,** never deleted (rule 12). A past full
   solve goes to the level of its authored board (a 7–8 move puzzle's solves land
-  on medium). Past Flash solves are left out (decision 95); one still stored
-  counts at the authored level. Other stars are kept as earned, never recomputed
-  (design.md).
+  on medium). Past Flash solves are left out (decision 95). Other stars are kept
+  as earned, never recomputed (design.md).
 - Solutions get level tabs (`?level=`), replacing `?tab=flash`, one per board:
   levels that share a board are joined ("Medium + Hard" on a 7–8 move puzzle),
   and a puzzle with one board has the one tab, "All". `?level=` for any of them
@@ -194,16 +193,14 @@ difference), and design.md and rollout.md where it changes what they say.
 4. **Every puzzle has its starts.** The backfill script, its output on the
    corpus, and the build check. About 4.
 5. **Stars per level.** `game/score.ts`: scoring and rank take a level; the
-   `flash` kind is kept only to read history (gone in decision 93). About 4.
-   Landed in #462.
+   `flash` kind is gone (decisions 93 and 95). About 4. Landed in #462.
 6. **A solve is stored at its level.** The `level` column, per-level path claims
-   and best stars; old Flash rows stay out of path claims. It passes post-start
-   moves with the URL's level to scoring, and keys path claims by (level,
-   post-start path). About 8.
+   and best stars. It passes post-start moves with the URL's level to scoring,
+   and keys path claims by (level, post-start path). About 8.
 
    **Then: a player's solves keep their level.** The PlayerDO `solve` table gets
-   a nullable `level`, carried by the delivery; Flash and old rows stay null,
-   and item 7 reads null as the authored level. About 8.
+   a nullable `level`, carried by the delivery; old rows stay null, and item 7
+   reads null as the authored level. About 8.
 
 7. **Progress at the top level.** The progress cookie holds each puzzle's
    highest level solved, with its moves and stars there; the rebuild from the

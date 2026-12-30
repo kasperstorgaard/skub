@@ -1799,7 +1799,8 @@ design in [design.md](design.md).
   solve the same way. The stored `flash` columns stay and keep meaning "played
   from the Flash start", so those moves stay out of bests and path claims.
   Supersedes the "their star" part of [92](#92-flash-cant-be-played). Superseded
-  in part by [95](#95-flash-goes-entirely): the import mapping.
+  in part by [95](#95-flash-goes-entirely): the import mapping and the stored
+  `flash` columns.
 - **Alternatives:** keeping the pearl star as history; migrating the stored rows
   to solve stars.
 - **Why:** Kasper: "flash stars should die, I have seen basically 0 adoption".
@@ -1826,13 +1827,13 @@ design in [design.md](design.md).
   unaffected, as the full solve already replaced the Flash one. The rest lands
   as a sequence of PRs: the solutions pages' Flash list, tab and replay; Flash
   starts at promotion and every read of `flashStart`; the stored `flash`
-  columns. Old Flash links get no redirect of their own: an unknown `variant` is
-  ignored. The stored `flash` columns go one store at a time; the high score
-  store's migration deletes the Flash-only bests, recomputes every player's
-  totals and drops the column, so a test deployment loses those 50 points, and a
-  Flash solve delivered since the stars change stays one ordinary star until the
-  final import rebuilds the high score. The parser ignores a `flashStart` in a
-  puzzle file and the formatter never writes one. Supersedes the kept history in
+  columns. The stores no longer hold Flash: each store's last migration (#663,
+  #664, #666) deleted its Flash rows and dropped the column, so a test
+  deployment lost its Flash solves. A Flash solve delivered to the high score
+  since the stars change stays one ordinary star there until the final import
+  rebuilds it. Old Flash links get no redirect of their own: an unknown
+  `variant` is ignored. The parser ignores a `flashStart` in a puzzle file and
+  the formatter never writes one. Supersedes the kept history in
   [92](#92-flash-cant-be-played) (stored Flash solves, their list and replay)
   and the import mapping in [93](#93-an-old-flash-solve-is-one-ordinary-star).
 - **Alternatives:** keeping each Flash solve as one ordinary star.

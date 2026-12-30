@@ -290,6 +290,15 @@ test("decodeProgress() round trips the best at each level", () => {
   assertEquals(result.bests, { a: { easy: 6, medium: 8, hard: 11 } });
 });
 
+test("decodeProgress() reads an old cookie's Flash bit as no star", () => {
+  const bytes = new Uint8Array(10);
+  bytes[9] = 8;
+
+  const result = decodeProgress(bytes, [{ slug: "a", number: 1 }]);
+
+  assertEquals(result.score, {});
+});
+
 test("decodeProgress() round trips a result past its level's best", () => {
   const entries = [{ slug: "a", number: 1 }];
 
@@ -465,7 +474,6 @@ test("buildProgress() counts a solve with no level at the authored level", () =>
           score: { stars: 2, pioneer: false },
         },
       ],
-      flash: [],
       rated: [],
     },
     [{ slug: "a", minMoves: 10 }],
@@ -496,7 +504,6 @@ test("buildProgress() takes the most stars, with the moves played after that lev
           score: { stars: 1, pioneer: false },
         },
       ],
-      flash: [],
       rated: [],
     },
     [{ slug: "a", minMoves: 10 }],
@@ -527,7 +534,6 @@ test("buildProgress() joins a level and an old solve at the authored level", () 
           score: { stars: 1, pioneer: true },
         },
       ],
-      flash: [],
       rated: [],
     },
     [{ slug: "a", minMoves: 10 }],
@@ -553,7 +559,6 @@ test("buildProgress() keeps the better stars over a weaker row after them", () =
           score: { stars: 1, pioneer: false },
         },
       ],
-      flash: [],
       rated: [],
     },
     [{ slug: "a", minMoves: 10 }],
@@ -581,7 +586,6 @@ test("buildProgress() keeps the pioneer of a row with fewer moves and equal star
           score: { stars: 2, pioneer: false },
         },
       ],
-      flash: [],
       rated: [],
     },
     [{ slug: "a", minMoves: 10 }],
@@ -590,39 +594,6 @@ test("buildProgress() keeps the pioneer of a row with fewer moves and equal star
   assertEquals(result.score, {
     a: { stars: 2, pioneer: true },
   });
-});
-
-test("buildProgress() gives a puzzle with only a Flash solve one solve star", () => {
-  const result = buildProgress({ solves: [], flash: ["a"], rated: [] }, [
-    { slug: "a", minMoves: 10 },
-  ]);
-
-  assertEquals(result, {
-    progress: {},
-    score: { a: { stars: 1, pioneer: false } },
-    bests: {},
-    rated: [],
-  });
-});
-
-test("buildProgress() lets a full solve take the place of a Flash solve", () => {
-  const result = buildProgress(
-    {
-      solves: [
-        {
-          slug: "a",
-          level: "hard",
-          moves: 11,
-          score: { stars: 1, pioneer: false },
-        },
-      ],
-      flash: ["a"],
-      rated: [],
-    },
-    [{ slug: "a", minMoves: 10 }],
-  );
-
-  assertEquals(result.score, { a: { stars: 1, pioneer: false } });
 });
 
 test("buildProgress() leaves out puzzles the manifest lacks", () => {
@@ -636,7 +607,6 @@ test("buildProgress() leaves out puzzles the manifest lacks", () => {
           score: { stars: 1, pioneer: false },
         },
       ],
-      flash: ["gone"],
       rated: ["gone"],
     },
     [{ slug: "a", minMoves: 10 }],
@@ -777,20 +747,6 @@ test("mergeProgress() keeps a solve the store doesn't have yet", () => {
   });
 });
 
-test("mergeProgress() adds a star with no best from the store", () => {
-  const result = mergeProgress(
-    { progress: {}, score: {}, bests: {}, rated: [] },
-    {
-      progress: {},
-      score: { a: { stars: 1, pioneer: false } },
-      bests: {},
-      rated: [],
-    },
-  );
-
-  assertEquals(result.score, { a: { stars: 1, pioneer: false } });
-});
-
 test("mergeProgress() unites the rated puzzles", () => {
   const result = mergeProgress(
     { progress: {}, score: {}, bests: {}, rated: ["a", "b"] },
@@ -846,7 +802,6 @@ test("buildProgress() keeps the best at every level solved", () => {
           score: { stars: 1, pioneer: false },
         },
       ],
-      flash: [],
       rated: [],
     },
     [{ slug: "a", minMoves: 10 }],

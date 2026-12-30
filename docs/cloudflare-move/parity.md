@@ -225,9 +225,9 @@ test, the assertion, and why.
   score, profile) differs the same way; its message is `required`, so the
   browser stops an empty send. Its e2e is new: Deno has none.
 - `puzzle_test.ts`, the no-JS solve and duplicate-solve tests: the form POST
-  lands on the solved-board URL (`?moves=…`, `?variant=flash` kept), not the
-  solutions page. The page derives the name form or celebration from the board
-  and the player on every render (design.md alignment items 1 and 6).
+  lands on the solved-board URL (`?moves=…`), not the solutions page. The page
+  derives the name form or celebration from the board and the player on every
+  render (design.md alignment items 1 and 6).
 - `?level=` has no Deno counterpart: it starts the board after a level's start
   (levels.md). A solve on a level board is scored and stored at that level; a
   solve at any level counts as having done the tutorial, and every board shows

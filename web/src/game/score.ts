@@ -9,9 +9,8 @@ import type { Move, Puzzle } from "@/game/types.ts";
 /**
  * What a solution can score, one point per kind, three at most: solve, plus
  * perfect and first. A player's score on a puzzle is their best single
- * solution, for all time, not what their solves add up to. A solve from the
- * old Flash start is one solve star, and gives way to a full solve. How it's
- * shown is up to the UI. `getHighscoreRank` reads first as the rarer kind.
+ * solution, for all time, not what their solves add up to. How it's shown is
+ * up to the UI. `getHighscoreRank` reads first as the rarer kind.
  */
 export const SCORE_KINDS = ["solve", "perfect", "first"] as const;
 export type ScoreKind = (typeof SCORE_KINDS)[number];
@@ -27,10 +26,8 @@ export type UserScore = Record<ScoreKind, number>;
 export type ScoreSolve = {
   /** The moves played at the level, after its start. */
   moves: number;
-  /** This solve claimed the path: no one had found it before. Never Flash. */
+  /** This solve claimed the path: no one had found it before. */
   isNewPath: boolean;
-  /** Played from the old Flash start. */
-  flash: boolean;
 };
 
 export const emptyUserScore: UserScore = {
@@ -50,15 +47,13 @@ export const TOP_MAX_EXTRA_MOVES = 2;
  * (or above it) perfect is three stars and within {@link TOP_MAX_EXTRA_MOVES}
  * of it two; below the top, medium perfect is two and easy is one. First needs a new path within
  * {@link FIRST_MAX_EXTRA_MOVES} of it, or any detour would find one, by the
- * level's moves left. A Flash solve is one solve star.
+ * level's moves left.
  */
 export function getSolveScore(
   puzzle: Pick<Puzzle, "minMoves">,
   level: Level,
   solve: ScoreSolve,
 ): Score {
-  if (solve.flash) return { stars: 1, pioneer: false };
-
   const left = getMovesLeft(puzzle.minMoves, level);
   const top = getLevel(puzzle.minMoves);
   const isTop = !isAboveLevel(top, level);
@@ -85,7 +80,6 @@ export function getUrlStars(
   return getSolveScore(puzzle, level ?? "hard", {
     moves: moves.length,
     isNewPath: false,
-    flash: false,
   });
 }
 
@@ -215,10 +209,10 @@ export function encodeScore(score: Score): number {
   return score.stars >= 3 ? bits | THIRD_STAR_BIT : bits;
 }
 
-/** A score from {@link encodeScore} bits; bit 3, an old Flash solve, reads as a solve. */
+/** A score from {@link encodeScore} bits; bit 8, an old cookie's Flash solve, is ignored. */
 export function decodeScore(bits: number): Score {
   return {
-    stars: (bits & 9 ? 1 : 0) + (bits & 2 ? 1 : 0) + (bits & 16 ? 1 : 0),
+    stars: (bits & 1 ? 1 : 0) + (bits & 2 ? 1 : 0) + (bits & 16 ? 1 : 0),
     pioneer: !!(bits & 4),
   };
 }
