@@ -1,7 +1,11 @@
 # Calibration study: handoff
 
-Branch `study/compare-picks`, last updated 2026-12-30. No PR. `CALIBRATION` and
-`compositeScore` are unchanged and stay that way until Kasper says otherwise.
+Branch `study/compare-picks`, last updated 2026-12-30. No PR.
+
+**The calibration restarts from this study** (Kasper, 2026-12-30): the current
+one is useless as it is. The new score is built from the route measures below.
+`CALIBRATION` and `compositeScore` are not re-weighted, and they stay untouched
+in the code until the new score replaces them.
 
 ## Where it stands
 
@@ -62,9 +66,8 @@ The base pieces are `stop-events.ts` (what stops each move), `pool.ts` and
 The ruler is the route tags: they say "this route is boring, that one is
 interesting" on the same board, so board quality and length are held equal.
 Head-to-head picks are the whole-board check at the end; about 20 decisive picks
-can't choose between settings. The v5 composite keeps one job, the too-easy
-gate: on 11 of 13 boards the too-easy route scores below the interesting one,
-and it is 14 against 14 on boring.
+can't choose between settings. The v5 composite is the thing being replaced: it
+is 14 against 14 on boring vs interesting.
 
 Rule for every step: fix the definition on examples first, then test it once.
 Don't let a test choose between settings.
@@ -270,6 +273,14 @@ puzzle effectively shorter, because a forced opening isn't a decision.
 
 ### 6. Then the board level
 
+- This is where the new score is built, from nothing. No weight carries over
+  from v5.
+- **What carries over:** the ground truth (ratings, route tags, picks) and the
+  generator's gates, which never used the composite. Single metrics come back
+  only if they earn it on the tags, as `deception` and `coverage` do so far.
+- **Too-easy needs a home.** It is the one thing v5 measured (on 11 of 13 boards
+  the too-easy route scores below the interesting one). Effective length
+  (step 5) is the candidate; check it on those boards.
 - Board quality from the route measures: the agreed profile (few but more than
   zero distinct routes at +0..+2, few near-optimal detours, longer routes fine,
   little sameness) and planning depth, compared at equal minMoves or as a share
