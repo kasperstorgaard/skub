@@ -27,7 +27,7 @@ export function getLocationProperties(cf: {
   };
 }
 
-/** What a solve keeps of where it was sent from: nothing finer than country. */
+/** Where a solve was sent from: no city or IP, but a time zone can narrow a large country. */
 export function getSolveLocation(request: { cf?: unknown }) {
   const { country, timezone } = (request.cf ?? {}) as {
     country?: string;

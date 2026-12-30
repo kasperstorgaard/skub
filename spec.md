@@ -14,8 +14,9 @@ zone at a fixed January date. The region belongs to the solve: it comes from the
 solve request and is stored with the solve, not on the player.
 
 The solve also keeps the request's country and time zone, so the regions can be
-redrawn later, down to country, without losing past solves. Nothing finer than
-country is kept.
+redrawn later, down to country, without losing past solves. No city,
+subdivision, coordinates or IP address is kept; the time zone can place a player
+within part of a large country.
 
 A claim made before regions counts in every region, so paths already found stay
 closed and nothing is handed out retroactively. A solve with no region counts
