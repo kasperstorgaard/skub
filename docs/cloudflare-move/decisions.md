@@ -1900,7 +1900,9 @@ design in [design.md](design.md).
   Americas), Central (Europe, the Middle East and Africa) or East (Asia and the
   Pacific), spelled out on hover. A solve with none shows the mark alone.
   Nowhere else is the region shown; the mark, its label and the stats line are
-  unchanged. Follows [98](#98-pathfinder-is-raced-once-per-region).
+  unchanged. On the solutions list a row reads name, stars, mark, region word;
+  everywhere else the mark stays left of the stars. Follows
+  [98](#98-pathfinder-is-raced-once-per-region).
 - **Alternatives:** a globe of the region, as the mark or beside it; the full
   region names; the codes AMER, EMEA and APAC.
 - **Why:** a path can have a Pathfinder in each region, and the list is where

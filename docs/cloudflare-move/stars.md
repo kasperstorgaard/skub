@@ -118,7 +118,8 @@ lands last, item 16 as listed, deletes the TODO item.
    calendar, the solutions list and the replay, old pioneer stars included.
    "Solved!" already does this
    ([decision 91](decisions.md#91-solved-shows-the-solve-just-made)). What is
-   stored stays as it is. A puzzle tops out at 2 stars until item 15.
+   stored stays as it is. A puzzle tops out at 2 stars until item 15. Amended by
+   [decision 99](decisions.md#99-the-solutions-page-names-a-pathfinders-region).
 5. **A puzzle keeps your pioneer.** Whichever comes first, a better solve
    without it or a pioneer solve that isn't better: the puzzle's result has the
    best stars and the pioneer. Stars are compared without it. The progress
