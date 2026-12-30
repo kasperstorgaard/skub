@@ -60,6 +60,35 @@ test("dependencyGraph() reports a move that puts a stopper in place", () => {
   ]);
 });
 
+test("dependencyGraph() credits an earlier move of a piece that cleared the path", () => {
+  const board = {
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 3, y: 0, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+
+  const result = dependencyGraph(board, [
+    [
+      { x: 3, y: 0 },
+      { x: 3, y: 7 },
+    ],
+    [
+      { x: 3, y: 7 },
+      { x: 7, y: 7 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 7, y: 0 },
+    ],
+  ]).edges.find((edge) => edge.from === 0 && edge.to === 2);
+
+  assertEquals(result, { from: 0, to: 2, type: "enables", reason: "cleared" });
+});
+
 test("dependencyGraph() reports a move that clears the path", () => {
   const board = {
     pieces: [

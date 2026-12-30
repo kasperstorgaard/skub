@@ -64,6 +64,20 @@ function relocate(
   };
 }
 
+// A stand-in obstacle on a cell a piece has since left.
+function obstruct({ board, ids }: State, cell: Position): State {
+  if (board.pieces.some((piece) => isPositionSame(piece, cell))) {
+    return { board, ids };
+  }
+  return {
+    board: {
+      ...board,
+      pieces: [...board.pieces, { ...cell, type: "blocker" }],
+    },
+    ids: [...ids, -1],
+  };
+}
+
 const stoppedBy = (stop: Stop) =>
   "pieceIds" in stop
     ? stop.pieceIds[0]
@@ -105,12 +119,18 @@ export function dependencyGraph(
         continue;
       }
 
-      if (
-        isLast &&
-        isChanged(relocate(before[to], a.pieceId, a.pieceType, a.from), b)
-      ) {
-        const reason = stoppedBy(b.stop) === a.pieceId ? "stopper" : "cleared";
-        edges.push({ from, to, type: "enables", reason });
+      // An earlier move of the piece can only have cleared the way.
+      const undone = isLast
+        ? relocate(before[to], a.pieceId, a.pieceType, a.from)
+        : obstruct(before[to], a.from);
+      if (isChanged(undone, b)) {
+        const stops = isLast && stoppedBy(b.stop) === a.pieceId;
+        edges.push({
+          from,
+          to,
+          type: "enables",
+          reason: stops ? "stopper" : "cleared",
+        });
         continue;
       }
 
