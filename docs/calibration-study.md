@@ -324,6 +324,12 @@ from A6 or from H6.
   solutions, the grouping sees 2 (it folds too much). On vera, routes 1 and 4
   differ only in where the F2 blocker steps aside, and route 3 shares its last
   five moves with route 2. A grouping has to get both boards right.
+- **Dagmar,** a third: Kasper counts its 5 optimal solutions as 5 (interesting,
+  borderline too easy), the grouping sees 3. So with few optimal solutions he
+  takes the plain count of move sets; it is on malene's 20 that he groups. Every
+  stopper span on dagmar's five routes is 1, and vera has one of 4, which fits
+  "rich and easy" against "rich and pretty good" in the table above. Two boards,
+  not a test.
 - **Vera's tags follow the mid-move block, not span.** In both interesting
   routes the puck is parked at A3, stops the blocker and moves on. Both untagged
   routes use the F2 blocker stepping out and back. Largest span is 1 on the
