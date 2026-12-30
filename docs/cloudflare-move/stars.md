@@ -156,8 +156,8 @@ lands last, item 16 as listed, deletes the TODO item.
     progress cookie (older cookies parse as before) and the points maths (a star
     is 50, so 200 at most at the top level). Landed.
 16. **Kasper widens pioneer by hand.** The first X players on a path in each
-    region earn it, with X read from the variable and passed into the PuzzleDO's claim, which
-    today allows one per path.
+    region earn it, with X read from the variable and passed into the PuzzleDO's
+    claim, which today allows one per path.
 17. **A level below the top gives one star fewer.** The cap follows the distance
     from the puzzle's top level, not the level's name: on a medium-top puzzle,
     easy gives 2 for a perfect solve and 1 otherwise. The score function and its
