@@ -1893,7 +1893,8 @@ design in [design.md](design.md).
 - **Date:** 2026-12-30
 - **Decision:** the mark is a globe in place of the `path` icon. A player's own
   mark (the celebration, their puzzle cards) shows the region of the page's
-  request, and its label names it. A mark for a count or another player (high
+  request, and its label names it: "Pathfinder: first in the Americas to find
+  this path", true whoever reads it. A mark for a count or another player (high
   score rows, the solutions page, the replay) shows the world globe, as does a
   request with no region. The stats on Home and the profile say "Discoveries"
   where they said "Pathfinders". Follows

@@ -18,6 +18,6 @@ export function getPioneerMark(region?: Region) {
   const { icon, name } = REGIONS[region];
   return {
     icon,
-    label: `Pathfinder for ${name}: first here to find this path`,
+    label: `Pathfinder: first in ${name} to find this path`,
   };
 }

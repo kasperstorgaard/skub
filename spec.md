@@ -9,8 +9,8 @@ everywhere and says "first to find this path", as if it were first in the world.
 
 The mark is a globe. On a player's own mark, the celebration after a solve and
 their puzzle cards, it shows the region of the page's request, and its label
-names that region. Where it stands for a count or for another player, or the
-request has no time zone, it shows the world.
+names that region without saying who is looking. Where it stands for a count or
+for another player, or the request has no time zone, it shows the world.
 
 The stats on Home and the profile count "Discoveries".
 
