@@ -143,8 +143,10 @@ blockers.
 The ground truth is `solutionTags` in `deno/candidates/`: 412 tagged boards and
 752 tagged routes (514 interesting, 227 boring, 45 of them both). Tags sit only
 on stored optimal routes, so the routes on one board share a length. A route
-tagged both is **mixed**: some parts of it are interesting and some boring
-(Kasper, 2026-12-30). It is not a neutral route.
+tagged both is **mixed**: some parts of it are interesting and some boring. A
+route with no tag on a tagged board is one Kasper had nothing to say about, and
+a mixed route is better than that (Kasper, 2026-12-30). So the order is
+interesting, mixed, untagged. Where boring sits against untagged is open.
 
 - **Test set: 30 boards** with an interesting-only route and a boring-only
   route. minMoves 6–11, 3–7 pieces, 30 different board families, all with stored
@@ -186,11 +188,20 @@ tagged both is **mixed**: some parts of it are interesting and some boring
   A measure has to add to `deception`. List the boards each one gets right; a
   measure that only repeats `deception`'s boards is redundant. Report how
   strongly the measures correlate, for the same reason.
-- **Mixed routes as a second check:** a mixed route should land between the two
-  clear kinds. 23 boards have one beside an interesting-only route, where the
-  interesting-only route should come out higher on planning depth. Only 6 have
-  one beside a boring-only route, so that side is reported, not tested.
-  Exploratory: a mixed route's per-step values should spread wider than a clear
+- **The order as a second check,** on planning depth, direction only:
+
+  | Higher      | Lower    | Boards |
+  | ----------- | -------- | ------ |
+  | interesting | untagged | 111    |
+  | interesting | mixed    | 23     |
+  | mixed       | untagged | 10     |
+  | mixed       | boring   | 6      |
+
+  Interesting against untagged is the large one and should hold clearly. The two
+  smallest are reported, not tested. There are 491 untagged optimal routes on
+  tagged boards; 26 of those boards have 8 or more optimal routes, where an
+  untagged route may be one nobody looked at, so report them apart.
+- Exploratory: a mixed route's per-step values should spread wider than a clear
   route's. The tags don't say which part is which, so this can't be tested step
   by step.
 - **Without the too-easy routes** (22 boards left): boring carries some
@@ -273,6 +284,8 @@ puzzle effectively shorter, because a forced opening isn't a decision.
 ### Kasper decides
 
 - The example board for planning depth, and whether its numbers match (step 1).
+- Whether an untagged route sits above or below a boring one, and whether
+  untagged always means seen (step 2).
 - Go/no-go per measure after step 2, and what to do with the boards it gets
   wrong.
 - The route grouping, from the same-or-different labels and the examples (step
