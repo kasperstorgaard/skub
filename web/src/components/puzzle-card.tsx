@@ -2,6 +2,7 @@ import { clsx } from "clsx/lite";
 
 import { Stars } from "@/components/stars.tsx";
 import { Thumbnail } from "@/components/thumbnail.tsx";
+import type { Region } from "@/game/region.ts";
 import { emptyScore, type Score } from "@/game/score.ts";
 import type { Puzzle } from "@/game/types.ts";
 
@@ -9,6 +10,8 @@ type Props = {
   puzzle: Pick<Puzzle, "slug" | "name" | "number" | "board">;
   /** The player's solution score on the puzzle. */
   score?: Score;
+  /** The viewer's, for their pioneer mark. */
+  region?: Region;
   tagline?: string;
   className?: string;
 };
@@ -20,6 +23,7 @@ type Props = {
 export function PuzzleCard({
   puzzle,
   score = emptyScore,
+  region,
   tagline,
   className,
 }: Props) {
@@ -42,6 +46,7 @@ export function PuzzleCard({
         />
         <Stars
           score={score}
+          region={region}
           className="absolute top-0 right-0 p-2 py-2.5 text-4"
         />
       </div>

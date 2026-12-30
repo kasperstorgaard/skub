@@ -55,10 +55,10 @@ it offers). Perfect is solving in the level's moves left.
 - **The high score counts Stars and Pathfinder,** in place of Solved, Perfect
   and Pioneer, from the levels that count, so a row adds up to its points. The
   profile and home stats add up the cards instead: each puzzle's best stars, and
-  the puzzles you're a pioneer on. They can differ from your high score row,
-  where a puzzle's best stars and its pioneer come from two levels and one level
-  counts (lead's call: the progress cookie holds no stars per level). Ties break
-  on most pioneers, then most stars.
+  the puzzles you're a pioneer on, labelled "Discoveries". They can differ from
+  your high score row, where a puzzle's best stars and its pioneer come from two
+  levels and one level counts (lead's call: the progress cookie holds no stars
+  per level). Ties break on most pioneers, then most stars.
 
 **Pioneer** (shown as "Pathfinder") leaves the stars and gets its own icon.
 
@@ -86,9 +86,11 @@ it offers). Perfect is solving in the level's moves left.
   ([decision 91](decisions.md#91-solved-shows-the-solve-just-made)).
 - Pioneer already earned becomes the icon instead of a star: `web/` solves
   stored with `first`, and Deno history through the import.
-- The icon is Phosphor's `path`, redrawn as a stroke so it draws in:
-  `stroke-dashoffset`, CSS only, after the stars land, and drawn at once under
-  reduced motion.
+- The icon is a globe in strokes so it draws in
+  ([decision 99](decisions.md#99-the-pathfinder-mark-is-a-globe-of-your-region)):
+  the viewer's region on their own mark, the world on a count or another
+  player's. `stroke-dashoffset`, CSS only, after the stars land, and drawn at
+  once under reduced motion.
 
 ## Stack (bottom first)
 

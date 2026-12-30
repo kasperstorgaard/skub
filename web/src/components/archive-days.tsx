@@ -4,11 +4,14 @@ import { ArchiveCard } from "@/components/archive-card.tsx";
 import { getMonthName } from "@/game/archive.ts";
 import { getPuzzleDate, type SlotRange } from "@/game/date.ts";
 import type { ArchiveDay } from "@/game/loader.ts";
+import type { Region } from "@/game/region.ts";
 import type { ScoreProgress } from "@/game/score.ts";
 
 type ArchiveDaysProps = {
   days: ArchiveDay[];
   score: ScoreProgress;
+  /** The viewer's, for their pioneer marks. */
+  region?: Region;
   /** The day to land on: centred without JS where the browser can. */
   current: number;
   /** Days whose thumbnails the server draws; the rest wait for the script. */
@@ -20,7 +23,13 @@ type ArchiveDaysProps = {
  * scroll width never changes; only the thumbnails outside `drawn` are filled
  * in later, into boxes of fixed size.
  */
-export function ArchiveDays({ days, score, current, drawn }: ArchiveDaysProps) {
+export function ArchiveDays({
+  days,
+  score,
+  region,
+  current,
+  drawn,
+}: ArchiveDaysProps) {
   return (
     <>
       {days.map(({ number, puzzle }) => {
@@ -48,6 +57,7 @@ export function ArchiveDays({ days, score, current, drawn }: ArchiveDaysProps) {
               <ArchiveCard
                 puzzle={puzzle}
                 score={score[puzzle.slug]}
+                region={region}
                 size="lg"
                 deferThumbnail={number < drawn.from || number > drawn.to}
               />

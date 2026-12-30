@@ -43,6 +43,7 @@ const isDev = readEnv().appEnvironment === "development";
 
 const { url } = Astro;
 const { id, profile, progress } = Astro.locals.player;
+const region = getRegion(Astro.request.cf?.timezone as string | undefined);
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
@@ -74,7 +75,7 @@ if (Astro.request.method === "POST") {
     at: Date.now(),
     puzzle,
     pathLimit: readEnv().pioneerPathLimit,
-    region: getRegion(Astro.request.cf?.timezone as string | undefined),
+    region,
   });
 
   if (result.isNew) {
@@ -197,6 +198,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
       puzzle={puzzle}
       moves={play.moves}
       isPioneer={state.isPioneer}
+      region={region}
       isPerfect={play.moves.length === minMoves}
       level={play.level}
       action={celebrationAction}

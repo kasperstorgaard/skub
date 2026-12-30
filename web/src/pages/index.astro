@@ -9,6 +9,7 @@ import { PuzzleCard } from "@/components/puzzle-card.tsx";
 import { StatsSummary } from "@/components/stats-summary.tsx";
 import { TutorialCard } from "@/components/tutorial-card.tsx";
 import { pickRecommendedPuzzle } from "@/game/recommendation.ts";
+import { getRegion } from "@/game/region.ts";
 import { getProgressScore } from "@/game/score.ts";
 import { getStatCounts } from "@/game/stat-counts.ts";
 import { computeUserStats } from "@/game/streak.ts";
@@ -20,6 +21,7 @@ import { getAvailableEntries, getTodaysPuzzle } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
 const { profile, progress } = Astro.locals.player;
+const region = getRegion(Astro.request.cf?.timezone as string | undefined);
 // The copy the service worker keeps for opening Home offline
 const offlineCopy = Astro.url.searchParams.has("offline");
 const tutorialDone = isTutorialDone(profile, progress);
@@ -84,7 +86,7 @@ const { onboardingLevel } = recommendedPuzzle;
     <div class="grid content-start gap-fl-2">
       <ul class="grid grid-cols-[repeat(2,1fr)] gap-fl-4 list-none pl-0">
         <li class="list-none pl-0 min-w-0">
-          <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} />
+          <PuzzleCard puzzle={dailyPuzzle} tagline="Daily puzzle" score={progress.score[dailyPuzzle.slug]} region={region} />
         </li>
 
         <li class="list-none pl-0 min-w-0" data-shuffle-card>
@@ -94,6 +96,7 @@ const { onboardingLevel } = recommendedPuzzle;
               puzzle={recommendedPuzzle}
               tagline={onboardingLevel ? getOnboardingLabel(onboardingLevel) : "Random puzzle"}
               score={onboardingLevel ? undefined : progress.score[recommendedPuzzle.slug]}
+              region={region}
             />
           )}
         </li>

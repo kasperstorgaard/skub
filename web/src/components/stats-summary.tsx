@@ -11,7 +11,7 @@ import {
 import type { UserStats } from "@/game/streak.ts";
 import { formatNumber } from "@/lib/format.ts";
 
-const EARNED_LABELS = { stars: "Stars", first: "Pathfinders" } as const;
+const EARNED_LABELS = { stars: "Stars", first: "Discoveries" } as const;
 const EARNED_KINDS = ["stars", "first"] as const;
 
 type Props = {

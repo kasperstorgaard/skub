@@ -1,12 +1,12 @@
 import { clsx } from "clsx/lite";
 
+import { getPioneerMark } from "@/components/get-pioneer-mark.ts";
 import { Icon } from "@/components/icon.tsx";
-import { Path } from "@/components/icons/path.ts";
 import { STAR_PATH } from "@/components/star-path.ts";
+import type { Region } from "@/game/region.ts";
 import { isScored, type Score } from "@/game/score.ts";
 
 const STAR_LABELS = ["1 star", "2 stars", "3 stars"];
-const FIRST_LABEL = "Pathfinder: first to find this path";
 
 // A touch slimmer than Phosphor's regular, and the gap the knock-out cuts.
 const STROKE = 14;
@@ -15,6 +15,8 @@ const KNOCKOUT = 64;
 type StarsProps = {
   /** Nothing earned renders nothing. */
   score: Score;
+  /** The viewer's, for their own pioneer mark only. */
+  region?: Region;
   className?: string;
   /** Draws the stars in, rightmost first (celebration only). */
   draw?: boolean;
@@ -26,12 +28,13 @@ type StarsProps = {
  * cuts a gap out of the one behind in `--star-knockout`, which the container
  * sets to its own background; the page surface otherwise.
  */
-export function Stars({ score, className, draw }: StarsProps) {
+export function Stars({ score, region, className, draw }: StarsProps) {
   if (!isScored(score)) return null;
   const count = Math.min(score.stars, 3);
+  const pioneer = getPioneerMark(region);
   const label = [
     ...(count > 0 ? [STAR_LABELS[count - 1]] : []),
-    ...(score.pioneer ? [FIRST_LABEL] : []),
+    ...(score.pioneer ? [pioneer.label] : []),
   ].join(", ");
 
   return (
@@ -45,7 +48,7 @@ export function Stars({ score, className, draw }: StarsProps) {
       )}
     >
       {/* Pioneer is its own mark, never one of the stars. */}
-      {score.pioneer && <Icon icon={Path} className="text-ui-1" />}
+      {score.pioneer && <Icon icon={pioneer.icon} className="text-ui-1" />}
       {/* Right to left in the DOM, laid out reversed, so the left star is on top. */}
       <span className="inline-flex flex-row-reverse justify-end items-center">
         {Array.from({ length: count }, (_, i) => (

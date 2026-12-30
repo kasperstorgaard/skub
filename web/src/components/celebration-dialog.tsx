@@ -8,6 +8,7 @@ import { SolveMarks } from "@/components/solve-marks.tsx";
 import { SolvedDismiss } from "@/components/solved-dismiss.tsx";
 import type { CelebrationAction } from "@/game/celebration.ts";
 import type { Level } from "@/game/levels.ts";
+import type { Region } from "@/game/region.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 import { getCelebrationCloseHref, levelQuery } from "@/game/url.ts";
 
@@ -19,6 +20,8 @@ type Props = {
   moves: Move[];
   /** The server said this solve took a new path. */
   isPioneer: boolean;
+  /** The viewer's, for the pioneer mark. */
+  region?: Region;
   isPerfect: boolean;
   /** The level played: saved with `?level=`, and its solutions tab. */
   level?: Level | null;
@@ -61,6 +64,7 @@ export function CelebrationDialog(props: Props) {
             puzzle={puzzle}
             solve={{ moves, level: level ?? null }}
             isPioneer={isPioneer}
+            region={props.region}
             draw
           />
         </div>

@@ -4,6 +4,7 @@ import { clsx } from "clsx/lite";
 import { Stars } from "@/components/stars.tsx";
 import { getDayHref } from "@/game/archive.ts";
 import { getPuzzleNumber } from "@/game/date.ts";
+import type { Region } from "@/game/region.ts";
 import { emptyScore, isScored, type ScoreProgress } from "@/game/score.ts";
 import type { PuzzleManifestEntry } from "@/game/types.ts";
 
@@ -13,6 +14,8 @@ type DesktopCalendarProps = {
   selectedDate: Temporal.PlainDate;
   bestMoves: Record<string, number>;
   score: ScoreProgress;
+  /** The viewer's, for their pioneer marks. */
+  region?: Region;
   today: Temporal.PlainDate;
   entries: PuzzleManifestEntry[];
 };
@@ -23,6 +26,7 @@ export function DesktopCalendar({
   selectedDate,
   bestMoves,
   score,
+  region,
   today,
   entries,
 }: DesktopCalendarProps) {
@@ -96,7 +100,7 @@ export function DesktopCalendar({
             </span>
             {/* A row of stars' height either way, so the grid doesn't jump */}
             <span className="flex h-[1em] text-2" aria-hidden="true">
-              <Stars score={entryScore} />
+              <Stars score={entryScore} region={region} />
             </span>
           </a>
         );

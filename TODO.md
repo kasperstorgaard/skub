@@ -24,7 +24,7 @@ PR finishes only part of an item, trim the item to what is left.
     X players on a path in each region earn it. X is set by hand (a plain
     Cloudflare variable, decision 69), starting at 1. Judged once, when the
     solve is stored, and never taken back. Worth 50 of its level's points. Its
-    icon is Phosphor's `path`, redrawn as a stroke so it draws in
+    icon is a globe of the region, in strokes so it draws in
     (`stroke-dashoffset`, CSS only, after the stars land; drawn at once under
     reduced motion).
   - **Past stars stay as earned,** except that an old pioneer star becomes the

@@ -6,6 +6,7 @@ import { Play } from "@/components/icons/play.ts";
 import { Stars } from "@/components/stars.tsx";
 import { Thumbnail } from "@/components/thumbnail.tsx";
 import { encodeBoard } from "@/game/board.ts";
+import type { Region } from "@/game/region.ts";
 import { emptyScore, type Score } from "@/game/score.ts";
 import type { Puzzle } from "@/game/types.ts";
 
@@ -13,6 +14,8 @@ type ArchiveCardProps = {
   puzzle: Puzzle;
   /** The player's solution score on the puzzle. */
   score?: Score;
+  /** The viewer's, for their pioneer mark. */
+  region?: Region;
   showPlay?: boolean;
   /** `lg` for a card standing on its own, e.g. the calendar's selected day. */
   size?: "md" | "lg";
@@ -30,6 +33,7 @@ type ArchiveCardProps = {
 export function ArchiveCard({
   puzzle,
   score = emptyScore,
+  region,
   showPlay,
   size = "md",
   deferThumbnail,
@@ -68,6 +72,7 @@ export function ArchiveCard({
 
         <Stars
           score={score}
+          region={region}
           className={clsx(
             "absolute top-0 right-0 p-2 py-2.5",
             size === "lg" ? "text-5" : "text-4",

@@ -1887,3 +1887,18 @@ design in [design.md](design.md).
 - **Alternatives:** one race for the world.
 - **Why:** a puzzle is released at midnight UTC, so one race goes to whoever is
   awake then, and Europe and Africa sleep through it.
+
+## 99. The Pathfinder mark is a globe of your region
+
+- **Date:** 2026-12-30
+- **Decision:** the mark is a globe in place of the `path` icon. A player's own
+  mark (the celebration, their puzzle cards) shows the region of the page's
+  request, and its label names it. A mark for a count or another player (high
+  score rows, the solutions page, the replay) shows the world globe, as does a
+  request with no region. The stats on Home and the profile say "Discoveries"
+  where they said "Pathfinders". Follows
+  [98](#98-pathfinder-is-raced-once-per-region).
+- **Alternatives:** the player's region stored on them or in a cookie.
+- **Why:** the race is per region, so the mark says which one. A card shows
+  where the viewer is now, not where the claim was made: the progress cookie
+  holds no region.
