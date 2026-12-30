@@ -42,7 +42,7 @@ const bodyClass = [
 const theme = resolveTheme(Astro.locals.player?.profile.theme);
 // Today's unsolved puzzles, for the service worker to keep; error pages have none.
 const unsolved = Astro.locals.daySet?.filter((slug) => !isSolved(slug, Astro.locals.player.progress));
-// PostHog: inline, not bundled (the service worker keeps every bundled file); replays and the like only.
+// PostHog: inline, not bundled (the service worker keeps every bundled file); only for visitors who said yes, and only for what needs a browser.
 const tracking = bare || offlineCopy ? null : getClientTracking(readEnv().posthogApiKey, readEnv().appEnvironment, getConsentCookie(Astro.request.headers));
 const description = "Slide the puck to the target. Fewest moves wins.";
 ---
@@ -78,17 +78,24 @@ const description = "Slide the puck to the target. Fewest moves wins.";
                 defaults: "2025-11-30",
                 capture_pageview: false,
                 capture_pageleave: false,
-                cookieless_mode: "on_reject",
+                autocapture: false,
+                rageclick: false,
+                capture_heatmaps: false,
+                capture_dead_clicks: false,
+                disable_surveys: true,
+                disable_conversations: true,
+                advanced_disable_feature_flags: true,
+                capture_exceptions: true,
+                capture_performance: { web_vitals: true, network_timing: true },
+                enable_recording_console_log: true,
                 // Every event says where it came from
                 before_send: (event) => {
                   if (event) event.properties.environment = environment;
                   return event;
                 },
               });
-              if (trackingId) {
-                posthog.identify(trackingId);
-                if (!posthog.has_opted_in_capturing()) posthog.opt_in_capturing();
-              } else if (!posthog.has_opted_out_capturing()) posthog.opt_out_capturing();
+              if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing();
+              posthog.identify(trackingId);
             });
             document.head.append(script);
           });
