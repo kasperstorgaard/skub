@@ -215,6 +215,11 @@ How the first build reads them, each one Kasper's to correct:
 - A stack is three or more pieces in a line where a move comes to rest, counting
   the piece that moved.
 - A square is used when any piece starts on it, passes over it or lands on it.
+- **The 2×2 and 3×3 rules probably miss too much** (Kasper) and may need a
+  better framing. An earlier version, any piece's moves ending in any 3×3
+  window, erred the other way: it flagged half the pool and showed no signal.
+  Before reframing, list the near misses (the yellow in a 4×4, or cramped in the
+  middle of a route) and let him say which he means.
 
 ### 1. Planning depth, defined on examples
 
