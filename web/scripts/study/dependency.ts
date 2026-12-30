@@ -146,39 +146,71 @@ export function dependencyGraph(
 
 type Graph = { nodes: unknown[]; edges: Edge[] };
 
-// Per move, the longest run of enabling moves leading into it.
-function heights({ nodes, edges }: Graph, samePiece: boolean) {
+/** Whether move `i` comes before move `j` in every order the edges allow. */
+export function mustPrecede({ nodes, edges }: Graph) {
+  const after = Array.from(nodes, () => new Set<number>());
+  for (const { from, to } of edges) after[from].add(to);
+  // Edges only run forward, so one backward pass closes them.
+  for (let i = after.length - 1; i >= 0; i--) {
+    for (const j of after[i]) for (const k of after[j]) after[i].add(k);
+  }
+  return (i: number, j: number) => after[i].has(j);
+}
+
+/** Setups on the deepest path ending at each move; a piece's own moves are free. */
+export function levels({ nodes, edges }: Graph): number[] {
   const result: number[] = [];
 
   for (const to of nodes.keys()) {
-    const enablers = edges.filter(
-      (edge) =>
-        edge.to === to &&
-        edge.type === "enables" &&
-        (samePiece || edge.reason !== "same-piece"),
+    const below = edges.flatMap((edge) =>
+      edge.to === to && edge.type === "enables"
+        ? [result[edge.from] + (edge.reason === "same-piece" ? 0 : 1)]
+        : [],
     );
-    result.push(Math.max(0, ...enablers.map((e) => result[e.from] + 1)));
+    result.push(Math.max(0, ...below));
   }
 
   return result;
 }
 
-export const levels = (graph: Graph) => heights(graph, true);
+export const chainDepth = (graph: Graph) => Math.max(0, ...levels(graph));
 
-/** Levels until a move first pays off; null when nothing builds on it. */
-export function payoffSpans(graph: Graph): (number | null)[] {
-  const level = levels(graph);
+/** Per move, the other-piece moves its piece's setup is first used by. */
+export function payoffs({ nodes, edges }: Graph): number[][] {
+  return Array.from(nodes, (_, start) => {
+    let move: number | undefined = start;
 
-  return level.map((own, from) => {
-    const spans = graph.edges
-      .filter((edge) => edge.from === from && edge.type === "enables")
-      .map((edge) => level[edge.to] - own);
-    return spans.length ? Math.min(...spans) : null;
+    while (move !== undefined) {
+      const out = edges.filter(
+        (edge) => edge.from === move && edge.type === "enables",
+      );
+      const used = out.flatMap((edge) =>
+        edge.type === "enables" && edge.reason !== "same-piece"
+          ? [edge.to]
+          : [],
+      );
+      if (used.length) return used;
+      move = out.find(
+        (edge) => edge.type === "enables" && edge.reason === "same-piece",
+      )?.to;
+    }
+
+    return [];
   });
 }
 
-/** Moves in the longest chain of `enables` edges. */
-export const chainDepth = (
-  graph: Graph,
-  { samePiece }: { samePiece: boolean },
-) => Math.max(0, ...heights(graph, samePiece).map((height) => height + 1));
+/** 1 when a setup can be used right away; null when nothing uses it. */
+export function payoffSpans(graph: Graph): (number | null)[] {
+  const before = mustPrecede(graph);
+  const moves = [...graph.nodes.keys()];
+
+  return payoffs(graph).map((uses, a) =>
+    uses.length
+      ? Math.min(
+          ...uses.map(
+            (b) => 1 + moves.filter((m) => before(a, m) && before(m, b)).length,
+          ),
+        )
+      : null,
+  );
+}

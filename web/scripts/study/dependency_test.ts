@@ -6,6 +6,8 @@ import {
   chainDepth,
   dependencyGraph,
   levels,
+  mustPrecede,
+  payoffs,
   payoffSpans,
 } from "./dependency.ts";
 
@@ -223,11 +225,11 @@ test("dependencyGraph() credits the piece now on a vacated cell, not the one tha
   assertEquals(result, []);
 });
 
-test("levels() puts a move one above what enables it", () => {
+test("mustPrecede() follows edges through a move in between", () => {
   const board = {
     pieces: [
       { x: 0, y: 0, type: "puck" as const },
-      { x: 4, y: 7, type: "blocker" as const },
+      { x: 3, y: 4, type: "blocker" as const },
     ],
     walls: [],
     holes: [],
@@ -235,21 +237,142 @@ test("levels() puts a move one above what enables it", () => {
   };
   const graph = dependencyGraph(board, [
     [
-      { x: 4, y: 7 },
-      { x: 4, y: 0 },
+      { x: 3, y: 4 },
+      { x: 3, y: 7 },
     ],
     [
       { x: 0, y: 0 },
-      { x: 3, y: 0 },
+      { x: 7, y: 0 },
+    ],
+    [
+      { x: 7, y: 0 },
+      { x: 7, y: 7 },
+    ],
+    [
+      { x: 7, y: 7 },
+      { x: 4, y: 7 },
+    ],
+  ]);
+
+  const result = mustPrecede(graph)(1, 3);
+
+  assertEquals(result, true);
+});
+
+test("mustPrecede() leaves unlinked moves in either order", () => {
+  const board = {
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 3, y: 4, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+  const graph = dependencyGraph(board, [
+    [
+      { x: 3, y: 4 },
+      { x: 3, y: 7 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 7, y: 0 },
+    ],
+    [
+      { x: 7, y: 0 },
+      { x: 7, y: 7 },
+    ],
+    [
+      { x: 7, y: 7 },
+      { x: 4, y: 7 },
+    ],
+  ]);
+
+  const result = mustPrecede(graph)(0, 1);
+
+  assertEquals(result, false);
+});
+
+test("levels() counts setups and not a piece's own moves", () => {
+  const board = {
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 3, y: 4, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+  const graph = dependencyGraph(board, [
+    [
+      { x: 3, y: 4 },
+      { x: 3, y: 7 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 7, y: 0 },
+    ],
+    [
+      { x: 7, y: 0 },
+      { x: 7, y: 7 },
+    ],
+    [
+      { x: 7, y: 7 },
+      { x: 4, y: 7 },
     ],
   ]);
 
   const result = levels(graph);
 
-  assertEquals(result, [0, 1]);
+  assertEquals(result, [0, 0, 0, 1]);
 });
 
-test("payoffSpans() counts levels until a setup is used", () => {
+test("payoffs() passes a piece's earlier move on to its setup", () => {
+  const board = {
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 0, y: 7, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+  const graph = dependencyGraph(board, [
+    [
+      { x: 0, y: 7 },
+      { x: 7, y: 7 },
+    ],
+    [
+      { x: 7, y: 7 },
+      { x: 7, y: 0 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+    ],
+  ]);
+
+  const result = payoffs(graph);
+
+  assertEquals(result, [[2], [2], []]);
+});
+
+test("payoffSpans() counts another piece's move forced in between", () => {
+  const graph = {
+    nodes: [0, 1, 2],
+    edges: [
+      { from: 0, to: 1, type: "precedes" as const },
+      { from: 0, to: 2, type: "enables" as const, reason: "stopper" as const },
+      { from: 1, to: 2, type: "enables" as const, reason: "cleared" as const },
+    ],
+  };
+
+  const result = payoffSpans(graph);
+
+  assertEquals(result, [2, 1, null]);
+});
+
+test("payoffSpans() leaves out moves that can wait", () => {
   const board = {
     pieces: [
       { x: 0, y: 0, type: "puck" as const },
@@ -280,52 +403,71 @@ test("payoffSpans() counts levels until a setup is used", () => {
 
   const result = payoffSpans(graph);
 
-  assertEquals(result, [2, 1, 1, null]);
+  assertEquals(result, [1, null, null, null]);
 });
 
-test("payoffSpans() is null for a move nothing builds on", () => {
+test("payoffSpans() counts a piece's later setup moves as forced", () => {
   const board = {
-    pieces: [{ x: 0, y: 0, type: "puck" as const }],
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 0, y: 7, type: "blocker" as const },
+    ],
     walls: [],
     holes: [],
     portals: [],
   };
   const graph = dependencyGraph(board, [
     [
-      { x: 0, y: 0 },
+      { x: 0, y: 7 },
+      { x: 7, y: 7 },
+    ],
+    [
+      { x: 7, y: 7 },
       { x: 7, y: 0 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
     ],
   ]);
 
   const result = payoffSpans(graph);
 
-  assertEquals(result, [null]);
+  assertEquals(result, [2, 1, null]);
 });
 
-test("chainDepth() counts a piece's own moves with samePiece", () => {
+test("chainDepth() counts a setup that needs a setup", () => {
   const board = {
-    pieces: [{ x: 0, y: 0, type: "puck" as const }],
+    pieces: [
+      { x: 7, y: 7, type: "blocker" as const },
+      { x: 0, y: 0, type: "blocker" as const },
+      { x: 6, y: 7, type: "puck" as const },
+    ],
     walls: [],
     holes: [],
     portals: [],
   };
   const graph = dependencyGraph(board, [
     [
-      { x: 0, y: 0 },
+      { x: 7, y: 7 },
       { x: 7, y: 0 },
     ],
     [
-      { x: 7, y: 0 },
-      { x: 7, y: 7 },
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+    ],
+    [
+      { x: 6, y: 7 },
+      { x: 6, y: 1 },
     ],
   ]);
 
-  const result = chainDepth(graph, { samePiece: true });
+  const result = chainDepth(graph);
 
   assertEquals(result, 2);
 });
 
-test("chainDepth() ignores a piece's own moves without samePiece", () => {
+test("chainDepth() is zero when one piece does all the moving", () => {
   const board = {
     pieces: [{ x: 0, y: 0, type: "puck" as const }],
     walls: [],
@@ -343,7 +485,7 @@ test("chainDepth() ignores a piece's own moves without samePiece", () => {
     ],
   ]);
 
-  const result = chainDepth(graph, { samePiece: false });
+  const result = chainDepth(graph);
 
-  assertEquals(result, 1);
+  assertEquals(result, 0);
 });
