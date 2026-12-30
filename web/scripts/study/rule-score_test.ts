@@ -4,58 +4,6 @@ import { test } from "bun:test";
 
 import { ruleScore } from "./rule-score.ts";
 
-test("ruleScore() takes half a point for a blocker only moved out of the way", () => {
-  const board = {
-    destination: { x: 7, y: 7 },
-    pieces: [
-      { x: 0, y: 0, type: "puck" as const },
-      { x: 4, y: 0, type: "blocker" as const },
-    ],
-    walls: [],
-    holes: [],
-    portals: [],
-  };
-
-  const result = ruleScore(board, [
-    [
-      { x: 4, y: 0 },
-      { x: 4, y: 7 },
-    ],
-    [
-      { x: 0, y: 0 },
-      { x: 7, y: 0 },
-    ],
-  ]);
-
-  assertEquals(result.rules["only-clears"], { hits: 1, points: -0.5 });
-});
-
-test("ruleScore() leaves a blocker that moves once to become a stopper", () => {
-  const board = {
-    destination: { x: 7, y: 7 },
-    pieces: [
-      { x: 0, y: 0, type: "puck" as const },
-      { x: 7, y: 3, type: "blocker" as const },
-    ],
-    walls: [],
-    holes: [],
-    portals: [],
-  };
-
-  const result = ruleScore(board, [
-    [
-      { x: 7, y: 3 },
-      { x: 7, y: 0 },
-    ],
-    [
-      { x: 0, y: 0 },
-      { x: 6, y: 0 },
-    ],
-  ]);
-
-  assertEquals(result.rules["only-clears"], { hits: 0, points: 0 });
-});
-
 test("ruleScore() adds a point for a blocker stopped by the puck", () => {
   const board = {
     destination: { x: 7, y: 7 },
@@ -100,7 +48,7 @@ test("ruleScore() adds half a point for going through a portal", () => {
   assertEquals(result.rules["portal"], { hits: 1, points: 0.5 });
 });
 
-test("ruleScore() takes a point for three puck moves inside 3x3", () => {
+test("ruleScore() takes a point for three puck moves in a row under 4 squares", () => {
   const board = {
     destination: { x: 7, y: 7 },
     pieces: [{ x: 0, y: 0, type: "puck" as const }],
@@ -128,10 +76,10 @@ test("ruleScore() takes a point for three puck moves inside 3x3", () => {
     ],
   ]);
 
-  assertEquals(result.rules["puck-3x3"], { hits: 1, points: -1 });
+  assertEquals(result.rules["short-hops"], { hits: 1, points: -1 });
 });
 
-test("ruleScore() takes half a point for two puck moves inside 2x2", () => {
+test("ruleScore() leaves two short puck moves alone", () => {
   const board = {
     destination: { x: 7, y: 7 },
     pieces: [{ x: 0, y: 0, type: "puck" as const }],
@@ -154,37 +102,7 @@ test("ruleScore() takes half a point for two puck moves inside 2x2", () => {
     ],
   ]);
 
-  assertEquals(result.rules["puck-2x2"], { hits: 1, points: -0.5 });
-});
-
-test("ruleScore() leaves 2x2 alone when 3x3 already fired", () => {
-  const board = {
-    destination: { x: 7, y: 7 },
-    pieces: [{ x: 0, y: 0, type: "puck" as const }],
-    walls: [
-      { x: 2, y: 0, orientation: "vertical" as const },
-      { x: 1, y: 2, orientation: "horizontal" as const },
-    ],
-    holes: [],
-    portals: [],
-  };
-
-  const result = ruleScore(board, [
-    [
-      { x: 0, y: 0 },
-      { x: 1, y: 0 },
-    ],
-    [
-      { x: 1, y: 0 },
-      { x: 1, y: 1 },
-    ],
-    [
-      { x: 1, y: 1 },
-      { x: 0, y: 1 },
-    ],
-  ]);
-
-  assertEquals(result.rules["puck-2x2"], { hits: 0, points: 0 });
+  assertEquals(result.rules["short-hops"], { hits: 0, points: 0 });
 });
 
 test("ruleScore() takes half a point when most blockers sit unused", () => {

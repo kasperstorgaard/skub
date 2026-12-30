@@ -1,17 +1,15 @@
 // oxlint-disable skub/use-at-alias -- scripts/ is outside the @/ alias
 /** A short list of opinions, each a small bonus or penalty on one solution. */
 import { computeTrails } from "../../src/game/scoring.ts";
-import type { Board, Move, Position } from "../../src/game/types.ts";
+import type { Board, Move } from "../../src/game/types.ts";
 import { dependencyGraph } from "./dependency.ts";
 import type { StopEvent } from "./stop-events.ts";
 
 /** Points per hit. */
 export const WEIGHTS = {
-  "only-clears": -0.5,
   "bounce-off-puck": 1,
   portal: 0.5,
-  "puck-3x3": -1,
-  "puck-2x2": -0.5,
+  "short-hops": -1,
   "few-bouncers": -0.5,
   "two-bouncers": 0.5,
   "three-bouncers": 1,
@@ -25,8 +23,10 @@ export type Rule = keyof typeof WEIGHTS;
 
 const START = 5;
 const MAX = 10;
-const SMALL_AREA = 16;
+const SMALL_AREA = 18;
 const LARGE_AREA = 22;
+const HOPS = 3;
+const SHORT = 4;
 
 // The nearest piece in contact; a portal hold is contact with the exit's piece.
 const contact = ({ stop }: StopEvent) =>
@@ -36,56 +36,36 @@ const contact = ({ stop }: StopEvent) =>
       ? { id: stop.pieceId, type: stop.pieceType }
       : null;
 
-const span = (values: number[]) =>
-  Math.max(...values) - Math.min(...values) + 1;
-
-const fits = (cells: Position[], size: number) =>
-  span(cells.map((cell) => cell.x)) <= size &&
-  span(cells.map((cell) => cell.y)) <= size;
-
-// Whether the first or last `count` puck moves stay inside a `size` block.
-function isCramped(puck: StopEvent[], count: number, size: number) {
-  if (puck.length < count) return false;
-  return [puck.slice(0, count), puck.slice(-count)].some((moves) =>
-    fits([moves[0].from, ...moves.map((move) => move.to)], size),
+// Whether `HOPS` puck moves in a row each slide under `SHORT` squares.
+const hasShortHops = (puck: StopEvent[]) =>
+  puck.some(
+    (_, i) =>
+      i + HOPS <= puck.length &&
+      puck.slice(i, i + HOPS).every((move) => move.distance < SHORT),
   );
-}
 
 export function ruleScore(board: Board, moves: Move[]) {
-  const { nodes, edges } = dependencyGraph(board, moves);
+  const { nodes } = dependencyGraph(board, moves);
   const blockers = board.pieces.flatMap((piece, id) =>
     piece.type === "blocker" ? [id] : [],
   );
   const movesOf = (id: number) =>
     nodes.flatMap((node, i) => (node.pieceId === id ? [i] : []));
 
-  const onlyClears = blockers.filter((id) => {
-    const own = movesOf(id);
-    if (own.length !== 1) return false;
-    const reasons = new Set(
-      edges.flatMap((edge) =>
-        edge.from === own[0] && edge.type === "enables" ? [edge.reason] : [],
-      ),
-    );
-    return reasons.has("cleared") && !reasons.has("stopper");
-  });
   const used = blockers.filter(
     (id) =>
       movesOf(id).length || nodes.some((node) => contact(node)?.id === id),
   );
   const puck = nodes.filter((node) => node.pieceType === "puck");
-  const cramped3 = isCramped(puck, 3, 3);
   const area = new Set(computeTrails(board, [moves])[0].map((cell) => cell.pos))
     .size;
 
   const hits: Record<Rule, number> = {
-    "only-clears": onlyClears.length,
     "bounce-off-puck": nodes.filter(
       (node) => node.pieceType === "blocker" && contact(node)?.type === "puck",
     ).length,
     portal: Number(nodes.some((node) => node.portalled)),
-    "puck-3x3": Number(cramped3),
-    "puck-2x2": Number(!cramped3 && isCramped(puck, 2, 2)),
+    "short-hops": Number(hasShortHops(puck)),
     "few-bouncers": Number(used.length < blockers.length / 2),
     "two-bouncers": Number(used.length === 2),
     "three-bouncers": Number(used.length >= 3),
