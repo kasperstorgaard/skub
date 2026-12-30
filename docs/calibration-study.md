@@ -329,6 +329,11 @@ puzzle effectively shorter, because a forced opening isn't a decision.
 ### Kasper decides
 
 - The example board for planning depth, and whether its numbers match (step 1).
+- Whether moving a piece out of the way is a payoff, or only putting a stopper
+  in place (step 1). On camilla it decides the result: with stoppers only the
+  largest span is 5 and 5 on the interesting routes and 1 and 2 on the boring
+  ones; with clearing counted it is 6 and 5 against 4 and 4. Kim comes out at 3
+  either way, against the prediction of a short span.
 - Whether an untagged route sits above or below a boring one, and whether
   untagged always means seen (step 2).
 - Go/no-go per measure after step 2, and what to do with the boards it gets
