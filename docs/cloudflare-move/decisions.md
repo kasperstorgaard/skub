@@ -285,6 +285,9 @@ design in [design.md](design.md).
 - **Why:** Kasper: "parallel builds, a data transfer/backup one way and a
   feature flag/separate url. Then I can switch when the bugs are eradicated."
 - **Superseded in part by [85](#85-the-import-is-run-by-hand):** no import cron.
+- **Superseded in part by
+  [97](#97-nextskubapp-is-a-switch-day-rehearsal-not-a-test-environment):**
+  `next.skub.app` is attached only on the day of the switch.
 
 ## 19. The authoring tool is ported before the switch, as dev-only pages
 
@@ -1852,3 +1855,18 @@ design in [design.md](design.md).
 - **Alternatives:** the cap by the level's name (medium 2, easy 1).
 - **Why:** Kasper: "Star cap is by top level, completing perfect with Pathfinder
   on a min 8 max gives 3 stars and pathfinder. Easy on the same gives 2."
+
+## 97. `next.skub.app` is a switch-day rehearsal, not a test environment
+
+- **Date:** 2026-12-30
+- **Decision:** testing before the switch happens on `skub.skub.workers.dev`,
+  the production Worker's own address, with the imported data. `next.skub.app`
+  is attached as a custom domain only on the day of the switch, briefly, to
+  rehearse it (certificate, routing, login, Early Hints and other zone settings,
+  performance on the real zone), then detached. Supersedes the `next.skub.app`
+  test site in [18](#18-transition-nextskubapp-and-a-one-way-import); the
+  one-way import stays.
+- **Alternatives:** `next.skub.app` as the test site for the whole period, as
+  planned. It was never attached.
+- **Why:** Kasper: "I will use the current for testing, then the subdomain on
+  the day of the switch for a short rehearsal".

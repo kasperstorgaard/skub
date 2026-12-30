@@ -43,8 +43,10 @@ these natively wins.
 - **The e2e suite is the parity check.** It asserts what players see. Each app
   has its own copy of the suite, kept in step by the parity rule (see
   [decisions.md](decisions.md#53-e2e-suites-are-duplicated-per-app)).
-- The new app runs on `next.skub.app` with near-live data from a one-way import.
-- The switch is a DNS change, made when `next.skub.app` is bug-free.
+- The new app is tested on `skub.skub.workers.dev`, its production Worker's own
+  address, with near-live data from a one-way import.
+- The switch is a DNS change, made when the new app is bug-free.
+- `next.skub.app` is only a short rehearsal on the day of the switch.
 
 ## Repo shape
 
@@ -323,7 +325,8 @@ conventions. Login seeds a session rather than driving Auth0.
   `hint_requested` (a new spend only) and `tutorial_completed` (once per player)
   (`server/analytics.ts`, `POSTHOG_API_KEY` in previews and production, events
   carry `environment`). Open: the other events and the proxy.
-- Auth0 gets `next.skub.app` as an allowed callback.
+- Auth0 gets `next.skub.app` as an allowed callback, for the switch-day
+  rehearsal.
 
 ### 7. Switch
 
@@ -363,9 +366,13 @@ After the switch, delete the Deno app entirely:
   record.
 - Update CLAUDE.md and the skills.
 
-## `next.skub.app` and the one-way import
+## Testing and the one-way import
 
-- `next.skub.app` serves the new app's production Worker.
+- Before the switch the new app is tested on `skub.skub.workers.dev`, the
+  production Worker with the imported data. Only Kasper tests there.
+- `next.skub.app` is attached to the same Worker as a custom domain only on the
+  day of the switch, briefly, to rehearse it ([runbook](#switch-runbook), step
+  1).
 - **The import** reads the Deno app's hourly backup and merges it into the DOs,
   run by hand:
   - One-way. Nothing flows back to the Deno app.
@@ -375,13 +382,14 @@ After the switch, delete the Deno app entirely:
     come along every time, and the script checks that each one logs in the right
     player
     ([decision 61](decisions.md#61-legacy-cookies-keep-every-player-at-the-switch)).
-- **Log in on `next` to see your real account.** The `auth` sub→userId mapping
-  moves with the data, and wins over a login made on `next` before the first
-  import.
-- **Writes made on `next` stay there** and never flow back. Only Kasper tests on
-  it, so what they add there goes live with the switch; nothing is emptied.
-- `next.skub.app` is a separate URL, not a feature flag on `skub.app`, so
-  nothing new stands in front of production.
+- **Log in on the new app to see your real account.** The `auth` sub→userId
+  mapping moves with the data, and wins over a login made on the new app before
+  the first import.
+- **Writes made on the new app stay there** and never flow back. Only Kasper
+  tests on it, so what they add there goes live with the switch; nothing is
+  emptied.
+- The new app has its own address, not a feature flag on `skub.app`, so nothing
+  new stands in front of production.
 
 ## Features during the transition
 
@@ -392,7 +400,7 @@ so these rules rarely fire. They still hold:
 
 1. **A change to stored data on the Deno app** (a new KV key or field) adds its
    mapping to the import and the SQL schema in the same PR. Otherwise the data
-   silently stops flowing to `next`.
+   silently stops flowing to the new app.
 2. **A change to `game/` logic on the Deno app** lands in both copies in the
    same PR, or gets a line in
    [parity.md](parity.md#game-changes-waiting-for-a-copy). There's no automated
@@ -420,12 +428,14 @@ The switch happens when the bugs are gone, not on a date:
 - **Nobody has to log in again.** After the latest import every old session logs
   in the right player on the new app, and players without a login are recognised
   by their old cookie ([harness](harness.md#cookie-continuity-check)).
-- `next.skub.app` has run bug-free on real, near-live data.
+- The new app has run bug-free on real, near-live data on
+  `skub.skub.workers.dev`.
 - Each app's e2e suite passes, and the copies are in parity.
 - Every row in [parity.md](parity.md) is ported, or marked not kept. That
   includes local flows: the dev-only authoring tool moves before the switch.
 - The [mission's goals](mission.md#goals), budgets included, hold on
-  `next.skub.app`, and are checked again after the switch.
+  `skub.skub.workers.dev`. They are checked again in the rehearsal, where the
+  zone matters, and on `skub.app` after the switch.
 
 ## Non-goals
 
@@ -451,28 +461,41 @@ on an iPhone, as no test runs it in Safari:
 - A tapped card opens its puzzle, with the stars of a solve just made (pages
   load ahead).
 
-1. **Read-only window.** Turn on read-only mode on the Deno app. Players can
+1. **Rehearsal on `next.skub.app`**, before the read-only window:
+   - Attach `next.skub.app` to the `skub` Worker as a custom domain.
+   - Add it as an allowed callback in Auth0.
+   - Add a line for it to PostHog's internal and test-account filter, which
+     covers only previews and `skub.skub.workers.dev`.
+   - Check what the switch itself does and what only works on the zone, which
+     `workers.dev` ignores: the certificate and routing, logging in, the Early
+     Hints 103 and the other zone settings, and the perf budgets.
+   - Detach it.
+
+   It can't show what happens to players' cookies: neither app sets a `Domain`,
+   so `skub.app` cookies are never sent to `next.skub.app`. The import's
+   `--check` and `skub.app/switch-check` cover that.
+2. **Read-only window.** Turn on read-only mode on the Deno app. Players can
    still read, play and log in; other writes are refused.
-2. **Final backup** of Deno KV, with `deno/scripts/backup-kv.ts`.
-3. **Final import** on top of what is there: it adds what is new, and the Deno
+3. **Final backup** of Deno KV, with `deno/scripts/backup-kv.ts`.
+4. **Final import** on top of what is there: it adds what is new, and the Deno
    app's names, logins and firsts win.
-4. **Verify counts:** every solution, player and star in the backup is in the
+5. **Verify counts:** every solution, player and star in the backup is in the
    new app, apart from the skips the script names.
-5. **Verify the drain:** the import's outbox has fully drained into the PlayerDO
+6. **Verify the drain:** the import's outbox has fully drained into the PlayerDO
    projections. Check: every PlayerDO's solve projection holds at least its
    solutions in the backup, and no outbox row is pending or dead. DNS waits for
    this, or streaks would read short.
-6. **Cookie continuity check:** replay a real-format legacy cookie set against
+7. **Cookie continuity check:** replay a real-format legacy cookie set against
    the final-import data ([harness](harness.md#cookie-continuity-check)). Same
    player, same streak, still logged in, new session cookie set.
-7. **DNS:** point `skub.app` at the Worker. It's on Cloudflare DNS already.
+8. **DNS:** point `skub.app` at the Worker. It's on Cloudflare DNS already.
    Right before and right after, import logins and sessions alone from a new
-   backup, for whoever logged in since step 2. Before matters most: a session
+   backup, for whoever logged in since step 3. Before matters most: a session
    the new app doesn't know yet has its cookie cleared. Then delete the import
    secret from the Worker: whoever holds it could log in as anyone. Delete the
    `skub.app/switch-check` route too; the page and its middleware branch go with
    cleanup.
-8. **Check** the perf budgets on `skub.app`: GET TTFB ≤ 150 ms warm from EU,
+9. **Check** the perf budgets on `skub.app`: GET TTFB ≤ 150 ms warm from EU,
    solve POST ≤ 400 ms.
 
 The new app signs with its own key, so the Deno-signed `profile` and `progress`
