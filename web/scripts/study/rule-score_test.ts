@@ -211,12 +211,108 @@ test("ruleScore() takes half a point when most blockers sit unused", () => {
   assertEquals(result.rules["few-bouncers"], { hits: 1, points: -0.5 });
 });
 
-test("ruleScore() adds a point when every blocker is used", () => {
+test("ruleScore() adds half a point for two blockers used", () => {
   const board = {
     destination: { x: 7, y: 7 },
     pieces: [
       { x: 0, y: 0, type: "puck" as const },
       { x: 7, y: 0, type: "blocker" as const },
+      { x: 6, y: 7, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+
+  const result = ruleScore(board, [
+    [
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+    ],
+    [
+      { x: 6, y: 0 },
+      { x: 6, y: 6 },
+    ],
+  ]);
+
+  assertEquals(result.rules["two-bouncers"], { hits: 1, points: 0.5 });
+});
+
+test("ruleScore() adds a point from three blockers used", () => {
+  const board = {
+    destination: { x: 7, y: 7 },
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 7, y: 0, type: "blocker" as const },
+      { x: 6, y: 7, type: "blocker" as const },
+      { x: 0, y: 6, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+
+  const result = ruleScore(board, [
+    [
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+    ],
+    [
+      { x: 6, y: 0 },
+      { x: 6, y: 6 },
+    ],
+    [
+      { x: 6, y: 6 },
+      { x: 1, y: 6 },
+    ],
+  ]);
+
+  assertEquals(result.rules["three-bouncers"], { hits: 1, points: 1 });
+});
+
+test("ruleScore() leaves two blockers alone when three are used", () => {
+  const board = {
+    destination: { x: 7, y: 7 },
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 7, y: 0, type: "blocker" as const },
+      { x: 6, y: 7, type: "blocker" as const },
+      { x: 0, y: 6, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+
+  const result = ruleScore(board, [
+    [
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+    ],
+    [
+      { x: 6, y: 0 },
+      { x: 6, y: 6 },
+    ],
+    [
+      { x: 6, y: 6 },
+      { x: 1, y: 6 },
+    ],
+  ]);
+
+  assertEquals(result.rules["two-bouncers"], { hits: 0, points: 0 });
+});
+
+test("ruleScore() takes half a point from six blockers on the board", () => {
+  const board = {
+    destination: { x: 7, y: 7 },
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 7, y: 0, type: "blocker" as const },
+      { x: 6, y: 7, type: "blocker" as const },
+      { x: 0, y: 6, type: "blocker" as const },
+      { x: 3, y: 3, type: "blocker" as const },
+      { x: 4, y: 4, type: "blocker" as const },
+      { x: 2, y: 5, type: "blocker" as const },
     ],
     walls: [],
     holes: [],
@@ -230,7 +326,7 @@ test("ruleScore() adds a point when every blocker is used", () => {
     ],
   ]);
 
-  assertEquals(result.rules["all-bouncers"], { hits: 1, points: 1 });
+  assertEquals(result.rules["six-bouncers"], { hits: 1, points: -0.5 });
 });
 
 test("ruleScore() takes half a point for a line of three pieces", () => {
