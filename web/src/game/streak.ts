@@ -28,7 +28,6 @@ export function computeUserStats(
   score: ScoreProgress = {},
 ): UserStats {
   const entries = allEntries.filter((entry) => !entry.isFuture);
-  // Solved in either variant: a Flash solve counts, but sets no best.
   const solvedSlugs = new Set(
     [...Object.keys(progress), ...Object.keys(score)].filter((slug) =>
       isSolved(slug, { progress, score }),

@@ -22,7 +22,7 @@ export type Bests = Record<string, Partial<Record<Level, number>>>;
 /** What the progress cookie carries. */
 export type PlayerProgress = {
   progress: Progress;
-  /** The result's stars and the pioneer of any solve; a Flash star stands alone, with no moves. */
+  /** The result's stars and the pioneer of any solve. */
   score: ScoreProgress;
   bests: Bests;
   rated: string[];
@@ -30,14 +30,13 @@ export type PlayerProgress = {
 
 /** What the store holds, before the manifest says what a null level means. */
 export type StoredProgress = {
-  /** The fewest moves per level and set of stars, the level's start included; never Flash. */
+  /** The fewest moves per level and set of stars, the level's start included. */
   solves: {
     slug: string;
     level: Level | null;
     moves: number;
     score: Score;
   }[];
-  flash: string[];
   rated: string[];
 };
 
@@ -59,7 +58,8 @@ const SLOT_BYTES = LEVELS.length + 2;
 // Move counts are stored in one byte, 0 meaning unsolved.
 const MAX_MOVES = 255;
 // The score byte: the score kinds' bits and a rated bit.
-const KINDS_MASK = 0x1f;
+// An old cookie's Flash bit (8) is left out, so it reads as no star.
+const KINDS_MASK = 0x17;
 const RATED_BIT = 0x80;
 
 /** The bests with a solve's moves in, where they are its level's fewest. */
@@ -88,7 +88,6 @@ function withResult(
   current: PlayerProgress,
   { slug, moves, score }: Result & { slug: string },
 ): PlayerProgress {
-  // A Flash star has no moves: any full solve takes its place.
   const held = current.progress[slug];
   if (held === undefined) {
     return {
@@ -133,8 +132,6 @@ export function mergeProgress(
 ): PlayerProgress {
   let result: PlayerProgress = {
     ...current,
-    // Brings over the Flash stars, which have no moves to go by.
-    score: { ...stored.score, ...current.score },
     rated: [...new Set([...current.rated, ...stored.rated])],
   };
   for (const [slug, moves] of Object.entries(stored.progress)) {
@@ -151,7 +148,7 @@ export function mergeProgress(
   return { ...result, bests };
 }
 
-/** The highest level a puzzle is solved at; Flash has none. */
+/** The highest level a puzzle is solved at. */
 export function getTopSolvedLevel(
   bests: Partial<Record<Level, number>> = {},
 ): Level | undefined {
@@ -295,14 +292,6 @@ export function buildProgress(
       score,
     });
   }
-  for (const slug of stored.flash) {
-    if (!minMovesBySlug.has(slug) || slug in result.progress) continue;
-    result = {
-      ...result,
-      score: { ...result.score, [slug]: { stars: 1, pioneer: false } },
-    };
-  }
-
   return result;
 }
 
@@ -316,7 +305,7 @@ export function isSolved(
 
 /**
  * What a puzzle's board shows of the player's result on it: whether it is
- * solved, and the best at the board's level. Flash has no level, so no best.
+ * solved, and the best at the board's level.
  */
 export function getBoardResult(
   slug: string,

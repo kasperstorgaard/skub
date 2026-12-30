@@ -136,12 +136,12 @@ lands last, item 16 as listed, deletes the TODO item.
 10. **Easy below the top is one star.**
 11. **Stars are a number in the code.** A solve's score is a number of stars and
     whether it is a pioneer, where today it is a list of kinds that can't say 3.
-    An old Flash solve is one ordinary star, so the score has no Flash marker
-    ([93](decisions.md#93-an-old-flash-solve-is-one-ordinary-star)). Two
-    changes, in order: pioneer becomes a flag beside the stars, then the stars
-    become a count. The stores and the cookie translate at their edges
-    (`db/stars.ts`). Nothing visible changes. The likeliest to need another
-    split, as every page that draws stars reads the score.
+    The stores hold no Flash, so the score has no Flash marker
+    ([95](decisions.md#95-flash-goes-entirely)). Two changes, in order: pioneer
+    becomes a flag beside the stars, then the stars become a count. The stores
+    and the cookie translate at their edges (`db/stars.ts`). Nothing visible
+    changes. The likeliest to need another split, as every page that draws stars
+    reads the score.
 12. **The puzzle store counts stars.** A solve is stored with its number of
     stars beside its pioneer, where today it has a flag for solved and one for
     perfect. Stored solves keep their count. Nothing visible changes. The old

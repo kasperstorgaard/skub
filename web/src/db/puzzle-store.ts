@@ -154,7 +154,6 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
   const score = getSolveScore(puzzle, level, {
     moves: played.length,
     isNewPath: claimed,
-    flash: false,
   });
   const inserted = insertSolution(exec, input, { level, path, claimed, score });
 
@@ -179,7 +178,6 @@ export function solve(exec: Exec, input: SolveInput): SolveResult {
       : getSolveScore(puzzle, level, {
           moves: played.length,
           isNewPath: false,
-          flash: false,
         }),
   };
 }

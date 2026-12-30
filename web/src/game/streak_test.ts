@@ -38,7 +38,7 @@ test("currentStreak — a future puzzle doesn't break the streak", () => {
   assertEquals(computeUserStats(entries, progress).currentStreak, 2);
 });
 
-test("currentStreak — a Flash solve counts toward the streak", () => {
+test("currentStreak — a star with no best counts toward the streak", () => {
   const entries = [entry("c"), entry("b")];
   const progress = { b: 3 };
 

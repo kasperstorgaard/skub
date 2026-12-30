@@ -24,7 +24,6 @@ test("getSolveScore() gives a long solve on a known path just solve", () => {
     getSolveScore(puzzle, "medium", {
       moves: 11,
       isNewPath: false,
-      flash: false,
     }),
     { stars: 1, pioneer: false },
   );
@@ -35,7 +34,6 @@ test("getSolveScore() gives a minimum-moves solve at the top level three stars",
     getSolveScore(puzzle, "medium", {
       moves: 7,
       isNewPath: false,
-      flash: false,
     }),
     { stars: 3, pioneer: false },
   );
@@ -46,7 +44,6 @@ test("getSolveScore() gives a new path one move past minimum two stars and first
     getSolveScore(puzzle, "medium", {
       moves: 8,
       isNewPath: true,
-      flash: false,
     }),
     { stars: 2, pioneer: true },
   );
@@ -57,7 +54,6 @@ test("getSolveScore() gives a new path two moves past minimum two stars", () => 
     getSolveScore(puzzle, "medium", {
       moves: 9,
       isNewPath: true,
-      flash: false,
     }),
     { stars: 2, pioneer: false },
   );
@@ -68,20 +64,8 @@ test("getSolveScore() gives the first perfect solve of a puzzle three stars and 
     getSolveScore(puzzle, "medium", {
       moves: 7,
       isNewPath: true,
-      flash: false,
     }),
     { stars: 3, pioneer: true },
-  );
-});
-
-test("getSolveScore() gives a Flash solve in minimum moves one solve star", () => {
-  assertEquals(
-    getSolveScore(puzzle, "medium", {
-      moves: 7,
-      isNewPath: false,
-      flash: true,
-    }),
-    { stars: 1, pioneer: false },
   );
 });
 
@@ -89,7 +73,6 @@ test("getSolveScore() gives a perfect easy solve of a 10-move puzzle just solve"
   const result = getSolveScore({ minMoves: 10 }, "easy", {
     moves: 6,
     isNewPath: false,
-    flash: false,
   });
 
   assertEquals(result, { stars: 1, pioneer: false });
@@ -99,7 +82,6 @@ test("getSolveScore() gives a perfect easy solve of a 7-move puzzle just solve",
   const result = getSolveScore({ minMoves: 7 }, "easy", {
     moves: 4,
     isNewPath: false,
-    flash: false,
   });
 
   assertEquals(result, { stars: 1, pioneer: false });
@@ -109,7 +91,6 @@ test("getSolveScore() gives a perfect easy solve of a 5-move puzzle three stars"
   const result = getSolveScore({ minMoves: 5 }, "easy", {
     moves: 5,
     isNewPath: false,
-    flash: false,
   });
 
   assertEquals(result, { stars: 3, pioneer: false });
@@ -119,7 +100,6 @@ test("getSolveScore() gives a near-perfect new path on easy below the top solve 
   const result = getSolveScore({ minMoves: 10 }, "easy", {
     moves: 6,
     isNewPath: true,
-    flash: false,
   });
 
   assertEquals(result, { stars: 1, pioneer: true });
@@ -129,7 +109,6 @@ test("getSolveScore() gives an easy solve of a 10-move puzzle in 7 moves just so
   const result = getSolveScore({ minMoves: 10 }, "easy", {
     moves: 7,
     isNewPath: false,
-    flash: false,
   });
 
   assertEquals(result, { stars: 1, pioneer: false });
@@ -139,7 +118,6 @@ test("getSolveScore() gives a new path 1 move past an easy level's moves left fi
   const result = getSolveScore({ minMoves: 10 }, "easy", {
     moves: 7,
     isNewPath: true,
-    flash: false,
   });
 
   assertEquals(result, { stars: 1, pioneer: true });
@@ -149,7 +127,6 @@ test("getSolveScore() gives a new path 2 moves past an easy level's moves left j
   const result = getSolveScore({ minMoves: 10 }, "easy", {
     moves: 8,
     isNewPath: true,
-    flash: false,
   });
 
   assertEquals(result, { stars: 1, pioneer: false });
@@ -159,7 +136,6 @@ test("getSolveScore() gives a medium solve of a 9-move puzzle in 7 moves perfect
   const result = getSolveScore({ minMoves: 9 }, "medium", {
     moves: 7,
     isNewPath: false,
-    flash: false,
   });
 
   assertEquals(result, { stars: 2, pioneer: false });
@@ -201,10 +177,10 @@ test("getHighscoreRank() reads points, then pioneers", () => {
   assertEquals(result, [400, 2]);
 });
 
-test("decodeScore() reads an old Flash cookie bit as one solve", () => {
+test("decodeScore() ignores an old Flash cookie bit", () => {
   const result = decodeScore(8);
 
-  assertEquals(result, { stars: 1, pioneer: false });
+  assertEquals(result, { stars: 0, pioneer: false });
 });
 
 test("decodeScore() reads back every kind in display order", () => {
@@ -316,7 +292,6 @@ test("getSolveScore() gives a perfect hard solve three stars", () => {
   const result = getSolveScore({ minMoves: 10 }, "hard", {
     moves: 10,
     isNewPath: false,
-    flash: false,
   });
 
   assertEquals(result, { stars: 3, pioneer: false });
@@ -326,7 +301,6 @@ test("getSolveScore() gives a hard solve one move past minimum two stars", () =>
   const result = getSolveScore({ minMoves: 10 }, "hard", {
     moves: 11,
     isNewPath: false,
-    flash: false,
   });
 
   assertEquals(result, { stars: 2, pioneer: false });
@@ -336,7 +310,6 @@ test("getSolveScore() gives a hard solve two moves past minimum two stars", () =
   const result = getSolveScore({ minMoves: 10 }, "hard", {
     moves: 12,
     isNewPath: false,
-    flash: false,
   });
 
   assertEquals(result, { stars: 2, pioneer: false });
@@ -346,7 +319,6 @@ test("getSolveScore() gives a hard solve three moves past minimum one star", () 
   const result = getSolveScore({ minMoves: 10 }, "hard", {
     moves: 13,
     isNewPath: false,
-    flash: false,
   });
 
   assertEquals(result, { stars: 1, pioneer: false });
@@ -356,7 +328,6 @@ test("getSolveScore() gives a perfect medium solve below the top two stars", () 
   const result = getSolveScore({ minMoves: 10 }, "medium", {
     moves: 8,
     isNewPath: false,
-    flash: false,
   });
 
   assertEquals(result, { stars: 2, pioneer: false });
@@ -366,7 +337,6 @@ test("getSolveScore() gives a medium solve below the top one move over one star"
   const result = getSolveScore({ minMoves: 10 }, "medium", {
     moves: 9,
     isNewPath: false,
-    flash: false,
   });
 
   assertEquals(result, { stars: 1, pioneer: false });

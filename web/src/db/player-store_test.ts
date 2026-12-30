@@ -291,7 +291,6 @@ test("the cookie rebuild read returns the projected progress", () => {
         score: { stars: 2, pioneer: false },
       },
     ],
-    flash: [],
     rated: ["a"],
   });
 });
