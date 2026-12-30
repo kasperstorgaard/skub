@@ -28,17 +28,17 @@ in the code until the new score replaces them.
 
 Run from `web/`. Outputs go to `web/scoring/study/` (gitignored).
 
-| Script                                                                      | What it does                                                         |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `features.ts --feature=filler\|filler-v1\|openings`                         | per-board feature tables and top/bottom 4                            |
-| `viz-steps.ts --metric=moves\|solutions --budget=remaining\|total\|compare` | waveform PNG, one track per board (`--rows`, `--refs`)               |
-| `detours.ts`                                                                | distinct routes vs detours by length, overlap examples               |
-| `route-tags-report.ts`                                                      | the route-tag test: every comparison, per measure                    |
-| `along-route-run.ts [--main] [--anchors]`                                   | richness and sameness along every stored route, cached per position  |
-| `depth.ts --only=<slug,...>`                                                | the dependency graph of each stored route: payoff spans, chain depth |
-| `reorder-report.ts`                                                         | every order a stored route's moves can be played in, by brute force  |
-| `graph-check.ts`                                                            | the graph's order against `reorder-report.ts`                        |
-| `rule-score-report.ts [--refs=p:carsten,...]`                               | the rule list: fire rates, ratings, named boards                     |
+| Script                                                                            | What it does                                                         |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `features.ts --feature=filler\|filler-v1\|openings`                               | per-board feature tables and top/bottom 4                            |
+| `viz-steps.ts --metric=moves\|solutions\|matter` (`--budget`, `--rows`, `--refs`) | waveform PNG, one track per board                                    |
+| `detours.ts`                                                                      | distinct routes vs detours by length, overlap examples               |
+| `route-tags-report.ts`                                                            | the route-tag test: every comparison, per measure                    |
+| `along-route-run.ts [--main] [--anchors]`                                         | richness and sameness along every stored route, cached per position  |
+| `depth.ts --only=<slug,...>`                                                      | the dependency graph of each stored route: payoff spans, chain depth |
+| `reorder-report.ts`                                                               | every order a stored route's moves can be played in, by brute force  |
+| `graph-check.ts`                                                                  | the graph's order against `reorder-report.ts`                        |
+| `rule-score-report.ts [--refs=p:carsten,...]`                                     | the rule list: fire rates, ratings, named boards                     |
 
 The base pieces are `stop-events.ts` (what stops each move), `pool.ts` and
 `solve-worker.ts` (the compare-batch pool, with cached solves), `canonical.ts`
@@ -143,8 +143,8 @@ blockers.
   every comparison for each measure in its `MEASURES` list. A new measure is one
   entry there.
 
-- **Richness and sameness along a route** (`along-route.ts`), run on all 410
-  playable tagged boards in about 9 minutes.
+- **Richness, sameness and moves that matter along a route** (`along-route.ts`),
+  run on all 410 playable tagged boards in about 11 minutes.
 
 ### Results so far (2026-12-30)
 
@@ -307,6 +307,50 @@ the 1,235 routes, for him to say which he means:
 | 3 short hops in a row anywhere, not in a 3×3                 | 61     | 4.9%  |
 | 2 moves in a 2×2, only in the middle                         | 49     | 4.0%  |
 | 3 moves in a 3×3, only in the middle                         | 19     | 1.5%  |
+
+### Moves that matter at each step (Kasper, 2026-12-30)
+
+Kasper's definition: stand at step k of a solution. Count the distinct moves
+from that position that start a solution within x of the best one from there, x
+from 0 to 3. Useless moves don't count: the move has to bounce something or get
+out of the way, so only direct solutions count (no one-slide detour), and a move
+counts only if it can come first in one.
+
+Built as `firstMoveCounts` in `along-route.ts`, run on every stored route of the
+tagged boards (`along-route-run.ts`, 11 minutes) and drawn by
+`viz-steps.ts --metric=matter`. Not a measure in the route-tag test yet: Kasper
+says what shape is good first.
+
+Within +1, per step from the start position, first optimal solution:
+
+| Board    | Kasper says          | Moves that matter, within +1 |
+| -------- | -------------------- | ---------------------------- |
+| carsten  | great                | 5 2 2 3 3 1 1 1 1            |
+| vera     | diverse, pretty good | 7 5 1 1 1 1 1 1              |
+| camilla  | top                  | 9 9 3 1 1 2 1 1 1 1          |
+| torstein | top                  | 3 3 3 2 1 1 1 1 1 1          |
+| dagmar   | borderline too easy  | 10 8 7 3 2 1 2 1             |
+| preben   | ok, a bit easy       | 7 7 6 6 5 1 2 1              |
+| birgit   | nice, repeated       | 12 7 4 2 2 2 1 1             |
+| erik     | low anchor           | 1 3 3 2 1 1 1                |
+| kim      | low anchor           | 4 3 1 2 1 1 1 1              |
+
+On these nine, the easy or repeated boards stay wide for four or five steps, the
+low anchors are narrow from the first move, and the good ones open wide or
+moderately and close to one line within two or three steps (carsten stays at 2
+to 3 until step 5). Nine boards chosen by name; not a result.
+
+- One order per set of moves is searched, so a first move that only appears in
+  another order of the same moves can be missed. Not measured.
+- Lower bounds: 644 of 9,792 route-steps, on the same 12 boards as richness. All
+  of preben's steps are lower bounds.
+
+**Counting solutions instead of moves showed nothing.** Before Kasper gave the
+definition above, ten readings of the solution counts per step (the old
+waveform) were checked against the tags and came out flat (15 / 15 / 0, 16 / 13
+/ 1, best 13 / 8 / 9). Against ratings on 310 boards ρ was between −0.13 and 0
+at equal length, with no sweet spot in the middle. Exploratory, not part of the
+test record.
 
 ### 1. Planning depth, defined on examples
 
