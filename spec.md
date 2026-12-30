@@ -1,13 +1,15 @@
-Below `lg`, a page shorter than the screen gives its spare height to the footer, not to the main content.
+Below `md`, a page shorter than the screen gives its spare height to the footer, up to a cap, so the rest of the page keeps at least about 80% of the screen. On a long page the footer is its natural height.
 
-**Cause:** the page grid's growing row (`1fr`) was the main content's, so main took the spare height. The footer only got height from a `max-md:min-h-[min(30dvh,20rem)]`, a floor that left 124 px of empty panel at 390×844 and made short pages scroll.
+**Cause:** the page grid's growing row (`1fr`) was main's, so main took all spare height. The footer only got height from `max-md:min-h-[min(30dvh,20rem)]`, a floor that left empty panel under the content, made short pages scroll, and also applied on long pages.
 
 **Change (below `md`):**
-- The footer's grid row is `minmax(auto, 25dvh)`: at least its content, up to 25 dvh when there is spare height. That puts main at 75 dvh or more on a short page, so the footer doesn't swallow a tall phone. (A `min-height` on main does nothing here: main is a subgrid and its rows ignore it.)
-- The panel stretches to fill its row.
-- Pages whose main spanned all rows (Home, profile, highscore, offline, error, candidates) keep that only from `md` to `lg`; below `md` they use main's own three rows. That also drops Home's extra 42 px row gap.
+- The body's growing row is the footer's (`auto auto auto 1fr`).
+- The panel sits at the bottom of that row with `min-height: min(100%, 20dvh)`: the percentage is its grid area, so on a short page it grows to the spare height but no more than 20 dvh (any spare beyond that shows above the footer line); on a long page the area is its natural height and nothing changes; a footer taller than the cap stays natural.
+- The pages whose main spanned all rows (Home, profile, highscore, offline, error, candidates) keep that from `md` to `lg` only; below `md` they use main's own three rows. That also drops Home's extra 42 px row gap.
 - The gap above the footer line is one step down below `lg`: 56 → 28 px (`gap-y-fl-5` → `fl-4`).
 
-`md`–`lg` keeps its own layout apart from that gap; `lg` is unchanged.
+`md`–`lg` changes only by that gap; `lg` is unchanged.
 
-**Non-goals:** the footer's padding and content are unchanged.
+**Why 20 dvh:** Home with stats leaves 28 px (360×740) and 37 px (390×844) under the last footer row without scrolling; 25 dvh gave 79 px at 390×844.
+
+**Non-goals:** the footer's own padding and content; the tutorial's 4 px overflow at 360×740 (its content).
