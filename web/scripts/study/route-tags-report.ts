@@ -9,8 +9,15 @@ import {
   type SolutionTag,
   type StoredSolution,
 } from "../../src/game/candidates.ts";
+import { decodeMoves } from "../../src/game/strings.ts";
 import { CORPUS_ROOT } from "../lib/solve-boards.ts";
 import { RESULTS } from "./along-route-run.ts";
+import {
+  type DependencyGraph,
+  dependencyGraph,
+  longestSpan,
+  longestTrip,
+} from "./dependency.ts";
 import { line } from "./print.ts";
 import { compare, type RouteKind, routeKind, signTest } from "./route-tags.ts";
 
@@ -25,6 +32,21 @@ const along: Record<string, { routes: Record<string, Along> }> = JSON.parse(
 const alongRoute = (board: TaggedBoard, route: Route, key: keyof Along) =>
   along[board.slug]?.routes[route.moves]?.[key] ?? Number.NaN;
 
+// NaN again, for a stored route that no longer replays on its board.
+function fromGraph(
+  board: TaggedBoard,
+  route: Route,
+  measure: (graph: DependencyGraph) => number,
+) {
+  let graph;
+  try {
+    graph = dependencyGraph(board.puzzle.board, decodeMoves(route.moves));
+  } catch {
+    return Number.NaN;
+  }
+  return measure(graph);
+}
+
 /** A new measure is one entry here. */
 const MEASURES: Record<string, (route: Route, board: TaggedBoard) => number> = {
   deception: (route) => route.metrics.deception,
@@ -33,6 +55,8 @@ const MEASURES: Record<string, (route: Route, board: TaggedBoard) => number> = {
   richness: (route, board) => alongRoute(board, route, "richness"),
   // Sameness is expected higher on boring routes, so it goes in negated.
   "-sameness": (route, board) => -alongRoute(board, route, "sameness"),
+  trip: (route, board) => fromGraph(board, route, longestTrip),
+  span: (route, board) => fromGraph(board, route, longestSpan),
 };
 
 function loadBoards() {

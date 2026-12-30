@@ -7,8 +7,10 @@ import {
   dependencyGraph,
   levels,
   mustPrecede,
-  payoffs,
+  longestSpan,
+  longestTrip,
   payoffSpans,
+  payoffTrips,
 } from "./dependency.ts";
 
 test("dependencyGraph() links a piece's move to its previous one", () => {
@@ -327,36 +329,6 @@ test("levels() counts setups and not a piece's own moves", () => {
   assertEquals(result, [0, 0, 0, 1]);
 });
 
-test("payoffs() passes a piece's earlier move on to its setup", () => {
-  const board = {
-    pieces: [
-      { x: 0, y: 0, type: "puck" as const },
-      { x: 0, y: 7, type: "blocker" as const },
-    ],
-    walls: [],
-    holes: [],
-    portals: [],
-  };
-  const graph = dependencyGraph(board, [
-    [
-      { x: 0, y: 7 },
-      { x: 7, y: 7 },
-    ],
-    [
-      { x: 7, y: 7 },
-      { x: 7, y: 0 },
-    ],
-    [
-      { x: 0, y: 0 },
-      { x: 6, y: 0 },
-    ],
-  ]);
-
-  const result = payoffs(graph);
-
-  assertEquals(result, [[2], [2], []]);
-});
-
 test("payoffSpans() counts another piece's move forced in between", () => {
   const graph = {
     nodes: [0, 1, 2],
@@ -369,7 +341,7 @@ test("payoffSpans() counts another piece's move forced in between", () => {
 
   const result = payoffSpans(graph);
 
-  assertEquals(result, [2, 1, null]);
+  assertEquals(result, [2, null, null]);
 });
 
 test("payoffSpans() leaves out moves that can wait", () => {
@@ -406,7 +378,34 @@ test("payoffSpans() leaves out moves that can wait", () => {
   assertEquals(result, [1, null, null, null]);
 });
 
-test("payoffSpans() counts a piece's later setup moves as forced", () => {
+test("payoffSpans() does not count clearing a path as a payoff", () => {
+  const board = {
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 4, y: 0, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+
+  const graph = dependencyGraph(board, [
+    [
+      { x: 4, y: 0 },
+      { x: 4, y: 7 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 7, y: 0 },
+    ],
+  ]);
+
+  const result = payoffSpans(graph);
+
+  assertEquals(result, [null, null]);
+});
+
+test("payoffSpans() is null for a move on the way to a stopper", () => {
   const board = {
     pieces: [
       { x: 0, y: 0, type: "puck" as const },
@@ -433,7 +432,143 @@ test("payoffSpans() counts a piece's later setup moves as forced", () => {
 
   const result = payoffSpans(graph);
 
+  assertEquals(result, [null, 1, null]);
+});
+
+test("payoffTrips() measures from the first move towards a stopper", () => {
+  const board = {
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 0, y: 7, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+  const graph = dependencyGraph(board, [
+    [
+      { x: 0, y: 7 },
+      { x: 7, y: 7 },
+    ],
+    [
+      { x: 7, y: 7 },
+      { x: 7, y: 0 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+    ],
+  ]);
+
+  const result = payoffTrips(graph);
+
   assertEquals(result, [2, 1, null]);
+});
+
+test("longestSpan() takes the largest span on the route", () => {
+  const board = {
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 0, y: 7, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+  const graph = dependencyGraph(board, [
+    [
+      { x: 0, y: 7 },
+      { x: 7, y: 7 },
+    ],
+    [
+      { x: 7, y: 7 },
+      { x: 7, y: 0 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+    ],
+  ]);
+
+  const result = longestSpan(graph);
+
+  assertEquals(result, 1);
+});
+
+test("longestTrip() takes the largest trip on the route", () => {
+  const board = {
+    pieces: [
+      { x: 0, y: 0, type: "puck" as const },
+      { x: 0, y: 7, type: "blocker" as const },
+    ],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+  const graph = dependencyGraph(board, [
+    [
+      { x: 0, y: 7 },
+      { x: 7, y: 7 },
+    ],
+    [
+      { x: 7, y: 7 },
+      { x: 7, y: 0 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+    ],
+  ]);
+
+  const result = longestTrip(graph);
+
+  assertEquals(result, 2);
+});
+
+test("longestSpan() is zero without a stopper", () => {
+  const board = {
+    pieces: [{ x: 0, y: 0, type: "puck" as const }],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+  const graph = dependencyGraph(board, [
+    [
+      { x: 0, y: 0 },
+      { x: 7, y: 0 },
+    ],
+    [
+      { x: 7, y: 0 },
+      { x: 7, y: 7 },
+    ],
+  ]);
+
+  const result = longestSpan(graph);
+
+  assertEquals(result, 0);
+});
+
+test("longestTrip() is zero without a stopper", () => {
+  const board = {
+    pieces: [{ x: 0, y: 0, type: "puck" as const }],
+    walls: [],
+    holes: [],
+    portals: [],
+  };
+  const graph = dependencyGraph(board, [
+    [
+      { x: 0, y: 0 },
+      { x: 7, y: 0 },
+    ],
+    [
+      { x: 7, y: 0 },
+      { x: 7, y: 7 },
+    ],
+  ]);
+
+  const result = longestTrip(graph);
+
+  assertEquals(result, 0);
 });
 
 test("chainDepth() counts a setup that needs a setup", () => {

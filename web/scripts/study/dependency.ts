@@ -175,42 +175,55 @@ export function levels({ nodes, edges }: Graph): number[] {
 
 export const chainDepth = (graph: Graph) => Math.max(0, ...levels(graph));
 
-/** Per move, the other-piece moves its piece's setup is first used by. */
-export function payoffs({ nodes, edges }: Graph): number[][] {
-  return Array.from(nodes, (_, start) => {
-    let move: number | undefined = start;
+// Per move, the moves its piece stops.
+const stopped = ({ nodes, edges }: Graph) =>
+  Array.from(nodes, (_, move) =>
+    edges.flatMap((edge) =>
+      edge.from === move && edge.type === "enables" && edge.reason === "stopper"
+        ? [edge.to]
+        : [],
+    ),
+  );
 
-    while (move !== undefined) {
-      const out = edges.filter(
-        (edge) => edge.from === move && edge.type === "enables",
-      );
-      const used = out.flatMap((edge) =>
-        edge.type === "enables" && edge.reason !== "same-piece"
-          ? [edge.to]
-          : [],
-      );
-      if (used.length) return used;
-      move = out.find(
-        (edge) => edge.type === "enables" && edge.reason === "same-piece",
-      )?.to;
-    }
+// 1 plus the moves forced between `a` and the nearest of `uses`.
+function nearest(graph: Graph) {
+  const before = mustPrecede(graph);
+  const moves = [...graph.nodes.keys()];
+  const between = (a: number, b: number) =>
+    moves.filter((m) => before(a, m) && before(m, b)).length;
 
-    return [];
+  return (a: number, uses: number[]) =>
+    uses.length ? 1 + Math.min(...uses.map((b) => between(a, b))) : null;
+}
+
+/** 1 when a stopper can be used right away; null when the move stops nothing. */
+export function payoffSpans(graph: Graph): (number | null)[] {
+  const span = nearest(graph);
+  return stopped(graph).map((uses, a) => span(a, uses));
+}
+
+/** Like the span, but from any move on the way to its piece's next stopper. */
+export function payoffTrips(graph: Graph): (number | null)[] {
+  const uses = stopped(graph);
+  const span = nearest(graph);
+  const next = (move: number) =>
+    graph.edges.find(
+      (edge) =>
+        edge.from === move &&
+        edge.type === "enables" &&
+        edge.reason === "same-piece",
+    )?.to;
+
+  return Array.from(graph.nodes, (_, a) => {
+    let move: number | undefined = a;
+    while (move !== undefined && !uses[move].length) move = next(move);
+    return move === undefined ? null : span(a, uses[move]);
   });
 }
 
-/** 1 when a setup can be used right away; null when nothing uses it. */
-export function payoffSpans(graph: Graph): (number | null)[] {
-  const before = mustPrecede(graph);
-  const moves = [...graph.nodes.keys()];
+const largest = (values: (number | null)[]) =>
+  Math.max(0, ...values.map((value) => value ?? 0));
 
-  return payoffs(graph).map((uses, a) =>
-    uses.length
-      ? Math.min(
-          ...uses.map(
-            (b) => 1 + moves.filter((m) => before(a, m) && before(m, b)).length,
-          ),
-        )
-      : null,
-  );
-}
+export const longestSpan = (graph: Graph) => largest(payoffSpans(graph));
+
+export const longestTrip = (graph: Graph) => largest(payoffTrips(graph));

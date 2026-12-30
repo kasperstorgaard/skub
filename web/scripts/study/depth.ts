@@ -9,9 +9,10 @@ import { CORPUS_ROOT, flag } from "../lib/solve-boards.ts";
 import {
   chainDepth,
   dependencyGraph,
-  levels,
-  payoffs,
+  longestSpan,
+  longestTrip,
   payoffSpans,
+  payoffTrips,
 } from "./dependency.ts";
 import { notation } from "./print.ts";
 
@@ -34,15 +35,12 @@ for (const slug of slugs) {
 
   for (const [r, { moves }] of routes.entries()) {
     const graph = dependencyGraph(board, decodeMoves(moves));
-    const level = levels(graph);
-    const uses = payoffs(graph);
     const spans = payoffSpans(graph);
+    const trips = payoffTrips(graph);
     const tags = candidate.solutionTags?.[moves]?.join(", ") || "untagged";
 
     console.log(`\nRoute ${r + 1} [${tags}]  ${moves}`);
-    console.log(
-      "   #  move      piece        level  payoff    span  enabled by",
-    );
+    console.log("   #  move      piece        span  trip  enabled by");
 
     for (const [i, node] of graph.nodes.entries()) {
       const enablers = graph.edges.flatMap((edge) =>
@@ -57,17 +55,15 @@ for (const slug of slugs) {
             8,
           ),
           name(node.pieceId).padEnd(11),
-          String(level[i]).padStart(5),
-          (uses[i].map((b) => b + 1).join(",") || "-").padEnd(8),
           String(spans[i] ?? "-").padStart(4),
+          String(trips[i] ?? "-").padStart(4),
           enablers.join(", "),
         ].join("  "),
       );
     }
 
-    const found = spans.filter((span) => span !== null);
     console.log(
-      `  chain depth: ${chainDepth(graph)}, largest span: ${found.length ? Math.max(...found) : "-"}, spans: ${found.join(" ") || "none"}`,
+      `  largest span: ${longestSpan(graph)}, largest trip: ${longestTrip(graph)}, chain depth: ${chainDepth(graph)}`,
     );
 
     const precedes = graph.edges
