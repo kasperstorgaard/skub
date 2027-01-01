@@ -9,7 +9,7 @@ type User = {
   theme?: string;
   email?: string;
   name?: string;
-  /** The level last picked; absent until one is. */
+  /** The remembered level; absent while none is. */
   level?: Level;
   /** Absent until the tutorial is finished. */
   tutorialDone?: boolean;

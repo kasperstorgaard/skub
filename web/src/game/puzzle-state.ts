@@ -138,7 +138,7 @@ type StatePlayer = {
  * too; the level picker asked for by `?dialog=level`; a solved board, as the name form for a player without a name, and the
  * celebration for one with, which offers to save until `?saved=1` says the
  * solve is recorded, or play when `?closed=1` closed it; the hint asked for by
- * `?hint=1`; the level picker on a bare URL with no level picked, which can't be closed; otherwise
+ * `?hint=1`; the level picker on a bare URL with no level remembered, which can't be closed; otherwise
  * play. Solved is derived from the board, never from a param, so a reload lands
  * on the same state.
  */
@@ -146,7 +146,7 @@ export function getPuzzleState(
   url: URL,
   player: StatePlayer,
   play: Pick<PlayState, "solved" | "error"> & {
-    /** Set where the player may be asked: a bare URL does, with no level picked. */
+    /** Set where the player may be asked: a bare URL does, with no level remembered. */
     choice?: { picked?: Level; onboardingLevel?: number };
   },
 ): PuzzleState {
