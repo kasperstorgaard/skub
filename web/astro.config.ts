@@ -35,6 +35,11 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     resolve: { dedupe: ["preact"] },
+    // No page script is inlined: the Content-Security-Policy would block it
+    build: {
+      assetsInlineLimit: (path) =>
+        path.includes("astro_type_script") ? false : undefined,
+    },
     oxc: { jsx },
     optimizeDeps: depScan,
     environments: { ssr: { optimizeDeps: depScan } },
