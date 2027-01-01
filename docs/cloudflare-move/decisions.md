@@ -1964,10 +1964,10 @@ design in [design.md](design.md).
 - **Decision:** the picker has a checkbox, "Remember my choice", unticked until
   a level is remembered. Ticked, Play remembers the pick; unticked, it remembers
   nothing and clears a remembered level. While none is remembered, the picker
-  opens on every bare puzzle URL, onboarding puzzles aside. The tutorial's
-  picker has the box too; offline, where Play remembers nothing, it is hidden.
-  Amends [76](#76-the-level-is-a-rolling-preference), where every pick was
-  remembered.
+  opens on every bare puzzle URL, onboarding puzzles and the offline page aside.
+  The tutorial's picker has the box too; offline, where Play remembers nothing,
+  it is hidden. Amends [76](#76-the-level-is-a-rolling-preference), where every
+  pick was remembered.
 - **Alternatives:** remembering every pick, as before; a box ticked by default,
   which remembers the first pick for nearly everyone; the wording "Don't ask
   again" (Kasper: "This is a feature, not an annoying popup").

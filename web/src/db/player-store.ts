@@ -78,7 +78,7 @@ export type Profile = {
   name: string | null;
   theme: string;
   email: string | null;
-  /** The level last picked: a bare puzzle URL opens at it. */
+  /** The remembered level: a bare puzzle URL opens at it. */
   level: Level | null;
   /** Set by the tutorial, on a solve or on "I'm ready". */
   tutorialDone: boolean;
