@@ -23,6 +23,7 @@ const respond = (step: SubmitStep) =>
 export const POST: APIRoute = async ({ locals, request }) => {
   const { id: playerId, profile } = locals.player;
   const action = parseSubmission(await request.formData());
+  if (!action) return respond("failed");
   let puzzle: Puzzle;
   try {
     puzzle = parsePuzzle(action.markdown, { validate: false });

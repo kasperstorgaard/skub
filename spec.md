@@ -1,24 +1,21 @@
-# Harden inputs where they meet storage
+# Bound unauthenticated email and storage work
 
-Two low-severity findings from a security review of `web/`.
+## Problem
 
-## Bound level in SQL
+`next.skub.app` has no WAF or rate limiting yet. Anyone can post to the feedback
+and puzzle submission endpoints, and each new id stores a row and sends an
+email. Some client-supplied fields had no size limit.
 
-The level filter on a puzzle's paths was spliced into the SQL text. Callers
-allowlist the level, so it was not exploitable, but it was the one place the
-database layer interpolated a value. It is now bound like every other value.
-Results are unchanged.
+## Approach
 
-## Player names
-
-Names kept newlines, control characters and bidi controls, so a crafted name
-could fake lines in the plain-text feedback and submission emails and garble
-the high score and solutions pages. Both places that accept a typed name now
-remove those characters before the existing trim and 30-character cap. Letters,
-marks, spaces and emoji are untouched.
+Cap each unbounded field where the request is parsed: the submitted board file,
+the client-made id and the page a feedback came from. Messages and reply
+addresses were already capped. Nothing changes for a real client.
 
 ## Non-goals
 
-- Rewriting names already stored.
-- Cleaning names carried over by the old app's import, whose check compares them
-  verbatim.
+- Limiting how often someone can post. That takes rate limiting at the network
+  layer.
+- Gating the no-JS hint solve on the `hint_used` cookie. The client controls the
+  cookie, so it stops no one, and the design has the hint post never refuse. The
+  solve is already bounded per request.

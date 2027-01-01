@@ -8,6 +8,12 @@ import {
 /** The most of a message that is kept. */
 export const MAX_MESSAGE = 2000;
 
+/** The most of a client-made id that is kept; a real one is a 36-character UUID. */
+export const MAX_ID = 64;
+
+/** The longest page address that is kept; a longer one goes home. */
+const MAX_RETURN_HREF = 4096;
+
 /** A feedback submission as the request carries it. */
 export type FeedbackAction = {
   /** The puzzle it is about. */
@@ -33,13 +39,14 @@ export function toEmail(value: FormDataEntryValue | null) {
     : undefined;
 }
 
-/** Back to the page the feedback came from: same origin only, else home. */
+/** Back to the page the feedback came from: same origin and not oversized, else home. */
 export function toReturnHref(value: FormDataEntryValue | null, base: URL) {
   try {
     const url = new URL(value?.toString() ?? "/", base);
     const href = url.pathname + url.search;
     // `/.//evil.com` normalises to `//evil.com`, a link to another origin.
-    if (url.origin === base.origin && !href.startsWith("//")) return href;
+    const isOwnPage = url.origin === base.origin && !href.startsWith("//");
+    if (isOwnPage && href.length <= MAX_RETURN_HREF) return href;
   } catch {
     // Falls through to home.
   }
@@ -51,7 +58,7 @@ export function parseFeedback(form: FormData, base: URL): FeedbackAction {
   const source = form.get("source")?.toString() as FeedbackSource;
   return {
     slug: form.get("slug")?.toString() || undefined,
-    id: form.get("id")!.toString(),
+    id: form.get("id")!.toString().slice(0, MAX_ID),
     rating: parseRating(form),
     message: form.get("message")?.toString().trim().slice(0, MAX_MESSAGE) ?? "",
     source: FEEDBACK_SOURCES.includes(source) ? source : "panel",

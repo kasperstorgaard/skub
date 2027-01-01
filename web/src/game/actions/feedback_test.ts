@@ -67,6 +67,26 @@ test("toReturnHref: an unparsable value goes home", () => {
   assertEquals(result, "/");
 });
 
+test("toReturnHref: an oversized address goes home", () => {
+  const result = toReturnHref(
+    `/puzzles/karla?moves=${"a".repeat(4096)}`,
+    new URL("https://skub.test/puzzles/karla"),
+  );
+  assertEquals(result, "/");
+});
+
+test("parseFeedback: cuts a long id", () => {
+  const form = new FormData();
+  form.set("id", "x".repeat(100));
+
+  const result = parseFeedback(
+    form,
+    new URL("https://skub.test/puzzles/karla"),
+  );
+
+  assertEquals(result.id.length, 64);
+});
+
 test("parseFeedback: reads the rating, message and puzzle", () => {
   const form = new FormData();
   form.set("id", "a");
