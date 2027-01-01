@@ -195,18 +195,20 @@ as `rule-score.ts`, weights in one table; `rule-score-report.ts` prints fire
 rates, ratings and named boards, and every rule is also a measure in the
 route-tag test.
 
-| Rule                                                     | Score      | Name              |
-| -------------------------------------------------------- | ---------- | ----------------- |
-| Something bounces off the yellow                         | +1         | `bounce-off-puck` |
-| A portal is used                                         | +0.5, once | `portal`          |
-| The yellow makes 3 moves in a row of less than 4 squares | −1         | `short-hops`      |
-| Fewer than half of the bouncers are used                 | −0.5       | `few-bouncers`    |
-| 2 bouncers are used                                      | +0.5       | `two-bouncers`    |
-| 3+ bouncers are used                                     | +1         | `three-bouncers`  |
-| The board has 6+ bouncers                                | −0.5       | `six-bouncers`    |
-| 3+ bouncers are stacked                                  | −0.5       | `stack`           |
-| Fewer than 18 squares are used (pending tuning)          | −0.5       | `small-area`      |
-| 22 or more squares are used (pending tuning)             | +0.5       | `large-area`      |
+The list now, cut to six (2027-01-01):
+
+| Rule                                            | Score      | Name              |
+| ----------------------------------------------- | ---------- | ----------------- |
+| Something bounces off the yellow                | +1         | `bounce-off-puck` |
+| A portal is used                                | +0.5, once | `portal`          |
+| Fewer than half of the bouncers are used        | −0.5       | `few-bouncers`    |
+| The board has 6+ bouncers                       | −0.5       | `six-bouncers`    |
+| Fewer than 18 squares are used (pending tuning) | −0.5       | `small-area`      |
+| 22 or more squares are used (pending tuning)    | +0.5       | `large-area`      |
+
+Cut, for showing no direction on tags or ratings: short hops (−1), 2 bouncers
+used (+0.5), 3+ bouncers used (+1), 3+ bouncers stacked (−0.5). Their numbers
+are in the per-rule table below.
 
 Kasper's corrections to his first list, same day:
 
@@ -262,21 +264,28 @@ How the build reads the rules, each one Kasper's to correct:
 (415 boards, first stored route) overall and at equal length. The v5 composite
 reads 14 / 14 / 2 and 0.301 / 0.217.
 
-| List                                                        | Main test  | Too-easy left out | ρ with rating |
-| ----------------------------------------------------------- | ---------- | ----------------- | ------------- |
-| First list                                                  | 18 / 7 / 5 | 11 / 7 / 4        | 0.289 / 0.226 |
-| Bouncer rules reframed                                      | 20 / 4 / 6 | 14 / 4 / 4        | 0.283 / 0.205 |
-| Current: also no out-of-the-way, short hops, small under 18 | 16 / 9 / 5 | 13 / 6 / 3        | 0.254 / 0.190 |
-| Current with the short-hop rule switched off                | 18 / 5 / 7 | 13 / 4 / 5        | 0.312 / 0.234 |
+| List                                                     | Main test  | Too-easy left out | ρ with rating |
+| -------------------------------------------------------- | ---------- | ----------------- | ------------- |
+| First list                                               | 18 / 7 / 5 | 11 / 7 / 4        | 0.289 / 0.226 |
+| Bouncer rules reframed                                   | 20 / 4 / 6 | 14 / 4 / 4        | 0.283 / 0.205 |
+| Ten rules: no out-of-the-way, short hops, small under 18 | 16 / 9 / 5 | 13 / 6 / 3        | 0.254 / 0.190 |
+| The ten with the short-hop rule switched off             | 18 / 5 / 7 | 13 / 4 / 5        | 0.312 / 0.234 |
+| Cut to six rules                                         | 18 / 3 / 9 | 12 / 3 / 7        | 0.337 / 0.249 |
 
+- **The six were chosen by these same tags and ratings,** so their numbers here
+  are a ceiling, not a test.
+- **The picks are the only check the list wasn't shaped on, and it fails them.**
+  On the 20 decisive b001 picks (first optimal solution of each board) the six
+  get 9 right, 6 wrong, 5 ties; the ten got 9 / 7 / 4. "The longer board wins"
+  gets 10 / 2 / 8.
 - **The short-hop rule costs the list its lead.** It fires on 30% of routes and
   agrees with neither the tags nor the ratings. The 3×3 rule it replaced fired
   on 8% and read 5 / 1.
 - The small-area cut was read off the ratings, so its ρ is not evidence. The
   tags are: 6 / 2 at 18 squares, 3 / 4 at 16.
-- No list holds on interesting over untagged (current 50 / 37 / 24).
+- No list holds on interesting over untagged (the six: 49 / 30 / 32).
 
-Current list, per rule:
+The ten-rule list, per rule:
 
 | Rule              | Fires on (of 1,235 routes) | Main test, right / wrong  | Over untagged, right / wrong | ρ with rating, overall / equal length |
 | ----------------- | -------------------------- | ------------------------- | ---------------------------- | ------------------------------------- |
@@ -301,29 +310,28 @@ routes of a board the same points.
   splits too.
 - Totals run from 2.5 to 8, most at 5 to 6.5. The cap at 10 is never reached.
 
-First optimal solution of the named boards:
+First optimal solution of the named boards, six rules:
 
-| Board    | Total | Fired                                                        |
-| -------- | ----- | ------------------------------------------------------------ |
-| carsten  | 5.5   | `three-bouncers`, `stack`                                    |
-| vera     | 7     | `portal`, `three-bouncers`, `large-area`                     |
-| camilla  | 7     | `bounce-off-puck`, `two-bouncers`, `large-area`              |
-| torstein | 6.5   | `three-bouncers`, `large-area`                               |
-| dagmar   | 4     | `short-hops`, `three-bouncers`, `stack`, `small-area`        |
-| preben   | 4     | `short-hops`, `three-bouncers`, `six-bouncers`, `small-area` |
-| birgit   | 6.5   | `three-bouncers`, `large-area`                               |
-| erik     | 4.5   | `few-bouncers`                                               |
-| kim      | 7     | `bounce-off-puck`, `two-bouncers`, `large-area`              |
-| malene   | 5     | `short-hops`, `three-bouncers`                               |
+| Board    | Kasper says          | Total | Fired                                     |
+| -------- | -------------------- | ----- | ----------------------------------------- |
+| alfred   | top tier             | 7     | `bounce-off-puck`, `portal`, `large-area` |
+| camilla  | top                  | 6.5   | `bounce-off-puck`, `large-area`           |
+| kim      | low anchor           | 6.5   | `bounce-off-puck`, `large-area`           |
+| vera     | diverse, pretty good | 6     | `portal`, `large-area`                    |
+| janni    | ok                   | 6     | `portal`, `large-area`                    |
+| torstein | top                  | 5.5   | `large-area`                              |
+| birgit   | nice, repeated       | 5.5   | `large-area`                              |
+| carsten  | great                | 5     | nothing                                   |
+| malene   | top anchor           | 5     | nothing                                   |
+| luca     | top tier             | 5     | `portal`, `few-bouncers`                  |
+| dagmar   | borderline too easy  | 4.5   | `small-area`                              |
+| erik     | low anchor           | 4.5   | `few-bouncers`                            |
+| preben   | ok, a bit easy       | 4     | `six-bouncers`, `small-area`              |
 
-Misfits: kim, a low anchor, scores 7; malene, a top board, takes the short-hop
-penalty; carsten ("great") gets 5.5.
-
-Three boards Kasper named after the list was built (2027-01-01): alfred, top
-tier, 7.5 (`bounce-off-puck`, `portal`, `two-bouncers`, `large-area`); luca, top
-tier, 4 (`portal`, `short-hops`, `few-bouncers`); janni, ok, 5.5 (`portal`,
-`short-hops`, `two-bouncers`, `large-area`). Luca is the second top board the
-short-hop rule penalises.
+The bottom three are right. The top is not: nothing fires on carsten and malene,
+luca sits at 5, and kim, a low anchor, is second. The list can mark a board
+down; it has little to mark one up with. Alfred, luca and janni were named after
+the list was built.
 
 ### Moves that matter at each step (Kasper, 2026-12-30)
 
