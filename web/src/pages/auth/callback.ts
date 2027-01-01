@@ -61,10 +61,11 @@ export const GET: APIRoute = async ({ url, request, locals }) => {
 
   const session = await startSession(result, locals.player.id);
   headers.set("location", returnTo);
-  await setSessionCookie(headers, session, {
-    secret: cookieSigningKey,
-    secure,
-  });
+  await setSessionCookie(
+    headers,
+    { ...session, login: true, checkedAt: Date.now() },
+    { secret: cookieSigningKey, secure },
+  );
   // The profile cookie holds the email; rebuild it from the record.
   clearProfileCookie(headers);
   return new Response(null, { status: 303, headers });

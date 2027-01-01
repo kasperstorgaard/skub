@@ -109,8 +109,13 @@ and the [spike](spikes/entity-dos.md).
   tutorial done, editor draft, linked Auth0 `sub`), auth sessions, and a
   projection of the player's solves and best stars per puzzle, plus which
   puzzles they've rated (for the cookie rebuild). The session cookie is signed
-  and carries `{sessionId, playerId}`; the middleware reaches the PlayerDO by
-  player id, and the session record lives there (revocable). New players get
+  and carries `{sessionId, playerId}`, plus a `login` flag on logged-in
+  sessions; the middleware reaches the PlayerDO by player id. Only a login has a
+  record there. Its cookie also carries `checkedAt`, and the record is read
+  again once that is 30 minutes old (the resync window,
+  [decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)),
+  so logout ends a copied cookie within that time. An anonymous session stands
+  on its signature, with no read. A failed read keeps the login. New players get
   `newUniqueId()` (no global name check: ~76 ms vs ~208 ms first access);
   imported Deno players get `idFromName(legacyId)`, created by the import.
   Placement: a `locationHint` from the request's continent where it matters.
@@ -141,8 +146,8 @@ and the [spike](spikes/entity-dos.md).
   app's order:
   1. A valid session first: the signed new session cookie; else a legacy
      `auth_session`, vouched for by the signed `profile` cookie when
-     `profile.sessionId` matches (the player id with no store read), else looked
-     up in the legacy-session index the import writes. An index hit gives only
+     `profile.sessionId` matches (the player id with no index lookup), else
+     looked up in the legacy-session index the import writes. Either gives only
      the player id: the session must still exist in that PlayerDO, and a miss
      there counts as stale. A stale `auth_session` (not found) falls through and
      is cleared.
@@ -152,10 +157,11 @@ and the [spike](spikes/entity-dos.md).
      wins.
   3. Neither: a new player.
 
-  On the next response the middleware issues the new signed session cookie. A
-  GET that arrives with a vouched `profile` and `progress` needs no store read
-  ([rule 4](rules.md)), unless a resync is due. An unknown `auth_session` costs
-  one auth-object read on that request and writes nothing; the cookie is then
+  On the next response the middleware issues the new signed session cookie; for
+  an `auth_session` it keeps that session id and sets `login`. A GET with a
+  vouched `auth_session`, `profile` and `progress` reads only the session
+  record, unless a resync is due. An unknown `auth_session` costs one
+  auth-object read on that request and writes nothing; the cookie is then
   cleared, so it is once per stale cookie. A legacy `user_id` without a valid
   `progress` or `profile` cookie (Deno-signed ones fail verification under the
   new key) triggers their rebuild (one PlayerDO read, as when the cookie is

@@ -13,6 +13,7 @@ import {
   clearLegacyAuthSession,
   type ProgressCookie,
   type Profile,
+  type Session,
   clearProfileCookie,
   encodeProfile,
   getDaySetCookie,
@@ -52,12 +53,14 @@ async function identify(request: Request, secret: string) {
   const profile = await getProfileCookie(request, secret);
   const authSessionId = getLegacyAuthSessionId(headers);
   const userId = getLegacyUserId(headers);
+  const session = await getSessionCookie(headers, secret);
   const identity = await resolveIdentity(
     {
-      session: await getSessionCookie(headers, secret),
+      session,
       profile,
       authSessionId,
       userId,
+      now: Date.now(),
     },
     {
       findLegacySession: (id) =>
@@ -70,7 +73,28 @@ async function identify(request: Request, secret: string) {
       newPlayerId,
     },
   );
-  return { identity, profile, authSessionId, userId };
+  return { identity, session, profile, authSessionId, userId };
+}
+
+/** The session cookie to write, if the one that arrived won't do. */
+function nextSession(
+  { source, playerId, verifiedAt }: Identity,
+  {
+    session,
+    authSessionId,
+  }: { session: Session | null; authSessionId?: string },
+): Session | undefined {
+  if (source === "session") {
+    return session && verifiedAt
+      ? { ...session, checkedAt: verifiedAt }
+      : undefined;
+  }
+  // A legacy login keeps its record's id, so logout ends this cookie too.
+  if (source === "legacy-session" && authSessionId) {
+    const login = { login: true as const, checkedAt: verifiedAt };
+    return { sessionId: authSessionId, playerId, ...login };
+  }
+  return { sessionId: crypto.randomUUID(), playerId };
 }
 
 /** Both halves of the player's record, in one round trip. */
@@ -232,10 +256,8 @@ async function recognise(
   const keys = { secret, manifest };
   const out = new Headers();
 
-  const { identity, profile, authSessionId, userId } = await identify(
-    request,
-    secret,
-  );
+  const arrived = await identify(request, secret);
+  const { identity, profile, authSessionId, userId } = arrived;
   const { playerId, source } = identity;
   locals.identity = identity;
   const progress = await getProgressCookie(request, playerId, keys);
@@ -258,10 +280,8 @@ async function recognise(
   const picking = { ...own, progress: rebuilt.progress };
   locals.daySet = await readDaySet(request.headers, out, picking);
 
-  if (source !== "session") {
-    const session = { sessionId: crypto.randomUUID(), playerId };
-    await setSessionCookie(out, session, { secret, secure });
-  }
+  const session = nextSession(identity, arrived);
+  if (session) await setSessionCookie(out, session, { secret, secure });
   await writeCookies(out, own, {
     current: locals.player,
     had: { profile: rebuilt.hasProfile, progress: rebuilt.hasProgress },

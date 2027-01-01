@@ -24,7 +24,7 @@ export const emptyProgress: ProgressCookie = {
   rated: [],
 };
 
-const RESYNC_AFTER_MS = 30 * 60 * 1000;
+export const RESYNC_AFTER_MS = 30 * 60 * 1000;
 
 /**
  * Whether a logged-in device's cookies are old enough to rebuild, so changes
