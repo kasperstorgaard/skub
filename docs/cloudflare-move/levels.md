@@ -104,8 +104,8 @@ picker shows, where it is opened from and which levels it offers.
   moves to expect (5–6, 7–8, 9+) and the most stars a solve there can earn on
   the puzzle
   ([decision 101](decisions.md#101-the-picker-says-what-each-level-asks)). A
-  level that plays another level's board reads as that board. The tutorial and
-  the onboarding puzzles show the moves alone.
+  level the puzzle lacks says so, and names the top level with its facts. The
+  tutorial and the onboarding puzzles show the moves alone.
 - **Minimal UI:** the toolbar's Flash switch goes with Flash (item 12) and
   leaves no level control in the toolbar. The Flash dialog, the stuck-player
   nudge, and the `flash_on` and `flash_explained` cookies go too. A nudge toward

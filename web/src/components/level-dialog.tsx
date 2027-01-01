@@ -61,6 +61,11 @@ function Facts({ puzzle, level }: { puzzle: Props["puzzle"]; level: Level }) {
   const board = puzzle.onboardingLevel ? level : getPlayedLevel(puzzle, level);
   const stars = puzzle.onboardingLevel ? 0 : getStarCeiling(puzzle, board);
   const { min, max } = getMovesBand(board);
+  // A level the puzzle lacks plays its top one, so say that up front.
+  const lead =
+    board === level
+      ? ""
+      : `This puzzle has no ${level} level. ${LEVEL_NAMES[board]} is its top: `;
   const spokenMoves = max ? `${min} to ${max}` : `${min} or more`;
   const spokenStars = stars === 1 ? "1 star" : `${stars} stars`;
   const ceiling = stars > 0 ? `, up to ${spokenStars}` : "";
@@ -69,19 +74,30 @@ function Facts({ puzzle, level }: { puzzle: Props["puzzle"]; level: Level }) {
     // Stacked in one cell, so the dialog keeps its size whichever shows.
     <p
       className={clsx(
-        "invisible col-start-1 row-start-1 flex items-center gap-1 text-1 text-text-2",
+        "invisible col-start-1 row-start-1 text-1 text-text-2",
         SHOWN[level],
       )}
     >
       <span aria-hidden="true">
-        {max ? `${min}–${max}` : `${min}+`} moves{stars > 0 && ", up to"}
+        {lead}
+        {max ? `${min}–${max}` : `${min}+`} moves
+        {stars > 0 && (
+          <>
+            ,{" "}
+            <span className="whitespace-nowrap">
+              up to{" "}
+              <span className="inline-flex align-middle">
+                <Stars
+                  score={{ stars, pioneer: false }}
+                  className="text-ui-1"
+                />
+              </span>
+            </span>
+          </>
+        )}
       </span>
-      {stars > 0 && (
-        <span aria-hidden="true" className="flex">
-          <Stars score={{ stars, pioneer: false }} className="text-ui-1" />
-        </span>
-      )}
       <span id={`level-facts-${level}`} className="sr-only">
+        {lead}
         {spokenMoves} moves{ceiling}
       </span>
     </p>
