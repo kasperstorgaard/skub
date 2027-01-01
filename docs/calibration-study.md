@@ -333,6 +333,50 @@ luca sits at 5, and kim, a low anchor, is second. The list can mark a board
 down; it has little to mark one up with. Alfred, luca and janni were named after
 the list was built.
 
+### A pool without weak boards (Kasper, 2027-01-01)
+
+Kasper: his own glance can hardly tell solutions apart, it is "much more about
+feeling", and the only proper way to judge is for him and others to rate boards
+as they play. So flip the question: not which boards are interesting, but a
+cutoff that keeps weak boards out of a pool of drafts for him to judge.
+
+On the 415 rated boards with a stored route (15% at 2★ or less, 26% at 2.5★ or
+less, 28% at 4★ or more), searching every stored metric, the rule-list features
+and the board counts:
+
+- **There is no hard cutoff for boring.** The best single rule for throwing
+  boards out, picked on one half and checked on the other, flags 6% of boards;
+  38% of those are 2★ or less and 16% are 4★ or more.
+- **Keeping works better than throwing out, up to a ceiling.** The best keep
+  rule picked on one half leaves, on the other half, 9% at 2★ or less and 38% at
+  4★ or more. Stacking two or three conditions looks much better on the boards
+  it was picked on (down to 2%) and no better on the other half (7%, 16% at 2.5★
+  or less, about 41% at 4★ or more). About half the weak boards is what these
+  features can remove.
+
+A pool rule from Kasper's own opinions, nothing searched: **8 or more moves, and
+every optimal route scores 5.5 or more on the six rules** (at least one plus, on
+balance, even on the board's worst route).
+
+| Pool                                         | Boards kept | 2★ or less | 2.5★ or less | 4★ or more |
+| -------------------------------------------- | ----------- | ---------- | ------------ | ---------- |
+| All rated boards                             | 415         | 15%        | 26%          | 28%        |
+| 8+ moves                                     | 243         | 7%         | 15%          | 34%        |
+| 8+ moves, every route 5.5+                   | 128         | 4%         | 9%           | 40%        |
+| 9+ moves, every route 5.5+                   | 70          | 1%         | 7%           | 39%        |
+| Generator output only, all                   | 103         | 18%        | 36%          | 30%        |
+| Generator output, 8+ moves, every route 5.5+ | 25          | 0%         | 8%           | 52%        |
+
+- The six rules and the two thresholds were chosen with these ratings in view,
+  so expect the held-out figure, 5 to 7% weak, not the 4% here.
+- The rated boards are not raw generator output: most are boards Kasper chose to
+  edit. Raw output is probably weaker, so the pool's real rate is unknown until
+  he rates a batch drawn from it. Those ratings are the check.
+
+**Player ratings so far** (PostHog, `feedback_sent` with a rating, since
+2026-11-20): 17 from production, on 9 puzzles. Another 96 are preview runs on
+one puzzle. Not enough to read anything from.
+
 ### Moves that matter at each step (Kasper, 2026-12-30)
 
 Kasper's definition: stand at step k of a solution. Count the distinct moves
