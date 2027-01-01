@@ -132,7 +132,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
 
 <Layout title={`${puzzle.name} · Skub`} ogImage={`${url.origin}/puzzles/${slug}/og-image${levelQuery(getLevelParam(url.searchParams))}`}>
   <Main>
-    <Header back={back} />
+    <Header back={back} homeOffline />
 
     <PuzzleRoot
       client:load

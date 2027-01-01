@@ -1,6 +1,5 @@
 ---
 import { Main } from "@/components/main.tsx";
-import { getTodaysPuzzleNumber } from "@/game/date.ts";
 import { isTutorialDone } from "@/game/tutorial.ts";
 import { OfflinePuzzle } from "@/islands/offline-puzzle.tsx";
 import Layout from "@/layouts/layout.astro";
@@ -19,7 +18,6 @@ const { score, bests } = progress;
       pickedLevel={profile.level}
       progress={{ progress: progress.progress, score, bests }}
       tutorialDone={isTutorialDone(profile, progress)}
-      today={getTodaysPuzzleNumber()}
       hasHintLimit={readEnv().appEnvironment !== "development"}
     />
   </Main>
