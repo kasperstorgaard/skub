@@ -26,6 +26,11 @@ export class PuzzlePage {
     return this.page.getByRole("radio", { name });
   }
 
+  /** The picker's box that remembers the pick. */
+  get rememberLevel() {
+    return this.page.getByRole("checkbox", { name: "Don't ask again" });
+  }
+
   /** The picker's Play button. */
   get playButton() {
     return this.page.getByRole("dialog").getByRole("button", { name: "Play" });

@@ -100,14 +100,16 @@ export function isAboveLevel(level: Level, other: Level): boolean {
 }
 
 /**
- * The level to remember after a pick. A capped puzzle's top one doesn't lower a
- * level above it; an onboarding board caps nothing.
+ * The level to remember after a pick; null, none, when the pick isn't kept. A
+ * capped puzzle's top one doesn't lower a level above it; an onboarding board
+ * caps nothing.
  */
 export function getRememberedLevel(
   puzzle: Pick<Puzzle, "minMoves" | "onboardingLevel">,
   pick: Level,
-  remembered?: Level,
-): Level {
+  { isKept, remembered }: { isKept: boolean; remembered?: Level },
+): Level | null {
+  if (!isKept) return null;
   const isCapped =
     !puzzle.onboardingLevel && pick === getLevel(puzzle.minMoves);
   return isCapped && remembered && isAboveLevel(remembered, pick)

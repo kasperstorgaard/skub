@@ -105,16 +105,17 @@ and the [spike](spikes/entity-dos.md).
   a player sends. The next daily's PuzzleDO is created by a daily cron at 21:00
   UTC, production only, so the first solver doesn't wait for it to be placed
   (the schema still migrates on the first write).
-- **PlayerDO** (one per player): profile (name, theme, picked level, tutorial
-  done, editor draft, linked Auth0 `sub`), auth sessions, and a projection of
-  the player's solves and best stars per puzzle, plus which puzzles they've
-  rated (for the cookie rebuild). The session cookie is signed and carries
-  `{sessionId, playerId}`; the middleware reaches the PlayerDO by player id, and
-  the session record lives there (revocable). New players get `newUniqueId()`
-  (no global name check: ~76 ms vs ~208 ms first access); imported Deno players
-  get `idFromName(legacyId)`, created by the import. Placement: a `locationHint`
-  from the request's continent where it matters. Measured: a hint made no
-  latency difference from Denmark; untested from other continents (open).
+- **PlayerDO** (one per player): profile (name, theme, remembered level,
+  tutorial done, editor draft, linked Auth0 `sub`), auth sessions, and a
+  projection of the player's solves and best stars per puzzle, plus which
+  puzzles they've rated (for the cookie rebuild). The session cookie is signed
+  and carries `{sessionId, playerId}`; the middleware reaches the PlayerDO by
+  player id, and the session record lives there (revocable). New players get
+  `newUniqueId()` (no global name check: ~76 ms vs ~208 ms first access);
+  imported Deno players get `idFromName(legacyId)`, created by the import.
+  Placement: a `locationHint` from the request's continent where it matters.
+  Measured: a hint made no latency difference from Denmark; untested from other
+  continents (open).
 - **HighscoreDO** (one): the all-time ranking, one list for every level, a
   projection of each player's best stars per puzzle and level. A puzzle counts
   once per player, at the level with the most points, the higher one on a tie.
@@ -352,12 +353,12 @@ The client and server never diverge on what a request means or where it lands
    board and the player, never params. The level picker is asked for by
    `?dialog=level`, the button beside the puzzle's name with the board's level
    and moves; it wins over a solved board, and Close returns to the same board.
-   A bare URL 303s to the picked level; while none is picked it shows the picker
-   by itself, onboarding puzzles aside. The function returns one sub-state at a
-   time and the server evaluates it on every render, so a reloaded solved board
-   shows the right state. Offline, the page evaluates it from the progress it
-   carries plus the solve it just made. Whether a sub-state renders as a dialog
-   is the component's choice
+   A bare URL 303s to the remembered level; while none is remembered it shows
+   the picker by itself, onboarding puzzles aside. The function returns one
+   sub-state at a time and the server evaluates it on every render, so a
+   reloaded solved board shows the right state. Offline, the page evaluates it
+   from the progress it carries plus the solve it just made. Whether a sub-state
+   renders as a dialog is the component's choice
    ([decision 59](decisions.md#59-pages-have-sub-states-not-dialogs)).
 7. **Redirect targets depend only on the request and static data:** an action's
    `redirect(input)` in `game/actions/` → the solved-board URL, taking only the
@@ -405,7 +406,7 @@ Spike: [offline-sw](spikes/offline-sw.md).
   the new worker drops the old cache and the puzzles are saved again.
 - **Offline puzzle page:** one document for any puzzle URL. In the browser it
   takes the puzzle from the address, reads its file and shows the board the
-  address describes, with the player's name, results and picked level as the
+  address describes, with the player's name, results and remembered level as the
   page carries them: a bare address opens at that level. It shows no level
   choice and no rating.
 - **Offline set:** a pure function in `game/` picks the puzzle slugs a visit
@@ -489,8 +490,8 @@ it adds no component to any page's JS.
   redo, the hint, the name form of a solve kept on the device. Two ways out of a
   dialog load a page online and are taken in place offline: "Not now" in
   feedback closes it, and the level picker's "Play" opens a saved puzzle at the
-  level picked, without remembering it. Back online it all returns, without a
-  reload.
+  level picked, without remembering it, so its checkbox is hidden. Back online
+  it all returns, without a reload.
 - **Home's copy** ([decision 82](decisions.md#82-home-opens-offline)): Home as
   the worker last stored it, stored under `/?offline` so the layout can mark it.
   It is in the offline state whatever `navigator.onLine` says, and shows no

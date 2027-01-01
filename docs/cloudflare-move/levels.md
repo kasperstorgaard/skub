@@ -303,21 +303,23 @@ difference), and design.md and rollout.md where it changes what they say.
 
 A change on top of the stack above, agreed with Kasper (2026-12-25) and recorded
 as [decision 76](decisions.md#76-the-level-is-a-rolling-preference). The level
-stops being asked per puzzle: it is remembered, shown on the puzzle page and
-changed from there.
+is asked per puzzle until the player has it remembered; it is shown on the
+puzzle page and changed from there.
 
 ### Behaviour
 
 1. **The remembered level is what the player intends to play,** the one they
-   last picked, kept in the profile cookie and the PlayerDO, so it follows a
-   logged-in player as late as the resync allows
+   last picked with "Don't ask again" ticked, kept in the profile cookie and the
+   PlayerDO, so it follows a logged-in player as late as the resync allows
    ([decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)).
    Only a pick changes it: opening a `?level=` link, an old link or a puzzle
-   that lacks the level doesn't.
+   that lacks the level doesn't. A pick with the box unticked clears it
+   ([decision 103](decisions.md#103-a-level-is-remembered-only-when-asked)).
 2. **The next puzzle opens at it.** A bare puzzle URL 303s to `?level=`. A
    puzzle that lacks the level opens at the board it equals.
-3. **The picker pops up by itself only the first time,** while no level is
-   remembered, with medium preselected. It never pops up by itself on the
+3. **The picker pops up by itself while no level is remembered,** on every bare
+   puzzle URL, started and solved puzzles included, with medium preselected. Its
+   box is ticked when a level is remembered. It never pops up by itself on the
    tutorial or onboarding puzzles: there it opens only from the button.
 4. **A button on every puzzle, solved boards included, names the board's level**
    and opens the picker. This is the only other way the picker shows, and it

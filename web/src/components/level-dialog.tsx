@@ -23,6 +23,8 @@ type Props = {
   >;
   /** The level preselected. */
   selected: Level;
+  /** Whether a level is remembered: ticks the box. */
+  isRemembered: boolean;
   /** Where Close goes; unset, the picker can't be closed. */
   closeHref?: string;
 };
@@ -120,7 +122,7 @@ function Levels({ puzzle, selected }: Pick<Props, "puzzle" | "selected">) {
 
 /** Asks which level to play. Works without JS. */
 export function LevelDialog(props: Props) {
-  const { slug, puzzle, selected, closeHref } = props;
+  const { slug, puzzle, selected, isRemembered, closeHref } = props;
 
   return (
     <Dialog>
@@ -133,6 +135,17 @@ export function LevelDialog(props: Props) {
         className="group flex flex-col gap-fl-2"
       >
         <Levels puzzle={puzzle} selected={selected} />
+
+        {/* Offline, Play remembers nothing */}
+        <label className="flex items-baseline gap-2 self-start text-text-2 text-1 in-data-offline:hidden">
+          <input
+            type="checkbox"
+            name="remember"
+            defaultChecked={isRemembered}
+            className="shrink-0"
+          />
+          Don't ask again
+        </label>
 
         <DialogActions
           dismiss={
