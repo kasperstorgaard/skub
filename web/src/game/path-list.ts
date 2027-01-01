@@ -1,3 +1,4 @@
+import type { Region } from "@/game/region.ts";
 import type { Score } from "@/game/score.ts";
 
 /** Paths the list shows, and the players named under a path's claimer. */
@@ -10,6 +11,8 @@ export type PathSolution = {
   playerId: string;
   name: string;
   score: Score;
+  /** Where the solve was made from; unset when unknown. */
+  region?: Region;
 };
 
 /** A path, how many players found it, and the first of them, earliest first. */
@@ -28,12 +31,12 @@ export type ListedPath<T> = {
   others: T[];
   /** Players on the path past the ones named */
   more: number;
-  /** The viewer found it but isn't named: "you" stands in with these stars, out of `more`. */
-  you: Score | null;
+  /** The viewer found it but isn't named: "you" stands in with this solve's marks, out of `more`. */
+  you: FoundPath | null;
 };
 
-/** A path a player found, and the stars it earned them. */
-export type FoundPath = { canonicalKey: string; score: Score };
+/** A path a player found, the stars it earned them, and where from. */
+export type FoundPath = { canonicalKey: string; score: Score; region?: Region };
 
 export type PathViewer<T> = {
   id: string;
@@ -73,7 +76,7 @@ function listPath<T extends { playerId: string }>(
   const mine = viewer.found.find(
     (path) => path.canonicalKey === group.canonicalKey,
   );
-  const you = mine && !isNamed ? mine.score : null;
+  const you = mine && !isNamed ? mine : null;
   return {
     canonicalKey: group.canonicalKey,
     moves: group.moves,

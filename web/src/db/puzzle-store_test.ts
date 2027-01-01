@@ -1193,6 +1193,78 @@ test("a solution is read by id with its moves and stars", () => {
   });
 });
 
+test("a path's solutions carry the region each was made from", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "a",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      at: 1,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+      region: "americas" as const,
+    },
+  );
+
+  const result = listPathGroups(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { level: "easy", minMoves: 1 },
+  )[0].solutions.map((solution) => solution.region);
+
+  assertEquals(result, ["americas"]);
+});
+
+test("a player's own paths carry the region each was made from", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "a",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      at: 1,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+      region: "americas" as const,
+    },
+  );
+
+  const result = readOwnPaths(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    { playerId: "p1", level: "easy", minMoves: 1 },
+  ).found.map((path) => path.region);
+
+  assertEquals(result, ["americas"]);
+});
+
 test("an unknown solution id reads as nothing", () => {
   const db = new Database(":memory:");
   migratePuzzle((sql, ...p) => ({

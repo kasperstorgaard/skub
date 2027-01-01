@@ -556,16 +556,18 @@ type PathRow = {
   path: string;
   move_count: number;
   total: number;
+  region: Region | null;
 } & StarCount;
 
 function toPathSolution(
-  row: { id: string; player_id: string; name: string } & StarCount,
+  row: Pick<PathRow, "id" | "player_id" | "name" | "region"> & StarCount,
 ): PathSolution {
   return {
     id: row.id,
     playerId: row.player_id,
     name: row.name,
     score: fromStarRow(row),
+    region: row.region ?? undefined,
   };
 }
 
@@ -598,7 +600,7 @@ function listPathRows(
        GROUP BY path ORDER BY move_count, found_at, path LIMIT ?
      )
      SELECT s.id, s.player_id, s.name, s.path, s.stars, s.pioneer,
-            g.move_count, g.total
+            s.region, g.move_count, g.total
      FROM grouped g
      JOIN solution s ON s.id IN (
        SELECT t.id FROM solution t
@@ -634,19 +636,23 @@ export function listPathGroups(
   return listPathRows(exec, board, { paths: LISTED_PATHS });
 }
 
-/** The paths a player found at the level, with their stars, and the latest path with its players. */
+/** The paths a player found at the level, with their stars and regions, and the latest path with its players. */
 export function readOwnPaths(
   exec: Exec,
   { playerId, ...board }: LevelBoard & { playerId: string },
 ): { found: FoundPath[]; latest: PathSummary<PathSolution> | null } {
-  const found = exec<{ path: string } & StarCount>(
-    `SELECT path, stars, pioneer FROM solution
+  const found = exec<{ path: string; region: Region | null } & StarCount>(
+    `SELECT path, stars, pioneer, region FROM solution
      WHERE player_id = ? AND ${levelPredicate(board.level, board.minMoves)}
      ORDER BY created_at, id`,
     playerId,
   )
     .toArray()
-    .map((row) => ({ canonicalKey: row.path, score: fromStarRow(row) }));
+    .map((row) => ({
+      canonicalKey: row.path,
+      score: fromStarRow(row),
+      region: row.region ?? undefined,
+    }));
   const [latest] = found.length
     ? listPathRows(exec, board, { path: found.at(-1)?.canonicalKey, paths: 1 })
     : [];

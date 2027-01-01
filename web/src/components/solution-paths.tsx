@@ -4,6 +4,18 @@ import { Icon } from "@/components/icon.tsx";
 import { Play } from "@/components/icons/play.ts";
 import { Stars } from "@/components/stars.tsx";
 import type { ListedPath, PathSolution } from "@/game/path-list.ts";
+import type { Region } from "@/game/region.ts";
+import type { Score } from "@/game/score.ts";
+
+/** The word shown for a region, and what it covers. */
+const REGION_WORDS: Record<Region, { word: string; covers: string }> = {
+  americas: { word: "West", covers: "The Americas" },
+  europe_africa: {
+    word: "Central",
+    covers: "Europe, the Middle East and Africa",
+  },
+  asia_oceania: { word: "East", covers: "Asia and the Pacific" },
+};
 
 type SolutionPathsProps = {
   paths: ListedPath<PathSolution>[];
@@ -70,7 +82,8 @@ function PathItem({ path, viewerId, slug }: PathItemProps) {
             isViewer={claimer.playerId === viewerId}
             className="text-4 font-medium"
           />
-          <Stars score={claimer.score} className="shrink-0 text-2" />
+          <Stars score={claimer.score} markLast className="shrink-0 text-2" />
+          <RegionName score={claimer.score} region={claimer.region} />
         </span>
 
         {(others.length > 0 || you) && (
@@ -98,7 +111,7 @@ type FollowersProps = Pick<ListedPath<PathSolution>, "others" | "you"> & {
 /** The players who found a path after its claimer, one a line with their stars. */
 function Followers({ others, you, viewerId }: FollowersProps) {
   return (
-    <ul className="m-0 p-0 list-none text-1 text-text-3">
+    <ul className="min-w-0 m-0 p-0 list-none text-1 text-text-3">
       {others.map((solution) => (
         <li key={solution.id} className="flex items-center gap-2 p-0">
           <Name
@@ -106,16 +119,36 @@ function Followers({ others, you, viewerId }: FollowersProps) {
             isViewer={solution.playerId === viewerId}
             muted
           />
-          <Stars score={solution.score} className="shrink-0" />
+          <Stars score={solution.score} markLast className="shrink-0" />
+          <RegionName score={solution.score} region={solution.region} />
         </li>
       ))}
       {you && (
         <li className="flex items-center gap-2 p-0">
           <span className="text-brand">you</span>
-          <Stars score={you} className="shrink-0" />
+          <Stars score={you.score} markLast className="shrink-0" />
+          <RegionName score={you.score} region={you.region} />
         </li>
       )}
     </ul>
+  );
+}
+
+/** A Pathfinder's region, right of its mark; screen readers get what the word covers. */
+function RegionName({ score, region }: { score: Score; region?: Region }) {
+  if (!score.pioneer || !region) return null;
+  const { word, covers } = REGION_WORDS[region];
+  return (
+    <>
+      <span
+        className="px-1 py-px text-[0.625rem] leading-none uppercase tracking-wider text-text-3 border border-surface-4 rounded-round"
+        title={covers}
+        aria-hidden="true"
+      >
+        {word}
+      </span>
+      <span className="sr-only">{covers}</span>
+    </>
   );
 }
 
