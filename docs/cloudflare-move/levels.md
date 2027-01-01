@@ -105,7 +105,7 @@ picker shows, where it is opened from and which levels it offers.
   the puzzle
   ([decision 101](decisions.md#101-the-picker-says-what-each-level-asks)). A
   level the puzzle lacks says so, and names the top level with its facts. The
-  tutorial and the onboarding puzzles show the moves alone.
+  tutorial and the onboarding puzzles show no line.
 - **Minimal UI:** the toolbar's Flash switch goes with Flash (item 12) and
   leaves no level control in the toolbar. The Flash dialog, the stuck-player
   nudge, and the `flash_on` and `flash_explained` cookies go too. A nudge toward

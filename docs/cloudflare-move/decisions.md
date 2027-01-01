@@ -1916,8 +1916,8 @@ design in [design.md](design.md).
   the moves to expect (5–6, 7–8, 9+) and the most stars a solve at that level
   can earn on the puzzle. A level the puzzle lacks says so, and names the
   puzzle's top level with its facts: "This puzzle has no hard level. Medium is
-  its top: …". The tutorial and the onboarding puzzles show the moves alone: the
-  pick doesn't change their board. Amends
+  its top: …". The tutorial and the onboarding puzzles show no line: the pick
+  doesn't change their board. Amends
   [86](#86-a-board-shows-your-best-at-its-own-level), where the picker showed
   the levels alone and said nothing about the ones that share a board.
 - **Alternatives:** the level's own moves on every puzzle, which is false on a
