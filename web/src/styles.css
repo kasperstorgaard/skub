@@ -472,6 +472,11 @@
         stroke-dashoffset: 1;
       }
     }
+
+    /* With JS, both wait for the dialog to open as a modal */
+    [data-js] dialog[data-modal]:not(:modal) :is(.star-fly, [data-draw] path) {
+      animation: none;
+    }
   }
 
   table {
