@@ -141,11 +141,6 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## UI
 
-- **The launch banner's address receives mail.** The banner gives
-  `hello@skub.app`, and skub.app has no inbound mail yet (Cloudflare Email
-  Routing, since DNS is there), so it needs that before the switch (rollout.md,
-  switch runbook).
-
 - **The launch letter's code is gone.** Once the letter is over (after
   2027-01-07) nobody can see it, so its component, dismissal endpoint and
   cookie, state check and e2e test go.

@@ -343,7 +343,6 @@ The only step after step 0 that touches production. See
   200; the logs haven't confirmed the restart as the cause.
 - Early Hints are built; the zone setting is Kasper's, and was off on
   2027-01-01.
-- The launch banner and the address it names (TODO.md, UI).
 - The `skub.app/switch-check` route, which Kasper adds in the Cloudflare
   dashboard, to try the login cookies on the real domain.
 - Two dev-only rows in
@@ -454,11 +453,12 @@ The switch happens when the bugs are gone, not on a date:
 
 ## Switch runbook
 
-Preconditions: the [switch criterion](#the-switch-criterion) holds, the
-issue-report address for the launch banner receives mail (TODO.md, UI), the Deno
-app can serve a `/sw.js` that unregisters the new app's service worker and
-clears its caches ([rollback](#rollback)), and offline play is checked by hand
-on an iPhone, as no test runs it in Safari:
+Preconditions: the [switch criterion](#the-switch-criterion) holds, the launch
+letter's address, `hello@skub.app`, receives mail (Resend receiving, set up
+2027-01-01; a test mail is not yet seen), the Deno app can serve a `/sw.js` that
+unregisters the new app's service worker and clears its caches
+([rollback](#rollback)), and offline play is checked by hand on an iPhone, as no
+test runs it in Safari:
 
 - A puzzle and a hint work offline, and the solve is sent once back online.
 - The app opens on Home offline, a tap on something greyed opens the dialog over
