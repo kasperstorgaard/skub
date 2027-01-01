@@ -136,8 +136,14 @@ export function LevelDialog(props: Props) {
       >
         <Levels puzzle={puzzle} selected={selected} />
 
+        <DialogActions>
+          <button type="submit" className="btn" autofocus>
+            Play
+          </button>
+        </DialogActions>
+
         {/* Offline, Play remembers nothing */}
-        <label className="flex items-baseline gap-2 self-start text-text-2 text-1 in-data-offline:hidden">
+        <label className="flex items-baseline gap-2 self-center text-text-2 text-1 in-data-offline:hidden">
           <input
             type="checkbox"
             name="remember"
@@ -147,19 +153,15 @@ export function LevelDialog(props: Props) {
           Don't ask again
         </label>
 
-        <DialogActions
-          dismiss={
-            closeHref && (
-              <a href={closeHref} className={DISMISS} data-offline-ok="close">
-                Close
-              </a>
-            )
-          }
-        >
-          <button type="submit" className="btn" autofocus>
-            Play
-          </button>
-        </DialogActions>
+        {closeHref && (
+          <a
+            href={closeHref}
+            className={clsx(DISMISS, "self-center")}
+            data-offline-ok="close"
+          >
+            Close
+          </a>
+        )}
       </form>
     </Dialog>
   );
