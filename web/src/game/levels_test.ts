@@ -8,7 +8,10 @@ import {
   getMovesBand,
   getMovesLabel,
   getOfferedLevels,
-  getNamedLevel,
+  getBoardName,
+  getLevelMark,
+  getNoLevelText,
+  getPickerLevel,
   getMovesLeft,
   getPlayedLevel,
   getSolutionsLevel,
@@ -340,14 +343,14 @@ test("getOfferedLevels() leaves out a lower level without a start", () => {
   assertEquals(result, ["hard"]);
 });
 
-test("getNamedLevel() names the level picked where it plays the board", () => {
-  const result = getNamedLevel({ minMoves: 8 }, "medium", "hard");
+test("getPickerLevel() opens on the level picked where it plays the board", () => {
+  const result = getPickerLevel({ minMoves: 8 }, "medium", "hard");
 
   assertEquals(result, "hard");
 });
 
-test("getNamedLevel() names the board's level where the pick plays another", () => {
-  const result = getNamedLevel(
+test("getPickerLevel() opens on the board's level where the pick plays another", () => {
+  const result = getPickerLevel(
     {
       minMoves: 9,
       easyStart: [
@@ -364,20 +367,87 @@ test("getNamedLevel() names the board's level where the pick plays another", () 
   assertEquals(result, "easy");
 });
 
-test("getNamedLevel() names the board's level with nothing picked", () => {
-  const result = getNamedLevel({ minMoves: 8 }, null);
+test("getPickerLevel() opens on the board's level with nothing picked", () => {
+  const result = getPickerLevel({ minMoves: 8 }, null);
 
   assertEquals(result, "medium");
 });
 
-test("getNamedLevel() keeps an onboarding board's own level", () => {
-  const result = getNamedLevel(
+test("getPickerLevel() opens on an onboarding board's own level", () => {
+  const result = getPickerLevel(
     { minMoves: 5, onboardingLevel: 2 },
     null,
     "hard",
   );
 
   assertEquals(result, "easy");
+});
+
+test("getBoardName() names the level lacked by the board picked for", () => {
+  const result = getBoardName({ minMoves: 8 }, "medium", "hard");
+
+  assertEquals(result, { level: "medium", lacks: "hard" });
+});
+
+test("getBoardName() gives the level alone when it is the one picked", () => {
+  const result = getBoardName({ minMoves: 8 }, "medium", "medium");
+
+  assertEquals(result, { level: "medium" });
+});
+
+test("getBoardName() gives the level alone where the pick plays another board", () => {
+  const result = getBoardName(
+    {
+      minMoves: 8,
+      easyStart: [
+        [
+          { x: 0, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      ],
+    },
+    "easy",
+    "hard",
+  );
+
+  assertEquals(result, { level: "easy" });
+});
+
+test("getBoardName() gives the level alone with nothing picked", () => {
+  const result = getBoardName({ minMoves: 8 }, null);
+
+  assertEquals(result, { level: "medium" });
+});
+
+test("getBoardName() gives an onboarding board its level alone", () => {
+  const result = getBoardName(
+    { minMoves: 5, onboardingLevel: 2 },
+    null,
+    "hard",
+  );
+
+  assertEquals(result, { level: "easy" });
+});
+
+test("getNoLevelText() names the level lacked and the top one", () => {
+  const result = getNoLevelText("hard", "medium");
+
+  assertEquals(result, "This puzzle has no hard level. Medium is its top");
+});
+
+test("getLevelMark() marks a board standing in for a level", () => {
+  const result = getLevelMark({ level: "medium", lacks: "hard" });
+
+  assertEquals(result, {
+    label: "Medium*",
+    note: "This puzzle has no hard level. Medium is its top.",
+  });
+});
+
+test("getLevelMark() gives a board's own name unmarked", () => {
+  const result = getLevelMark({ level: "medium" });
+
+  assertEquals(result, { label: "Medium" });
 });
 
 test("getMovesLabel() names the level and the moves played", () => {
@@ -470,13 +540,13 @@ test("getSolutionsTabs() gives a tab per level when all three boards differ", ()
   });
 
   assertEquals(result, [
-    { level: "easy", label: "Easy" },
-    { level: "medium", label: "Medium" },
-    { level: "hard", label: "Hard" },
+    { level: "easy" },
+    { level: "medium" },
+    { level: "hard" },
   ]);
 });
 
-test("getSolutionsTabs() joins hard to the medium board", () => {
+test("getSolutionsTabs() gives no tab to a level the puzzle lacks", () => {
   const result = getSolutionsTabs({
     minMoves: 8,
     easyStart: [
@@ -487,31 +557,11 @@ test("getSolutionsTabs() joins hard to the medium board", () => {
     ],
   });
 
-  assertEquals(result, [
-    { level: "easy", label: "Easy" },
-    { level: "medium", label: "Medium + Hard" },
-  ]);
+  assertEquals(result, [{ level: "easy" }, { level: "medium" }]);
 });
 
-test("getSolutionsTabs() calls a puzzle's one board All", () => {
-  const result = getSolutionsTabs({ minMoves: 4 });
+test("getSolutionsTabs() marks the board standing in for the level picked", () => {
+  const result = getSolutionsTabs({ minMoves: 4 }, "hard");
 
-  assertEquals(result, [{ level: "easy", label: "All" }]);
-});
-
-test("getSolutionsTabs() joins a level with no start to the board it plays", () => {
-  const result = getSolutionsTabs({
-    minMoves: 9,
-    easyStart: [
-      [
-        { x: 0, y: 0 },
-        { x: 7, y: 0 },
-      ],
-    ],
-  });
-
-  assertEquals(result, [
-    { level: "easy", label: "Easy" },
-    { level: "hard", label: "Medium + Hard" },
-  ]);
+  assertEquals(result, [{ level: "easy", lacks: "hard" }]);
 });

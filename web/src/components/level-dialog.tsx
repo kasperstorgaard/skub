@@ -7,6 +7,7 @@ import { SEGMENT_STYLES } from "@/components/segment-styles.ts";
 import { Stars } from "@/components/stars.tsx";
 import {
   getMovesBand,
+  getNoLevelText,
   getPlayedLevel,
   LEVEL_NAMES,
   LEVELS,
@@ -62,10 +63,7 @@ function Facts({ puzzle, level }: { puzzle: Props["puzzle"]; level: Level }) {
   const stars = puzzle.onboardingLevel ? 0 : getStarCeiling(puzzle, board);
   const { min, max } = getMovesBand(board);
   // A level the puzzle lacks plays its top one, so say that up front.
-  const lead =
-    board === level
-      ? ""
-      : `This puzzle has no ${level} level. ${LEVEL_NAMES[board]} is its top: `;
+  const lead = board === level ? "" : `${getNoLevelText(level, board)}: `;
   const spokenMoves = max ? `${min} to ${max}` : `${min} or more`;
   const spokenStars = stars === 1 ? "1 star" : `${stars} stars`;
   const ceiling = stars > 0 ? `, up to ${spokenStars}` : "";

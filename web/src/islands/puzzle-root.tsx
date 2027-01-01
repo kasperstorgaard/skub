@@ -17,7 +17,7 @@ import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
 import { getStartHint } from "@/game/hint.ts";
-import { getNamedLevel, type Level } from "@/game/levels.ts";
+import { getBoardName, type Level } from "@/game/levels.ts";
 import {
   type FallingPiece,
   getFallingPiece,
@@ -50,7 +50,7 @@ type PuzzleRootProps = {
     Puzzle,
     "board" | "mediumStart" | "easyStart" | "minMoves" | "onboardingLevel"
   >;
-  /** The level last picked, which the button names where it plays this board. */
+  /** The level last picked: the button marks a board standing in for it. */
   pickedLevel?: Level;
   /** The player has solved before: the hint may name the shortest. */
   hasSolved: boolean;
@@ -389,7 +389,7 @@ function getBadge(
   return (
     <LevelBadge
       {...(!preview && {
-        level: getNamedLevel(puzzle, play.level, pickedLevel),
+        ...getBoardName(puzzle, play.level, pickedLevel),
         href,
       })}
       moves={play.moves.length}

@@ -9,7 +9,7 @@ import { SolutionPaths } from "@/components/solution-paths.tsx";
 import { readWithRetry } from "@/db/retry.ts";
 import { puzzle as puzzleStore } from "@/db/store.ts";
 import { getFeedbackCloseHref, getFeedbackSource, getFeedbackStep } from "@/game/actions/feedback.ts";
-import { getPlayedLevel, getSolutionsLevel, getSolutionsTabs } from "@/game/levels.ts";
+import { getLevelMark, getPlayedLevel, getSolutionsLevel, getSolutionsTabs } from "@/game/levels.ts";
 import { selectPaths } from "@/game/path-list.ts";
 import { getTopSolvedLevel, isSolved } from "@/game/progress.ts";
 import { getLevelParam, levelQuery } from "@/game/url.ts";
@@ -25,7 +25,12 @@ if (!puzzle) return new Response(null, { status: 404 });
 
 const { id, profile, progress } = Astro.locals.player;
 // One tab per board, a lone one too.
-const tabs = getSolutionsTabs(puzzle);
+const tabs = getSolutionsTabs(puzzle, profile.level).map((tab) => {
+  const { label, note } = getLevelMark(tab);
+  return { level: tab.level, label, note };
+});
+// At most one: the tab of the board standing in for the picked level.
+const note = tabs.find((tab) => tab.note)?.note;
 const levels = tabs.map((tab) => tab.level);
 
 const readStore = <T,>(call: (stub: ReturnType<typeof puzzleStore>) => Promise<T>) => readWithRetry(() => puzzleStore(slug!), call);
@@ -54,14 +59,18 @@ const { paths, extra } = selectPaths(groups, { id, ...own });
         <PuzzleName puzzle={puzzle} lead="Solutions" />
       </h1>
 
-      <PillSwitch
-        label="Level"
-        items={tabs.map((tab) => ({
-          label: tab.label,
-          href: `/puzzles/${slug}/solutions${levelQuery(tab.level)}`,
-          isActive: tab.level === level,
-        }))}
-      />
+      <div class="grid justify-items-start gap-1">
+        <PillSwitch
+          label="Level"
+          items={tabs.map((tab) => ({
+            label: tab.label,
+            title: tab.note,
+            href: `/puzzles/${slug}/solutions${levelQuery(tab.level)}`,
+            isActive: tab.level === level,
+          }))}
+        />
+        {note && <p class="text-1 text-text-2">* {note}</p>}
+      </div>
     </div>
 
     <div class="grid content-start gap-fl-4">

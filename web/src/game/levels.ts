@@ -58,18 +58,49 @@ export function getOfferedLevels(
   );
 }
 
-/** What a board is called: the level picked when it plays it, else its own. Onboarding boards keep theirs. */
-export function getNamedLevel(
+/** A board's own level, and the picked level it stands in for when the puzzle lacks that one. */
+export type BoardName = { level: Level; lacks?: Level };
+
+/** What a board is called. Onboarding boards stand in for none. */
+export function getBoardName(
   puzzle: Pick<
     Puzzle,
     "minMoves" | "mediumStart" | "easyStart" | "onboardingLevel"
   >,
   asked: Level | null,
   picked?: Level,
+): BoardName {
+  const level = getPlayedLevel(puzzle, asked);
+  const isStandIn =
+    picked &&
+    picked !== level &&
+    !puzzle.onboardingLevel &&
+    getPlayedLevel(puzzle, picked) === level;
+  return isStandIn ? { level, lacks: picked } : { level };
+}
+
+/** The level the picker opens on: the one picked when it plays the board, else the board's. */
+export function getPickerLevel(
+  ...args: Parameters<typeof getBoardName>
 ): Level {
-  const board = getPlayedLevel(puzzle, asked);
-  if (!picked || puzzle.onboardingLevel) return board;
-  return getPlayedLevel(puzzle, picked) === board ? picked : board;
+  const { level, lacks } = getBoardName(...args);
+  return lacks ?? level;
+}
+
+/** Says a puzzle lacks a level, unpunctuated: the picker goes on. */
+export function getNoLevelText(lacks: Level, top: Level): string {
+  return `This puzzle has no ${lacks} level. ${LEVEL_NAMES[top]} is its top`;
+}
+
+/** A board's name as shown, marked with a note when it stands in for another level. */
+export function getLevelMark({ level, lacks }: BoardName): {
+  label: string;
+  note?: string;
+} {
+  const label = LEVEL_NAMES[level];
+  return lacks
+    ? { label: `${label}*`, note: `${getNoLevelText(lacks, level)}.` }
+    : { label };
 }
 
 function countMoves(count: number) {
@@ -108,23 +139,14 @@ export function getSolutionsLevel(
   return levels.findLast((level) => level === solved) ?? levels.at(-1)!;
 }
 
-/**
- * The solutions tabs, lowest first: one per board on offer, at the board's
- * level, naming every level that plays it; "All" when there is one board.
- */
+/** The solutions tabs, lowest first: one per board on offer, named as the board is. */
 export function getSolutionsTabs(
-  puzzle: Pick<Puzzle, "minMoves" | "mediumStart" | "easyStart">,
-): { level: Level; label: string }[] {
-  return getOfferedLevels(puzzle).map((board) => {
-    const playing = LEVELS.filter(
-      (level) => getPlayedLevel(puzzle, level) === board,
-    );
-    const label =
-      playing.length === LEVELS.length
-        ? "All"
-        : playing.map((level) => LEVEL_NAMES[level]).join(" + ");
-    return { level: board, label };
-  });
+  puzzle: Parameters<typeof getBoardName>[0],
+  picked?: Level,
+): BoardName[] {
+  return getOfferedLevels(puzzle).map((board) =>
+    getBoardName(puzzle, board, picked),
+  );
 }
 
 /** Whether a level is above another. */
