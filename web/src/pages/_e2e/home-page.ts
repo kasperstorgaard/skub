@@ -19,7 +19,9 @@ export class HomePage {
   get launchBanner() {
     const page = this.page;
     return {
-      heading: page.getByRole("heading", { name: "I rebuilt Skub" }),
+      heading: page.getByRole("heading", {
+        name: "New year, new version of skub!",
+      }),
       dismiss: () => page.getByRole("button", { name: "Got it" }).click(),
     };
   }

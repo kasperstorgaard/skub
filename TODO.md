@@ -142,9 +142,9 @@ PR finishes only part of an item, trim the item to what is left.
 ## UI
 
 - **The launch banner's address receives mail.** The banner gives
-  `hello@skub.app` for reporting issues. The address is still to be confirmed,
-  and skub.app has no inbound mail yet (Cloudflare Email Routing, since DNS is
-  there), so it needs that before the switch (rollout.md, switch runbook).
+  `hello@skub.app`, and skub.app has no inbound mail yet (Cloudflare Email
+  Routing, since DNS is there), so it needs that before the switch (rollout.md,
+  switch runbook).
 
 - **The cards show the level played.** A solved puzzle's card (archive,
   calendar, home) doesn't name the level its stars are from. Not now
