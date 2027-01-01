@@ -36,7 +36,27 @@ test("parseSubmission: a ticked box includes the address", () => {
 
   const result = parseSubmission(form);
 
-  assertEquals(result.includeEmail, true);
+  assertEquals(result?.includeEmail, true);
+});
+
+test("parseSubmission: an oversized board is refused", () => {
+  const form = new FormData();
+  form.set("id", "s1");
+  form.set("markdown", "x".repeat(16_385));
+
+  const result = parseSubmission(form);
+
+  assertEquals(result, null);
+});
+
+test("parseSubmission: cuts a long id", () => {
+  const form = new FormData();
+  form.set("id", "x".repeat(100));
+  form.set("markdown", "# Corner turn");
+
+  const result = parseSubmission(form);
+
+  assertEquals(result?.id.length, 64);
 });
 
 test("getSubmitSender: a player who ticks the box is named and replied to", () => {

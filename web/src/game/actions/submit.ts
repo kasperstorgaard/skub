@@ -1,6 +1,9 @@
-import { MAX_MESSAGE, toEmail } from "@/game/actions/feedback.ts";
+import { MAX_ID, MAX_MESSAGE, toEmail } from "@/game/actions/feedback.ts";
 import type { SolveState } from "@/game/solver.ts";
 import type { Puzzle } from "@/game/types.ts";
+
+/** The longest board file that is taken in; real ones are under 1 KB. */
+const MAX_MARKDOWN = 16_384;
 
 /** A board submission as the request carries it. */
 export type SubmitAction = {
@@ -16,11 +19,14 @@ export type SubmitAction = {
 
 export type SubmitStep = "compose" | "sent" | "failed";
 
-/** The form a post carries, as the submit dialog renders it. */
-export function parseSubmission(form: FormData): SubmitAction {
+/** The form a post carries, as the submit dialog renders it; `null` when the board is oversized. */
+export function parseSubmission(form: FormData): SubmitAction | null {
+  const markdown = form.get("markdown")!.toString();
+  if (markdown.length > MAX_MARKDOWN) return null;
+
   return {
-    id: form.get("id")!.toString(),
-    markdown: form.get("markdown")!.toString(),
+    id: form.get("id")!.toString().slice(0, MAX_ID),
+    markdown,
     message: form.get("message")?.toString().trim().slice(0, MAX_MESSAGE) ?? "",
     email: toEmail(form.get("email")),
     includeEmail: form.has("include_email"),
