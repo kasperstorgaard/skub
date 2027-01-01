@@ -262,14 +262,13 @@ test, the assertion, and why.
   journey needs.
 - The level and moves button (levels.md, "A rolling level"), new in web/: it
   replaces Deno's moves over shortest badge on every puzzle and the tutorial,
-  and opens the picker at `?dialog=level` with the picked level checked where it
-  plays the board, else the board's. It reads your best at the level until you
-  move, then the count. All three levels are shown, with the picked one's moves
-  to expect and most stars here below them; one the puzzle lacks is greyed and
-  can't be picked (`e2e/level-journey_test.ts`). Onboarding boards and the
-  tutorial keep all three and show no line. A solution's page has the same frame
-  with its moves alone (`solutions_test.ts`). No e2e covers picking from the
-  button.
+  and opens the picker at `?dialog=level` with the board's level checked. It
+  reads your best at the level until you move, then the count. All three levels
+  are shown, with the picked one's moves to expect and most stars here below
+  them; one the puzzle lacks is greyed and can't be picked
+  (`e2e/level-journey_test.ts`). Onboarding boards and the tutorial keep all
+  three and show no line. A solution's page has the same frame with its moves
+  alone (`solutions_test.ts`). No e2e covers picking from the button.
 - Old links (levels item 10), new in web/: a puzzle URL with moves and no
   `?level=` 303s to the authored level, moves kept, (`puzzle_test.ts`).
 - `flash_test.ts` is removed by levels (item 12): the dialog, nudge, toolbar
