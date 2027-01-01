@@ -46,7 +46,7 @@ const { paths, extra } = selectPaths(groups, { id, ...own });
 
 <Layout title={`Solutions · ${puzzle.name} · Skub`}>
   <Main className="justify-stretch content-start min-h-96">
-    <Header back={{ href: `/puzzles/${slug}` }} />
+    <Header back={{ href: `/puzzles/${slug}${levelQuery(level)}` }} />
 
     <div class="flex items-end justify-between flex-wrap gap-fl-2 mb-fl-4">
       <h1 class="text-text-1">

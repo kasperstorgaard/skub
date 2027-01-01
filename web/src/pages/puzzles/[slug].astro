@@ -47,12 +47,12 @@ const { id, profile, progress } = Astro.locals.player;
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
 
-  // The picker's Play: its level goes in the URL, and the level is remembered.
+  // The picker's Play: its level goes in the URL, and is remembered when the box is ticked.
   if (form.has("level")) {
     const level = parseLevelPick(form);
     // A level the puzzle lacks is the board it equals.
     const headers = new Headers({ location: `/puzzles/${slug}${levelQuery(getPlayedLevel(puzzle, level))}` });
-    const remembered = getRememberedLevel(puzzle, level, profile.level);
+    const remembered = getRememberedLevel(puzzle, level, { isKept: form.has("remember"), remembered: profile.level });
     await playerStore(id).patchProfile({ level: remembered });
     const { cookieSigningKey: secret, secure } = readEnv();
     await writeProfileCookie(headers, withProfileUpdate(profile, { level: remembered }), { secret, secure });
@@ -177,6 +177,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
       puzzle={puzzle}
       selected={state.closable ? getPlayedLevel(puzzle, play.level) : "medium"}
       closeHref={state.closable ? getLevelCloseHref(url.href) : undefined}
+      isRemembered={!!profile.level}
     />
   )}
 

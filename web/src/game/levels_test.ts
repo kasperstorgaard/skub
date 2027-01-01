@@ -412,25 +412,36 @@ test("medium is above easy", () => {
 });
 
 test("getRememberedLevel() keeps hard on a pick of a medium puzzle's top", () => {
-  const result = getRememberedLevel({ minMoves: 8 }, "medium", "hard");
+  const result = getRememberedLevel({ minMoves: 8 }, "medium", {
+    isKept: true,
+    remembered: "hard",
+  });
 
   assertEquals(result, "hard");
 });
 
 test("getRememberedLevel() takes a pick below the puzzle's top", () => {
-  const result = getRememberedLevel({ minMoves: 8 }, "easy", "hard");
+  const result = getRememberedLevel({ minMoves: 8 }, "easy", {
+    isKept: true,
+    remembered: "hard",
+  });
 
   assertEquals(result, "easy");
 });
 
 test("getRememberedLevel() takes a top pick above the remembered level", () => {
-  const result = getRememberedLevel({ minMoves: 8 }, "medium", "easy");
+  const result = getRememberedLevel({ minMoves: 8 }, "medium", {
+    isKept: true,
+    remembered: "easy",
+  });
 
   assertEquals(result, "medium");
 });
 
 test("getRememberedLevel() takes the first pick", () => {
-  const result = getRememberedLevel({ minMoves: 8 }, "medium");
+  const result = getRememberedLevel({ minMoves: 8 }, "medium", {
+    isKept: true,
+  });
 
   assertEquals(result, "medium");
 });
@@ -439,8 +450,17 @@ test("getRememberedLevel() takes any pick on an onboarding puzzle", () => {
   const result = getRememberedLevel(
     { minMoves: 5, onboardingLevel: 3 },
     "easy",
-    "hard",
+    { isKept: true, remembered: "hard" },
   );
 
   assertEquals(result, "easy");
+});
+
+test("getRememberedLevel() remembers nothing of a pick that isn't kept", () => {
+  const result = getRememberedLevel({ minMoves: 8 }, "medium", {
+    isKept: false,
+    remembered: "hard",
+  });
+
+  assertEquals(result, null);
 });

@@ -1517,6 +1517,8 @@ design in [design.md](design.md).
   puzzle lacks is greyed and can't be picked.
 - **Amended by [102](#102-a-board-is-called-by-its-own-level):** the button
   names the board's own level.
+- **Amended by [103](#103-a-level-is-remembered-only-when-asked):** a pick is
+  remembered only when the player ticks "Remember my choice".
 
 ## 77. Offline keeps solves and hints
 
@@ -1974,3 +1976,21 @@ design in [design.md](design.md).
   and the tab say the same as the list. Kasper asked "how to explain it properly
   and not risk confusion on solution page", and on the mark: "I think the
   asterisk dies btw".
+
+## 103. A level is remembered only when asked
+
+- **Date:** 2027-01-01
+- **Decision:** the picker has a checkbox, "Remember my choice", unticked until
+  a level is remembered. Ticked, Play remembers the pick; unticked, it remembers
+  nothing and clears a remembered level. While none is remembered, the picker
+  opens on every bare puzzle URL, onboarding puzzles and the offline page aside.
+  The tutorial's picker has the box too; offline, where Play remembers nothing,
+  it is hidden. Amends [76](#76-the-level-is-a-rolling-preference), where every
+  pick was remembered.
+- **Alternatives:** remembering every pick, as before; a box ticked by default,
+  which remembers the first pick for nearly everyone; the wording "Don't ask
+  again" (Kasper: "This is a feature, not an annoying popup").
+- **Why:** the first pick used to become the player's level silently. Kasper:
+  "wondering if we should have the difficulty dialog always open until people
+  commit to a difficulty? with a checkbox of, save my choice (or better
+  wording)", and "we can have people make the semi permanent choice freely".

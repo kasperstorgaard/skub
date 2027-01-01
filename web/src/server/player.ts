@@ -65,27 +65,32 @@ export function isProfileFor(
   return profile?.id === playerId;
 }
 
-/** The profile after an update; the same object when there is nothing to set. */
+/**
+ * The profile after an update, a null level removed; the same object when there
+ * is nothing to set.
+ */
 export function withProfileUpdate(
   profile: Profile,
   update: {
     name?: string;
     theme?: string;
-    level?: Level;
+    level?: Level | null;
     tutorialDone?: boolean;
   },
 ): Profile {
   const { name, theme, level, tutorialDone } = update;
-  if (!name && !theme && !level && tutorialDone === undefined) {
+  if (!name && !theme && level === undefined && tutorialDone === undefined) {
     return profile;
   }
-  return {
+  const next = {
     ...profile,
     ...(name && { name }),
     ...(theme && { theme }),
     ...(level && { level }),
     ...(tutorialDone !== undefined && { tutorialDone }),
   };
+  if (level === null) delete next.level;
+  return next;
 }
 
 export type LegacyWrites = { authSessionId?: string; userId?: string };

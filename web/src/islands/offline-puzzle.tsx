@@ -31,7 +31,7 @@ type OfflinePuzzleProps = {
   name: string | null;
   progress: Pick<PlayerProgress, "progress" | "score" | "bests">;
   tutorialDone: boolean;
-  /** The level last picked, on the day the page was fetched. */
+  /** The remembered level, on the day the page was fetched. */
   pickedLevel?: Level;
   /** Dev has no hint limit. */
   hasHintLimit: boolean;
