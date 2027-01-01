@@ -327,9 +327,11 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **When:** before step 7, and again in the switch runbook after the final
   import.
 - **Done when:** the assertions pass for an anonymous player, a logged-in
-  player, a logged-in player with no `profile` cookie (the index path), a
-  logged-in second device and a profile-only player. A stale `auth_session`
-  falls through to `user_id` and its cookie is cleared.
+  player, a logged-in player with no `profile` cookie (the index path) and a
+  logged-in second device. A stale `auth_session` falls through to `user_id` and
+  its cookie is cleared. A player with only a profile is not in the backup and
+  is not moved
+  ([decision 100](decisions.md#100-players-with-no-solve-and-no-login-are-not-moved)).
 
 ## Service worker manifest plugin
 

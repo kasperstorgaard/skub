@@ -318,32 +318,31 @@ conventions. Login seeds a session rather than driving Auth0.
   while testing. The import also lands history on levels
   ([levels.md](levels.md), item 8): a full solve is stored with the authored
   level; Flash solves are left out (decision 95).
-- Open: players who never solved or logged in are not in the backup. Moving them
-  means reading the bot-heavy `user` records once, before the switch.
-- Workers tracing: on in the Worker config; the dashboard check is Kasper's.
-- PostHog via `waitUntil`, with the `/ph` proxy kept. Done: `puzzle_solved`,
-  `hint_requested` (a new spend only) and `tutorial_completed` (once per player)
+- Players who never solved or logged in are not in the backup and are not moved
+  ([decision 100](decisions.md#100-players-with-no-solve-and-no-login-are-not-moved)).
+- Workers tracing: on in the Worker config, and the traces show in the dashboard
+  (Kasper, 2027-01-01).
+- PostHog via `waitUntil`, with the `/ph` proxy kept: done
   (`server/analytics.ts`, `POSTHOG_API_KEY` in previews and production, events
-  carry `environment`). Open: the other events and the proxy.
-- Auth0 gets `next.skub.app` as an allowed callback, for the switch-day
-  rehearsal.
+  carry `environment`). The server sends pageviews and the Deno app's events:
+  `puzzle_solved`, `hint_requested` (a new spend only), `tutorial_completed`
+  (once per player), `puzzle_submitted`, `feedback_sent` and `cookie_consent`.
+  `flash_enabled` and `skill_level_up` went with Flash and the skill level.
+- Auth0 has `next.skub.app` as an allowed callback, for the switch-day
+  rehearsal: Kasper logged in there on 2027-01-01.
 
 ### 7. Switch
 
 The only step after step 0 that touches production. See
-[the runbook](#switch-runbook). Left to build or decide before it (2026-12-29):
+[the runbook](#switch-runbook). Left to build or decide before it (2027-01-01):
 
-- The rest of the stars: [stars.md](stars.md), from item 4.
 - Page-render reads are retried once when a store's object restarts under a
   request; writes and background reads are not (2026-12-29). A retryable error
   doesn't promise the call didn't run, so retrying writes is pending a decision.
   `/highscore?period=all` answered 500 once as a new version went live, then
   200; the logs haven't confirmed the restart as the cause.
-- From step 6: PostHog and Workers tracing. Early Hints are built; the zone
-  setting is Kasper's.
-- On the Deno app: read-only mode, with logging in still allowed, and a `/sw.js`
-  that can unregister the new app's service worker ([rollback](#rollback)).
-- Kasper's call on players who never solved or logged in (step 6, open).
+- Early Hints are built; the zone setting is Kasper's, and was off on
+  2027-01-01.
 - The launch banner and the address it names (TODO.md, UI).
 - The `skub.app/switch-check` route, which Kasper adds in the Cloudflare
   dashboard, to try the login cookies on the real domain.
@@ -415,11 +414,13 @@ them (see [decisions.md](decisions.md#25-retro-themes-are-cut)).
 ## Data moves whole
 
 Every player who has solved a puzzle or logged in moves, with their name, theme,
-draft, solutions, scores, ratings, feedback and login. Players with only a
-profile are still open ([step 6](#6-platform)). Every solution, player and star
-in the last backup is in the new app at the switch, except solves of removed
-puzzles and a player's repeat of a path they already have. The ~1M bot `user`
-records stay behind.
+draft, solutions, scores, ratings, feedback and login. A player who has done
+neither is not moved
+([decision 100](decisions.md#100-players-with-no-solve-and-no-login-are-not-moved)):
+they keep their identity, without a name, theme or puzzle draft set on the old
+app. Every solution, player and star in the last backup is in the new app at the
+switch, except solves of removed puzzles and a player's repeat of a path they
+already have. The ~1M bot `user` records stay behind.
 
 ## The switch criterion
 
