@@ -11,6 +11,18 @@ import type { Level } from "@/game/levels.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 import { getCelebrationCloseHref, levelQuery } from "@/game/url.ts";
 
+// Where a star starts its fly-in, in em from where it lands: five spots evenly
+// on a circle up and to the left.
+const FLY_BASE = [-4, -2];
+const FLY_RADIUS = 1;
+const FLY_STARTS = [0, 1, 2, 3, 4].map((i) => {
+  const radians = (i * 72 * Math.PI) / 180;
+  return [
+    FLY_BASE[0] + FLY_RADIUS * Math.cos(radians),
+    FLY_BASE[1] + FLY_RADIUS * Math.sin(radians),
+  ] as const;
+});
+
 type Props = {
   slug: string;
   href: string;
@@ -52,7 +64,11 @@ export function CelebrationDialog(props: Props) {
   const headline = getHeadline(isPerfect, isPioneer);
 
   return (
-    <Dialog closeHref={save ? undefined : getCelebrationCloseHref(href)}>
+    // Overflow visible: the stars fly in from outside the dialog
+    <Dialog
+      closeHref={save ? undefined : getCelebrationCloseHref(href)}
+      className="overflow-visible"
+    >
       <div className="flex flex-col gap-fl-2">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-fl-2 font-semibold text-text-1">{headline}</h2>
@@ -61,7 +77,7 @@ export function CelebrationDialog(props: Props) {
             puzzle={puzzle}
             solve={{ moves, level: level ?? null }}
             isPioneer={isPioneer}
-            draw
+            flyStarts={pickFlyStarts()}
           />
         </div>
 
@@ -88,6 +104,11 @@ export function CelebrationDialog(props: Props) {
       </DialogActions>
     </Dialog>
   );
+}
+
+/** Three of the five starts, no two the same. Server-rendered only, so a random pick is safe. */
+function pickFlyStarts() {
+  return FLY_STARTS.toSorted(() => Math.random() - 0.5).slice(0, 3);
 }
 
 type SecondActionProps = {

@@ -136,6 +136,10 @@ lands last, item 16 as listed, deletes the TODO item.
    Stars and Pathfinders; the seen-stats cookie holds three counts.
 9. **The pioneer mark draws itself.** The stroke version of the icon, drawn in
    after the celebration's stars, which draw in right to left, and left of them.
+   Amended by the fly-in: the celebration's stars no longer draw in but fly in
+   from the top left, rightmost first, as in Deno; the mark draws in after the
+   last one lands. Kasper: "the stars animation changed from deno. It should be
+   a fly-in".
 10. **Easy below the top is one star.** Amended by item 17.
 11. **Stars are a number in the code.** A solve's score is a number of stars and
     whether it is a pioneer, where today it is a list of kinds that can't say 3.
