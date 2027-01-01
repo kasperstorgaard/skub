@@ -8,7 +8,7 @@ type Props = {
 
 export function TutorialWatchButton({ href }: Props) {
   return (
-    <aside className="flex flex-col items-center place-content-center gap-fl-1 text-center text-text-2 animate-fade-in">
+    <aside className="flex flex-col items-center place-content-center gap-fl-1 mt-fl-4 text-center text-text-2 animate-fade-in">
       <p className="leading-flat text-fl-min lg:hidden">Rather watch?</p>
       <p className="leading-flat text-fl-min max-lg:hidden">
         Rather watch a solve?
