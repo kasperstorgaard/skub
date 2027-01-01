@@ -11,6 +11,7 @@ import {
   getNamedLevel,
   getMovesLeft,
   getPlayedLevel,
+  getRememberedLevel,
   getSolutionsLevel,
   getSolutionsTabs,
   getSolveLevel,
@@ -514,4 +515,38 @@ test("getSolutionsTabs() joins a level with no start to the board it plays", () 
     { level: "easy", label: "Easy" },
     { level: "hard", label: "Medium + Hard" },
   ]);
+});
+
+test("getRememberedLevel() keeps hard on a pick of a medium puzzle's top", () => {
+  const result = getRememberedLevel({ minMoves: 8 }, "medium", "hard");
+
+  assertEquals(result, "hard");
+});
+
+test("getRememberedLevel() takes a pick below the puzzle's top", () => {
+  const result = getRememberedLevel({ minMoves: 8 }, "easy", "hard");
+
+  assertEquals(result, "easy");
+});
+
+test("getRememberedLevel() takes a top pick above the remembered level", () => {
+  const result = getRememberedLevel({ minMoves: 8 }, "medium", "easy");
+
+  assertEquals(result, "medium");
+});
+
+test("getRememberedLevel() takes the first pick", () => {
+  const result = getRememberedLevel({ minMoves: 8 }, "medium");
+
+  assertEquals(result, "medium");
+});
+
+test("getRememberedLevel() takes any pick on an onboarding puzzle", () => {
+  const result = getRememberedLevel(
+    { minMoves: 5, onboardingLevel: 3 },
+    "easy",
+    "hard",
+  );
+
+  assertEquals(result, "easy");
 });

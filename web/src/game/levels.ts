@@ -132,6 +132,22 @@ export function isAboveLevel(level: Level, other: Level): boolean {
   return LEVELS.indexOf(level) > LEVELS.indexOf(other);
 }
 
+/**
+ * The level to remember after a pick. A capped puzzle's top one doesn't lower a
+ * level above it; an onboarding board caps nothing.
+ */
+export function getRememberedLevel(
+  puzzle: Pick<Puzzle, "minMoves" | "onboardingLevel">,
+  pick: Level,
+  remembered?: Level,
+): Level {
+  const isCapped =
+    !puzzle.onboardingLevel && pick === getLevel(puzzle.minMoves);
+  return isCapped && remembered && isAboveLevel(remembered, pick)
+    ? remembered
+    : pick;
+}
+
 /** The levels a puzzle offers: its authored level and every one below it. */
 export function getLevels(minMoves: number): Level[] {
   return LEVELS.slice(0, LEVELS.indexOf(getLevel(minMoves)) + 1);

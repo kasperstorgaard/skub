@@ -1511,6 +1511,8 @@ design in [design.md](design.md).
   already accepted in 71. A "Hard" pick on a medium board is stored and listed
   as medium, with no merged display: Kasper's call that players rarely notice
   the two are equal on a day.
+- **Amended by [101](#101-the-picker-says-what-each-level-asks):** a level the
+  puzzle lacks is greyed and can't be picked.
 
 ## 77. Offline keeps solves and hints
 
@@ -1914,16 +1916,18 @@ design in [design.md](design.md).
 - **Date:** 2027-01-01
 - **Decision:** below the level selector, one line for the picked level shows
   the moves to expect (5–6, 7–8, 9+) and the most stars a solve at that level
-  can earn on the puzzle. A level the puzzle lacks says so, and names the
-  puzzle's top level with its facts: "This puzzle has no hard level. Medium is
-  its top: …". The tutorial and the onboarding puzzles show no line: the pick
-  doesn't change their board. Amends
-  [86](#86-a-board-shows-your-best-at-its-own-level), where the picker showed
-  the levels alone and said nothing about the ones that share a board.
+  can earn on the puzzle. A level the puzzle lacks is greyed and can't be
+  picked; where it would be preselected, the puzzle's top level is instead, and
+  picking that one doesn't lower the remembered level. The tutorial and the
+  onboarding puzzles show no line and keep all three: the pick doesn't change
+  their board. Amends [76](#76-the-level-is-a-rolling-preference), where the
+  picker offered all three on every puzzle, and
+  [86](#86-a-board-shows-your-best-at-its-own-level), where it showed the levels
+  alone and said nothing about the ones that share a board.
 - **Alternatives:** the level's own moves on every puzzle, which is false on a
-  capped one; no line for a level that shares a board; the board's facts alone,
-  which reads as the level picked.
+  capped one; all three open, with the line saying the puzzle has no such level.
 - **Why:** Kasper: "can we add a mini level picker explainer? like how many
   moves to expect, max stars?" A solve at a level the puzzle lacks is stored and
-  listed at the board's own level, so the player is told up front, on his idea:
-  "there is no hard puzzle today. max difficulty today is medium".
+  listed at the board's own level, so it isn't offered: "there is no hard puzzle
+  today. max difficulty today is medium", and "we go back to greying out
+  unavailable".

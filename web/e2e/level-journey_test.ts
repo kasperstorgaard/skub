@@ -15,6 +15,8 @@ test("a player's picked level opens the next puzzle", async ({
   ]);
   const puzzle = new PuzzlePage(page);
   await puzzle.gotoBare("alice");
+  // alice tops out at medium
+  await expect(puzzle.levelRadio("Hard")).toBeDisabled();
   await puzzle.levelRadio("Easy").check();
   await puzzle.playButton.click();
   await expect(page).toHaveURL(/\/puzzles\/alice\?level=easy$/);
