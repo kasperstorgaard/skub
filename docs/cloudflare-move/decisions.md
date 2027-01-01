@@ -1708,6 +1708,8 @@ design in [design.md](design.md).
 - **Why:** a best only means something against the board being played. One
   button keeps the level, and the way to change it, next to the number it
   explains.
+- **Amended by [101](#101-the-picker-says-what-each-level-asks):** the picker
+  has a line for the picked level, and greys a level the puzzle lacks.
 
 ## 87. Solutions name the levels that share a board
 
@@ -1723,9 +1725,10 @@ design in [design.md](design.md).
   to look for.
 - **Why:** someone who picked Hard should find their solve under Hard, and no
   list should show twice.
+- **Amended by [101](#101-the-picker-says-what-each-level-asks):** the picker
+  greys a level the puzzle lacks, so it can't be picked there.
 - **Amended by [102](#102-a-board-is-called-by-its-own-level):** a tab and the
-  button name the board's own level, and the picker greys a level the puzzle
-  lacks ([101](#101-the-picker-says-what-each-level-asks)).
+  button name the board's own level.
 
 ## 88. Easy is always two moves shorter than medium
 
