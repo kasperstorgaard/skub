@@ -16,12 +16,10 @@ type Props = {
 
 const { group, radio, segment, tones } = SEGMENT_STYLES;
 
-const TONES = { easy: tones.easy, medium: tones.right, hard: tones.hard };
-
 /** One level's radio. */
 function Segment({ level, isChecked }: { level: Level; isChecked: boolean }) {
   return (
-    <label className={clsx(segment, TONES[level])}>
+    <label className={clsx(segment, tones.right)}>
       <input
         type="radio"
         name="level"

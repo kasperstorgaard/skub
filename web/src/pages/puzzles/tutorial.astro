@@ -84,6 +84,7 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
       href={url.href}
       puzzle={{ board: puzzle.board, minMoves: puzzle.minMoves }}
       hasSolved={false}
+      isNew
       hintUsed={hintUsed}
       hasHintLimit={!isDev}
       readonly={!solving}
@@ -93,10 +94,9 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
         <PuzzleName puzzle={puzzle} lead={getOnboardingLabel(1)} />
       </h1>
 
+      <TutorialWatchButton slot="nudge" href={getTutorialReplayHref(TUTORIAL_SOLUTION)} isHidden={!solving || play.solved} />
       {play.error && <PuzzleError slot="error" href={getTutorialHref("solve")} />}
     </PuzzleRoot>
-
-    {solving && !play.solved && <TutorialWatchButton href={getTutorialReplayHref(TUTORIAL_SOLUTION)} />}
   </Main>
 
   {step && <TutorialDialog step={step} replaySeconds={play.moves.length} />}

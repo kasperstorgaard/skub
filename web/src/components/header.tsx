@@ -5,10 +5,13 @@ import { ArrowLeft } from "@/components/icons/arrow-left.ts";
 import { Trophy } from "@/components/icons/trophy.ts";
 import { UserCircle } from "@/components/icons/user-circle.ts";
 import { WifiSlash } from "@/components/icons/wifi-slash.ts";
+import { getBackLink } from "@/game/url.ts";
 
 type Props = {
   /** label: where back goes, for screen readers and on hover */
   back?: { href: string; label?: string };
+  /** Offline, back goes home instead. */
+  homeOffline?: boolean;
   hideProfile?: boolean;
   hideHighscore?: boolean;
 };
@@ -31,24 +34,61 @@ function OfflineButton() {
   );
 }
 
-export function Header({ back, hideProfile, hideHighscore }: Props) {
+function BackLink({
+  href,
+  label,
+  className,
+}: NonNullable<Props["back"]> & { className: string }) {
+  return (
+    <a
+      href={href}
+      className={clsx(
+        className,
+        "items-center justify-center min-w-[44px] min-h-[44px]",
+        "text-5 no-underline text-inherit hover:text-link",
+        // Shifted out as the icons on the right, mirrored
+        "-translate-x-[calc((44px_-_1em)/2)]",
+      )}
+      aria-label={label ?? "Back"}
+      title={label}
+    >
+      <Icon icon={ArrowLeft} />
+    </a>
+  );
+}
+
+/** The page's way back, and home in its place when asked for offline. */
+function Back({ back, homeOffline }: Pick<Props, "back" | "homeOffline">) {
+  return (
+    <>
+      {back && (
+        <BackLink
+          {...back}
+          className={clsx(
+            "inline-flex",
+            homeOffline && "in-data-offline:hidden",
+          )}
+        />
+      )}
+      {homeOffline && (
+        <BackLink
+          {...getBackLink(null)}
+          className="hidden in-data-offline:inline-flex"
+        />
+      )}
+    </>
+  );
+}
+
+export function Header({
+  back,
+  homeOffline,
+  hideProfile,
+  hideHighscore,
+}: Props) {
   return (
     <header className="print:hidden flex items-center justify-between text-5 text-text-2">
-      {back && (
-        <a
-          href={back.href}
-          className={clsx(
-            "inline-flex items-center justify-center min-w-[44px] min-h-[44px]",
-            "text-5 no-underline text-inherit hover:text-link",
-            // Shifted out as the icons on the right, mirrored
-            "-translate-x-[calc((44px_-_1em)/2)]",
-          )}
-          aria-label={back.label ?? "Back"}
-          title={back.label}
-        >
-          <Icon icon={ArrowLeft} />
-        </a>
-      )}
+      <Back back={back} homeOffline={homeOffline} />
       <OfflineButton />
       <div className="flex items-center ml-auto translate-x-[calc((44px_-_1em)/2)] in-data-offline:hidden">
         {!hideHighscore && (

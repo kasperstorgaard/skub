@@ -33,8 +33,6 @@ type OfflinePuzzleProps = {
   tutorialDone: boolean;
   /** The level last picked, on the day the page was fetched. */
   pickedLevel?: Level;
-  /** Today's puzzle number, on the day the page was fetched. */
-  today: number;
   /** Dev has no hint limit. */
   hasHintLimit: boolean;
 };
@@ -196,6 +194,7 @@ function Play({
         href={url.href}
         puzzle={puzzle}
         keepsSolves
+        isNew={!tutorialDone}
         pickedLevel={pickedLevel}
         {...getBoardResult(slug, progress, play)}
         hintUsed={hasHintLimit && hintUsed}
@@ -220,10 +219,8 @@ function Play({
  */
 export function OfflinePuzzle(props: OfflinePuzzleProps) {
   const found = usePuzzleFile(props.name, props.pickedLevel);
-  const isToday = found?.puzzle.number === props.today;
-  const back = getBackLink(
-    isToday ? null : (found?.puzzle.archiveHref ?? null),
-  );
+  // Home: the archive isn't kept on the device
+  const back = getBackLink(null);
 
   return (
     <>
