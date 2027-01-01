@@ -15,7 +15,7 @@ import { Board as BoardView } from "@/components/board.tsx";
 import { LevelBadge } from "@/components/level-badge.tsx";
 import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
-import { getSlides, type Slide } from "@/game/board.ts";
+import { getSlides, isPositionSame, type Slide } from "@/game/board.ts";
 import { getStartHint } from "@/game/hint.ts";
 import { getPlayedLevel } from "@/game/levels.ts";
 import {
@@ -32,7 +32,14 @@ import {
   type PlayState,
 } from "@/game/puzzle-state.ts";
 import { encodeMoves } from "@/game/strings.ts";
-import type { Board, Direction, Move, Position, Puzzle } from "@/game/types.ts";
+import type {
+  Board,
+  Direction,
+  Move,
+  Piece,
+  Position,
+  Puzzle,
+} from "@/game/types.ts";
 import { decodeStateOrEmpty, getActiveHref, getMovesHref } from "@/game/url.ts";
 import { HintDialog } from "@/islands/hint-dialog.tsx";
 import { PlayControls } from "@/islands/play-controls.tsx";
@@ -47,6 +54,8 @@ type PuzzleRootProps = {
   /** The page's URL: moves are applied to it in place. */
   href: string;
   puzzle: Pick<Puzzle, "board" | "mediumStart" | "easyStart" | "minMoves">;
+  /** The player is yet to finish the tutorial: the pieces wiggle. */
+  isNew?: boolean;
   /** The player has solved before: the hint may name the shortest. */
   hasSolved: boolean;
   /** The puzzle's hint is spent (never in dev). */
@@ -65,7 +74,7 @@ type PuzzleRootProps = {
   preview?: boolean;
   /** Server-rendered, slotted in: the puzzle's name. */
   title: ComponentChildren;
-  /** Server-rendered, slotted in: the tutorial nudge. */
+  /** Server-rendered, slotted in under the controls: a nudge, or the tutorial's watch prompt. */
   nudge?: ComponentChildren;
   /** Server-rendered, slotted in: shown when the URL's moves don't play. */
   error?: ComponentChildren;
@@ -219,6 +228,19 @@ function useReplay(start: Board, moves: Move[], isOn: boolean) {
     () => (isOn ? getReplay(start, moves) : undefined),
     [encodeMoves(moves), isOn],
   );
+}
+
+/** A new player's pieces wiggle until one of their type has been picked. */
+function useWiggle(isNew: boolean, { pieces }: Board, href: string) {
+  const picked = useRef(new Set<Piece["type"]>()).current;
+  const { active } = decodeStateOrEmpty(href);
+  const piece = active && pieces.find((item) => isPositionSame(item, active));
+  if (piece) picked.add(piece.type);
+
+  return {
+    puck: isNew && !picked.has("puck"),
+    blocker: isNew && !picked.has("blocker"),
+  };
 }
 
 /** The URL as a signal, and a way to play moves into it. */
@@ -395,7 +417,7 @@ function getBadge(
 
 type BoardPlayProps = Pick<
   ComponentProps<typeof BoardView>,
-  "boardRef" | "swipeRegionRef"
+  "boardRef" | "swipeRegionRef" | "wiggle"
 > &
   Omit<ReturnType<typeof useMoveAnimations>, "isHydrated"> & {
     locked: boolean;
@@ -471,6 +493,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
     onNavigate,
   });
   const offlineDialog = useAutosave(play, props, props.preview);
+  const wiggle = useWiggle(!!props.isNew, play.board, href.value);
 
   return (
     <>
@@ -482,6 +505,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         {...{ play, href, locked, onNavigate, boardRef, swipeRegionRef }}
         {...animations}
         replay={replay}
+        wiggle={wiggle}
         nudge={props.nudge}
         preview={props.preview}
         hint={
