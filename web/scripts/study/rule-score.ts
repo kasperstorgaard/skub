@@ -9,12 +9,8 @@ import type { StopEvent } from "./stop-events.ts";
 export const WEIGHTS = {
   "bounce-off-puck": 1,
   portal: 0.5,
-  "short-hops": -1,
   "few-bouncers": -0.5,
-  "two-bouncers": 0.5,
-  "three-bouncers": 1,
   "six-bouncers": -0.5,
-  stack: -0.5,
   "small-area": -0.5,
   "large-area": 0.5,
 };
@@ -25,8 +21,6 @@ const START = 5;
 const MAX = 10;
 const SMALL_AREA = 18;
 const LARGE_AREA = 22;
-const HOPS = 3;
-const SHORT = 4;
 
 // The nearest piece in contact; a portal hold is contact with the exit's piece.
 const contact = ({ stop }: StopEvent) =>
@@ -35,14 +29,6 @@ const contact = ({ stop }: StopEvent) =>
     : "pieceId" in stop
       ? { id: stop.pieceId, type: stop.pieceType }
       : null;
-
-// Whether `HOPS` puck moves in a row each slide under `SHORT` squares.
-const hasShortHops = (puck: StopEvent[]) =>
-  puck.some(
-    (_, i) =>
-      i + HOPS <= puck.length &&
-      puck.slice(i, i + HOPS).every((move) => move.distance < SHORT),
-  );
 
 export function ruleScore(board: Board, moves: Move[]) {
   const { nodes } = dependencyGraph(board, moves);
@@ -56,7 +42,6 @@ export function ruleScore(board: Board, moves: Move[]) {
     (id) =>
       movesOf(id).length || nodes.some((node) => contact(node)?.id === id),
   );
-  const puck = nodes.filter((node) => node.pieceType === "puck");
   const area = new Set(computeTrails(board, [moves])[0].map((cell) => cell.pos))
     .size;
 
@@ -65,12 +50,8 @@ export function ruleScore(board: Board, moves: Move[]) {
       (node) => node.pieceType === "blocker" && contact(node)?.type === "puck",
     ).length,
     portal: Number(nodes.some((node) => node.portalled)),
-    "short-hops": Number(hasShortHops(puck)),
     "few-bouncers": Number(used.length < blockers.length / 2),
-    "two-bouncers": Number(used.length === 2),
-    "three-bouncers": Number(used.length >= 3),
     "six-bouncers": Number(blockers.length >= 6),
-    stack: Number(nodes.some(({ stop }) => "stack" in stop && stop.stack >= 2)),
     "small-area": Number(area < SMALL_AREA),
     "large-area": Number(area >= LARGE_AREA),
   };
