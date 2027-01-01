@@ -105,6 +105,7 @@ export async function logOutDroppingOutbox(): Promise<boolean> {
     return await navigator.locks.request(LOCK, { signal }, async () => {
       // Its redirect means it went through, whether or not the next page loads
       const { type } = await fetch("/auth/logout", {
+        method: "POST",
         redirect: "manual",
         signal,
       });

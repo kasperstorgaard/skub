@@ -304,7 +304,7 @@ test("@offline logging out offline stays on the profile", async ({
   await context.setOffline(true);
   await expect(page.getByRole("button", { name: "Offline" })).toBeVisible();
 
-  await profile.logoutLink.click();
+  await profile.logoutButton.click();
 
   await expect(page.getByRole("dialog")).toContainText("You're offline");
   await expect(page).toHaveURL(/\/profile$/);

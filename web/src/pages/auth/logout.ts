@@ -12,8 +12,11 @@ import {
 } from "@/server/cookies.ts";
 import { readEnv } from "@/server/read-env.ts";
 
-/** A full reset: the session is deleted and the device starts over as a new player. */
-export const GET: APIRoute = async ({ request }) => {
+/**
+ * A full reset: the session is deleted and the device starts over as a new player.
+ * POST only, so Astro's origin check covers it.
+ */
+export const POST: APIRoute = async ({ request }) => {
   const { headers } = request;
   const session = await getSessionCookie(headers, readEnv().cookieSigningKey);
   const authSessionId = getLegacyAuthSessionId(headers);

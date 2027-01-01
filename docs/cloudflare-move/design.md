@@ -612,8 +612,8 @@ was.
   request is first. It skips the HTTP cache, so neither waits for the other, and
   the one not used is cancelled. One page at a time, good for 5 s and used once.
   Any write or `/auth/` request cancels it. Never on Save-Data. Only pages on a
-  short list load ahead, as some GETs change something (`/puzzles/build/reset`,
-  logout): a new page joins only if opening it changes nothing. The request made
+  short list load ahead, as some GETs change something (`/auth/login` starts a
+  login): a new page joins only if opening it changes nothing. The request made
   ahead says so in a header, `x-ahead`: Home then leaves the stats it showed to
   the navigation's own request.
 - Speed Brain doesn't prefetch Worker routes, so it isn't relied on.

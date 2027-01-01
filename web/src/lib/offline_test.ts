@@ -373,14 +373,8 @@ test("canLoadAhead() lets Home load ahead", () => {
   assertEquals(result, true);
 });
 
-test("canLoadAhead() waits for a link that resets the draft to be followed", () => {
-  const result = canLoadAhead("/puzzles/build/reset");
-
-  assertEquals(result, false);
-});
-
-test("canLoadAhead() waits for logout to be followed", () => {
-  const result = canLoadAhead("/auth/logout");
+test("canLoadAhead() waits for a login to be followed", () => {
+  const result = canLoadAhead("/auth/login");
 
   assertEquals(result, false);
 });
