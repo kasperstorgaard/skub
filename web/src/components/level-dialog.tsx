@@ -33,9 +33,9 @@ const TONES = { easy: tones.easy, medium: tones.right, hard: tones.hard };
 
 // Written out in full, so Tailwind finds them.
 const SHOWN = {
-  easy: "group-has-[[value=easy]:checked]:visible",
-  medium: "group-has-[[value=medium]:checked]:visible",
-  hard: "group-has-[[value=hard]:checked]:visible",
+  easy: "group-has-[[value=easy]:checked]:block",
+  medium: "group-has-[[value=medium]:checked]:block",
+  hard: "group-has-[[value=hard]:checked]:block",
 };
 
 /** One level's radio. */
@@ -71,13 +71,7 @@ function Facts({ puzzle, level }: { puzzle: Props["puzzle"]; level: Level }) {
   const ceiling = stars > 0 ? `, up to ${spokenStars}` : "";
 
   return (
-    // Stacked in one cell, so the dialog keeps its size whichever shows.
-    <p
-      className={clsx(
-        "invisible col-start-1 row-start-1 text-1 text-text-2",
-        SHOWN[level],
-      )}
-    >
+    <p className={clsx("hidden text-1 text-balance text-text-2", SHOWN[level])}>
       <span aria-hidden="true">
         {lead}
         {max ? `${min}–${max}` : `${min}+`} moves
@@ -125,7 +119,8 @@ export function LevelDialog(props: Props) {
           ))}
         </fieldset>
 
-        <div className="grid">
+        {/* Fills the dialog's width without ever widening it. */}
+        <div className="w-0 min-w-full">
           {LEVELS.map((level) => (
             <Facts key={level} puzzle={puzzle} level={level} />
           ))}
