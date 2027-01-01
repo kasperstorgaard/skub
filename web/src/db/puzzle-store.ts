@@ -571,9 +571,11 @@ function toPathSolution(
   };
 }
 
-/** Full solves at a level; a row from before levels counts at the authored one. */
-function levelPredicate(level: Level, minMoves: number): string {
-  return `COALESCE(level, '${getLevel(minMoves)}') = '${level}'`;
+/** Full solves at a level; a row from before levels counts at the authored one. Binds `levelParams`. */
+const LEVEL_PREDICATE = "COALESCE(level, ?) = ?";
+
+function levelParams(level: Level, minMoves: number): [Level, Level] {
+  return [getLevel(minMoves), level];
 }
 
 /** A level's board: its solves, and the start moves left out of their count. */
@@ -588,7 +590,7 @@ function listPathRows(
   { level, minMoves }: LevelBoard,
   { path = null, paths }: { path?: string | null; paths: number },
 ): PathSummary<PathSolution>[] {
-  const predicate = levelPredicate(level, minMoves);
+  const atLevel = levelParams(level, minMoves);
   // Every solve at a level shares its start.
   const skip = getStartLength(minMoves, level);
   const rows = exec<PathRow>(
@@ -596,7 +598,7 @@ function listPathRows(
        SELECT path, MIN(move_count) AS move_count, MIN(created_at) AS found_at,
               COUNT(*) AS total
        FROM solution
-       WHERE ${predicate} AND (? IS NULL OR path = ?)
+       WHERE ${LEVEL_PREDICATE} AND (? IS NULL OR path = ?)
        GROUP BY path ORDER BY move_count, found_at, path LIMIT ?
      )
      SELECT s.id, s.player_id, s.name, s.path, s.stars, s.pioneer,
@@ -604,13 +606,15 @@ function listPathRows(
      FROM grouped g
      JOIN solution s ON s.id IN (
        SELECT t.id FROM solution t
-       WHERE t.path = g.path AND ${predicate}
+       WHERE t.path = g.path AND ${LEVEL_PREDICATE}
        ORDER BY t.created_at, t.id LIMIT ?
      )
      ORDER BY g.move_count, g.found_at, g.path, s.created_at, s.id`,
+    ...atLevel,
     path,
     path,
     paths,
+    ...atLevel,
     LISTED_PLAYERS + 1,
   ).toArray();
 
@@ -643,9 +647,10 @@ export function readOwnPaths(
 ): { found: FoundPath[]; latest: PathSummary<PathSolution> | null } {
   const found = exec<{ path: string; region: Region | null } & StarCount>(
     `SELECT path, stars, pioneer, region FROM solution
-     WHERE player_id = ? AND ${levelPredicate(board.level, board.minMoves)}
+     WHERE player_id = ? AND ${LEVEL_PREDICATE}
      ORDER BY created_at, id`,
     playerId,
+    ...levelParams(board.level, board.minMoves),
   )
     .toArray()
     .map((row) => ({

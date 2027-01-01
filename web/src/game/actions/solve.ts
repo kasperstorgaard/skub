@@ -1,6 +1,7 @@
 import { isValidSolution, resolveMoves } from "@/game/board.ts";
 import { getLevelStart } from "@/game/level-start.ts";
 import type { Level } from "@/game/levels.ts";
+import { parsePlayerName } from "@/game/player-name.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 import {
   encodeState,
@@ -8,8 +9,6 @@ import {
   levelQuery,
   setLevel,
 } from "@/game/url.ts";
-
-const NAME_MAX = 30;
 
 /** A solve as the request carries it: everything the server needs. */
 export type SolveAction = {
@@ -36,7 +35,7 @@ export function parseSolve(
   if (!id) throw new Error("Solve without an id");
 
   const moves: Move[] = JSON.parse(form.get("moves")?.toString() ?? "");
-  const name = form.get("name")?.toString().trim().slice(0, NAME_MAX) ?? "";
+  const name = parsePlayerName(form.get("name")?.toString() ?? "");
 
   return {
     slug,
