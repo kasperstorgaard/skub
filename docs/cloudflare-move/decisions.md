@@ -1513,6 +1513,8 @@ design in [design.md](design.md).
   already accepted in 71. A "Hard" pick on a medium board is stored and listed
   as medium, with no merged display: Kasper's call that players rarely notice
   the two are equal on a day.
+- **Amended by [101](#101-the-picker-says-what-each-level-asks):** a level the
+  puzzle lacks is greyed and can't be picked.
 
 ## 77. Offline keeps solves and hints
 
@@ -1706,6 +1708,8 @@ design in [design.md](design.md).
 - **Why:** a best only means something against the board being played. One
   button keeps the level, and the way to change it, next to the number it
   explains.
+- **Amended by [101](#101-the-picker-says-what-each-level-asks):** the picker
+  has a line for the picked level, and greys a level the puzzle lacks.
 
 ## 87. Solutions name the levels that share a board
 
@@ -1721,6 +1725,8 @@ design in [design.md](design.md).
   to look for.
 - **Why:** someone who picked Hard should find their solve under Hard, and no
   list should show twice.
+- **Amended by [101](#101-the-picker-says-what-each-level-asks):** the picker
+  greys a level the puzzle lacks, so it can't be picked there.
 
 ## 88. Easy is always two moves shorter than medium
 
@@ -1927,3 +1933,24 @@ design in [design.md](design.md).
 - **Why:** Kasper: "don't port players with no solves and no logins". They are
   not in the backup, which is built from solutions and logins so that the ~1M
   bot `user` records are never scanned.
+
+## 101. The picker says what each level asks
+
+- **Date:** 2027-01-01
+- **Decision:** below the level selector, one line for the picked level shows
+  the moves to expect (5–6, 7–8, 9+) and the most stars a solve at that level
+  can earn on the puzzle. A level the puzzle lacks is greyed and can't be
+  picked; where it would be preselected, the puzzle's top level is instead, and
+  picking that one doesn't lower the remembered level. The tutorial and the
+  onboarding puzzles show no line and keep all three: the pick doesn't change
+  their board. Amends [76](#76-the-level-is-a-rolling-preference), where the
+  picker offered all three on every puzzle, and
+  [86](#86-a-board-shows-your-best-at-its-own-level), where it showed the levels
+  alone and said nothing about the ones that share a board.
+- **Alternatives:** the level's own moves on every puzzle, which is false on a
+  capped one; all three open, with the line saying the puzzle has no such level.
+- **Why:** Kasper: "can we add a mini level picker explainer? like how many
+  moves to expect, max stars?" A solve at a level the puzzle lacks is stored and
+  listed at the board's own level, so it isn't offered: "there is no hard puzzle
+  today. max difficulty today is medium", and "we go back to greying out
+  unavailable".
