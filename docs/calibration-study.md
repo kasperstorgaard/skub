@@ -39,6 +39,7 @@ Run from `web/`. Outputs go to `web/scoring/study/` (gitignored).
 | `reorder-report.ts`                                                               | every order a stored route's moves can be played in, by brute force  |
 | `graph-check.ts`                                                                  | the graph's order against `reorder-report.ts`                        |
 | `rule-score-report.ts [--refs=p:carsten,...]`                                     | the rule list: fire rates, ratings, named boards                     |
+| `generate-drafts.ts <seed> <seconds>`                                             | draft boards by hill climbing (rough)                                |
 
 The base pieces are `stop-events.ts` (what stops each move), `pool.ts` and
 `solve-worker.ts` (the compare-batch pool, with cached solves), `canonical.ts`
@@ -376,6 +377,39 @@ balance, even on the board's worst route).
 **Player ratings so far** (PostHog, `feedback_sent` with a rating, since
 2026-11-20): 17 from production, on 9 puzzles. Another 96 are preview runs on
 one puzzle. Not enough to read anything from.
+
+### Generated drafts (2027-01-01)
+
+Kasper asked for a generated puzzle, for fun. The repo has no generator any
+more, so `generate-drafts.ts` is a rough one. Candidates 105 to 109 came from
+it; 105 is the pick. If Kasper finds them good, the method below gets turned
+into something a small model can run without judgement. If not, drop it.
+
+**Method.** Start from a random board and change one thing at a time (move a
+piece, the target, a hole or a portal; add, move or drop a wall), keeping a
+change when the board scores the same or better. Restart after 400 changes
+without a gain.
+
+- **Random board:** 3 or 4 bouncers, a portal pair 7 times in 10, 0 to 2 holes,
+  6 to 13 walls, half of them mirrored left to right.
+- **Score while climbing** (first optimal solution only): 10 per move up to 10
+  moves, minus 15 over 10, plus the taste value.
+- **Taste value of a solution:** twice the rule-list total; 2 per mid-move block
+  (a bouncer that moves twice and stops something in between), up to 2 of them;
+  2 when every bouncer moves; 0.3 per move of the yellow away from the target,
+  up to 6; 1 when the yellow makes 30 to 60% of the moves, else −1; 0.1 per
+  square used, up to 30.
+- **Finalist:** 9 or 10 moves, at most 6 optimal solutions, and every one of
+  them 6 or more on the rule list. Ranked by the worst solution's taste value
+  plus its rule total, plus 2 for 2 to 4 optimal solutions.
+
+Twelve seeds for five and a half minutes each gave 234 to 529 finalists per
+seed, most of them small variations of each other.
+
+**Where judgement came in,** which a small model would need as a rule: from the
+best board of five seeds, 105 was picked by eye for its moves-that-matter shape
+(5 3 2 1 2 1 2 1 1 1 within +1, close to carsten). Candidates 106 to 109 are the
+best boards of four other seeds, unpicked. Nothing cleaned up the walls.
 
 ### Moves that matter at each step (Kasper, 2026-12-30)
 
