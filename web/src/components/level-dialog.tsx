@@ -136,7 +136,7 @@ export function LevelDialog(props: Props) {
       >
         <Levels puzzle={puzzle} selected={selected} />
 
-        <DialogActions>
+        <DialogActions className="mt-fl-1">
           <button type="submit" className="btn" autofocus>
             Play
           </button>
