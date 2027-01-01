@@ -53,7 +53,9 @@ const inSection = (section: Theme["section"]) => THEMES.filter((theme) => theme.
         {profile.email ? (
           <div class="flex items-center gap-fl-2">
             <p class="ph-no-capture">{profile.email}</p>
-            <a href="/auth/logout">Log out</a>
+            <form method="post" action="/auth/logout">
+              <button type="submit" class="link p-0 bg-transparent cursor-pointer">Log out</button>
+            </form>
           </div>
         ) : (
           <div class="flex flex-col gap-fl-2 p-fl-3 border border-surface-4 rounded-2">
@@ -134,7 +136,7 @@ const inSection = (section: Theme["section"]) => THEMES.filter((theme) => theme.
   const status = dialog?.querySelector('[role="status"]');
 
   // Waiting solves are sent before the player changes, or they would go out as the new one
-  async function leave(href: string) {
+  async function leave(go: () => void) {
     try {
       const { getWaitingText, readOutbox, sendOutbox } = await import("@/lib/outbox.ts");
       const { listSolvedSlugs } = await import("@/lib/offline.ts");
@@ -144,24 +146,30 @@ const inSection = (section: Theme["section"]) => THEMES.filter((theme) => theme.
         ({ length } = listSolvedSlugs(await readOutbox()));
       }
       // Only logout has the dialog: a login goes ahead, and the solves count for the account
-      if (!length || !dialog) return location.assign(href);
+      if (!length || !dialog) return go();
       dialog.querySelector("[data-waiting]")!.textContent = getWaitingText(length);
       status!.textContent = "";
       dialog.showModal();
     } catch {
-      // The queue can't be read: the link still works
-      location.assign(href);
+      // The queue can't be read: logging in or out still works
+      go();
     }
   }
 
+  function holdToSend(event: Event, go: () => void) {
+    // Without a worker nothing waits; offline nothing can be sent
+    if (!navigator.serviceWorker?.controller || !navigator.onLine) return;
+    event.preventDefault();
+    leave(go);
+  }
+
   document.querySelectorAll<HTMLAnchorElement>('a[href^="/auth/"]').forEach((link) => {
-    link.addEventListener("click", (event) => {
-      // Without a worker nothing waits; offline nothing can be sent
-      if (!navigator.serviceWorker?.controller || !navigator.onLine) return;
-      event.preventDefault();
-      leave(link.href);
-    });
+    link.addEventListener("click", (event) => holdToSend(event, () => location.assign(link.href)));
   });
+
+  const logout = document.querySelector<HTMLFormElement>('form[action="/auth/logout"]');
+  // `submit()` fires no event, so it isn't held again
+  logout?.addEventListener("submit", (event) => holdToSend(event, () => logout.submit()));
 
   dialog?.querySelector("[data-logout]")!.addEventListener("click", async () => {
     const { logOutDroppingOutbox } = await import("@/lib/outbox.ts");

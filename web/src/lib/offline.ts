@@ -42,7 +42,7 @@ export function getPuzzleSlug(pathname: string): string | undefined {
   return /^\/puzzles\/([^/]+)$/.exec(pathname)?.[1];
 }
 
-/** Whether a page may load before its link is followed: some only look like pages, and log out or reset. */
+/** Whether a page may load before its link is followed: some only look like pages, and start a login. */
 export function canLoadAhead(pathname: string) {
   return /^\/(highscore|profile|puzzles(\/[^/]+(\/solutions)?)?)?$/.test(
     pathname,

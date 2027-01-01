@@ -34,7 +34,7 @@ test("a logged-in player who logs out is logged out", async ({
   const profile = new ProfilePage(page);
   await profile.goto();
 
-  await profile.logoutLink.click();
+  await profile.logoutButton.click();
 
   await expect(profile.loginLink).toBeVisible();
 });

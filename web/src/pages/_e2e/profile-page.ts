@@ -15,8 +15,8 @@ export class ProfilePage {
     return this.page.getByRole("link", { name: "Log in with email" });
   }
 
-  get logoutLink() {
-    return this.page.getByRole("link", { name: "Log out" });
+  get logoutButton() {
+    return this.page.getByRole("button", { name: "Log out" });
   }
 
   email(email: string) {

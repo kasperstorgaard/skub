@@ -27,7 +27,9 @@ test("a player who starts over gets a blank board @js-only", async ({
   const user = await seedUser({ name: uniqueName("e2eedb") });
   await addUserCookie(context, user.id);
   const editor = await new EditorPage(page).seedDraft(DRAFT);
-  await editor.goto("/puzzles/build/reset");
+  // No page links to the reset: posted as a form would
+  await page.request.post("/puzzles/build/reset");
+  await editor.goto("/puzzles/build");
 
   await expect(editor.heading).toContainText("Untitled");
 });

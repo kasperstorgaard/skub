@@ -2,7 +2,7 @@
 /**
  * Meets the new app as a browser from the old one would, with its cookies and
  * nothing else. Only GETs, and a visit writes nothing but cookies. The one
- * exception is logout: it deletes only the session its own visit just minted,
+ * exception is the logout POST: it deletes only the session its own visit just minted,
  * and is sent a made-up `auth_session`, never an imported one.
  */
 
@@ -65,10 +65,11 @@ function forgeLegacy(playerId: string) {
   return `profile=${profile}.bad; progress=garbage.bad`;
 }
 
-/** A GET with the given cookies; `ms` is the time to the first byte. */
-async function get(origin: URL, path: string, cookie = "") {
+/** A request with the given cookies; `ms` is the time to the first byte. */
+async function get(origin: URL, path: string, cookie = "", method = "GET") {
   const start = performance.now();
   const response = await fetch(new URL(path, origin), {
+    method,
     // No header without cookies, as a browser does: the app throws on an empty one.
     headers: { accept: "text/html", ...(cookie && { cookie }) },
     redirect: "manual",
@@ -211,7 +212,7 @@ async function visitLogout(origin: URL, data: Visited) {
     const minted = await get(origin, "/profile", `user_id=${playerId}`);
     const session = readCookie(minted.setCookies, "session");
     const cookie = `session=${session}; user_id=${playerId}; auth_session=${crypto.randomUUID()}`;
-    const bye = await get(origin, "/auth/logout", cookie);
+    const bye = await get(origin, "/auth/logout", cookie, "POST");
     const cleared = judgeLogout(bye);
     if (cleared) return cleared;
     return judgeFresh(await get(origin, "/profile"), playerId);
