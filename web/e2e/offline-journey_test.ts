@@ -93,6 +93,22 @@ test("@offline an earlier puzzle opens offline after a while on a page", async (
   await expect(page.getByRole("link", { name: /^puck at / })).toBeVisible();
 });
 
+test("@offline back from an earlier puzzle goes home offline", async ({
+  page,
+  context,
+}) => {
+  const [, yesterdays] = await getReleasedPuzzleSlugs();
+  await visitHome(page);
+  // The server's puzzle page, loaded before the connection goes
+  await new PuzzlePage(page).goto(yesterdays);
+  await context.setOffline(true);
+
+  await page.getByRole("link", { name: "Go to home" }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("link", { name: /Daily puzzle/ })).toBeVisible();
+});
+
 test("@offline a visitor who goes offline is told so where nothing is kept", async ({
   page,
   context,

@@ -141,11 +141,6 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## UI
 
-- **The launch banner's address receives mail.** The banner gives
-  `hello@skub.app`, and skub.app has no inbound mail yet (Cloudflare Email
-  Routing, since DNS is there), so it needs that before the switch (rollout.md,
-  switch runbook).
-
 - **The launch letter's code is gone.** Once the letter is over (after
   2027-01-07) nobody can see it, so its component, dismissal endpoint and
   cookie, state check and e2e test go.
@@ -279,6 +274,11 @@ PR finishes only part of an item, trim the item to what is left.
   explainers. A mid-move block, where a blocker stops a piece partway, his
   favourite kind of puzzle moment, could be one. Facts, not points or badges.
   Needs an idea pass and a sketch. Exploring, not agreed.
+
+- **A saved puzzle holds only what is read.** Back goes Home offline, so nothing
+  reads a puzzle file's `archiveHref` any more. It goes with the next
+  `PUZZLE_CACHE` bump; dropping it alone would make every device fetch its
+  puzzles again.
 
 ## Login
 
