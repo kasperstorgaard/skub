@@ -93,7 +93,7 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
         <PuzzleName puzzle={puzzle} lead={getOnboardingLabel(1)} />
       </h1>
 
-      {solving && !play.solved && <TutorialWatchButton slot="nudge" href={getTutorialReplayHref(TUTORIAL_SOLUTION)} />}
+      <TutorialWatchButton slot="nudge" href={getTutorialReplayHref(TUTORIAL_SOLUTION)} isHidden={!solving || play.solved} />
       {play.error && <PuzzleError slot="error" href={getTutorialHref("solve")} />}
     </PuzzleRoot>
   </Main>
