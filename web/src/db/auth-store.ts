@@ -26,6 +26,8 @@ export const authMigrations: readonly Migration[] = [
       expires_at INTEGER NOT NULL
     )`,
   ],
+  // The handshake moved to a signed cookie.
+  ["DROP TABLE oauth_state"],
 ];
 
 /**
@@ -128,45 +130,4 @@ export function checkDirectory(
 /** Clears a legacy session at logout; a sub mapping is never cleared. Pure on `exec`. */
 export function unlinkLegacySession(exec: Exec, id: string): void {
   exec("DELETE FROM legacy_session WHERE id = ?", id).toArray();
-}
-
-export type OAuthState = { codeVerifier: string; returnTo: string };
-
-/** Saves a login handshake until `expiresAt` (epoch ms). Pure on `exec`. */
-export function saveOAuthState(
-  exec: Exec,
-  {
-    state,
-    codeVerifier,
-    returnTo,
-    expiresAt,
-  }: OAuthState & { state: string; expiresAt: number },
-): void {
-  // Login is unauthenticated: sweep expired rows so the table can't grow forever.
-  exec("DELETE FROM oauth_state WHERE expires_at <= ?", Date.now()).toArray();
-  exec(
-    "INSERT INTO oauth_state (state, code_verifier, return_to, expires_at) VALUES (?, ?, ?, ?)",
-    state,
-    codeVerifier,
-    returnTo,
-    expiresAt,
-  ).toArray();
-}
-
-/** Takes a handshake once; undefined when missing, used or expired at `now`. Pure on `exec`. */
-export function consumeOAuthState(
-  exec: Exec,
-  state: string,
-  now: number,
-): OAuthState | undefined {
-  const [row] = exec<{
-    code_verifier: string;
-    return_to: string;
-    expires_at: number;
-  }>(
-    "DELETE FROM oauth_state WHERE state = ? RETURNING code_verifier, return_to, expires_at",
-    state,
-  ).toArray();
-  if (!row || row.expires_at <= now) return undefined;
-  return { codeVerifier: row.code_verifier, returnTo: row.return_to };
 }

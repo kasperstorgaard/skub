@@ -52,6 +52,8 @@ const COOKIES = {
   daySet: { name: "day_set", maxAge: DAY, httpOnly: true },
   // The stats Home last showed: "streak.stars.pathfinders".
   seenStats: { name: "seen_stats", maxAge: YEAR, httpOnly: true },
+  // Signed login handshake, binding the callback to the browser that began it.
+  login: { name: "login", maxAge: 60 * 10, httpOnly: true },
 } as const;
 
 type Cookie = (typeof COOKIES)[keyof typeof COOKIES];
@@ -80,6 +82,48 @@ function read(headers: Headers, { name }: Cookie): string | undefined {
 
 function clear(headers: Headers, { name }: Cookie) {
   deleteCookie(headers, name, { path: "/" });
+}
+
+export type Handshake = {
+  state: string;
+  codeVerifier: string;
+  returnTo: string;
+};
+
+/** This browser's handshake for `state`; `null` if absent, tampered with, expired or another's. */
+export async function getLoginCookie(
+  headers: Headers,
+  { secret, state, now }: { secret: string; state: string; now: number },
+): Promise<Handshake | null> {
+  const value = read(headers, COOKIES.login);
+  if (!value) return null;
+
+  const payload = await verifyValue(value, secret);
+  if (!payload) return null;
+
+  const saved = JSON.parse(payload);
+  if (saved.state !== state || saved.expiresAt <= now) return null;
+
+  const { codeVerifier, returnTo } = saved;
+  return { state, codeVerifier, returnTo };
+}
+
+/** Signs and sets the login handshake, good for the cookie's lifetime from `now`. */
+export async function setLoginCookie(
+  headers: Headers,
+  handshake: Handshake,
+  { secret, secure, now }: { secret: string; secure: boolean; now: number },
+): Promise<void> {
+  const expiresAt = now + COOKIES.login.maxAge * 1000;
+  const value = await signValue(
+    JSON.stringify({ ...handshake, expiresAt }),
+    secret,
+  );
+  write(headers, COOKIES.login, { value, secure });
+}
+
+export function clearLoginCookie(headers: Headers): void {
+  clear(headers, COOKIES.login);
 }
 
 export type Session = { sessionId: string; playerId: string };

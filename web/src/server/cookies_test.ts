@@ -4,11 +4,13 @@ import { test } from "bun:test";
 import {
   clearConsentCookie,
   clearLegacyCookies,
+  clearLoginCookie,
   generateTrackingId,
   getConsentCookie,
   isHintUsed,
   getLegacyAuthSessionId,
   getLegacyUserId,
+  getLoginCookie,
   getProfileCookie,
   getProgressCookie,
   getSeenStats,
@@ -17,6 +19,7 @@ import {
   setHintCookie,
   setLegacyAuthSessionId,
   setLegacyUserId,
+  setLoginCookie,
   setProfileCookie,
   setSeenStats,
   setSessionCookie,
@@ -281,4 +284,118 @@ test("writeProgressCookie() clears the cookie when the progress is too big", asy
 
   const result = out.getSetCookie()[0];
   assertEquals(result.startsWith("progress=;"), true);
+});
+
+test("getLoginCookie() reads back the handshake for its state", async () => {
+  const out = new Headers();
+  await setLoginCookie(
+    out,
+    { state: "s1", codeVerifier: "v", returnTo: "/profile" },
+    { secret: "key", secure: true, now: 1000 },
+  );
+  const cookie = out.getSetCookie()[0].split(";")[0];
+
+  const result = await getLoginCookie(new Headers({ cookie }), {
+    secret: "key",
+    state: "s1",
+    now: 2000,
+  });
+
+  assertEquals(result, {
+    state: "s1",
+    codeVerifier: "v",
+    returnTo: "/profile",
+  });
+});
+
+test("getLoginCookie() refuses another login's state", async () => {
+  const out = new Headers();
+  await setLoginCookie(
+    out,
+    { state: "s1", codeVerifier: "v", returnTo: "/profile" },
+    { secret: "key", secure: true, now: 1000 },
+  );
+  const cookie = out.getSetCookie()[0].split(";")[0];
+
+  const result = await getLoginCookie(new Headers({ cookie }), {
+    secret: "key",
+    state: "s2",
+    now: 2000,
+  });
+
+  assertEquals(result, null);
+});
+
+test("getLoginCookie() refuses a handshake ten minutes old", async () => {
+  const out = new Headers();
+  await setLoginCookie(
+    out,
+    { state: "s1", codeVerifier: "v", returnTo: "/profile" },
+    { secret: "key", secure: true, now: 1000 },
+  );
+  const cookie = out.getSetCookie()[0].split(";")[0];
+
+  const result = await getLoginCookie(new Headers({ cookie }), {
+    secret: "key",
+    state: "s1",
+    now: 601000,
+  });
+
+  assertEquals(result, null);
+});
+
+test("getLoginCookie() rejects a handshake signed with another key", async () => {
+  const out = new Headers();
+  await setLoginCookie(
+    out,
+    { state: "s1", codeVerifier: "v", returnTo: "/profile" },
+    { secret: "key", secure: true, now: 1000 },
+  );
+  const cookie = out.getSetCookie()[0].split(";")[0];
+
+  const result = await getLoginCookie(new Headers({ cookie }), {
+    secret: "other",
+    state: "s1",
+    now: 2000,
+  });
+
+  assertEquals(result, null);
+});
+
+test("getLoginCookie() is null for a browser that began no login", async () => {
+  const result = await getLoginCookie(new Headers(), {
+    secret: "key",
+    state: "s1",
+    now: 1000,
+  });
+
+  assertEquals(result, null);
+});
+
+test("setLoginCookie() sets a ten-minute httpOnly cookie", async () => {
+  const out = new Headers();
+
+  await setLoginCookie(
+    out,
+    { state: "s1", codeVerifier: "v", returnTo: "/" },
+    { secret: "key", secure: true, now: 1000 },
+  );
+
+  const result = out.getSetCookie()[0].split("; ").slice(1).toSorted();
+  assertEquals(result, [
+    "HttpOnly",
+    "Max-Age=600",
+    "Path=/",
+    "SameSite=Lax",
+    "Secure",
+  ]);
+});
+
+test("clearLoginCookie() expires the handshake", () => {
+  const out = new Headers();
+
+  clearLoginCookie(out);
+
+  const result = out.getSetCookie()[0].split("; ")[0];
+  assertEquals(result, "login=");
 });
