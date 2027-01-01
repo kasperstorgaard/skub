@@ -28,7 +28,7 @@ export class PuzzlePage {
 
   /** The picker's box that remembers the pick. */
   get rememberLevel() {
-    return this.page.getByRole("checkbox", { name: "Don't ask again" });
+    return this.page.getByRole("checkbox", { name: "Remember my choice" });
   }
 
   /** The picker's Play button. */

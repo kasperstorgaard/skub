@@ -150,7 +150,7 @@ export function LevelDialog(props: Props) {
             defaultChecked={isRemembered}
             className="shrink-0"
           />
-          Don't ask again
+          Remember my choice
         </label>
 
         {closeHref && (

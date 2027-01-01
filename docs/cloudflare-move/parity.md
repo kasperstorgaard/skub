@@ -255,11 +255,12 @@ test, the assertion, and why.
   always the path's one claim.
 - The level picker has no Deno counterpart (levels.md). A bare puzzle URL shows
   it as a dialog while no level is remembered, onboarding puzzles aside; its
-  Play is a POST that 303s to `?level=`, and remembers the pick only with "Don't
-  ask again" ticked (decision 103). From then on a bare URL 303s to that level
-  (`e2e/level-journey_test.ts`, run with and without JS). The page object's
-  `goto` opens the authored level's `?level=` so every other puzzle test lands
-  on a board; `gotoBare` is the bare URL, which the level journey needs.
+  Play is a POST that 303s to `?level=`, and remembers the pick only with
+  "Remember my choice" ticked (decision 103). From then on a bare URL 303s to
+  that level (`e2e/level-journey_test.ts`, run with and without JS). The page
+  object's `goto` opens the authored level's `?level=` so every other puzzle
+  test lands on a board; `gotoBare` is the bare URL, which the level journey
+  needs.
 - The level and moves button (levels.md, "A rolling level"), new in web/: it
   replaces Deno's moves over shortest badge on every puzzle and the tutorial,
   and opens the picker at `?dialog=level` with the board's level checked. It

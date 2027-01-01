@@ -309,8 +309,8 @@ puzzle page and changed from there.
 ### Behaviour
 
 1. **The remembered level is what the player intends to play,** the one they
-   last picked with "Don't ask again" ticked, kept in the profile cookie and the
-   PlayerDO, so it follows a logged-in player as late as the resync allows
+   last picked with "Remember my choice" ticked, kept in the profile cookie and
+   the PlayerDO, so it follows a logged-in player as late as the resync allows
    ([decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)).
    Only a pick changes it: opening a `?level=` link, an old link or a puzzle
    that lacks the level doesn't. A pick with the box unticked clears it
