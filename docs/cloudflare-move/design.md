@@ -350,9 +350,9 @@ The client and server never diverge on what a request means or where it lands
    after the state (`?hint=1`, `?feedback=sent`). Sub-states coupled to game
    state (the name form, first stars, the celebration) are derived from the
    board and the player, never params. The level picker is asked for by
-   `?dialog=level`, the button beside the puzzle's name with its level and
-   moves; it wins over a solved board, and Close returns to the same board. A
-   bare URL 303s to the picked level; while none is picked it shows the picker
+   `?dialog=level`, the button beside the puzzle's name with the board's level
+   and moves; it wins over a solved board, and Close returns to the same board.
+   A bare URL 303s to the picked level; while none is picked it shows the picker
    by itself, onboarding puzzles aside. The function returns one sub-state at a
    time and the server evaluates it on every render, so a reloaded solved board
    shows the right state. Offline, the page evaluates it from the progress it

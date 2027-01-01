@@ -18,7 +18,7 @@ import { parseLevelPick } from "@/game/actions/level.ts";
 import { getSavedHref, getSolveErrorHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
-import { getNamedLevel, getPlayedLevel, getRememberedLevel, getStartLength } from "@/game/levels.ts";
+import { getPlayedLevel, getRememberedLevel, getStartLength } from "@/game/levels.ts";
 import { getOldLinkHref } from "@/game/old-link.ts";
 import { getBoardResult, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getBoardUrl, getPuzzleState, getRememberedHref } from "@/game/puzzle-state.ts";
@@ -141,8 +141,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
       name={name}
       {...result}
       href={boardUrl.href}
-      puzzle={{ board: puzzle.board, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves, onboardingLevel: puzzle.onboardingLevel }}
-      pickedLevel={profile.level}
+      puzzle={{ board: puzzle.board, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves }}
       hintUsed={hintUsed}
       hasHintLimit={!isDev}
       isNew={!isTutorialDone(profile, progress)}
@@ -176,7 +175,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
     <LevelDialog
       slug={slug!}
       puzzle={puzzle}
-      selected={state.closable ? getNamedLevel(puzzle, play.level, profile.level) : "medium"}
+      selected={state.closable ? getPlayedLevel(puzzle, play.level) : "medium"}
       closeHref={state.closable ? getLevelCloseHref(url.href) : undefined}
     />
   )}

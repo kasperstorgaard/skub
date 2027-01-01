@@ -1515,6 +1515,8 @@ design in [design.md](design.md).
   the two are equal on a day.
 - **Amended by [101](#101-the-picker-says-what-each-level-asks):** a level the
   puzzle lacks is greyed and can't be picked.
+- **Amended by [102](#102-a-board-is-called-by-its-own-level):** the button
+  names the board's own level.
 
 ## 77. Offline keeps solves and hints
 
@@ -1727,6 +1729,8 @@ design in [design.md](design.md).
   list should show twice.
 - **Amended by [101](#101-the-picker-says-what-each-level-asks):** the picker
   greys a level the puzzle lacks, so it can't be picked there.
+- **Amended by [102](#102-a-board-is-called-by-its-own-level):** a tab and the
+  button name the board's own level.
 
 ## 88. Easy is always two moves shorter than medium
 
@@ -1954,3 +1958,19 @@ design in [design.md](design.md).
   listed at the board's own level, so it isn't offered: "there is no hard puzzle
   today. max difficulty today is medium", and "we go back to greying out
   unavailable".
+
+## 102. A board is called by its own level
+
+- **Date:** 2027-01-01
+- **Decision:** the level button and the solutions tabs name the board's own
+  level, with no mark and no footnote. A Hard player on a puzzle that tops out
+  at medium reads "Medium", and a lone board's tab takes its level's name.
+  Amends [76](#76-the-level-is-a-rolling-preference), where the button named the
+  chosen level, and [87](#87-solutions-name-the-levels-that-share-a-board),
+  where the tabs read "Medium + Hard" and "All".
+- **Alternatives:** an asterisk on the name, with a hover text and a footnote
+  under the tabs (tried and dropped); a "Medium / Hard" label.
+- **Why:** a solve is stored and listed at the board's own level, so the button
+  and the tab say the same as the list. Kasper asked "how to explain it properly
+  and not risk confusion on solution page", and on the mark: "I think the
+  asterisk dies btw".

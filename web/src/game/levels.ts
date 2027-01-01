@@ -58,20 +58,6 @@ export function getOfferedLevels(
   );
 }
 
-/** What a board is called: the level picked when it plays it, else its own. Onboarding boards keep theirs. */
-export function getNamedLevel(
-  puzzle: Pick<
-    Puzzle,
-    "minMoves" | "mediumStart" | "easyStart" | "onboardingLevel"
-  >,
-  asked: Level | null,
-  picked?: Level,
-): Level {
-  const board = getPlayedLevel(puzzle, asked);
-  if (!picked || puzzle.onboardingLevel) return board;
-  return getPlayedLevel(puzzle, picked) === board ? picked : board;
-}
-
 function countMoves(count: number) {
   return count === 1 ? "1 move" : `${count} moves`;
 }
@@ -106,25 +92,6 @@ export function getSolutionsLevel(
 ): Level {
   if (asked && levels.includes(asked)) return asked;
   return levels.findLast((level) => level === solved) ?? levels.at(-1)!;
-}
-
-/**
- * The solutions tabs, lowest first: one per board on offer, at the board's
- * level, naming every level that plays it; "All" when there is one board.
- */
-export function getSolutionsTabs(
-  puzzle: Pick<Puzzle, "minMoves" | "mediumStart" | "easyStart">,
-): { level: Level; label: string }[] {
-  return getOfferedLevels(puzzle).map((board) => {
-    const playing = LEVELS.filter(
-      (level) => getPlayedLevel(puzzle, level) === board,
-    );
-    const label =
-      playing.length === LEVELS.length
-        ? "All"
-        : playing.map((level) => LEVEL_NAMES[level]).join(" + ");
-    return { level: board, label };
-  });
 }
 
 /** Whether a level is above another. */

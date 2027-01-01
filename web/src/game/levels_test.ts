@@ -8,12 +8,10 @@ import {
   getMovesBand,
   getMovesLabel,
   getOfferedLevels,
-  getNamedLevel,
   getMovesLeft,
   getPlayedLevel,
   getRememberedLevel,
   getSolutionsLevel,
-  getSolutionsTabs,
   getSolveLevel,
   getStartLength,
   getStarts,
@@ -341,46 +339,6 @@ test("getOfferedLevels() leaves out a lower level without a start", () => {
   assertEquals(result, ["hard"]);
 });
 
-test("getNamedLevel() names the level picked where it plays the board", () => {
-  const result = getNamedLevel({ minMoves: 8 }, "medium", "hard");
-
-  assertEquals(result, "hard");
-});
-
-test("getNamedLevel() names the board's level where the pick plays another", () => {
-  const result = getNamedLevel(
-    {
-      minMoves: 9,
-      easyStart: [
-        [
-          { x: 0, y: 0 },
-          { x: 7, y: 0 },
-        ],
-      ],
-    },
-    "easy",
-    "hard",
-  );
-
-  assertEquals(result, "easy");
-});
-
-test("getNamedLevel() names the board's level with nothing picked", () => {
-  const result = getNamedLevel({ minMoves: 8 }, null);
-
-  assertEquals(result, "medium");
-});
-
-test("getNamedLevel() keeps an onboarding board's own level", () => {
-  const result = getNamedLevel(
-    { minMoves: 5, onboardingLevel: 2 },
-    null,
-    "hard",
-  );
-
-  assertEquals(result, "easy");
-});
-
 test("getMovesLabel() names the level and the moves played", () => {
   const result = getMovesLabel({ level: "medium", moves: 3, best: 9 });
 
@@ -451,70 +409,6 @@ test("medium is above easy", () => {
   const result = isAboveLevel("medium", "easy");
 
   assertEquals(result, true);
-});
-
-test("getSolutionsTabs() gives a tab per level when all three boards differ", () => {
-  const result = getSolutionsTabs({
-    minMoves: 9,
-    mediumStart: [
-      [
-        { x: 0, y: 0 },
-        { x: 7, y: 0 },
-      ],
-    ],
-    easyStart: [
-      [
-        { x: 0, y: 0 },
-        { x: 7, y: 0 },
-      ],
-    ],
-  });
-
-  assertEquals(result, [
-    { level: "easy", label: "Easy" },
-    { level: "medium", label: "Medium" },
-    { level: "hard", label: "Hard" },
-  ]);
-});
-
-test("getSolutionsTabs() joins hard to the medium board", () => {
-  const result = getSolutionsTabs({
-    minMoves: 8,
-    easyStart: [
-      [
-        { x: 0, y: 0 },
-        { x: 7, y: 0 },
-      ],
-    ],
-  });
-
-  assertEquals(result, [
-    { level: "easy", label: "Easy" },
-    { level: "medium", label: "Medium + Hard" },
-  ]);
-});
-
-test("getSolutionsTabs() calls a puzzle's one board All", () => {
-  const result = getSolutionsTabs({ minMoves: 4 });
-
-  assertEquals(result, [{ level: "easy", label: "All" }]);
-});
-
-test("getSolutionsTabs() joins a level with no start to the board it plays", () => {
-  const result = getSolutionsTabs({
-    minMoves: 9,
-    easyStart: [
-      [
-        { x: 0, y: 0 },
-        { x: 7, y: 0 },
-      ],
-    ],
-  });
-
-  assertEquals(result, [
-    { level: "easy", label: "Easy" },
-    { level: "hard", label: "Medium + Hard" },
-  ]);
 });
 
 test("getRememberedLevel() keeps hard on a pick of a medium puzzle's top", () => {
