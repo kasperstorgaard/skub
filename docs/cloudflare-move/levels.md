@@ -97,9 +97,9 @@ picker shows, where it is opened from and which levels it offers.
   Picking a level needs a connection
   ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)).
 - **A small dialog, styled like the rating dialog:** a title, one row of
-  segments (Easy, Medium, Hard, in the rating's teal, violet and orange) and
-  Play. The segments are radios in one form, so it works without JS. All three
-  levels are offered, the names alone.
+  segments (Easy, Medium, Hard; the picked one in the rating's violet) and Play.
+  The segments are radios in one form, so it works without JS. All three levels
+  are offered, the names alone.
 - **No explainer.** The picker says nothing about what a level is or which
   levels share a board.
 - **Minimal UI:** the toolbar's Flash switch goes with Flash (item 12) and
