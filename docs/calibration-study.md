@@ -319,6 +319,12 @@ First optimal solution of the named boards:
 Misfits: kim, a low anchor, scores 7; malene, a top board, takes the short-hop
 penalty; carsten ("great") gets 5.5.
 
+Three boards Kasper named after the list was built (2027-01-01): alfred, top
+tier, 7.5 (`bounce-off-puck`, `portal`, `two-bouncers`, `large-area`); luca, top
+tier, 4 (`portal`, `short-hops`, `few-bouncers`); janni, ok, 5.5 (`portal`,
+`short-hops`, `two-bouncers`, `large-area`). Luca is the second top board the
+short-hop rule penalises.
+
 ### Moves that matter at each step (Kasper, 2026-12-30)
 
 Kasper's definition: stand at step k of a solution. Count the distinct moves
@@ -346,17 +352,22 @@ Within +1, per step from the start position, first optimal solution:
 | erik     | low anchor           | 1 3 3 2 1 1 1                |
 | kim      | low anchor           | 4 3 1 2 1 1 1 1              |
 | malene   | top anchor           | 15 11 5 2 1 3 1 1 1          |
+| alfred   | top tier             | 2 1 1 1 1 1 1 1              |
+| luca     | top tier             | 10 9 6 4 3 1 1 1             |
+| janni    | ok                   | 8 8 4 2 1 1 1                |
 
 Kasper on the picture: open early, then narrow-ish is good. Great is when it
 still gives a couple of "flair" ways to solve it, like carsten. What counts as
 another way comes back to the canonical key, which is slightly flawed (step 4).
 
-On these, the easy or repeated boards stay wide for four or five steps, the low
-anchors are narrow from the first move, and the good ones open wide or
-moderately and close to one line within two or three steps. **Malene breaks
-it:** a top board, as wide as dagmar and birgit. Width alone doesn't tell many
-ways from many versions of one way; that needs the grouping. Boards chosen by
-name; not a result.
+On the first nine, the easy or repeated boards stay wide for four or five steps,
+the low anchors are narrow from the first move, and the good ones open wide or
+moderately and close to one line within two or three steps. **The boards named
+after that reading break it both ways.** Alfred, top tier, is narrower than the
+low anchors: one line from the second move. Luca and malene, top tier, are as
+wide as dagmar and birgit. Janni, ok, looks like luca. Width alone is not a
+quality signal: it doesn't tell many ways from many versions of one way, and it
+doesn't tell a narrow line that is hard to find from a forced one.
 
 - One order per set of moves is searched, so a first move that only appears in
   another order of the same moves can be missed. Not measured.
