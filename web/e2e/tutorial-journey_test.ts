@@ -22,7 +22,15 @@ test("a new player solves the tutorial and is ready", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("a new player watches the replay instead of solving", async ({ page }) => {
+test("a new player watches the replay instead of solving", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  // The banner would cover Show me
+  await context.addCookies([
+    { name: "tracking_id", value: "declined", url: baseURL! },
+  ]);
   const tutorial = new TutorialPage(page);
   await tutorial.gotoSolving();
 

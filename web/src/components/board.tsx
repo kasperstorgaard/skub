@@ -73,6 +73,8 @@ type BoardProps = {
   solved: boolean;
   /** A piece circles between portals: no moves until it is undone. */
   locked?: boolean;
+  /** The piece types that move in place, showing a new player they can be picked. */
+  wiggle?: Record<Piece["type"], boolean>;
   /** With JS the links play in place: it gets each link's href instead of a navigation. */
   onNavigate?: (href: string) => void;
   /** The editor's board: every space is a link that selects it, and no move guides show. */
@@ -186,6 +188,7 @@ type BoardPiecesProps = Pick<
   | "href"
   | "solved"
   | "locked"
+  | "wiggle"
   | "onNavigate"
 > & { state: GameState };
 
@@ -202,6 +205,7 @@ function BoardPieces({
   href,
   solved,
   locked,
+  wiggle,
   onNavigate,
   state,
 }: BoardPiecesProps) {
@@ -216,6 +220,7 @@ function BoardPieces({
           href={getActiveHref(piece, { ...state, href })}
           isActive={!!active && isPositionSame(piece, active)}
           isReadonly={solved || locked}
+          isWiggling={!solved && !locked && !replay && wiggle?.[piece.type]}
           replay={replay && "piece"}
           from={opening?.find(({ id }) => id === piece.id)}
           onNavigate={onNavigate}
@@ -224,9 +229,7 @@ function BoardPieces({
 
       {opening && <BoardSwallowed opening={opening} pieces={pieces} />}
       {replay && <BoardReplay replay={replay} moves={moves} />}
-
       {warp && <style>{buildPortalKeyframes(warp)}</style>}
-
       {loop && <style>{buildPortalLoopKeyframes(loop)}</style>}
 
       {fall && (
@@ -649,6 +652,7 @@ type BoardPieceProps = Piece & {
   href: string;
   isActive?: boolean;
   isReadonly?: boolean;
+  isWiggling?: boolean;
   onNavigate?: (href: string) => void;
 };
 
@@ -697,7 +701,8 @@ function getPieceAnimations({
 function BoardPieceShape({
   type,
   animation,
-}: Pick<Piece, "type"> & { animation?: string }) {
+  isWiggling,
+}: Pick<Piece, "type"> & { animation?: string; isWiggling?: boolean }) {
   return (
     <div
       style={{ animation }}
@@ -705,9 +710,22 @@ function BoardPieceShape({
         "w-full h-full",
         type === "puck" && "board-puck bg-ui-2 rounded-round",
         type === "blocker" && "board-blocker bg-ui-3 rounded-1",
+        isWiggling && type === "puck" && "pulse-puck",
+        isWiggling && type === "blocker" && "jiggle",
       )}
     />
   );
+}
+
+/** Where a piece sits, and where it shows until a replay plays. */
+function getPieceStyle({ x, y, from }: BoardPieceProps, animation?: string) {
+  return {
+    "--x": x,
+    "--y": y,
+    "--pad": "min(20%,var(--size-2))",
+    animation,
+    ...(from && { "--from-x": from.x, "--from-y": from.y }),
+  };
 }
 
 function BoardPiece(props: BoardPieceProps) {
@@ -729,13 +747,7 @@ function BoardPiece(props: BoardPieceProps) {
         if (!isReadonly) onNavigate?.(href);
       }}
       data-replay={props.replay ? "" : undefined}
-      style={{
-        "--x": x,
-        "--y": y,
-        "--pad": "min(20%,var(--size-2))",
-        animation: animation.piece,
-        ...(from && { "--from-x": from.x, "--from-y": from.y }),
-      }}
+      style={getPieceStyle(props, animation.piece)}
       className={clsx(
         // position all pieces in the same grid spot, then translate them to their x/y position
         "col-start-1 row-start-1 w-full h-full p-(--pad)",
@@ -753,7 +765,11 @@ function BoardPiece(props: BoardPieceProps) {
       aria-label={`${type} at ${x},${y}`}
       aria-current={isActive ? true : undefined}
     >
-      <BoardPieceShape type={type} animation={animation.shape} />
+      <BoardPieceShape
+        type={type}
+        animation={animation.shape}
+        isWiggling={props.isWiggling}
+      />
     </a>
   );
 }

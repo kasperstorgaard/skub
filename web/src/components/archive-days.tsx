@@ -43,8 +43,9 @@ export function ArchiveDays({ days, score, current, drawn }: ArchiveDaysProps) {
             )}
           >
             {/* Off-screen cards skip rendering. Their height is kept under a
-                real card's, so the drawn cards in view set the row's height */}
-            <div className="[content-visibility:auto] [contain-intrinsic-size:auto_var(--col)_auto_var(--col)]">
+                real card's, so the drawn cards in view set the row's height.
+                It clips at its edge: the padding keeps the name's descenders */}
+            <div className="pb-1 [content-visibility:auto] [contain-intrinsic-size:auto_var(--col)_auto_var(--col)]">
               <ArchiveCard
                 puzzle={puzzle}
                 score={score[puzzle.slug]}
