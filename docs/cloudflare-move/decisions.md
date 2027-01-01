@@ -1908,3 +1908,13 @@ design in [design.md](design.md).
 - **Why:** a path can have a Pathfinder in each region, and the list is where
   they sit side by side. Kasper chose words over an icon, and short ones: the
   full names are too long.
+
+## 100. The wiggle hint is still under reduced motion
+
+- **Date:** 2027-01-01
+- **Decision:** the new-player wiggle follows the app-wide reduced-motion rule,
+  so it doesn't play for a player who asks for less motion. Deno plays it
+  regardless.
+- **Alternatives:** exempt the two animations from the rule, as Deno behaves.
+- **Why:** it loops until a piece is picked, which is the motion the setting
+  asks to be spared.

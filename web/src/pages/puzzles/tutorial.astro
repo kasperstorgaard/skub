@@ -84,6 +84,7 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
       href={url.href}
       puzzle={{ board: puzzle.board, minMoves: puzzle.minMoves }}
       hasSolved={false}
+      isNew
       hintUsed={hintUsed}
       hasHintLimit={!isDev}
       readonly={!solving}

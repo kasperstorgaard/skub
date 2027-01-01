@@ -196,6 +196,7 @@ function Play({
         href={url.href}
         puzzle={puzzle}
         keepsSolves
+        isNew={!tutorialDone}
         pickedLevel={pickedLevel}
         {...getBoardResult(slug, progress, play)}
         hintUsed={hasHintLimit && hintUsed}
