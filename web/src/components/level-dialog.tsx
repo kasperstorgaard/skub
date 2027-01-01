@@ -31,23 +31,15 @@ const { group, radio, segment, tones } = SEGMENT_STYLES;
 
 const TONES = { easy: tones.easy, medium: tones.right, hard: tones.hard };
 
-type SegmentProps = {
-  puzzle: Props["puzzle"];
-  level: Level;
-  isChecked: boolean;
+// Written out in full, so Tailwind finds them.
+const SHOWN = {
+  easy: "group-has-[[value=easy]:checked]:visible",
+  medium: "group-has-[[value=medium]:checked]:visible",
+  hard: "group-has-[[value=hard]:checked]:visible",
 };
 
-/** One level's radio, with the moves to expect and the most stars here. */
-function Segment({ puzzle, level, isChecked }: SegmentProps) {
-  // Onboarding boards don't change with the pick, so it only describes the level.
-  const board = puzzle.onboardingLevel ? level : getPlayedLevel(puzzle, level);
-  const stars = puzzle.onboardingLevel ? 0 : getStarCeiling(puzzle, board);
-  const { min, max } = getMovesBand(board);
-  const spokenMoves = max ? `${min} to ${max}` : `${min} or more`;
-  const spokenStars = stars === 1 ? "1 star" : `${stars} stars`;
-  const ceiling = stars > 0 ? `, up to ${spokenStars}` : "";
-  const name = `${LEVEL_NAMES[level]}, ${spokenMoves} moves${ceiling}`;
-
+/** One level's radio. */
+function Segment({ level, isChecked }: { level: Level; isChecked: boolean }) {
   return (
     <label className={clsx(segment, TONES[level])}>
       <input
@@ -55,25 +47,44 @@ function Segment({ puzzle, level, isChecked }: SegmentProps) {
         name="level"
         value={level}
         defaultChecked={isChecked}
-        aria-label={name}
+        aria-describedby={`level-facts-${level}`}
         className={radio}
       />
-      <span className="flex flex-col items-center">
-        {LEVEL_NAMES[level]}
-        <span aria-hidden="true" className="text-1 text-text-2">
-          {max ? `${min}–${max}` : `${min}+`} moves
-        </span>
-        {stars > 0 && (
-          // Picked, the knock-out ring would show on the segment's tint.
-          <span
-            aria-hidden="true"
-            className="flex [--star-knockout:var(--color-surface-2)] [label:has(:checked)_&]:[--star-knockout:transparent]"
-          >
-            <Stars score={{ stars, pioneer: false }} className="text-ui-1" />
-          </span>
-        )}
-      </span>
+      {LEVEL_NAMES[level]}
     </label>
+  );
+}
+
+/** The moves to expect and the most stars here, shown while its level is picked. */
+function Facts({ puzzle, level }: { puzzle: Props["puzzle"]; level: Level }) {
+  // Onboarding boards don't change with the pick, so it only describes the level.
+  const board = puzzle.onboardingLevel ? level : getPlayedLevel(puzzle, level);
+  const stars = puzzle.onboardingLevel ? 0 : getStarCeiling(puzzle, board);
+  const { min, max } = getMovesBand(board);
+  const spokenMoves = max ? `${min} to ${max}` : `${min} or more`;
+  const spokenStars = stars === 1 ? "1 star" : `${stars} stars`;
+  const ceiling = stars > 0 ? `, up to ${spokenStars}` : "";
+
+  return (
+    // Stacked in one cell, so the dialog keeps its size whichever shows.
+    <p
+      className={clsx(
+        "invisible col-start-1 row-start-1 flex items-center gap-1 text-1 text-text-2",
+        SHOWN[level],
+      )}
+    >
+      <span aria-hidden="true">
+        {max ? `${min}–${max}` : `${min}+`} moves{stars > 0 && ", up to"}
+      </span>
+      {stars > 0 && (
+        <span aria-hidden="true" className="flex">
+          <Stars score={{ stars, pioneer: false }} className="text-ui-1" />
+        </span>
+      )}
+      <span id={`level-facts-${level}`} className="sr-only">
+        {spokenMoves} moves{ceiling}
+      </span>
+    </p>
   );
 }
 
@@ -89,19 +100,20 @@ export function LevelDialog(props: Props) {
         method="post"
         action={`/puzzles/${slug}`}
         data-offline-ok="level"
-        className="flex flex-col gap-fl-2"
+        className="group flex flex-col gap-fl-2"
       >
         <fieldset className={group}>
           <legend className="sr-only">Level</legend>
           {LEVELS.map((level) => (
-            <Segment
-              key={level}
-              puzzle={puzzle}
-              level={level}
-              isChecked={level === selected}
-            />
+            <Segment key={level} level={level} isChecked={level === selected} />
           ))}
         </fieldset>
+
+        <div className="grid">
+          {LEVELS.map((level) => (
+            <Facts key={level} puzzle={puzzle} level={level} />
+          ))}
+        </div>
 
         <DialogActions
           dismiss={

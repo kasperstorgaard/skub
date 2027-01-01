@@ -1912,15 +1912,15 @@ design in [design.md](design.md).
 ## 101. The picker says what each level asks
 
 - **Date:** 2027-01-01
-- **Decision:** under each level's name the picker shows the moves to expect
-  (5–6, 7–8, 9+) and the most stars a solve at that level can earn on the
-  puzzle. A level that plays another level's board shows that board's facts, so
-  on a puzzle capped at medium, Medium and Hard read the same (open: Kasper to
-  confirm this case). The tutorial and the onboarding puzzles show the moves
-  alone: the pick doesn't change their board. Amends
+- **Decision:** below the level selector, one line for the picked level shows
+  the moves to expect (5–6, 7–8, 9+) and the most stars a solve at that level
+  can earn on the puzzle. A level that plays another level's board shows that
+  board's facts, so on a puzzle capped at medium, Medium and Hard read the same
+  (open: Kasper to confirm this case). The tutorial and the onboarding puzzles
+  show the moves alone: the pick doesn't change their board. Amends
   [86](#86-a-board-shows-your-best-at-its-own-level), where the picker showed
   the levels alone and said nothing about the ones that share a board.
 - **Alternatives:** the level's own moves on every puzzle, which is false on a
-  capped one; nothing under a level that shares a board.
+  capped one; no line for a level that shares a board.
 - **Why:** Kasper: "can we add a mini level picker explainer? like how many
   moves to expect, max stars?"
