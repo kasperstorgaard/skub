@@ -3,7 +3,11 @@ import "temporal-polyfill/global";
 import { handle } from "@astrojs/cloudflare/handler";
 
 import { warmNextDaily } from "@/db/warm-next-daily.ts";
-import { getPosthogHeaders, getPosthogTarget } from "@/server/posthog-proxy.ts";
+import {
+  getPosthogHeaders,
+  getPosthogResponseHeaders,
+  getPosthogTarget,
+} from "@/server/posthog-proxy.ts";
 
 export {
   AuthDO,
@@ -15,15 +19,21 @@ export {
 } from "@/db/objects.ts";
 
 export default {
-  fetch: (request, env, ctx) => {
+  fetch: async (request, env, ctx) => {
     // Before Astro: analytics must not run the player middleware
-    const target = getPosthogTarget(new URL(request.url));
+    const target = getPosthogTarget(new URL(request.url), env.POSTHOG_API_KEY);
     if (target === undefined) return handle(request, env, ctx);
-    return fetch(target, {
+    if (target === null) return new Response(null, { status: 404 });
+    const response = await fetch(target, {
       method: request.method,
       headers: getPosthogHeaders(request.headers),
       body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
-      redirect: request.redirect,
+      redirect: "manual",
+    });
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: getPosthogResponseHeaders(response.headers),
     });
   },
   scheduled: (_controller, _env, ctx) => {
