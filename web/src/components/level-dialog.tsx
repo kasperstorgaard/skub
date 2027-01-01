@@ -75,13 +75,13 @@ function Facts({ puzzle, level }: { puzzle: Props["puzzle"]; level: Level }) {
   return (
     <p className={clsx("hidden text-1 text-text-2", SHOWN[level])}>
       <span aria-hidden="true">
-        {max ? `${min}–${max}` : `${min}+`} moves, up to{" "}
+        {max ? `${min}–${max}` : `${min}+`} move goal, up to{" "}
         <span className="inline-flex align-middle">
           <Stars score={{ stars, pioneer: false }} className="text-ui-1" />
         </span>
       </span>
       <span id={`level-facts-${level}`} className="sr-only">
-        {spokenMoves} moves, up to {spokenStars}
+        Goal: {spokenMoves} moves, up to {spokenStars}
       </span>
     </p>
   );
