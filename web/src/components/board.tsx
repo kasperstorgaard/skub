@@ -64,6 +64,8 @@ type BoardProps = {
   onFallDone?: () => void;
   /** The moves play out from the start, one a second, ending on the board shown. */
   replay?: { stops: KeyframeStop[]; dropped: TrackedPiece[] };
+  /** The pieces where a replay begins: with JS they show there until it plays. */
+  opening?: TrackedPiece[];
   /** The board was just solved: its tiles ripple out from the destination. */
   ripple?: boolean;
   /** The page's URL: every link is this with the next state in its query. */
@@ -179,6 +181,7 @@ type BoardPiecesProps = Pick<
   | "loop"
   | "fall"
   | "replay"
+  | "opening"
   | "onFallDone"
   | "moves"
   | "active"
@@ -195,6 +198,7 @@ function BoardPieces({
   loop,
   fall,
   replay,
+  opening,
   onFallDone,
   moves,
   active,
@@ -218,14 +222,14 @@ function BoardPieces({
           isReadonly={solved || locked}
           isWiggling={!solved && !locked && !replay && wiggle?.[piece.type]}
           replay={replay && "piece"}
+          from={opening?.find(({ id }) => id === piece.id)}
           onNavigate={onNavigate}
         />
       ))}
 
+      {opening && <BoardSwallowed opening={opening} pieces={pieces} />}
       {replay && <BoardReplay replay={replay} moves={moves} />}
-
       {warp && <style>{buildPortalKeyframes(warp)}</style>}
-
       {loop && <style>{buildPortalLoopKeyframes(loop)}</style>}
 
       {fall && (
@@ -237,6 +241,21 @@ function BoardPieces({
       )}
     </>
   );
+}
+
+/** Until the replay plays, the pieces it will swallow: without JS they stay gone. */
+function BoardSwallowed({
+  opening,
+  pieces,
+}: {
+  opening: TrackedPiece[];
+  pieces: TrackedPiece[];
+}) {
+  return opening
+    .filter((start) => !pieces.some(({ id }) => id === start.id))
+    .map((piece) => (
+      <BoardPiece key={piece.id} {...piece} href="#" isReadonly needsJs />
+    ));
 }
 
 /** A swallowed piece is gone from the board shown: it falls at its move. */
@@ -625,6 +644,9 @@ type BoardPieceProps = Piece & {
   id: string;
   /** Plays its move on the replay's keyframes; a dropped piece shrinks into its hole. */
   replay?: "piece" | "dropped";
+  /** With JS the piece shows here, not where it ends up. */
+  from?: Position;
+  needsJs?: boolean;
   warp?: PortalWarp;
   loop?: PortalLoop;
   href: string;
@@ -695,8 +717,20 @@ function BoardPieceShape({
   );
 }
 
+/** Where a piece sits, and where it shows until a replay plays. */
+function getPieceStyle({ x, y, from }: BoardPieceProps, animation?: string) {
+  return {
+    "--x": x,
+    "--y": y,
+    "--pad": "min(20%,var(--size-2))",
+    animation,
+    ...(from && { "--from-x": from.x, "--from-y": from.y }),
+  };
+}
+
 function BoardPiece(props: BoardPieceProps) {
   const { id, x, y, type, href, isReadonly, isActive, onNavigate } = props;
+  const { from, needsJs } = props;
   const animation = getPieceAnimations(props);
 
   return (
@@ -713,15 +747,13 @@ function BoardPiece(props: BoardPieceProps) {
         if (!isReadonly) onNavigate?.(href);
       }}
       data-replay={props.replay ? "" : undefined}
-      style={{
-        "--x": x,
-        "--y": y,
-        "--pad": "min(20%,var(--size-2))",
-        animation: animation.piece,
-      }}
+      style={getPieceStyle(props, animation.piece)}
       className={clsx(
         // position all pieces in the same grid spot, then translate them to their x/y position
-        "grid col-start-1 row-start-1 w-full h-full p-(--pad)",
+        "col-start-1 row-start-1 w-full h-full p-(--pad)",
+        needsJs ? "hidden js:grid" : "grid",
+        // Important, to beat the inline position
+        from && "js:[--x:var(--from-x)]! js:[--y:var(--from-y)]!",
         "translate-x-[calc((var(--space-w)+var(--gap))*var(--x))]",
         "translate-y-[calc((var(--space-w)+var(--gap))*var(--y))]",
         // Keyframed pieces drive --x/--y themselves

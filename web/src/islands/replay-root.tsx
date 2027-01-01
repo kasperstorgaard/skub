@@ -17,6 +17,7 @@ type ReplayRootProps = {
 /**
  * The one island on a replay page: the solved board, which plays its moves
  * once hydrated. Server-rendered animation would restart as Preact takes over.
+ * Until then, with JS, its pieces show where the replay begins.
  */
 export function ReplayRoot({ href, puzzle }: ReplayRootProps) {
   const play = derivePlayState(new URL(href), puzzle);
@@ -34,6 +35,7 @@ export function ReplayRoot({ href, puzzle }: ReplayRootProps) {
         moves={play.moves}
         pieces={trackPieces(puzzle.board, play.moves)}
         replay={isHydrated ? getReplay(puzzle.board, play.moves) : undefined}
+        opening={isHydrated ? undefined : trackPieces(puzzle.board, [])}
         href={href}
         solved={play.solved}
         locked
