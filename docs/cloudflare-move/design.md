@@ -839,12 +839,14 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
 - Product analytics is server-side `posthog-node`, flushed with `ctx.waitUntil`,
   pageviews included (sent by the middleware for each page render); the browser
   client loads only for visitors who accepted, for replays, exceptions and web
-  vitals (no autocapture, no feature flags); the `/ph` proxy stays. Every server
-  event carries country, continent and timezone from Cloudflare's `request.cf`
-  as PostHog's `$geoip_*` properties (nothing finer, no IP); absent `cf`, absent
-  properties. For accepted visitors a server event also carries the replay's
-  `$session_id`, read from PostHog's own cookie in the request and used only
-  while that session is live (active within 30 minutes, started within 24
+  vitals (no autocapture, no feature flags); the `/ph` proxy stays, serving only
+  the paths the client asks for, with our project's loader only, and as inert to
+  our origin as a response can be (no cookies, redirects or sniffing). Every
+  server event carries country, continent and timezone from Cloudflare's
+  `request.cf` as PostHog's `$geoip_*` properties (nothing finer, no IP); absent
+  `cf`, absent properties. For accepted visitors a server event also carries the
+  replay's `$session_id`, read from PostHog's own cookie in the request and used
+  only while that session is live (active within 30 minutes, started within 24
   hours); nothing else is taken from the cookie, and the id stays the app's
   tracking id.
 - Outbox health: a counter of stopped rows per object, plus projection lag.
