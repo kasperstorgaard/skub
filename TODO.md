@@ -146,6 +146,10 @@ PR finishes only part of an item, trim the item to what is left.
   Routing, since DNS is there), so it needs that before the switch (rollout.md,
   switch runbook).
 
+- **The launch letter's code is gone.** Once the letter is over (after
+  2027-01-07) nobody can see it, so its component, dismissal endpoint and
+  cookie, state check and e2e test go.
+
 - **The cards show the level played.** A solved puzzle's card (archive,
   calendar, home) doesn't name the level its stars are from. Not now
   (2026-12-25): no design worked, so they name no level.

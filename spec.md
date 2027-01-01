@@ -10,8 +10,11 @@ about, and have nowhere to report what the feedback dialog can't carry.
 Home shows returning players (those with the Deno app's `user_id` cookie) a
 short signed letter from me about what changed, with my email address. It looks
 like the cookie banner, scrolls inside on a short screen, and waits until that
-one is answered. Closing it is a form post that sets a cookie, so it works
-without JS.
+one is answered. Closing it is a form post that sets a cookie for 7 days, so it
+works without JS.
+
+The letter ends on its own: it shows through 7 January 2027 (UTC) and never
+after.
 
 ## Non-goals
 

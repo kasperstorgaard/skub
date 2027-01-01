@@ -9,6 +9,7 @@ import {
   seedUser,
   uniqueName,
 } from "../../../e2e/helpers.ts";
+import { LAUNCH_LETTER_LAST_DAY } from "../../game/home-state.ts";
 import { HomePage } from "./home-page.ts";
 
 test("the daily puzzle link goes to a puzzle", async ({ page }) => {
@@ -139,6 +140,10 @@ test("a returning player closes the launch banner and it stays away", async ({
   page,
   context,
 }) => {
+  test.skip(
+    new Date().toISOString().slice(0, 10) > LAUNCH_LETTER_LAST_DAY,
+    "The launch letter is over",
+  );
   const user = await seedUser({ name: uniqueName("e2elau") });
   await addUserCookie(context, user.id, { launchBanner: true });
 

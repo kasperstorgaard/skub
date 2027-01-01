@@ -4,7 +4,7 @@ import { getReturnTo } from "@/lib/return-to.ts";
 import { setLaunchDismissedCookie } from "@/server/cookies.ts";
 import { readEnv } from "@/server/read-env.ts";
 
-/** Closes the launch banner for good and sends the visitor back. */
+/** Closes the launch banner and sends the visitor back. */
 export const POST: APIRoute = ({ request }) => {
   const { origin } = new URL(request.url);
   const out = new Headers({
