@@ -346,6 +346,13 @@ The only step after step 0 that touches production. See
 - The launch banner and the address it names (TODO.md, UI).
 - The `skub.app/switch-check` route, which Kasper adds in the Cloudflare
   dashboard, to try the login cookies on the real domain.
+- Two dev-only rows in
+  [parity.md](parity.md#dev-only-behaviour-in-player-routes) still say "not
+  ported yet": the preview's dev panel and error details in dev. The
+  [criterion](#the-switch-criterion) wants each ported or marked not kept.
+- `/puzzles` answered in 170 to 450 ms warm from the EU on `next.skub.app`
+  (2027-01-01), over the 150 ms budget. Home, a puzzle and the high score were
+  under it.
 
 ### 8. Cleanup
 
@@ -417,10 +424,11 @@ Every player who has solved a puzzle or logged in moves, with their name, theme,
 draft, solutions, scores, ratings, feedback and login. A player who has done
 neither is not moved
 ([decision 100](decisions.md#100-players-with-no-solve-and-no-login-are-not-moved)):
-they keep their identity, without a name, theme or puzzle draft set on the old
-app. Every solution, player and star in the last backup is in the new app at the
-switch, except solves of removed puzzles and a player's repeat of a path they
-already have. The ~1M bot `user` records stay behind.
+they keep their identity, without a name, theme, puzzle draft or finished
+tutorial from the old app. Feedback they sent still moves. Every solution,
+player and star in the last backup is in the new app at the switch, except Flash
+solves, solves of removed puzzles and a player's repeat of a path they already
+have. The ~1M bot `user` records stay behind.
 
 ## The switch criterion
 
@@ -463,10 +471,11 @@ on an iPhone, as no test runs it in Safari:
   load ahead).
 
 1. **Rehearsal on `next.skub.app`**, before the read-only window:
-   - Attach `next.skub.app` to the `skub` Worker as a custom domain.
-   - Add it as an allowed callback in Auth0.
+   - Attach `next.skub.app` to the `skub` Worker as a custom domain (done
+     2027-01-01).
+   - Add it as an allowed callback in Auth0 (done 2027-01-01).
    - Add a line for it to PostHog's internal and test-account filter, which
-     covers only previews and `skub.skub.workers.dev`.
+     covered only previews and `skub.skub.workers.dev` (done 2027-01-01).
    - Check what the switch itself does and what only works on the zone, which
      `workers.dev` ignores: the certificate and routing, logging in, the Early
      Hints 103 and the other zone settings, and the perf budgets.
@@ -476,8 +485,9 @@ on an iPhone, as no test runs it in Safari:
    on its own cookies, so players' `skub.app` cookies (identity, session,
    progress) are never sent to `next.skub.app`. The import's `--check` and
    `skub.app/switch-check` cover that.
-2. **Read-only window.** Turn on read-only mode on the Deno app. Players can
-   still read, play and log in; other writes are refused.
+2. **Read-only window.** Turn on read-only mode on the Deno app: set
+   `READ_ONLY=true` in the Deno Deploy console. Only `true` turns it on. Players
+   can still read, play and log in; other writes are refused.
 3. **Final backup** of Deno KV, with `deno/scripts/backup-kv.ts`.
 4. **Final import** on top of what is there: it adds what is new, and the Deno
    app's names, logins and firsts win.

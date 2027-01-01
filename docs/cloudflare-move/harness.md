@@ -392,14 +392,16 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 ## Read-only mode on the Deno app
 
 - **What:** a switch on the Deno app that refuses writes while pages still
-  serve. This doesn't exist today and needs building.
+  serve.
 - **Why:** the switch runbook starts with a read-only window, so the final
   backup holds every write.
 - **When:** before step 7, as a PR on the Deno app.
 - **Done when:** with it on, no KV write happens except logging in, and players
   see plainly that saving is paused. Logins made meanwhile come along with the
   extra imports around DNS.
-- **Open:** how it's turned on, and what each write route shows.
+- **Status:** landed (`deno/middleware/read-only.ts`). `READ_ONLY=true` in the
+  Deno Deploy console turns it on; no other value does. A refused write answers
+  503: JSON for a fetch, the error page for a form post.
 
 ## Dev-only authoring integration
 

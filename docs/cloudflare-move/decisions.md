@@ -1918,9 +1918,10 @@ design in [design.md](design.md).
   who has solved a puzzle or logged in. A player who has done neither is not
   moved. Their `user_id` cookie is still honoured
   ([61](#61-legacy-cookies-keep-every-player-at-the-switch)), so they keep their
-  identity, and start on the new app without a name, theme or puzzle draft set
-  on the old one. Revises "anonymous players with only a profile included"
-  in 61.
+  identity, and start on the new app without a name, theme, puzzle draft or
+  finished tutorial from the old one, so the tutorial card shows again. Feedback
+  they sent is in the backup and still moves. Revises "anonymous players with
+  only a profile included" in 61.
 - **Alternatives:** reading the `user` records once before the switch, to move
   them too.
 - **Why:** Kasper: "don't port players with no solves and no logins". They are
