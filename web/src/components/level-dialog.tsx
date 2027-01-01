@@ -7,8 +7,7 @@ import { SEGMENT_STYLES } from "@/components/segment-styles.ts";
 import { Stars } from "@/components/stars.tsx";
 import {
   getMovesBand,
-  getNoLevelText,
-  getPlayedLevel,
+  getOfferedLevels,
   LEVEL_NAMES,
   LEVELS,
   type Level,
@@ -39,8 +38,17 @@ const SHOWN = {
   hard: "group-has-[[value=hard]:checked]:block",
 };
 
+type SegmentProps = {
+  level: Level;
+  isChecked: boolean;
+  isDisabled: boolean;
+  isDescribed: boolean;
+};
+
 /** One level's radio. */
-function Segment({ level, isChecked }: { level: Level; isChecked: boolean }) {
+function Segment(props: SegmentProps) {
+  const { level, isChecked, isDisabled, isDescribed } = props;
+
   return (
     <label className={clsx(segment, TONES[level])}>
       <input
@@ -48,7 +56,8 @@ function Segment({ level, isChecked }: { level: Level; isChecked: boolean }) {
         name="level"
         value={level}
         defaultChecked={isChecked}
-        aria-describedby={`level-facts-${level}`}
+        disabled={isDisabled}
+        aria-describedby={isDescribed ? `level-facts-${level}` : undefined}
         className={radio}
       />
       {LEVEL_NAMES[level]}
@@ -58,41 +67,54 @@ function Segment({ level, isChecked }: { level: Level; isChecked: boolean }) {
 
 /** The moves to expect and the most stars here, shown while its level is picked. */
 function Facts({ puzzle, level }: { puzzle: Props["puzzle"]; level: Level }) {
-  // Onboarding boards don't change with the pick, so it only describes the level.
-  const board = puzzle.onboardingLevel ? level : getPlayedLevel(puzzle, level);
-  const stars = puzzle.onboardingLevel ? 0 : getStarCeiling(puzzle, board);
-  const { min, max } = getMovesBand(board);
-  // A level the puzzle lacks plays its top one, so say that up front.
-  const lead = board === level ? "" : `${getNoLevelText(level, board)}: `;
+  const stars = getStarCeiling(puzzle, level);
+  const { min, max } = getMovesBand(level);
   const spokenMoves = max ? `${min} to ${max}` : `${min} or more`;
   const spokenStars = stars === 1 ? "1 star" : `${stars} stars`;
-  const ceiling = stars > 0 ? `, up to ${spokenStars}` : "";
 
   return (
-    <p className={clsx("hidden text-1 text-balance text-text-2", SHOWN[level])}>
+    <p className={clsx("hidden text-1 text-text-2", SHOWN[level])}>
       <span aria-hidden="true">
-        {lead}
-        {max ? `${min}–${max}` : `${min}+`} moves
-        {stars > 0 && (
-          <>
-            ,{" "}
-            <span className="whitespace-nowrap">
-              up to{" "}
-              <span className="inline-flex align-middle">
-                <Stars
-                  score={{ stars, pioneer: false }}
-                  className="text-ui-1"
-                />
-              </span>
-            </span>
-          </>
-        )}
+        {max ? `${min}–${max}` : `${min}+`} moves, up to{" "}
+        <span className="inline-flex align-middle">
+          <Stars score={{ stars, pioneer: false }} className="text-ui-1" />
+        </span>
       </span>
       <span id={`level-facts-${level}`} className="sr-only">
-        {lead}
-        {spokenMoves} moves{ceiling}
+        {spokenMoves} moves, up to {spokenStars}
       </span>
     </p>
+  );
+}
+
+/** The selector, and under it the picked level's line. */
+function Levels({ puzzle, selected }: Pick<Props, "puzzle" | "selected">) {
+  // The pick doesn't change an onboarding board: all stay open, nothing is said.
+  const isOnboarding = !!puzzle.onboardingLevel;
+  const offered = isOnboarding ? LEVELS : getOfferedLevels(puzzle);
+  // A level the puzzle lacks gives way to its top one.
+  const checked = offered.includes(selected) ? selected : offered.at(-1);
+
+  return (
+    <>
+      <fieldset className={group}>
+        <legend className="sr-only">Level</legend>
+        {LEVELS.map((level) => (
+          <Segment
+            key={level}
+            level={level}
+            isChecked={level === checked}
+            isDisabled={!offered.includes(level)}
+            isDescribed={!isOnboarding && offered.includes(level)}
+          />
+        ))}
+      </fieldset>
+
+      {!isOnboarding &&
+        offered.map((level) => (
+          <Facts key={level} puzzle={puzzle} level={level} />
+        ))}
+    </>
   );
 }
 
@@ -110,19 +132,7 @@ export function LevelDialog(props: Props) {
         data-offline-ok="level"
         className="group flex flex-col gap-fl-2"
       >
-        <fieldset className={group}>
-          <legend className="sr-only">Level</legend>
-          {LEVELS.map((level) => (
-            <Segment key={level} level={level} isChecked={level === selected} />
-          ))}
-        </fieldset>
-
-        {/* Fills the dialog's width without ever widening it. */}
-        <div className="w-0 min-w-full">
-          {LEVELS.map((level) => (
-            <Facts key={level} puzzle={puzzle} level={level} />
-          ))}
-        </div>
+        <Levels puzzle={puzzle} selected={selected} />
 
         <DialogActions
           dismiss={

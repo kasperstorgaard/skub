@@ -1511,8 +1511,10 @@ design in [design.md](design.md).
   already accepted in 71. A "Hard" pick on a medium board is stored and listed
   as medium, with no merged display: Kasper's call that players rarely notice
   the two are equal on a day.
-- **Amended 2027-01-01 by [102](#102-a-board-is-called-by-its-own-level):** the
-  button names the board's own level.
+- **Amended by [101](#101-the-picker-says-what-each-level-asks):** a level the
+  puzzle lacks is greyed and can't be picked.
+- **Amended by [102](#102-a-board-is-called-by-its-own-level):** the button
+  names the board's own level.
 
 ## 77. Offline keeps solves and hints
 
@@ -1721,8 +1723,9 @@ design in [design.md](design.md).
   to look for.
 - **Why:** someone who picked Hard should find their solve under Hard, and no
   list should show twice.
-- **Amended 2027-01-01 by [102](#102-a-board-is-called-by-its-own-level):** a
-  tab is named by its board's own level.
+- **Amended by [102](#102-a-board-is-called-by-its-own-level):** a tab and the
+  button name the board's own level, and the picker greys a level the puzzle
+  lacks ([101](#101-the-picker-says-what-each-level-asks)).
 
 ## 88. Easy is always two moves shorter than medium
 
@@ -1918,37 +1921,34 @@ design in [design.md](design.md).
 - **Date:** 2027-01-01
 - **Decision:** below the level selector, one line for the picked level shows
   the moves to expect (5–6, 7–8, 9+) and the most stars a solve at that level
-  can earn on the puzzle. A level the puzzle lacks says so, and names the
-  puzzle's top level with its facts: "This puzzle has no hard level. Medium is
-  its top: …". The tutorial and the onboarding puzzles show the moves alone: the
-  pick doesn't change their board. Amends
-  [86](#86-a-board-shows-your-best-at-its-own-level), where the picker showed
-  the levels alone and said nothing about the ones that share a board.
+  can earn on the puzzle. A level the puzzle lacks is greyed and can't be
+  picked; where it would be preselected, the puzzle's top level is instead, and
+  picking that one doesn't lower the remembered level. The tutorial and the
+  onboarding puzzles show no line and keep all three: the pick doesn't change
+  their board. Amends [76](#76-the-level-is-a-rolling-preference), where the
+  picker offered all three on every puzzle, and
+  [86](#86-a-board-shows-your-best-at-its-own-level), where it showed the levels
+  alone and said nothing about the ones that share a board.
 - **Alternatives:** the level's own moves on every puzzle, which is false on a
-  capped one; no line for a level that shares a board; the board's facts alone,
-  which reads as the level picked.
+  capped one; all three open, with the line saying the puzzle has no such level.
 - **Why:** Kasper: "can we add a mini level picker explainer? like how many
   moves to expect, max stars?" A solve at a level the puzzle lacks is stored and
-  listed at the board's own level, so the player is told up front, on his idea:
-  "there is no hard puzzle today. max difficulty today is medium".
+  listed at the board's own level, so it isn't offered: "there is no hard puzzle
+  today. max difficulty today is medium", and "we go back to greying out
+  unavailable".
 
 ## 102. A board is called by its own level
 
 - **Date:** 2027-01-01
 - **Decision:** the level button and the solutions tabs name the board's own
-  level. A player whose picked level the puzzle lacks sees an asterisk on the
-  board that stands in for it, "Medium*", explained where it shows: "This puzzle
-  has no hard level. Medium is its top." is the button's hover text and
-  accessible description, and the tab's, with a footnote under the tabs. A lone
-  board's tab takes its level's name. The picker still opens on the picked
-  level, so tapping the button shows the explanation on touch screens. The
-  tutorial, the onboarding puzzles and players with nothing picked see no mark.
+  level, with no mark and no footnote. A Hard player on a puzzle that tops out
+  at medium reads "Medium", and a lone board's tab takes its level's name.
   Amends [76](#76-the-level-is-a-rolling-preference), where the button named the
   chosen level, and [87](#87-solutions-name-the-levels-that-share-a-board),
   where the tabs read "Medium + Hard" and "All".
-- **Alternatives:** one "Medium / Hard" label; a message alone with no mark.
-- **Why:** Kasper: "I still have the 'there is no hard today' issue though. how
-  to explain it properly and not risk confusion on solution page", "or do
-  medium* for players that are playing 'below' their level?", "and set a hover
-  explainer + solutions page explainer", "and that medium* would be on the
-  puzzle page itself too".
+- **Alternatives:** an asterisk on the name, with a hover text and a footnote
+  under the tabs (tried and dropped); a "Medium / Hard" label.
+- **Why:** a solve is stored and listed at the board's own level, so the button
+  and the tab say the same as the list. Kasper asked "how to explain it properly
+  and not risk confusion on solution page", and on the mark: "I think the
+  asterisk dies btw".

@@ -17,6 +17,9 @@ export const SEGMENT_STYLES = {
     "text-2 whitespace-nowrap cursor-pointer",
     "text-text-2 hover:text-text-1 has-checked:text-text-1",
     "has-focus-visible:outline-2 has-focus-visible:outline-brand",
+    // One that can't be picked is only dimmed
+    "has-disabled:opacity-40 has-disabled:cursor-not-allowed",
+    "has-disabled:hover:text-text-2",
   ),
   // Liked reads teal, not for me a shrugging amber rather than a red "bad";
   // difficulty runs teal, violet, orange. Full class names, so Tailwind finds them.

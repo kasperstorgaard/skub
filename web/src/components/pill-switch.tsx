@@ -3,7 +3,7 @@ import { clsx } from "clsx/lite";
 type PillSwitchProps = {
   /** What the switch picks, for screen readers */
   label: string;
-  items: { label: string; href: string; isActive: boolean; title?: string }[];
+  items: { label: string; href: string; isActive: boolean }[];
   className?: string;
 };
 
@@ -21,7 +21,6 @@ export function PillSwitch({ label, items, className }: PillSwitchProps) {
         <a
           key={item.href}
           href={item.href}
-          title={item.title}
           aria-current={item.isActive ? "page" : undefined}
           // Active: a raised segment, not a button
           className={clsx(

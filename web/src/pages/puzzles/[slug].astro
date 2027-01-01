@@ -18,7 +18,7 @@ import { parseLevelPick } from "@/game/actions/level.ts";
 import { getSavedHref, getSolveErrorHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
 import { pickCelebrationAction } from "@/game/celebration.ts";
 import { getTodaysPuzzleNumber, isTodaysPuzzle } from "@/game/date.ts";
-import { getPickerLevel, getPlayedLevel, getStartLength } from "@/game/levels.ts";
+import { getPlayedLevel, getRememberedLevel, getStartLength } from "@/game/levels.ts";
 import { getOldLinkHref } from "@/game/old-link.ts";
 import { getBoardResult, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getBoardUrl, getPuzzleState, getRememberedHref } from "@/game/puzzle-state.ts";
@@ -47,14 +47,15 @@ const { id, profile, progress } = Astro.locals.player;
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
 
-  // The picker's Play: the pick is remembered, and its level goes in the URL.
+  // The picker's Play: its level goes in the URL, and the level is remembered.
   if (form.has("level")) {
     const level = parseLevelPick(form);
     // A level the puzzle lacks is the board it equals.
     const headers = new Headers({ location: `/puzzles/${slug}${levelQuery(getPlayedLevel(puzzle, level))}` });
-    await playerStore(id).patchProfile({ level });
+    const remembered = getRememberedLevel(puzzle, level, profile.level);
+    await playerStore(id).patchProfile({ level: remembered });
     const { cookieSigningKey: secret, secure } = readEnv();
-    await writeProfileCookie(headers, withProfileUpdate(profile, { level }), { secret, secure });
+    await writeProfileCookie(headers, withProfileUpdate(profile, { level: remembered }), { secret, secure });
     return new Response(null, { status: 303, headers });
   }
 
@@ -140,8 +141,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
       name={name}
       {...result}
       href={boardUrl.href}
-      puzzle={{ board: puzzle.board, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves, onboardingLevel: puzzle.onboardingLevel }}
-      pickedLevel={profile.level}
+      puzzle={{ board: puzzle.board, mediumStart: puzzle.mediumStart, easyStart: puzzle.easyStart, minMoves: puzzle.minMoves }}
       hintUsed={hintUsed}
       hasHintLimit={!isDev}
       keepsSolves
@@ -174,7 +174,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
     <LevelDialog
       slug={slug!}
       puzzle={puzzle}
-      selected={state.closable ? getPickerLevel(puzzle, play.level, profile.level) : "medium"}
+      selected={state.closable ? getPlayedLevel(puzzle, play.level) : "medium"}
       closeHref={state.closable ? getLevelCloseHref(url.href) : undefined}
     />
   )}

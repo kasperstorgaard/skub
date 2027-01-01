@@ -17,7 +17,7 @@ import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, type Slide } from "@/game/board.ts";
 import { getStartHint } from "@/game/hint.ts";
-import { getBoardName, type Level } from "@/game/levels.ts";
+import { getPlayedLevel } from "@/game/levels.ts";
 import {
   type FallingPiece,
   getFallingPiece,
@@ -46,12 +46,7 @@ type PuzzleRootProps = {
   name: string | null;
   /** The page's URL: moves are applied to it in place. */
   href: string;
-  puzzle: Pick<
-    Puzzle,
-    "board" | "mediumStart" | "easyStart" | "minMoves" | "onboardingLevel"
-  >;
-  /** The level last picked: the button marks a board standing in for it. */
-  pickedLevel?: Level;
+  puzzle: Pick<Puzzle, "board" | "mediumStart" | "easyStart" | "minMoves">;
   /** The player has solved before: the hint may name the shortest. */
   hasSolved: boolean;
   /** The puzzle's hint is spent (never in dev). */
@@ -382,14 +377,14 @@ function TitleRow({
 
 /** The level and moves button; the editor's draft has no level to change. */
 function getBadge(
-  { puzzle, preview, bestMoves, pickedLevel }: PuzzleRootProps,
+  { puzzle, preview, bestMoves }: PuzzleRootProps,
   play: PlayState,
   href: string,
 ) {
   return (
     <LevelBadge
       {...(!preview && {
-        ...getBoardName(puzzle, play.level, pickedLevel),
+        level: getPlayedLevel(puzzle, play.level),
         href,
       })}
       moves={play.moves.length}

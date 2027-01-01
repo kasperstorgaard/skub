@@ -58,51 +58,6 @@ export function getOfferedLevels(
   );
 }
 
-/** A board's own level, and the picked level it stands in for when the puzzle lacks that one. */
-export type BoardName = { level: Level; lacks?: Level };
-
-/** What a board is called. Onboarding boards stand in for none. */
-export function getBoardName(
-  puzzle: Pick<
-    Puzzle,
-    "minMoves" | "mediumStart" | "easyStart" | "onboardingLevel"
-  >,
-  asked: Level | null,
-  picked?: Level,
-): BoardName {
-  const level = getPlayedLevel(puzzle, asked);
-  const isStandIn =
-    picked &&
-    picked !== level &&
-    !puzzle.onboardingLevel &&
-    getPlayedLevel(puzzle, picked) === level;
-  return isStandIn ? { level, lacks: picked } : { level };
-}
-
-/** The level the picker opens on: the one picked when it plays the board, else the board's. */
-export function getPickerLevel(
-  ...args: Parameters<typeof getBoardName>
-): Level {
-  const { level, lacks } = getBoardName(...args);
-  return lacks ?? level;
-}
-
-/** Says a puzzle lacks a level, unpunctuated: the picker goes on. */
-export function getNoLevelText(lacks: Level, top: Level): string {
-  return `This puzzle has no ${lacks} level. ${LEVEL_NAMES[top]} is its top`;
-}
-
-/** A board's name as shown, marked with a note when it stands in for another level. */
-export function getLevelMark({ level, lacks }: BoardName): {
-  label: string;
-  note?: string;
-} {
-  const label = LEVEL_NAMES[level];
-  return lacks
-    ? { label: `${label}*`, note: `${getNoLevelText(lacks, level)}.` }
-    : { label };
-}
-
 function countMoves(count: number) {
   return count === 1 ? "1 move" : `${count} moves`;
 }
@@ -139,19 +94,25 @@ export function getSolutionsLevel(
   return levels.findLast((level) => level === solved) ?? levels.at(-1)!;
 }
 
-/** The solutions tabs, lowest first: one per board on offer, named as the board is. */
-export function getSolutionsTabs(
-  puzzle: Parameters<typeof getBoardName>[0],
-  picked?: Level,
-): BoardName[] {
-  return getOfferedLevels(puzzle).map((board) =>
-    getBoardName(puzzle, board, picked),
-  );
-}
-
 /** Whether a level is above another. */
 export function isAboveLevel(level: Level, other: Level): boolean {
   return LEVELS.indexOf(level) > LEVELS.indexOf(other);
+}
+
+/**
+ * The level to remember after a pick. A capped puzzle's top one doesn't lower a
+ * level above it; an onboarding board caps nothing.
+ */
+export function getRememberedLevel(
+  puzzle: Pick<Puzzle, "minMoves" | "onboardingLevel">,
+  pick: Level,
+  remembered?: Level,
+): Level {
+  const isCapped =
+    !puzzle.onboardingLevel && pick === getLevel(puzzle.minMoves);
+  return isCapped && remembered && isAboveLevel(remembered, pick)
+    ? remembered
+    : pick;
 }
 
 /** The levels a puzzle offers: its authored level and every one below it. */
