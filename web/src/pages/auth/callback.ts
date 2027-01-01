@@ -63,7 +63,7 @@ export const GET: APIRoute = async ({ url, request, locals }) => {
   headers.set("location", returnTo);
   await setSessionCookie(
     headers,
-    { ...session, login: true },
+    { ...session, login: true, checkedAt: Date.now() },
     { secret: cookieSigningKey, secure },
   );
   // The profile cookie holds the email; rebuild it from the record.

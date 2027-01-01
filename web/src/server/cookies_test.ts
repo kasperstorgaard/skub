@@ -399,3 +399,22 @@ test("clearLoginCookie() expires the handshake", () => {
   const result = out.getSetCookie()[0].split("; ")[0];
   assertEquals(result, "login=");
 });
+
+test("getSessionCookie() reads back a login and when it was checked", async () => {
+  const out = new Headers();
+  await setSessionCookie(
+    out,
+    { sessionId: "s1", playerId: "p1", login: true, checkedAt: 1000 },
+    { secret: "key", secure: true },
+  );
+  const cookie = out.getSetCookie()[0].split(";")[0];
+
+  const result = await getSessionCookie(new Headers({ cookie }), "key");
+
+  assertEquals(result, {
+    sessionId: "s1",
+    playerId: "p1",
+    login: true,
+    checkedAt: 1000,
+  });
+});

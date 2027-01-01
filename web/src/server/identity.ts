@@ -1,4 +1,5 @@
 import type { Profile, Session } from "@/server/cookies.ts";
+import { RESYNC_AFTER_MS } from "@/server/player.ts";
 
 export type IdentityInput = {
   /** The verified signed session cookie. */
@@ -8,6 +9,8 @@ export type IdentityInput = {
   /** The raw legacy `auth_session` and `user_id` cookies. */
   authSessionId: string | undefined;
   userId: string | undefined;
+  /** Epoch ms. */
+  now: number;
 };
 
 export type Lookups = {
@@ -23,38 +26,46 @@ export type Identity = {
   source: "session" | "legacy-session" | "legacy-user" | "new";
   /** An `auth_session` that resolved to nobody: clear it. */
   staleAuthSession: boolean;
+  /** Set when a read just confirmed the login, for the session cookie. */
+  verifiedAt?: number;
 };
 
 /** Decision 61: session, then `auth_session`, then `user_id`, then a new player. */
 export async function resolveIdentity(
-  { session, profile, authSessionId, userId }: IdentityInput,
+  { session, profile, authSessionId, userId, now }: IdentityInput,
   lookups: Lookups,
 ): Promise<Identity> {
-  // Only a login has a record; an anonymous session stands on its signature.
-  if (
-    session &&
-    (!session.login ||
-      (await isLoginLive(session.playerId, session.sessionId, lookups)))
-  ) {
-    return {
-      playerId: session.playerId,
-      source: "session",
+  if (session) {
+    const { playerId, sessionId, login, checkedAt = 0 } = session;
+    const kept = {
+      playerId,
+      source: "session" as const,
       staleAuthSession: false,
     };
+    // Only a login has a record, and a recent check of it still stands.
+    if (!login || now - checkedAt < RESYNC_AFTER_MS) return kept;
+
+    const isLive = await readLogin(playerId, sessionId, lookups);
+    if (isLive) return { ...kept, verifiedAt: now };
+    if (isLive === undefined) return kept;
   }
 
   let staleAuthSession = false;
   if (authSessionId) {
     // A vouching profile needs no index lookup.
     const vouched = profile?.sessionId === authSessionId ? profile.id : null;
-    let playerId: string | undefined;
-    if (!vouched) {
-      playerId = await findSessionOwner(authSessionId, lookups);
-    } else if (await isLoginLive(vouched, authSessionId, lookups)) {
-      playerId = vouched;
-    }
+    const playerId =
+      vouched ?? (await lookups.findLegacySession(authSessionId));
     if (playerId) {
-      return { playerId, source: "legacy-session", staleAuthSession: false };
+      const isLive = await readLogin(playerId, authSessionId, lookups);
+      if (isLive !== false) {
+        return {
+          playerId,
+          source: "legacy-session",
+          staleAuthSession: false,
+          ...(isLive && { verifiedAt: now }),
+        };
+      }
     }
     staleAuthSession = true;
   }
@@ -66,25 +77,19 @@ export async function resolveIdentity(
   return { playerId: lookups.newPlayerId(), source: "new", staleAuthSession };
 }
 
-/** Whether logout hasn't ended the login. A failed read keeps it. */
-async function isLoginLive(
+/**
+ * Whether logout hasn't ended the login; `undefined` if the read failed, which
+ * callers let pass.
+ */
+async function readLogin(
   playerId: string,
   sessionId: string,
   lookups: Lookups,
-): Promise<boolean> {
+): Promise<boolean | undefined> {
   try {
     return await lookups.hasSession(playerId, sessionId);
   } catch (error) {
     console.error(error);
-    return true;
+    return undefined;
   }
-}
-
-async function findSessionOwner(
-  sessionId: string,
-  lookups: Lookups,
-): Promise<string | undefined> {
-  const playerId = await lookups.findLegacySession(sessionId);
-  if (!playerId) return undefined;
-  return (await lookups.hasSession(playerId, sessionId)) ? playerId : undefined;
 }

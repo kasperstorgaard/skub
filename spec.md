@@ -8,9 +8,11 @@ working for its one-year lifetime.
 
 ## Approach
 
-- A logged-in session cookie carries a signed `login` flag. Only those are
-  checked against the PlayerDO, on every request. The flag lives in the session
-  cookie itself, because a holder of a copied cookie can drop any other one.
+- A logged-in session cookie carries a signed `login` flag and `checkedAt`.
+  Only those are checked against the PlayerDO, once `checkedAt` is 30 minutes
+  old, and a live record re-issues the cookie. Both live in the session cookie
+  itself, because a holder of a copied cookie can drop any other one.
+- A copied cookie may keep working for up to 30 minutes after logout.
 - Anonymous sessions have no record and still need no store read.
 - A legacy `auth_session` becomes a `login` session with the same id, and a
   vouching `profile` no longer skips the record check.

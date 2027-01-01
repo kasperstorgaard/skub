@@ -110,9 +110,12 @@ and the [spike](spikes/entity-dos.md).
   the player's solves and best stars per puzzle, plus which puzzles they've
   rated (for the cookie rebuild). The session cookie is signed and carries
   `{sessionId, playerId}`, plus a `login` flag on logged-in sessions; the
-  middleware reaches the PlayerDO by player id. Only a login has a record there,
-  and it is read on every request, so logout revokes the cookie. An anonymous
-  session stands on its signature, with no read. A failed read keeps the login. New players get `newUniqueId()`
+  middleware reaches the PlayerDO by player id. Only a login has a record there.
+  Its cookie also carries `checkedAt`, and the record is read again once that is
+  30 minutes old (the resync window,
+  [decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)),
+  so logout ends a copied cookie within that time. An anonymous session stands
+  on its signature, with no read. A failed read keeps the login. New players get `newUniqueId()`
   (no global name check: ~76 ms vs ~208 ms first access); imported Deno players
   get `idFromName(legacyId)`, created by the import. Placement: a `locationHint`
   from the request's continent where it matters. Measured: a hint made no
@@ -154,9 +157,9 @@ and the [spike](spikes/entity-dos.md).
   3. Neither: a new player.
 
   On the next response the middleware issues the new signed session cookie; for
-  an `auth_session` it keeps that session id and sets `login`. A GET that
-  arrives with a vouched `profile` and `progress` reads only the session record,
-  unless a resync is due. An unknown `auth_session` costs
+  an `auth_session` it keeps that session id and sets `login`. A GET with a
+  vouched `auth_session`, `profile` and `progress` reads only the session
+  record, unless a resync is due. An unknown `auth_session` costs
   one auth-object read on that request and writes nothing; the cookie is then
   cleared, so it is once per stale cookie. A legacy `user_id` without a valid
   `progress` or `profile` cookie (Deno-signed ones fail verification under the
