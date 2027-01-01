@@ -6,8 +6,11 @@ difficulty: hard
 minMoves: 10
 source: generated
 note: >-
-  hill-climbed towards the rule list and mid-move blocks, study session
-  2027-01-01
+  nice setup of moves, eg. nice technique, but it is railroaded. the holes
+  contribute little, and much of the board is shut off.
+
+  this is nice for a "how the hell do I make them stop here when I can do X"
+  puzzle, but the discovery of where to go is not perfect. 3.5
 scoring:
   score: 0.468
   mean: 0.468
@@ -88,6 +91,8 @@ scoring:
         isolationGap: 0
         nearMissCount: 0
   calibrationVersion: 5.0.0
+rating: 3.5
+reasons: []
 ---
 
 ```
