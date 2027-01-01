@@ -134,3 +134,19 @@ test("the stats show the streak after solving several dailies", async ({
 
   await expect(home.streak).toHaveText(/^3\s*Streak$/);
 });
+
+test("a returning player closes the launch banner and it stays away", async ({
+  page,
+  context,
+}) => {
+  const user = await seedUser({ name: uniqueName("e2elau") });
+  await addUserCookie(context, user.id, { launchBanner: true });
+
+  const home = new HomePage(page);
+  await home.goto();
+
+  await home.launchBanner.dismiss();
+
+  // oxlint-disable-next-line skub/e2e-no-negative-matchers -- the outcome is the banner leaving
+  await expect(home.launchBanner.heading).toBeHidden();
+});

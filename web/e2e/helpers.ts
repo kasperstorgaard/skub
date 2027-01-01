@@ -105,12 +105,20 @@ export async function seedSolution(
 
 /**
  * Makes the browser this player: the legacy `user_id` cookie the identity
- * middleware reads, and the consent choice that hides the banner.
+ * middleware reads, and the consent choice that hides the banner. The launch
+ * banner is closed too, unless `launchBanner` asks for it.
  */
-export async function addUserCookie(context: BrowserContext, userId: string) {
+export async function addUserCookie(
+  context: BrowserContext,
+  userId: string,
+  { launchBanner = false }: { launchBanner?: boolean } = {},
+) {
   await context.addCookies([
     { name: "user_id", value: userId, url: baseURL, httpOnly: true },
     { name: "tracking_id", value: "declined", url: baseURL },
+    ...(launchBanner
+      ? []
+      : [{ name: "launch_dismissed", value: "1", url: baseURL }]),
   ]);
 }
 
