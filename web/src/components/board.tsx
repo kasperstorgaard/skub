@@ -71,6 +71,8 @@ type BoardProps = {
   solved: boolean;
   /** A piece circles between portals: no moves until it is undone. */
   locked?: boolean;
+  /** The piece types that move in place, showing a new player they can be picked. */
+  wiggle?: Record<Piece["type"], boolean>;
   /** With JS the links play in place: it gets each link's href instead of a navigation. */
   onNavigate?: (href: string) => void;
   /** The editor's board: every space is a link that selects it, and no move guides show. */
@@ -183,6 +185,7 @@ type BoardPiecesProps = Pick<
   | "href"
   | "solved"
   | "locked"
+  | "wiggle"
   | "onNavigate"
 > & { state: GameState };
 
@@ -198,6 +201,7 @@ function BoardPieces({
   href,
   solved,
   locked,
+  wiggle,
   onNavigate,
   state,
 }: BoardPiecesProps) {
@@ -212,6 +216,7 @@ function BoardPieces({
           href={getActiveHref(piece, { ...state, href })}
           isActive={!!active && isPositionSame(piece, active)}
           isReadonly={solved || locked}
+          isWiggling={!solved && !locked && !replay && wiggle?.[piece.type]}
           replay={replay && "piece"}
           onNavigate={onNavigate}
         />
@@ -625,6 +630,7 @@ type BoardPieceProps = Piece & {
   href: string;
   isActive?: boolean;
   isReadonly?: boolean;
+  isWiggling?: boolean;
   onNavigate?: (href: string) => void;
 };
 
@@ -673,7 +679,8 @@ function getPieceAnimations({
 function BoardPieceShape({
   type,
   animation,
-}: Pick<Piece, "type"> & { animation?: string }) {
+  isWiggling,
+}: Pick<Piece, "type"> & { animation?: string; isWiggling?: boolean }) {
   return (
     <div
       style={{ animation }}
@@ -681,6 +688,8 @@ function BoardPieceShape({
         "w-full h-full",
         type === "puck" && "board-puck bg-ui-2 rounded-round",
         type === "blocker" && "board-blocker bg-ui-3 rounded-1",
+        isWiggling && type === "puck" && "pulse-puck",
+        isWiggling && type === "blocker" && "jiggle",
       )}
     />
   );
@@ -724,7 +733,11 @@ function BoardPiece(props: BoardPieceProps) {
       aria-label={`${type} at ${x},${y}`}
       aria-current={isActive ? true : undefined}
     >
-      <BoardPieceShape type={type} animation={animation.shape} />
+      <BoardPieceShape
+        type={type}
+        animation={animation.shape}
+        isWiggling={props.isWiggling}
+      />
     </a>
   );
 }

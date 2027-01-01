@@ -565,6 +565,16 @@
   }
 }
 
+@utility pulse-puck {
+  animation: var(--animation-pulse);
+}
+
+@utility jiggle {
+  animation: var(--animation-shake-z);
+  animation-iteration-count: infinite;
+  transform-origin: center;
+}
+
 @layer components {
   /* A replay's moves snap to their cell as each one starts, not slide */
   @media (prefers-reduced-motion: reduce) {
