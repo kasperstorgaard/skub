@@ -21,10 +21,10 @@ PR finishes only part of an item, trim the item to what is left.
     otherwise. One level below the top: 2 for perfect, else 1. Two below: always
     1.
   - **Pioneer leaves the stars:** its own icon, earned on every level. The first
-    X players on a path earn it. X is set by hand (a plain Cloudflare variable,
-    decision 69), starting at 1, so today it is still unique. Judged once, when
-    the solve is stored, and never taken back. Worth 50 of its level's points.
-    Its icon is Phosphor's `path`, redrawn as a stroke so it draws in
+    X players on a path in each region earn it. X is set by hand (a plain
+    Cloudflare variable, decision 69), starting at 1. Judged once, when the
+    solve is stored, and never taken back. Worth 50 of its level's points. Its
+    icon is Phosphor's `path`, redrawn as a stroke so it draws in
     (`stroke-dashoffset`, CSS only, after the stars land; drawn at once under
     reduced motion).
   - **Past stars stay as earned,** except that an old pioneer star becomes the

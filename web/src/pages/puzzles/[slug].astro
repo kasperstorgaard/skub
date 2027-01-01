@@ -28,6 +28,7 @@ import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
 import { track } from "@/server/analytics.ts";
 import { isHintUsed, writeProfileCookie, writeProgressCookie } from "@/server/cookies.ts";
+import { getSolveLocation } from "@/server/location.ts";
 import { getNextHref } from "@/server/next-href.ts";
 import { withProfileUpdate } from "@/server/player.ts";
 import { getPlayablePuzzle, getPuzzleManifest } from "@/server/puzzles.ts";
@@ -73,6 +74,7 @@ if (Astro.request.method === "POST") {
     at: Date.now(),
     puzzle,
     pathLimit: readEnv().pioneerPathLimit,
+    ...getSolveLocation(Astro.request),
   });
 
   if (result.isNew) {

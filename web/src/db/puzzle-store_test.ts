@@ -2865,3 +2865,226 @@ test("the migration removes a Flash solve and keeps an ordinary one", () => {
 
   assertEquals(result, [{ id: "full" }]);
 });
+
+test("the first solve in a second region claims a path claimed in another", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      at: 1,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+      region: "asia_oceania" as const,
+    },
+  );
+
+  const result = solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p2",
+      name: "Bo",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      at: 2,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+      region: "europe_africa" as const,
+    },
+  );
+
+  assertEquals(result.isNewPath, true);
+});
+
+test("a second solve of a path in the same region claims nothing", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      at: 1,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+      region: "americas" as const,
+    },
+  );
+
+  const result = solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p2",
+      name: "Bo",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      at: 2,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+      region: "americas" as const,
+    },
+  );
+
+  assertEquals(result.isNewPath, false);
+});
+
+test("a claim from before regions closes the path to a regional solve", () => {
+  const db = new Database(":memory:");
+  for (const statement of puzzleMigrations.slice(0, 7).flat()) {
+    db.run(statement);
+  }
+  db.run("CREATE TABLE schema_version (version INTEGER NOT NULL)");
+  db.run("INSERT INTO schema_version (version) VALUES (7)");
+  db.run(
+    `INSERT INTO solution
+       (id, player_id, name, moves, move_count, level, path, solve, perfect, first, rank, claimed, created_at, stars, pioneer)
+     VALUES ('old', 'p1', 'Ann', '', 1, 'easy', 'A1A6', 1, 1, 1, 3, 1, 1, 3, 1)`,
+  );
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+
+  const result = solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p2",
+      name: "Bo",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      at: 2,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+      region: "europe_africa" as const,
+    },
+  );
+
+  assertEquals(result.isNewPath, false);
+});
+
+test("a solve with no region counts the claims of every region", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      at: 1,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+      region: "asia_oceania" as const,
+    },
+  );
+
+  const result = solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s2",
+      playerId: "p2",
+      name: "Bo",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      at: 2,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+    },
+  );
+
+  assertEquals(result.isNewPath, false);
+});
+
+test("a stored solve keeps its country and timezone", () => {
+  const db = new Database(":memory:");
+  migratePuzzle((sql, ...p) => ({
+    toArray: () => db.query<never, typeof p>(sql).all(...p),
+  }));
+  solve(
+    (sql, ...p) => ({
+      toArray: () => db.query<never, typeof p>(sql).all(...p),
+    }),
+    {
+      id: "s1",
+      playerId: "p1",
+      name: "Ann",
+      moves: [
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 5 },
+        ],
+      ],
+      at: 1,
+      level: "easy" as const,
+      puzzle: { minMoves: 1 },
+      country: "DK",
+      timezone: "Europe/Copenhagen",
+    },
+  );
+
+  const result = db
+    .query("SELECT country, timezone FROM solution WHERE id = 's1'")
+    .get();
+
+  assertEquals(result, { country: "DK", timezone: "Europe/Copenhagen" });
+});

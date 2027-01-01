@@ -5,6 +5,7 @@ import { getLevelStart } from "@/game/level-start.ts";
 import { getLevel, type Level } from "@/game/levels.ts";
 import type { Move } from "@/game/types.ts";
 import { isE2eAuthorized } from "@/server/e2e-auth.ts";
+import { getSolveLocation } from "@/server/location.ts";
 import { getPuzzle } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -49,6 +50,7 @@ export const POST: APIRoute = async ({ request }) => {
     level: body.level ?? getLevel(puzzle.minMoves),
     at: Date.now(),
     puzzle,
+    ...getSolveLocation(request),
   });
   if (!result.isNew) return new Response("Duplicate solution", { status: 409 });
 

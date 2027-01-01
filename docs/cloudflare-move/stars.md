@@ -65,8 +65,9 @@ it offers). Perfect is solving in the level's moves left.
 - Earned on every level, within 1 move of perfect, below the puzzle's top level
   too. Each level has its own paths, so hard's pioneer takes nothing from
   medium's or easy's.
-- The first X players on a path earn it, by time. X is set by hand, starting at
-  1, so it is still unique: a plain Cloudflare variable, never a secret or
+- The first X players on a path in each region earn it, by time
+  ([decision 98](decisions.md#98-pathfinder-is-raced-once-per-region)). X is set
+  by hand, starting at 1: a plain Cloudflare variable, never a secret or
   hard-coded
   ([decision 69](decisions.md#69-deploy-config-lives-in-cloudflare-workers-builds-builds-previews)).
 - Judged once, when the solve is stored, and never taken back.
@@ -154,9 +155,9 @@ lands last, item 16 as listed, deletes the TODO item.
     still awards at most 2. The score function, the third star's bit in the
     progress cookie (older cookies parse as before) and the points maths (a star
     is 50, so 200 at most at the top level). Landed.
-16. **Kasper widens pioneer by hand.** The first X players on a path earn it,
-    with X read from the variable and passed into the PuzzleDO's claim, which
-    today allows one per path.
+16. **Kasper widens pioneer by hand.** The first X players on a path in each
+    region earn it, with X read from the variable and passed into the PuzzleDO's
+    claim, which today allows one per path.
 17. **A level below the top gives one star fewer.** The cap follows the distance
     from the puzzle's top level, not the level's name: on a medium-top puzzle,
     easy gives 2 for a perfect solve and 1 otherwise. The score function and its
