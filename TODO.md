@@ -280,6 +280,11 @@ PR finishes only part of an item, trim the item to what is left.
   favourite kind of puzzle moment, could be one. Facts, not points or badges.
   Needs an idea pass and a sketch. Exploring, not agreed.
 
+- **A saved puzzle holds only what is read.** Back goes Home offline, so nothing
+  reads a puzzle file's `archiveHref` any more. It goes with the next
+  `PUZZLE_CACHE` bump; dropping it alone would make every device fetch its
+  puzzles again.
+
 ## Login
 
 - **Logging in on a second device should bring that device's solves along.**
