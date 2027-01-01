@@ -447,18 +447,24 @@
       }
     }
 
-    /* Stars draw in right to left once the dialog has entered (400ms) */
-    [data-js] [data-star-draw] {
-      stroke-dasharray: 1 2;
-      animation: draw-in 400ms cubic-bezier(0.16, 1, 0.3, 1)
-        calc(400ms + var(--i) * 150ms) backwards;
+    /* A star flying in from the top left in a straight line, fading in. Its
+       start and delay come as --fly-x / --fly-y / --fly-delay. */
+    .star-fly {
+      animation: star-fly 800ms ease-out var(--fly-delay, 0ms) both;
     }
 
-    /* The pioneer mark draws in after the last star (--n stars) */
+    @keyframes star-fly {
+      from {
+        opacity: 0;
+        transform: translate(var(--fly-x), var(--fly-y)) scale(0.6);
+      }
+    }
+
+    /* The pioneer mark draws in after the last star (--n stars) lands */
     [data-js] [data-draw] path {
       stroke-dasharray: 1 2;
       animation: draw-in 700ms cubic-bezier(0.16, 1, 0.3, 1)
-        calc(400ms + var(--n, 0) * 150ms + 250ms) backwards;
+        calc(400ms + var(--n, 0) * 400ms) backwards;
     }
 
     @keyframes draw-in {

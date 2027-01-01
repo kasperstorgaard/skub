@@ -18,8 +18,8 @@ type StarsProps = {
   className?: string;
   /** The pioneer mark right of the stars (solutions list only). */
   markLast?: boolean;
-  /** Draws the stars in, rightmost first (celebration only). */
-  draw?: boolean;
+  /** Flies the stars in from these spots (em), rightmost first (celebration only). */
+  flyStarts?: readonly (readonly [number, number])[];
 };
 
 /**
@@ -29,7 +29,7 @@ type StarsProps = {
  * out of the one behind in `--star-knockout`, which the container sets to its
  * own background; the page surface otherwise.
  */
-export function Stars({ score, className, markLast, draw }: StarsProps) {
+export function Stars({ score, className, markLast, flyStarts }: StarsProps) {
   if (!isScored(score)) return null;
   const count = Math.min(score.stars, 3);
   const label = [
@@ -57,14 +57,21 @@ export function Stars({ score, className, markLast, draw }: StarsProps) {
       {/* Right to left in the DOM, laid out reversed, so the left star is on top. */}
       <span className="inline-flex flex-row-reverse justify-end items-center">
         {Array.from({ length: count }, (_, i) => (
-          <Star key={i} index={draw ? i : undefined} />
+          <Star key={i} index={i} flyStart={flyStarts?.[i]} />
         ))}
       </span>
     </span>
   );
 }
 
-function Star({ index }: { index?: number }) {
+/** `index` counts from the right: that one lands first, each next on top of it. */
+function Star({
+  index,
+  flyStart,
+}: {
+  index: number;
+  flyStart?: readonly [number, number];
+}) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -72,7 +79,17 @@ function Star({ index }: { index?: number }) {
       height="1em"
       viewBox="0 0 256 256"
       aria-hidden="true"
-      className="overflow-visible not-first:-mr-[0.3em]"
+      className={clsx(
+        "overflow-visible not-first:-mr-[0.3em]",
+        flyStart && "star-fly",
+      )}
+      style={
+        flyStart && {
+          "--fly-x": `${flyStart[0].toFixed(2)}em`,
+          "--fly-y": `${flyStart[1].toFixed(2)}em`,
+          "--fly-delay": `${index * 400}ms`,
+        }
+      }
       stroke-linejoin="round"
     >
       {/* Every star carries the ring, the rightmost too: where the
@@ -84,23 +101,13 @@ function Star({ index }: { index?: number }) {
         stroke="var(--star-knockout, var(--color-surface-1))"
         stroke-width={STROKE + KNOCKOUT}
       />
-      <StarPath index={index} />
+      <path
+        d={STAR_PATH}
+        fill="none"
+        stroke="currentColor"
+        stroke-width={STROKE}
+        stroke-linecap="round"
+      />
     </svg>
-  );
-}
-
-function StarPath({ index }: { index?: number }) {
-  return (
-    <path
-      d={STAR_PATH}
-      fill="none"
-      stroke="currentColor"
-      stroke-width={STROKE}
-      stroke-linecap="round"
-      pathLength={1}
-      // Index from the right drives the stagger in CSS.
-      data-star-draw={index === undefined ? undefined : ""}
-      style={index === undefined ? undefined : { "--i": index }}
-    />
   );
 }
