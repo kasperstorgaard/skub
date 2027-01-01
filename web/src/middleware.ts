@@ -42,6 +42,7 @@ import {
 } from "@/server/player.ts";
 import { getPuzzleManifest } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
+import { buildSecurityHeaders } from "@/server/security-headers.ts";
 import { withoutOverridden } from "@/server/set-cookies.ts";
 import { sharedAssets } from "@/server/stylesheets.ts";
 import { answerSwitchCheck } from "@/server/switch-check.ts";
@@ -216,12 +217,24 @@ async function readDaySet(
 
 /**
  * A copy of the response (its headers may be immutable) with the build's version,
- * and `out`'s cookies the handler left alone.
+ * the security headers, and `out`'s cookies the handler left alone.
  */
-function withHeaders(upstream: Response, out: Headers): Response {
+function withHeaders(
+  upstream: Response,
+  out: Headers,
+  { secure, locals }: { secure: boolean; locals: App.Locals },
+): Response {
   const response = new Response(upstream.body, upstream);
   // The service worker keeps a build's files while a tab runs on it
   response.headers.set("x-build", BUILD_VERSION);
+  const isHtml = !!response.headers
+    .get("content-type")
+    ?.startsWith("text/html");
+  const nonce = locals.cspNonce;
+  const headers = buildSecurityHeaders({ isHtml, secure, nonce });
+  for (const [name, value] of Object.entries(headers)) {
+    response.headers.set(name, value);
+  }
   const ours = withoutOverridden(
     out.getSetCookie(),
     response.headers.getSetCookie(),
@@ -260,6 +273,7 @@ async function recognise(
   const { identity, profile, authSessionId, userId } = arrived;
   const { playerId, source } = identity;
   locals.identity = identity;
+  locals.cspNonce = crypto.randomUUID();
   const progress = await getProgressCookie(request, playerId, keys);
   const rebuilt = await rebuild(
     playerId,
@@ -289,7 +303,7 @@ async function recognise(
 
   writeLegacyCookies(out, identity, { authSessionId, userId, secure });
 
-  const response = withHeaders(await next(), out);
+  const response = withHeaders(await next(), out, { secure, locals });
   return shown(request, response);
 }
 

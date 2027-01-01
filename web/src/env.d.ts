@@ -45,6 +45,8 @@ declare namespace App {
     identity: import("@/server/identity.ts").Identity;
     // Today's puzzles, what "Play one more" picks from
     daySet: string[];
+    // The Content-Security-Policy nonce of the page's own inline scripts
+    cspNonce: string;
   }
 }
 
