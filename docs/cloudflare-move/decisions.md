@@ -1117,6 +1117,8 @@ design in [design.md](design.md).
   rejected (streak 0). `next.skub.app` is a different host, so old cookies can
   never meet the new code before the switch. Revises entry
   [23](#23-schema-gaps-closed-auth-sessions-imported).
+- **Revised by [100](#100-players-with-no-solve-and-no-login-are-not-moved):**
+  players with only a profile are not moved.
 
 ## 62. The new app signs cookies with its own key
 
@@ -1914,6 +1916,23 @@ design in [design.md](design.md).
 - **Why:** a path can have a Pathfinder in each region, and the list is where
   they sit side by side. Kasper chose words over an icon, and short ones: the
   full names are too long.
+
+## 100. Players with no solve and no login are not moved
+
+- **Date:** 2027-01-01
+- **Decision:** the import moves the players in the Deno app's backup: everyone
+  who has solved a puzzle or logged in. A player who has done neither is not
+  moved. Their `user_id` cookie is still honoured
+  ([61](#61-legacy-cookies-keep-every-player-at-the-switch)), so they keep their
+  identity, and start on the new app without a name, theme, puzzle draft or
+  finished tutorial from the old one, so the tutorial card shows again. Feedback
+  they sent is in the backup and still moves. Revises "anonymous players with
+  only a profile included" in 61.
+- **Alternatives:** reading the `user` records once before the switch, to move
+  them too.
+- **Why:** Kasper: "don't port players with no solves and no logins". They are
+  not in the backup, which is built from solutions and logins so that the ~1M
+  bot `user` records are never scanned.
 
 ## 101. The picker says what each level asks
 

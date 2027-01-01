@@ -97,9 +97,9 @@ picker shows, where it is opened from and which levels it offers.
   Picking a level needs a connection
   ([decision 77](decisions.md#77-offline-keeps-solves-and-hints)).
 - **A small dialog, styled like the rating dialog:** a title, one row of
-  segments (Easy, Medium, Hard, in the rating's teal, violet and orange) and
-  Play. The segments are radios in one form, so it works without JS. All three
-  levels are shown; one the puzzle lacks is greyed.
+  segments (Easy, Medium, Hard; the picked one in the rating's violet) and Play.
+  The segments are radios in one form, so it works without JS. All three levels
+  are shown; one the puzzle lacks is greyed.
 - **A mini explainer:** below the selector, one line for the picked level: the
   moves to expect (5–6, 7–8, 9+) and the most stars a solve there can earn on
   the puzzle

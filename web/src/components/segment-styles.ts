@@ -11,7 +11,7 @@ export const SEGMENT_STYLES = {
   // Invisible but full size over its segment, so a click lands on it
   radio:
     "absolute inset-0 m-0 opacity-0 cursor-pointer disabled:cursor-not-allowed",
-  // A segment lights up in its own colour once picked
+  // A segment lights up once picked, in the tone it is given
   segment: clsx(
     "relative flex items-center justify-center gap-2 py-2 px-2 rounded-round",
     "text-2 whitespace-nowrap cursor-pointer",
