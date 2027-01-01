@@ -16,6 +16,16 @@ export class HomePage {
     };
   }
 
+  get launchBanner() {
+    const page = this.page;
+    return {
+      heading: page.getByRole("heading", {
+        name: "New year, new version of skub!",
+      }),
+      dismiss: () => page.getByRole("button", { name: "Got it" }).click(),
+    };
+  }
+
   get dailyPuzzleLink() {
     return this.page.getByRole("link", { name: /daily puzzle/i });
   }
