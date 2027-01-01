@@ -18,10 +18,10 @@ and they stay untouched in the code until something replaces them.
   5.5 or more on the six rules roughly halves the weak boards, "A pool without
   weak boards"), and a rough draft generator that Kasper finds promising
   ("Generated drafts").
-- **Next: the generator road.** Kasper has rated candidates 105 to 109 (3 to 3.5
-  each, "all pretty promising"). Candidates 110 to 114, the second batch, wait
-  for his verdict. Then turn the method into something a small model can run;
-  the open parts are listed under "Generated drafts".
+- **The generator makes 3-star boards.** Kasper rated candidates 105 to 109 at 3
+  to 3.5 ("all pretty promising") and the second batch, 110 to 114, at 2.5 to 3
+  ("all a bit boring"). None weak, none good. What is missing is listed under
+  "Generated drafts"; making it runnable by a small model waits on that.
 - **Branch:** `main` is merged in (at `82fbfc7`); the study code sits on top.
 - **Picks:** b001 is judged (31 lines: 30 pairs, 10 ties, about 20 decisive; one
   same-family pair: lilli-e vs lilli-d). b002 is queued, 30 pairs, none
@@ -444,14 +444,22 @@ notes are in the candidate files.
   see if the solutions change all failed to set 105 apart from his top boards.
 
 **Second batch:** candidates 110 to 114, the best boards of five seeds in
-`pretty` mode, not judged yet.
+`pretty` mode. Kasper: "all a bit boring". Rated 3, 2.5, 3, 3 and 3, against 3
+to 3.5 for the first batch; on 112, "ending of variant C is interesting". So
+mirrored walls, no holes and a fuller board did not help, and the second batch
+rated lower than the first.
 
-**Open before a small model can run it:**
+**Where this leaves the generator:** it reliably makes boards around 3 stars,
+none weak and none good. Ten boards, mean 3.2, his overall mean is 3.24. The
+climb optimises the rule list and mid-move blocks, which the study already
+showed can't find his top boards, so more of the same objective is unlikely to
+get past 3.5.
 
-- Kasper's verdict on 110 to 114: did mirrored walls, no holes and a fuller
-  board fix "ugly" and "boring board"?
+**Open before going further:**
+
+- What makes a board not boring. Nothing measured captures it, and the second
+  batch shows it isn't the look of the walls.
 - A rule against heavy setup and against railroading. None exists yet.
-- Picking one board per seed: "best by the ranking above" is the rule so far.
 - The script is rough: one file, no tests, weights inline.
 
 ### Moves that matter at each step (Kasper, 2026-12-30)

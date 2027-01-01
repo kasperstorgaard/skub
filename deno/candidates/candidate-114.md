@@ -61,6 +61,11 @@ scoring:
         isolationGap: 0
         nearMissCount: 0
   calibrationVersion: 5.0.0
+solutionTags:
+  E7A7-C1G1-G3G2-A7G3-G2B2-G1G2-G3A3-B2F2-F5F3-A3E3:
+    - boring
+rating: 3
+reasons: []
 ---
 
 ```

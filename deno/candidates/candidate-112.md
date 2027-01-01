@@ -5,7 +5,6 @@ createdAt: 2027-01-01T14:33:39.519Z
 difficulty: hard
 minMoves: 10
 source: generated
-note: 'second batch: mirrored walls, no holes, fuller board; study session 2027-01-01'
 scoring:
   score: 0.4142
   mean: 0.4142
@@ -111,6 +110,16 @@ scoring:
         isolationGap: 0
         nearMissCount: 0
   calibrationVersion: 5.0.0
+reasons: []
+rating: 3
+note: ending of variant C is interesting
+solutionTags:
+  C1E1-E2E6-E1E5-A7A8-E1-F1H1-E1E4-E5H5-H1H4-F4:
+    - interesting
+  C1A8-F1B8-B4-A4-A7A5-H5-A8A5-G5-G4-A4F4:
+    - boring
+  C1A8-F1B8-B4-H4-A7H5-H4A4-A8A5-G5-G4-A4F4:
+    - boring
 ---
 
 ```

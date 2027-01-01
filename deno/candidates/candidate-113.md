@@ -5,7 +5,6 @@ createdAt: 2027-01-01T14:33:39.653Z
 difficulty: hard
 minMoves: 10
 source: generated
-note: 'second batch: mirrored walls, no holes, fuller board; study session 2027-01-01'
 scoring:
   score: 0.435
   mean: 0.435
@@ -61,6 +60,12 @@ scoring:
         isolationGap: 0
         nearMissCount: 0
   calibrationVersion: 5.0.0
+solutionTags:
+  B4B2-G2-B7B2-F2-G2G8-B8F8-A8E8-F8F3-G8F8-F4:
+    - boring
+    - interesting
+reasons: []
+rating: 3
 ---
 
 ```
