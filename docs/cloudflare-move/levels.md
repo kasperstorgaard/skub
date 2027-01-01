@@ -99,9 +99,12 @@ picker shows, where it is opened from and which levels it offers.
 - **A small dialog, styled like the rating dialog:** a title, one row of
   segments (Easy, Medium, Hard, in the rating's teal, violet and orange) and
   Play. The segments are radios in one form, so it works without JS. All three
-  levels are offered, the names alone.
-- **No explainer.** The picker says nothing about what a level is or which
-  levels share a board.
+  levels are offered.
+- **A mini explainer:** under each level's name, the moves to expect (5–6, 7–8,
+  9+) and the most stars a solve at that level can earn on the puzzle
+  ([decision 101](decisions.md#101-the-picker-says-what-each-level-asks)). A
+  level that plays another level's board reads as that board. The tutorial and
+  the onboarding puzzles show the moves alone.
 - **Minimal UI:** the toolbar's Flash switch goes with Flash (item 12) and
   leaves no level control in the toolbar. The Flash dialog, the stuck-player
   nudge, and the `flash_on` and `flash_explained` cookies go too. A nudge toward

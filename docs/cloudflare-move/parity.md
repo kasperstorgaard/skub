@@ -266,9 +266,9 @@ test, the assertion, and why.
   plays the board, else the board's. It reads your best at the level until you
   move, then the count. All three levels are offered, each with the moves to
   expect and the most stars here; one the puzzle lacks plays the board it equals
-  and reads as it. Onboarding boards and the tutorial show the moves alone. A solution's page has the same frame
-  with its moves alone (`solutions_test.ts`). No e2e covers picking from the
-  button.
+  and reads as it. Onboarding boards and the tutorial show the moves alone. A
+  solution's page has the same frame with its moves alone (`solutions_test.ts`).
+  No e2e covers picking from the button.
 - Old links (levels item 10), new in web/: a puzzle URL with moves and no
   `?level=` 303s to the authored level, moves kept, (`puzzle_test.ts`).
 - `flash_test.ts` is removed by levels (item 12): the dialog, nudge, toolbar
