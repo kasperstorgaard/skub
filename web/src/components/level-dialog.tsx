@@ -141,7 +141,7 @@ export function LevelDialog(props: Props) {
         </DialogActions>
 
         {/* Offline, Play remembers nothing */}
-        <label className="flex items-baseline gap-2 self-start text-text-2 text-1 in-data-offline:hidden">
+        <label className="flex items-center gap-2 self-start text-text-2 text-1 in-data-offline:hidden">
           <input
             type="checkbox"
             name="remember"
