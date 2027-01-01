@@ -70,7 +70,7 @@ type PuzzleRootProps = {
   preview?: boolean;
   /** Server-rendered, slotted in: the puzzle's name. */
   title: ComponentChildren;
-  /** Server-rendered, slotted in: the tutorial nudge. */
+  /** Server-rendered, slotted in under the controls: a nudge, or the tutorial's watch prompt. */
   nudge?: ComponentChildren;
   /** Server-rendered, slotted in: shown when the URL's moves don't play. */
   error?: ComponentChildren;
