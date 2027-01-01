@@ -141,7 +141,7 @@ function RegionName({ score, region }: { score: Score; region?: Region }) {
   return (
     <>
       <span
-        className="text-0 uppercase tracking-wider text-text-3"
+        className="px-1 py-px text-[0.625rem] leading-none uppercase tracking-wider text-text-3 border border-surface-4 rounded-round"
         title={covers}
         aria-hidden="true"
       >
