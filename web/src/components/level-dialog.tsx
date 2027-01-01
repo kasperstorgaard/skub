@@ -31,8 +31,6 @@ type Props = {
 
 const { group, radio, segment, tones } = SEGMENT_STYLES;
 
-const TONES = { easy: tones.easy, medium: tones.right, hard: tones.hard };
-
 // Written out in full, so Tailwind finds them.
 const SHOWN = {
   easy: "group-has-[[value=easy]:checked]:block",
@@ -52,7 +50,7 @@ function Segment(props: SegmentProps) {
   const { level, isChecked, isDisabled, isDescribed } = props;
 
   return (
-    <label className={clsx(segment, TONES[level])}>
+    <label className={clsx(segment, tones.right)}>
       <input
         type="radio"
         name="level"

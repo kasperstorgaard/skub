@@ -490,8 +490,9 @@ it adds no component to any page's JS.
   redo, the hint, the name form of a solve kept on the device. Two ways out of a
   dialog load a page online and are taken in place offline: "Not now" in
   feedback closes it, and the level picker's "Play" opens a saved puzzle at the
-  level picked, without remembering it, so its checkbox is hidden. Back online
-  it all returns, without a reload.
+  level picked, without remembering it, so its checkbox is hidden. A puzzle
+  page's back arrow goes to Home meanwhile: the archive isn't kept on the
+  device. Back online it all returns, without a reload.
 - **Home's copy** ([decision 82](decisions.md#82-home-opens-offline)): Home as
   the worker last stored it, stored under `/?offline` so the layout can mark it.
   It is in the offline state whatever `navigator.onLine` says, and shows no
