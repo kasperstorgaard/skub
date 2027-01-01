@@ -29,7 +29,7 @@ const YEAR = DAY * 365;
 
 // Every cookie the app sets.
 const COOKIES = {
-  // Signed `{sessionId, playerId}`.
+  // Signed `{sessionId, playerId, login}`.
   session: { name: "session", maxAge: YEAR, httpOnly: true },
   // The player's record, encoded in profile-cookie.ts.
   profile: { name: "profile", maxAge: YEAR * 5, httpOnly: true },
@@ -126,7 +126,12 @@ export function clearLoginCookie(headers: Headers): void {
   clear(headers, COOKIES.login);
 }
 
-export type Session = { sessionId: string; playerId: string };
+export type Session = {
+  sessionId: string;
+  playerId: string;
+  /** Set on a login, whose session must still be on the player's record. */
+  login?: true;
+};
 
 /** The verified session, or `null` if absent or tampered with. */
 export async function getSessionCookie(
@@ -139,18 +144,18 @@ export async function getSessionCookie(
   const payload = await verifyValue(value, secret);
   if (!payload) return null;
 
-  const { sessionId, playerId } = JSON.parse(payload);
-  return { sessionId, playerId };
+  const { sessionId, playerId, login } = JSON.parse(payload);
+  return { sessionId, playerId, ...(login && { login }) };
 }
 
 /** Signs and sets the session cookie. */
 export async function setSessionCookie(
   headers: Headers,
-  { sessionId, playerId }: Session,
+  { sessionId, playerId, login }: Session,
   { secret, secure }: { secret: string; secure: boolean },
 ): Promise<void> {
   const value = await signValue(
-    JSON.stringify({ sessionId, playerId }),
+    JSON.stringify({ sessionId, playerId, login }),
     secret,
   );
   write(headers, COOKIES.session, { value, secure });

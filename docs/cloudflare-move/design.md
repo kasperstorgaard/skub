@@ -105,17 +105,18 @@ and the [spike](spikes/entity-dos.md).
   a player sends. The next daily's PuzzleDO is created by a daily cron at 21:00
   UTC, production only, so the first solver doesn't wait for it to be placed
   (the schema still migrates on the first write).
-- **PlayerDO** (one per player): profile (name, theme, remembered level,
-  tutorial done, editor draft, linked Auth0 `sub`), auth sessions, and a
-  projection of the player's solves and best stars per puzzle, plus which
-  puzzles they've rated (for the cookie rebuild). The session cookie is signed
-  and carries `{sessionId, playerId}`; the middleware reaches the PlayerDO by
-  player id, and the session record lives there (revocable). New players get
-  `newUniqueId()` (no global name check: ~76 ms vs ~208 ms first access);
-  imported Deno players get `idFromName(legacyId)`, created by the import.
-  Placement: a `locationHint` from the request's continent where it matters.
-  Measured: a hint made no latency difference from Denmark; untested from other
-  continents (open).
+- **PlayerDO** (one per player): profile (name, theme, remembered level, tutorial
+  done, editor draft, linked Auth0 `sub`), auth sessions, and a projection of
+  the player's solves and best stars per puzzle, plus which puzzles they've
+  rated (for the cookie rebuild). The session cookie is signed and carries
+  `{sessionId, playerId}`, plus a `login` flag on logged-in sessions; the
+  middleware reaches the PlayerDO by player id. Only a login has a record there,
+  and it is read on every request, so logout revokes the cookie. An anonymous
+  session stands on its signature, with no read. A failed read keeps the login. New players get `newUniqueId()`
+  (no global name check: ~76 ms vs ~208 ms first access); imported Deno players
+  get `idFromName(legacyId)`, created by the import. Placement: a `locationHint`
+  from the request's continent where it matters. Measured: a hint made no
+  latency difference from Denmark; untested from other continents (open).
 - **HighscoreDO** (one): the all-time ranking, one list for every level, a
   projection of each player's best stars per puzzle and level. A puzzle counts
   once per player, at the level with the most points, the higher one on a tie.
@@ -141,10 +142,10 @@ and the [spike](spikes/entity-dos.md).
   app's order:
   1. A valid session first: the signed new session cookie; else a legacy
      `auth_session`, vouched for by the signed `profile` cookie when
-     `profile.sessionId` matches (the player id with no store read), else looked
-     up in the legacy-session index the import writes. An index hit gives only
-     the player id: the session must still exist in that PlayerDO, and a miss
-     there counts as stale. A stale `auth_session` (not found) falls through and
+     `profile.sessionId` matches (the player id with no index lookup), else looked
+     up in the legacy-session index the import writes. Either gives only the
+     player id: the session must still exist in that PlayerDO, and a miss there
+     counts as stale. A stale `auth_session` (not found) falls through and
      is cleared.
   2. Only without a valid session, `user_id` is the player id. It equals the
      legacy id, so `idFromName(legacyId)` reaches the imported PlayerDO. On a
@@ -152,9 +153,10 @@ and the [spike](spikes/entity-dos.md).
      wins.
   3. Neither: a new player.
 
-  On the next response the middleware issues the new signed session cookie. A
-  GET that arrives with a vouched `profile` and `progress` needs no store read
-  ([rule 4](rules.md)), unless a resync is due. An unknown `auth_session` costs
+  On the next response the middleware issues the new signed session cookie; for
+  an `auth_session` it keeps that session id and sets `login`. A GET that
+  arrives with a vouched `profile` and `progress` reads only the session record,
+  unless a resync is due. An unknown `auth_session` costs
   one auth-object read on that request and writes nothing; the cookie is then
   cleared, so it is once per stale cookie. A legacy `user_id` without a valid
   `progress` or `profile` cookie (Deno-signed ones fail verification under the

@@ -24,7 +24,7 @@ test("resolveIdentity() takes the signed session first", async () => {
   });
 });
 
-test("resolveIdentity() trusts an auth_session its profile vouches for, without a lookup", async () => {
+test("resolveIdentity() takes a vouched auth_session without an index lookup", async () => {
   const result = await resolveIdentity(
     {
       session: null,
@@ -34,7 +34,7 @@ test("resolveIdentity() trusts an auth_session its profile vouches for, without 
     },
     {
       findLegacySession: () => Promise.reject(new Error("read")),
-      hasSession: () => Promise.reject(new Error("read")),
+      hasSession: () => Promise.resolve(true),
       newPlayerId: () => "p-new",
     },
   );
@@ -133,4 +133,90 @@ test("resolveIdentity() mints a new player id for a visitor with no cookies", as
     },
   );
   assertEquals(result.source, "new");
+});
+
+test("resolveIdentity() takes an anonymous session without reading for its record", async () => {
+  const result = await resolveIdentity(
+    {
+      session: { sessionId: "s", playerId: "p" },
+      profile: null,
+      authSessionId: undefined,
+      userId: undefined,
+    },
+    {
+      findLegacySession: () => Promise.resolve(undefined),
+      hasSession: () => Promise.reject(new Error("read")),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result.source, "session");
+});
+
+test("resolveIdentity() takes a login whose session is on the record", async () => {
+  const result = await resolveIdentity(
+    {
+      session: { sessionId: "s", playerId: "p", login: true },
+      profile: null,
+      authSessionId: undefined,
+      userId: undefined,
+    },
+    {
+      findLegacySession: () => Promise.resolve(undefined),
+      hasSession: (playerId, id) =>
+        Promise.resolve(playerId === "p" && id === "s"),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result.source, "session");
+});
+
+test("resolveIdentity() drops a login whose session was deleted", async () => {
+  const result = await resolveIdentity(
+    {
+      session: { sessionId: "s", playerId: "p", login: true },
+      profile: null,
+      authSessionId: undefined,
+      userId: undefined,
+    },
+    {
+      findLegacySession: () => Promise.resolve(undefined),
+      hasSession: () => Promise.resolve(false),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result.playerId, "p-new");
+});
+
+test("resolveIdentity() keeps a login when its record can't be read", async () => {
+  const result = await resolveIdentity(
+    {
+      session: { sessionId: "s", playerId: "p", login: true },
+      profile: null,
+      authSessionId: undefined,
+      userId: undefined,
+    },
+    {
+      findLegacySession: () => Promise.resolve(undefined),
+      hasSession: () => Promise.reject(new Error("read")),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result.source, "session");
+});
+
+test("resolveIdentity() drops a vouched auth_session that was deleted", async () => {
+  const result = await resolveIdentity(
+    {
+      session: null,
+      profile: { id: "p", sessionId: "a" },
+      authSessionId: "a",
+      userId: undefined,
+    },
+    {
+      findLegacySession: () => Promise.resolve(undefined),
+      hasSession: () => Promise.resolve(false),
+      newPlayerId: () => "p-new",
+    },
+  );
+  assertEquals(result.playerId, "p-new");
 });

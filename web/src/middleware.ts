@@ -13,6 +13,7 @@ import {
   clearLegacyAuthSession,
   type ProgressCookie,
   type Profile,
+  type Session,
   clearProfileCookie,
   encodeProfile,
   getDaySetCookie,
@@ -71,6 +72,17 @@ async function identify(request: Request, secret: string) {
     },
   );
   return { identity, profile, authSessionId, userId };
+}
+
+/** A legacy login keeps its record's id, so logout ends this cookie too. */
+function newSession(
+  { source, playerId }: Identity,
+  authSessionId: string | undefined,
+): Session {
+  if (source === "legacy-session" && authSessionId) {
+    return { sessionId: authSessionId, playerId, login: true };
+  }
+  return { sessionId: crypto.randomUUID(), playerId };
 }
 
 /** Both halves of the player's record, in one round trip. */
@@ -259,7 +271,7 @@ async function recognise(
   locals.daySet = await readDaySet(request.headers, out, picking);
 
   if (source !== "session") {
-    const session = { sessionId: crypto.randomUUID(), playerId };
+    const session = newSession(identity, authSessionId);
     await setSessionCookie(out, session, { secret, secure });
   }
   await writeCookies(out, own, {

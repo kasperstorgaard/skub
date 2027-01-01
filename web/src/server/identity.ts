@@ -30,7 +30,12 @@ export async function resolveIdentity(
   { session, profile, authSessionId, userId }: IdentityInput,
   lookups: Lookups,
 ): Promise<Identity> {
-  if (session) {
+  // Only a login has a record; an anonymous session stands on its signature.
+  if (
+    session &&
+    (!session.login ||
+      (await isLoginLive(session.playerId, session.sessionId, lookups)))
+  ) {
     return {
       playerId: session.playerId,
       source: "session",
@@ -40,10 +45,14 @@ export async function resolveIdentity(
 
   let staleAuthSession = false;
   if (authSessionId) {
-    // A vouching profile needs no read.
+    // A vouching profile needs no index lookup.
     const vouched = profile?.sessionId === authSessionId ? profile.id : null;
-    const playerId =
-      vouched ?? (await findSessionOwner(authSessionId, lookups));
+    let playerId: string | undefined;
+    if (!vouched) {
+      playerId = await findSessionOwner(authSessionId, lookups);
+    } else if (await isLoginLive(vouched, authSessionId, lookups)) {
+      playerId = vouched;
+    }
     if (playerId) {
       return { playerId, source: "legacy-session", staleAuthSession: false };
     }
@@ -55,6 +64,20 @@ export async function resolveIdentity(
   }
 
   return { playerId: lookups.newPlayerId(), source: "new", staleAuthSession };
+}
+
+/** Whether logout hasn't ended the login. A failed read keeps it. */
+async function isLoginLive(
+  playerId: string,
+  sessionId: string,
+  lookups: Lookups,
+): Promise<boolean> {
+  try {
+    return await lookups.hasSession(playerId, sessionId);
+  } catch (error) {
+    console.error(error);
+    return true;
+  }
 }
 
 async function findSessionOwner(
