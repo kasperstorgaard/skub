@@ -15,12 +15,24 @@ export const LEVEL_NAMES: Record<Level, string> = {
 
 const EASY_LEFT_MAX = 6;
 const MEDIUM_LEFT_MAX = 8;
+// How many moves shorter than medium's start easy's is at least.
+const EASY_GAP = 2;
 
 /** The level a board with this many moves left sits at; 6 or fewer is easy. */
 export function getLevel(minMoves: number): Level {
-  if (minMoves >= 9) return "hard";
-  if (minMoves >= 7) return "medium";
+  if (minMoves > MEDIUM_LEFT_MAX) return "hard";
+  if (minMoves > EASY_LEFT_MAX) return "medium";
   return "easy";
+}
+
+/** The moves left a level asks for; no `max` for hard. */
+export function getMovesBand(level: Level): { min: number; max?: number } {
+  if (level === "hard") return { min: MEDIUM_LEFT_MAX + 1 };
+  if (level === "medium") {
+    return { min: EASY_LEFT_MAX + 1, max: MEDIUM_LEFT_MAX };
+  }
+  // The shortest easy start sits under the shortest medium board.
+  return { min: EASY_LEFT_MAX + 1 - EASY_GAP, max: EASY_LEFT_MAX };
 }
 
 /**
@@ -44,20 +56,6 @@ export function getOfferedLevels(
   return getLevels(puzzle.minMoves).filter(
     (level) => level === authored || getLevelStart(puzzle, level).length,
   );
-}
-
-/** What a board is called: the level picked when it plays it, else its own. Onboarding boards keep theirs. */
-export function getNamedLevel(
-  puzzle: Pick<
-    Puzzle,
-    "minMoves" | "mediumStart" | "easyStart" | "onboardingLevel"
-  >,
-  asked: Level | null,
-  picked?: Level,
-): Level {
-  const board = getPlayedLevel(puzzle, asked);
-  if (!picked || puzzle.onboardingLevel) return board;
-  return getPlayedLevel(puzzle, picked) === board ? picked : board;
 }
 
 function countMoves(count: number) {
@@ -96,28 +94,27 @@ export function getSolutionsLevel(
   return levels.findLast((level) => level === solved) ?? levels.at(-1)!;
 }
 
-/**
- * The solutions tabs, lowest first: one per board on offer, at the board's
- * level, naming every level that plays it; "All" when there is one board.
- */
-export function getSolutionsTabs(
-  puzzle: Pick<Puzzle, "minMoves" | "mediumStart" | "easyStart">,
-): { level: Level; label: string }[] {
-  return getOfferedLevels(puzzle).map((board) => {
-    const playing = LEVELS.filter(
-      (level) => getPlayedLevel(puzzle, level) === board,
-    );
-    const label =
-      playing.length === LEVELS.length
-        ? "All"
-        : playing.map((level) => LEVEL_NAMES[level]).join(" + ");
-    return { level: board, label };
-  });
-}
-
 /** Whether a level is above another. */
 export function isAboveLevel(level: Level, other: Level): boolean {
   return LEVELS.indexOf(level) > LEVELS.indexOf(other);
+}
+
+/**
+ * The level to remember after a pick; null, none, when the pick isn't kept. A
+ * capped puzzle's top one doesn't lower a level above it; an onboarding board
+ * caps nothing.
+ */
+export function getRememberedLevel(
+  puzzle: Pick<Puzzle, "minMoves" | "onboardingLevel">,
+  pick: Level,
+  { isKept, remembered }: { isKept: boolean; remembered?: Level },
+): Level | null {
+  if (!isKept) return null;
+  const isCapped =
+    !puzzle.onboardingLevel && pick === getLevel(puzzle.minMoves);
+  return isCapped && remembered && isAboveLevel(remembered, pick)
+    ? remembered
+    : pick;
 }
 
 /** The levels a puzzle offers: its authored level and every one below it. */
@@ -131,9 +128,9 @@ export function getStartLength(minMoves: number, level: Level): number {
   if (level === "medium") {
     return minMoves - Math.min(MEDIUM_LEFT_MAX, minMoves - 2);
   }
-  // Always two moves shorter than medium.
+  // Always shorter than medium.
   const mediumLeft = getMovesLeft(minMoves, "medium");
-  return minMoves - Math.min(EASY_LEFT_MAX, mediumLeft - 2);
+  return minMoves - Math.min(EASY_LEFT_MAX, mediumLeft - EASY_GAP);
 }
 
 /** The moves an optimal solution still takes from a level's start. */

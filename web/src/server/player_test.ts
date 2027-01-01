@@ -26,6 +26,11 @@ test("withProfileUpdate() sets the picked level", () => {
   assertEquals(result, { id: "p", level: "easy" });
 });
 
+test("withProfileUpdate() removes the level on null", () => {
+  const result = withProfileUpdate({ id: "p", level: "hard" }, { level: null });
+  assertEquals(result, { id: "p" });
+});
+
 test("withProfileUpdate() marks the tutorial done", () => {
   const result = withProfileUpdate({ id: "p" }, { tutorialDone: true });
   assertEquals(result, { id: "p", tutorialDone: true });

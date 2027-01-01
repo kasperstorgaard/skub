@@ -17,7 +17,7 @@ import { getHintPostHref } from "@/game/actions/hint.ts";
 import { getSolveForm, getSolvePostHref } from "@/game/actions/solve.ts";
 import { getSlides, isPositionSame, type Slide } from "@/game/board.ts";
 import { getStartHint } from "@/game/hint.ts";
-import { getNamedLevel, type Level } from "@/game/levels.ts";
+import { getPlayedLevel } from "@/game/levels.ts";
 import {
   type FallingPiece,
   getFallingPiece,
@@ -53,12 +53,7 @@ type PuzzleRootProps = {
   name: string | null;
   /** The page's URL: moves are applied to it in place. */
   href: string;
-  puzzle: Pick<
-    Puzzle,
-    "board" | "mediumStart" | "easyStart" | "minMoves" | "onboardingLevel"
-  >;
-  /** The level last picked, which the button names where it plays this board. */
-  pickedLevel?: Level;
+  puzzle: Pick<Puzzle, "board" | "mediumStart" | "easyStart" | "minMoves">;
   /** The player is yet to finish the tutorial: the pieces wiggle. */
   isNew?: boolean;
   /** The player has solved before: the hint may name the shortest. */
@@ -227,12 +222,22 @@ const CONTROLS = clsx(
   "lg:absolute lg:ml-fl-1 lg:left-full lg:top-1/2 lg:-translate-y-1/2",
 );
 
-/** The moves played out from the start, once the board is hydrated: server-rendered animation would restart. */
-function useReplay(start: Board, moves: Move[], isOn: boolean) {
-  return useMemo(
-    () => (isOn ? getReplay(start, moves) : undefined),
-    [encodeMoves(moves), isOn],
+/**
+ * The moves played out from the start, once the board is hydrated: server-rendered
+ * animation would restart. Until then the board opens at the start.
+ */
+function useReplay(
+  start: Board,
+  moves: Move[],
+  { isOn, isHydrated }: { isOn?: boolean; isHydrated: boolean },
+) {
+  const replay = useMemo(
+    () => (isOn && isHydrated ? getReplay(start, moves) : undefined),
+    [encodeMoves(moves), isOn, isHydrated],
   );
+  const opening = isOn && !isHydrated ? trackPieces(start, []) : undefined;
+
+  return { replay, opening };
 }
 
 /** A new player's pieces wiggle until one of their type has been picked. */
@@ -404,14 +409,14 @@ function TitleRow({
 
 /** The level and moves button; the editor's draft has no level to change. */
 function getBadge(
-  { puzzle, preview, bestMoves, pickedLevel }: PuzzleRootProps,
+  { puzzle, preview, bestMoves }: PuzzleRootProps,
   play: PlayState,
   href: string,
 ) {
   return (
     <LevelBadge
       {...(!preview && {
-        level: getNamedLevel(puzzle, play.level, pickedLevel),
+        level: getPlayedLevel(puzzle, play.level),
         href,
       })}
       moves={play.moves.length}
@@ -424,9 +429,9 @@ type BoardPlayProps = Pick<
   ComponentProps<typeof BoardView>,
   "boardRef" | "swipeRegionRef" | "wiggle"
 > &
-  Omit<ReturnType<typeof useMoveAnimations>, "isHydrated"> & {
+  Omit<ReturnType<typeof useMoveAnimations>, "isHydrated"> &
+  ReturnType<typeof useReplay> & {
     locked: boolean;
-    replay: ReturnType<typeof useReplay>;
     onNavigate: (href: string) => void;
     play: PlayState;
     href: Signal<string>;
@@ -490,7 +495,10 @@ export function PuzzleRoot(props: PuzzleRootProps) {
   const { start, minMoves } = rules;
   const locked = rules.locked || !!props.readonly;
   const { isHydrated, ...animations } = useMoveAnimations(start, play);
-  const replay = useReplay(start, play.moves, isHydrated && !!props.replay);
+  const replay = useReplay(start, play.moves, {
+    isOn: props.replay,
+    isHydrated,
+  });
   // Spent in place: the page's flag is stale until it reloads
   const hintUsed = useSignal(props.hintUsed);
   const { boardRef, swipeRegionRef } = useMoves(href, play.board, {
@@ -509,7 +517,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
       <BoardPlay
         {...{ play, href, locked, onNavigate, boardRef, swipeRegionRef }}
         {...animations}
-        replay={replay}
+        {...replay}
         wiggle={wiggle}
         nudge={props.nudge}
         preview={props.preview}

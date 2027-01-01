@@ -10,6 +10,7 @@ import {
   getImportedScore,
   getProgressScore,
   getSolveScore,
+  getStarCeiling,
   getTotalScore,
   isScored,
   getUrlStars,
@@ -389,4 +390,28 @@ test("getTotalScore() gives a three-star pioneer solve 200 points", () => {
   );
 
   assertEquals(result, 200);
+});
+
+test("getStarCeiling() gives the top level three stars", () => {
+  const result = getStarCeiling({ minMoves: 10 }, "hard");
+
+  assertEquals(result, 3);
+});
+
+test("getStarCeiling() gives one level below the top two stars", () => {
+  const result = getStarCeiling({ minMoves: 10 }, "medium");
+
+  assertEquals(result, 2);
+});
+
+test("getStarCeiling() gives two levels below the top one star", () => {
+  const result = getStarCeiling({ minMoves: 10 }, "easy");
+
+  assertEquals(result, 1);
+});
+
+test("getStarCeiling() gives the top of a medium puzzle three stars", () => {
+  const result = getStarCeiling({ minMoves: 8 }, "medium");
+
+  assertEquals(result, 3);
 });
