@@ -64,6 +64,15 @@ export function getSolveScore(
   return { stars, pioneer };
 }
 
+/** The most stars a solve at a level can score on this puzzle. */
+export function getStarCeiling(
+  puzzle: Pick<Puzzle, "minMoves">,
+  level: Level,
+): number {
+  const perfect = { moves: 0, isNewPath: false };
+  return getSolveScore(puzzle, level, perfect).stars;
+}
+
 /**
  * One solve's own stars, as its URL tells them: the level and the moves played
  * after its start. A new path is the server's to say.

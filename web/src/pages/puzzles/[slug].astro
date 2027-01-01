@@ -173,6 +173,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
   {state.kind === "pick" && (
     <LevelDialog
       slug={slug!}
+      puzzle={puzzle}
       selected={state.closable ? getNamedLevel(puzzle, play.level, profile.level) : "medium"}
       closeHref={state.closable ? getLevelCloseHref(url.href) : undefined}
     />

@@ -104,6 +104,7 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
   {picking && (
     <LevelDialog
       slug={puzzle.slug}
+      puzzle={puzzle}
       selected={getPlayedLevel(puzzle, play.level)}
       closeHref={getLevelCloseHref(url.href)}
     />

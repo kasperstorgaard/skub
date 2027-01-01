@@ -5,6 +5,7 @@ import {
   generateStarts,
   getLevel,
   getLevels,
+  getMovesBand,
   getMovesLabel,
   getOfferedLevels,
   getNamedLevel,
@@ -52,6 +53,24 @@ test("getLevel() counts 4 moves as easy", () => {
   const result = getLevel(4);
 
   assertEquals(result, "easy");
+});
+
+test("getMovesBand() asks 5 to 6 moves at easy", () => {
+  const result = getMovesBand("easy");
+
+  assertEquals(result, { min: 5, max: 6 });
+});
+
+test("getMovesBand() asks 7 to 8 moves at medium", () => {
+  const result = getMovesBand("medium");
+
+  assertEquals(result, { min: 7, max: 8 });
+});
+
+test("getMovesBand() asks 9 moves or more at hard", () => {
+  const result = getMovesBand("hard");
+
+  assertEquals(result, { min: 9 });
 });
 
 test("getLevels() offers a hard puzzle every level", () => {

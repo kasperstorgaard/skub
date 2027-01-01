@@ -15,12 +15,24 @@ export const LEVEL_NAMES: Record<Level, string> = {
 
 const EASY_LEFT_MAX = 6;
 const MEDIUM_LEFT_MAX = 8;
+// How many moves shorter than medium's start easy's is at least.
+const EASY_GAP = 2;
 
 /** The level a board with this many moves left sits at; 6 or fewer is easy. */
 export function getLevel(minMoves: number): Level {
-  if (minMoves >= 9) return "hard";
-  if (minMoves >= 7) return "medium";
+  if (minMoves > MEDIUM_LEFT_MAX) return "hard";
+  if (minMoves > EASY_LEFT_MAX) return "medium";
   return "easy";
+}
+
+/** The moves left a level asks for; no `max` for hard. */
+export function getMovesBand(level: Level): { min: number; max?: number } {
+  if (level === "hard") return { min: MEDIUM_LEFT_MAX + 1 };
+  if (level === "medium") {
+    return { min: EASY_LEFT_MAX + 1, max: MEDIUM_LEFT_MAX };
+  }
+  // The shortest easy start sits under the shortest medium board.
+  return { min: EASY_LEFT_MAX + 1 - EASY_GAP, max: EASY_LEFT_MAX };
 }
 
 /**
@@ -131,9 +143,9 @@ export function getStartLength(minMoves: number, level: Level): number {
   if (level === "medium") {
     return minMoves - Math.min(MEDIUM_LEFT_MAX, minMoves - 2);
   }
-  // Always two moves shorter than medium.
+  // Always shorter than medium.
   const mediumLeft = getMovesLeft(minMoves, "medium");
-  return minMoves - Math.min(EASY_LEFT_MAX, mediumLeft - 2);
+  return minMoves - Math.min(EASY_LEFT_MAX, mediumLeft - EASY_GAP);
 }
 
 /** The moves an optimal solution still takes from a level's start. */
