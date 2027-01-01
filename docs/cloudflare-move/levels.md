@@ -99,9 +99,12 @@ picker shows, where it is opened from and which levels it offers.
 - **A small dialog, styled like the rating dialog:** a title, one row of
   segments (Easy, Medium, Hard; the picked one in the rating's violet) and Play.
   The segments are radios in one form, so it works without JS. All three levels
-  are offered, the names alone.
-- **No explainer.** The picker says nothing about what a level is or which
-  levels share a board.
+  are shown; one the puzzle lacks is greyed.
+- **A mini explainer:** below the selector, one line for the picked level: the
+  moves to expect (5–6, 7–8, 9+) and the most stars a solve there can earn on
+  the puzzle
+  ([decision 101](decisions.md#101-the-picker-says-what-each-level-asks)). The
+  tutorial and the onboarding puzzles show no line and keep all three.
 - **Minimal UI:** the toolbar's Flash switch goes with Flash (item 12) and
   leaves no level control in the toolbar. The Flash dialog, the stuck-player
   nudge, and the `flash_on` and `flash_explained` cookies go too. A nudge toward
@@ -150,13 +153,11 @@ earns, which stars a puzzle shows and where pioneer goes
   solve goes to the level of its authored board (a 7–8 move puzzle's solves land
   on medium). Past Flash solves are left out (decision 95). Other stars are kept
   as earned, never recomputed (design.md).
-- Solutions get level tabs (`?level=`), replacing `?tab=flash`, one per board:
-  levels that share a board are joined ("Medium + Hard" on a 7–8 move puzzle),
-  and a puzzle with one board has the one tab, "All". `?level=` for any of them
-  opens the joined tab
-  ([decision 87](decisions.md#87-solutions-name-the-levels-that-share-a-board)).
-  The bare URL shows the highest level the viewer has solved, else the puzzle's
-  top one.
+- Solutions get level tabs (`?level=`), replacing `?tab=flash`, one per board,
+  named by the board's own level, a lone one too
+  ([decision 102](decisions.md#102-a-board-is-called-by-its-own-level)).
+  `?level=` for a level the puzzle lacks opens the board it equals. The bare URL
+  shows the highest level the viewer has solved, else the puzzle's top one.
 - The hint stays one per puzzle across levels; hint code is untouched.
 
 ### Skill and the difficulty label are retired
@@ -302,40 +303,43 @@ difference), and design.md and rollout.md where it changes what they say.
 
 A change on top of the stack above, agreed with Kasper (2026-12-25) and recorded
 as [decision 76](decisions.md#76-the-level-is-a-rolling-preference). The level
-stops being asked per puzzle: it is remembered, shown on the puzzle page and
-changed from there.
+is asked per puzzle until the player has it remembered; it is shown on the
+puzzle page and changed from there.
 
 ### Behaviour
 
 1. **The remembered level is what the player intends to play,** the one they
-   last picked, kept in the profile cookie and the PlayerDO, so it follows a
-   logged-in player as late as the resync allows
+   last picked with "Remember my choice" ticked, kept in the profile cookie and
+   the PlayerDO, so it follows a logged-in player as late as the resync allows
    ([decision 73](decisions.md#73-a-logged-in-device-resyncs-every-30-minutes)).
    Only a pick changes it: opening a `?level=` link, an old link or a puzzle
-   that lacks the level doesn't.
+   that lacks the level doesn't. A pick with the box unticked clears it
+   ([decision 103](decisions.md#103-a-level-is-remembered-only-when-asked)).
 2. **The next puzzle opens at it.** A bare puzzle URL 303s to `?level=`. A
    puzzle that lacks the level opens at the board it equals.
-3. **The picker pops up by itself only the first time,** while no level is
-   remembered, with medium preselected. It never pops up by itself on the
+3. **The picker pops up by itself while no level is remembered,** on every bare
+   puzzle URL, started and solved puzzles included, with medium preselected. Its
+   box is ticked when a level is remembered. It never pops up by itself on the
    tutorial or onboarding puzzles: there it opens only from the button.
-4. **A button on every puzzle, solved boards included, names the level** and
-   opens the picker. This is the only other way the picker shows, and it works
-   without JS. It stands beside the puzzle's name and carries the moves too:
-   your best at the level until you move, then the count, a dash where you
+4. **A button on every puzzle, solved boards included, names the board's level**
+   and opens the picker. This is the only other way the picker shows, and it
+   works without JS. It stands beside the puzzle's name and carries the moves
+   too: your best at the level until you move, then the count, a dash where you
    haven't solved it. The tutorial and the onboarding puzzles have it too and
    name their own board, so the tutorial shows itself as easy. On a link opened
    at another level it names that board's level, and the remembered one stays
    (the lead's default, not asked).
-5. **All three levels are always offered;** on older puzzles some play the same
-   board, and nothing says so.
-6. **The chosen level is what's named,** on the button and in the picker: a
-   player who picks hard reads "Hard", even when that board equals medium that
-   day. Whoever wants to think it's hard may. The pick plays the board it equals
-   and the solve is stored at that board's level, so scoring and the high score
-   don't change: that board is the puzzle's top one, which already earns full
-   stars. Only older puzzles are affected: new dailies aim at 9+ moves, so they
-   have all three levels. So a "Hard" pick on such a puzzle shows under the
-   joined "Medium + Hard" tab in the solutions.
+5. **The picker shows all three levels;** one the puzzle lacks is greyed and
+   can't be picked
+   ([decision 101](decisions.md#101-the-picker-says-what-each-level-asks)).
+   Onboarding boards keep all three.
+6. **A board is called by its own level**
+   ([decision 102](decisions.md#102-a-board-is-called-by-its-own-level)), on the
+   button and on the solutions tab: a player who picked hard reads "Medium" on a
+   puzzle that tops out there. The solve is stored at the board's level, so
+   scoring and the high score don't change. In the picker the puzzle's top level
+   stands in for a greyed one, and picking it doesn't lower the remembered
+   level.
 7. **Switching mid-puzzle starts the new board fresh.** The switch happens in
    the picker, and its Continue (wording open) is the confirmation; there is no
    separate one.

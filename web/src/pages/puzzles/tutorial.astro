@@ -9,7 +9,7 @@ import { TutorialWatchButton } from "@/components/tutorial-watch-button.tsx";
 import { player as playerStore } from "@/db/store.ts";
 import { parseLevelPick } from "@/game/actions/level.ts";
 import { getSolveErrorHref, getSolveHref, getSolveMoves, parseSolve } from "@/game/actions/solve.ts";
-import { getPlayedLevel, type Level } from "@/game/levels.ts";
+import { getPlayedLevel, getRememberedLevel, type Level } from "@/game/levels.ts";
 import { derivePlayState } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel, getTutorialHref, getTutorialReplayHref, getTutorialStep, isTutorialPlaying, TUTORIAL_SOLUTION } from "@/game/tutorial.ts";
 import { getLevelCloseHref, isLevelPickerAsked } from "@/game/url.ts";
@@ -32,13 +32,14 @@ if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
   const headers = new Headers({ location: "/" });
 
-  // The picker's Play: the pick is remembered; one board whatever the level, so it starts over.
+  // The picker's Play: the pick is remembered when ticked; one board whatever the level, so it starts over.
   if (form.has("level")) {
     const level = parseLevelPick(form);
     headers.set("location", getTutorialHref("solve"));
-    await playerStore(id).patchProfile({ level });
+    const remembered = getRememberedLevel(puzzle, level, { isKept: form.has("remember"), remembered: profile.level });
+    await playerStore(id).patchProfile({ level: remembered });
     const { cookieSigningKey: secret, secure } = readEnv();
-    await writeProfileCookie(headers, withProfileUpdate(profile, { level }), { secret, secure });
+    await writeProfileCookie(headers, withProfileUpdate(profile, { level: remembered }), { secret, secure });
     return new Response(null, { status: 303, headers });
   }
 
@@ -104,8 +105,10 @@ const hintUsed = !isDev && isHintUsed(Astro.request.headers);
   {picking && (
     <LevelDialog
       slug={puzzle.slug}
+      puzzle={puzzle}
       selected={getPlayedLevel(puzzle, play.level)}
       closeHref={getLevelCloseHref(url.href)}
+      isRemembered={!!profile.level}
     />
   )}
 </Layout>

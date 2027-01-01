@@ -31,7 +31,7 @@ type OfflinePuzzleProps = {
   name: string | null;
   progress: Pick<PlayerProgress, "progress" | "score" | "bests">;
   tutorialDone: boolean;
-  /** The level last picked, on the day the page was fetched. */
+  /** The remembered level, on the day the page was fetched. */
   pickedLevel?: Level;
   /** Dev has no hint limit. */
   hasHintLimit: boolean;
@@ -176,7 +176,6 @@ function Play({
   progress,
   tutorialDone,
   hasHintLimit,
-  pickedLevel,
   backHref,
 }: Omit<OfflinePuzzleProps, "name"> & Found & { backHref: string }) {
   const url = getBoardUrl(new URL(location.href), puzzle);
@@ -195,7 +194,6 @@ function Play({
         puzzle={puzzle}
         keepsSolves
         isNew={!tutorialDone}
-        pickedLevel={pickedLevel}
         {...getBoardResult(slug, progress, play)}
         hintUsed={hasHintLimit && hintUsed}
         hasHintLimit={hasHintLimit}

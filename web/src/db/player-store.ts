@@ -78,7 +78,7 @@ export type Profile = {
   name: string | null;
   theme: string;
   email: string | null;
-  /** The level last picked: a bare puzzle URL opens at it. */
+  /** The remembered level: a bare puzzle URL opens at it. */
   level: Level | null;
   /** Set by the tutorial, on a solve or on "I'm ready". */
   tutorialDone: boolean;
@@ -109,7 +109,10 @@ export type ProfilePatch = Partial<
   Pick<Profile, "theme" | "email" | "draft" | "level" | "tutorialDone">
 >;
 
-/** Sets the given fields; the rest stay. Names have their own operation. */
+/**
+ * Sets the given fields; the rest stay, and a null level clears it. Names have
+ * their own operation.
+ */
 export function patchProfile(exec: Exec, patch: ProfilePatch): void {
   const { theme, email, draft, level, tutorialDone } = patch;
   exec(
@@ -117,13 +120,14 @@ export function patchProfile(exec: Exec, patch: ProfilePatch): void {
        theme = COALESCE(?, theme),
        email = CASE WHEN ? THEN ? ELSE email END,
        draft = CASE WHEN ? THEN ? ELSE draft END,
-       level = COALESCE(?, level),
+       level = CASE WHEN ? THEN ? ELSE level END,
        tutorial_done = COALESCE(?, tutorial_done)`,
     theme ?? null,
     email !== undefined ? 1 : 0,
     email ?? null,
     draft !== undefined ? 1 : 0,
     draft ?? null,
+    level !== undefined ? 1 : 0,
     level ?? null,
     tutorialDone === undefined ? null : Number(tutorialDone),
   ).toArray();
