@@ -57,6 +57,10 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   to save (`/api/puzzles`), the service worker precache and the build manifest;
   the manifest is assets only. The Worker script holds every puzzle, unreleased
   ones too, so every route that serves a puzzle checks its release.
+- **`hidden` is not a release gate.** It only leaves a puzzle out of listings.
+  The tutorial, the onboarding puzzles and the endgame puzzle `loke` have it,
+  and all play by direct link for anyone: the corpus is open source, so a gate
+  on `loke` would keep nothing secret.
 - **No code is imported from the Deno app.** The puzzle corpus is the one thing
   read from `deno/`, at build time, until cleanup (see
   [repo layout](#repo-layout)).
