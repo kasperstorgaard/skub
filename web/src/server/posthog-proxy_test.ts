@@ -34,15 +34,6 @@ test("sends session replay", () => {
   assertEquals(result, "https://eu.i.posthog.com/s/");
 });
 
-test("sends feature flags", () => {
-  const result = getPosthogTarget(
-    { pathname: "/ph/flags/", search: "" },
-    "phc_key",
-  );
-
-  assertEquals(result, "https://eu.i.posthog.com/flags/");
-});
-
 test("sends static files to the EU assets host", () => {
   const result = getPosthogTarget(
     { pathname: "/ph/static/array.js", search: "" },

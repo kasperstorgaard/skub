@@ -2,10 +2,12 @@ const API_HOST = "eu.i.posthog.com";
 const ASSET_HOST = "eu-assets.i.posthog.com";
 const PREFIX = "/ph/";
 
-// Only what posthog-js asks for; no `%` or `..`, which PostHog might decode into another path
+// Only what posthog-js asks for: a newer version or setting that uses another path gets a 404
+// until it is added here. No `flags/`: feature flags are off. No `%` or `..` either, which
+// PostHog might decode into another path
 const STATIC_PATH =
   /^static\/(?:\d+\.\d+\.\d+\/)?[\w-]+(?:\.[\w-]+)*\.js(?:\.map)?$/;
-const API_PATHS = new Set(["e/", "i/v0/e/", "s/", "flags/"]);
+const API_PATHS = new Set(["e/", "i/v0/e/", "s/"]);
 
 /**
  * Where a request for our own `/ph/*` goes at PostHog: undefined when it is not one,
