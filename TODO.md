@@ -141,14 +141,14 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## UI
 
-- **A launch banner says what changed.** When the new app goes live, a
-  dismissible banner lists what returning players will notice: levels replace
-  Flash, everyone shares one high score where harder levels give more, the retro
-  themes are gone, and a few puzzles play offline. It gives an email address to
-  report issues to, for what the feedback dialog can't carry (a page that won't
-  load, a lost solve). skub.app has no inbound mail yet, so the address needs
-  one first (Cloudflare Email Routing, since DNS is there), set up before the
-  switch (rollout.md, switch runbook).
+- **The launch banner's address receives mail.** The banner gives
+  `hello@skub.app`, and skub.app has no inbound mail yet (Cloudflare Email
+  Routing, since DNS is there), so it needs that before the switch (rollout.md,
+  switch runbook).
+
+- **The launch letter's code is gone.** Once the letter is over (after
+  2027-01-07) nobody can see it, so its component, dismissal endpoint and
+  cookie, state check and e2e test go.
 
 - **The cards show the level played.** A solved puzzle's card (archive,
   calendar, home) doesn't name the level its stars are from. Not now
