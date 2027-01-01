@@ -88,6 +88,11 @@ scoring:
         isolationGap: 0
         nearMissCount: 0
   calibrationVersion: 5.0.0
+rating: 3
+reasons: []
+solutionTags:
+  E1H7-B3B1-B5B2-H7B3-B2G2-B1B2-B3H3-G2C2-C6C3-H3D3:
+    - boring
 ---
 
 ```

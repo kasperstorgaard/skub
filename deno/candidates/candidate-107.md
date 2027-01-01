@@ -88,6 +88,11 @@ scoring:
         isolationGap: 0
         nearMissCount: 0
   calibrationVersion: 5.0.0
+rating: 3.5
+reasons: []
+solutionTags:
+  F2H2-E5E1-E8E2-E1A7-F1B7-E2G2-B7G3-G2A2-H2B2-G4:
+    - interesting
 ---
 
 ```

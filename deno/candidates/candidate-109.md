@@ -5,9 +5,7 @@ createdAt: 2027-01-01T14:20:13.836Z
 difficulty: hard
 minMoves: 10
 source: generated
-note: >-
-  hill-climbed towards the rule list and mid-move blocks, study session
-  2027-01-01
+note: 'very promising, just ugly and no need for the hole'
 scoring:
   score: 0.4568
   mean: 0.4568
@@ -113,6 +111,8 @@ scoring:
         isolationGap: 0
         nearMissCount: 0
   calibrationVersion: 5.0.0
+rating: 3.5
+reasons: []
 ---
 
 ```

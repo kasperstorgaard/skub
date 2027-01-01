@@ -9,9 +9,10 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 
-import { validateBoard } from "../../src/game/board.ts";
+import { flipBoard, validateBoard } from "../../src/game/board.ts";
 import {
   computeTrails,
+  emptyRegion,
   deception,
   scoreBoard,
 } from "../../src/game/scoring.ts";
@@ -63,6 +64,17 @@ const mirror = (w: Wall): Wall => ({
   orientation: w.orientation,
 });
 const wkey = (w: Wall) => `${w.x},${w.y},${w.orientation}`;
+// Third argument "pretty": no holes, walls mirrored left to right.
+const pretty = process.argv[4] === "pretty";
+const EMPTY = { pieces: [], holes: [], portals: [] };
+const AXIS = "horizontal" as const;
+// The left half and its mirror image.
+function symmetric(walls: Wall[]) {
+  const left = walls.filter((w) =>
+    w.orientation === "vertical" ? w.x >= 1 && w.x <= 4 : w.x <= 3,
+  );
+  return dedupe([...left, ...flipBoard({ ...EMPTY, walls: left }, AXIS).walls]);
+}
 const dedupe = (walls: Wall[]) => [
   ...new Map(walls.map((w) => [wkey(w), w])).values(),
 ];
@@ -78,15 +90,15 @@ function randomBoard(): Board {
     b.portals.push(free(b));
     b.portals.push(free(b));
   }
-  const holes = rnd() < 0.5 ? 0 : 1 + int(2);
+  const holes = pretty || rnd() < 0.5 ? 0 : 1 + int(2);
   for (let i = 0; i < holes; i++) b.holes.push(free(b));
-  const n = 6 + int(8);
+  const n = pretty ? 14 + int(10) : 6 + int(8);
   for (let i = 0; i < n; i++) {
     const w = wall();
     b.walls.push(w);
     if (rnd() < 0.5) b.walls.push(mirror(w));
   }
-  b.walls = dedupe(b.walls);
+  b.walls = pretty ? symmetric(b.walls) : dedupe(b.walls);
   return b;
 }
 
@@ -105,16 +117,17 @@ function mutate(src: Board): Board {
       b.portals.push(free(b));
       b.portals.push(free(b));
     }
-  } else if (r < 0.66) {
+  } else if (r < 0.66 && !pretty) {
     if (b.holes.length > 1 || (b.holes.length && rnd() < 0.5)) b.holes.pop();
     else if (b.holes.length < 2) b.holes.push(free(b));
   } else if (r < 0.8 && b.walls.length) b.walls[int(b.walls.length)] = wall();
-  else if (r < 0.9 && b.walls.length < 22) {
+  else if (r < 0.9 && b.walls.length < (pretty ? 24 : 22)) {
     const w = wall();
     b.walls.push(w);
     if (rnd() < 0.4) b.walls.push(mirror(w));
-  } else if (b.walls.length > 6) b.walls.splice(int(b.walls.length), 1);
-  b.walls = dedupe(b.walls);
+  } else if (b.walls.length > (pretty ? 12 : 6))
+    b.walls.splice(int(b.walls.length), 1);
+  b.walls = pretty ? symmetric(b.walls) : dedupe(b.walls);
   return b;
 }
 
@@ -176,7 +189,8 @@ function cheap(board: Board) {
       f:
         10 * Math.min(m, 10) -
         (m > 10 ? 15 : 0) +
-        (m >= 5 ? taste(board, moves).value : 0),
+        (m >= 5 ? taste(board, moves).value : 0) -
+        (pretty ? 8 * emptyRegion(board) : 0),
     };
   } catch {
     return null;
@@ -240,7 +254,11 @@ while (Date.now() < end) {
         if (!seen.has(k)) {
           seen.add(k);
           const info = full(cur);
-          if (info && info.worstRule >= 6)
+          if (
+            info &&
+            info.worstRule >= 6 &&
+            (!pretty || emptyRegion(cur) <= 0.35)
+          )
             found.push({ final: info.final, board: cur, info });
         }
       }
@@ -250,7 +268,7 @@ while (Date.now() < end) {
 found.sort((a, b) => b.final - a.final);
 mkdirSync("scoring/study/gen", { recursive: true });
 writeFileSync(
-  `scoring/study/gen/${seed}.json`,
+  `scoring/study/gen/${pretty ? "pretty-" : ""}${seed}.json`,
   JSON.stringify(found.slice(0, 15)),
 );
 console.log(

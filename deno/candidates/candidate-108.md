@@ -113,6 +113,8 @@ scoring:
         isolationGap: 0
         nearMissCount: 0
   calibrationVersion: 5.0.0
+rating: 3.5
+reasons: []
 ---
 
 ```

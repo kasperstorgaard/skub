@@ -1,16 +1,27 @@
 # Calibration study: handoff
 
-Branch `study/compare-picks`, last updated 2026-12-30. No PR.
+Branch `study/compare-picks`, last updated 2027-01-01. No PR.
 
 **The calibration restarts from this study** (Kasper, 2026-12-30): the current
-one is useless as it is. The new score is built from the route measures below.
-`CALIBRATION` and `compositeScore` are not re-weighted, and they stay untouched
-in the code until the new score replaces them.
+one is useless as it is. `CALIBRATION` and `compositeScore` are not re-weighted,
+and they stay untouched in the code until something replaces them.
 
 ## Where it stands
 
-- **Next:** the plan below, planning only so far; nothing of it is built. Step 1
-  waits on Kasper naming an example board for planning depth.
+- **Scoring how interesting a board is did not work** (2026-12-30 to
+  2027-01-01). Planning depth, sameness, richness, moves that matter and
+  Kasper's rule list all missed the bar; see "Results so far" and "The rule
+  list". Kasper: his judgement is a feeling after playing, from one person, and
+  he can hardly tell solutions apart at a glance. Don't add more measures
+  against the same labels.
+- **What did come out:** a weak-board filter (8+ moves and every optimal route
+  5.5 or more on the six rules roughly halves the weak boards, "A pool without
+  weak boards"), and a rough draft generator that Kasper finds promising
+  ("Generated drafts").
+- **Next: the generator road.** Kasper has rated candidates 105 to 109 (3 to 3.5
+  each, "all pretty promising"). Candidates 110 to 114, the second batch, wait
+  for his verdict. Then turn the method into something a small model can run;
+  the open parts are listed under "Generated drafts".
 - **Branch:** `main` is merged in (at `82fbfc7`); the study code sits on top.
 - **Picks:** b001 is judged (31 lines: 30 pairs, 10 ties, about 20 decisive; one
   same-family pair: lilli-e vs lilli-d). b002 is queued, 30 pairs, none
@@ -381,9 +392,9 @@ one puzzle. Not enough to read anything from.
 ### Generated drafts (2027-01-01)
 
 Kasper asked for a generated puzzle, for fun. The repo has no generator any
-more, so `generate-drafts.ts` is a rough one. Candidates 105 to 109 came from
-it; 105 is the pick. If Kasper finds them good, the method below gets turned
-into something a small model can run without judgement. If not, drop it.
+more, so `generate-drafts.ts` is a rough one. If the drafts hold up, the method
+gets turned into something a small model can run without judgement ("we need to
+reverse engineer the criteria/method you used for generation").
 
 **Method.** Start from a random board and change one thing at a time (move a
 piece, the target, a hole or a portal; add, move or drop a wall), keeping a
@@ -402,14 +413,46 @@ without a gain.
 - **Finalist:** 9 or 10 moves, at most 6 optimal solutions, and every one of
   them 6 or more on the rule list. Ranked by the worst solution's taste value
   plus its rule total, plus 2 for 2 to 4 optimal solutions.
+- **Second batch** (third argument `pretty`), after Kasper's verdicts: no holes,
+  every wall mirrored left to right, 12 to 24 walls, 8 × the `emptyRegion`
+  metric taken off while climbing, and finalists need `emptyRegion` at 0.35 or
+  under. His named boards have 9 to 24 walls and mostly 0.11 to 0.33 there; the
+  first batch had 6 to 11 walls and 0.55 to 0.78.
 
-Twelve seeds for five and a half minutes each gave 234 to 529 finalists per
-seed, most of them small variations of each other.
+Twelve seeds for about five and a half minutes each give 200 to 500 finalists
+per seed, most of them small variations of each other. The best 15 per seed land
+in `web/scoring/study/gen/` (gitignored; the first batch is in `gen1/`).
 
-**Where judgement came in,** which a small model would need as a rule: from the
-best board of five seeds, 105 was picked by eye for its moves-that-matter shape
-(5 3 2 1 2 1 2 1 1 1 within +1, close to carsten). Candidates 106 to 109 are the
-best boards of four other seeds, unpicked. Nothing cleaned up the walls.
+**Kasper's verdicts, first batch.** "All pretty promising though." Ratings and
+notes are in the candidate files.
+
+| Candidate | Rating | Kasper                                                                                                                                                                                                                                                |
+| --------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 105       | 3.5    | Nice setup of moves and technique, but railroaded. The holes contribute little, much of the board is shut off, and the board isn't pleasing to look at. Good as a "how do I make them stop here" puzzle; the discovery of where to go is not perfect. |
+| 106       | 3      | Same deal: setup, portals, but a really boring board.                                                                                                                                                                                                 |
+| 107       | 3.5    | Better, although the hole is not that great.                                                                                                                                                                                                          |
+| 108       | 3.5    | Interesting, but on the heavy setup side, including a portal block.                                                                                                                                                                                   |
+| 109       | 3.5    | Very promising, just ugly, and no need for the hole.                                                                                                                                                                                                  |
+
+- **Holes** (Kasper): tricky to use, avoid them most of the time.
+- **The pick didn't help.** 105 was chosen by eye from five seeds for its
+  moves-that-matter shape (5 3 2 1 2 1 2 1 1 1 within +1, close to carsten); 106
+  to 109 are the unpicked best of four other seeds and rated the same. So the
+  script alone does as well as the pick.
+- **Not captured by anything measured:** railroaded, heavy setup, discovery of
+  where to go. Puck reach within 3 moves, `deadSpace` and removing each hole to
+  see if the solutions change all failed to set 105 apart from his top boards.
+
+**Second batch:** candidates 110 to 114, the best boards of five seeds in
+`pretty` mode, not judged yet.
+
+**Open before a small model can run it:**
+
+- Kasper's verdict on 110 to 114: did mirrored walls, no holes and a fuller
+  board fix "ugly" and "boring board"?
+- A rule against heavy setup and against railroading. None exists yet.
+- Picking one board per seed: "best by the ranking above" is the rule so far.
+- The script is rough: one file, no tests, weights inline.
 
 ### Moves that matter at each step (Kasper, 2026-12-30)
 
