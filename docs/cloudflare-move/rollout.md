@@ -354,8 +354,6 @@ To decide:
 
 Kasper's to do:
 
-- **`hello@skub.app`.** Send a test mail and see it arrive in Resend
-  ([runbook](#switch-runbook) precondition).
 - **Offline on an iPhone.** The checks by hand in the
   [runbook](#switch-runbook)'s preconditions.
 
@@ -366,6 +364,7 @@ Done:
 - The zone's performance settings are on, Early Hints included (Kasper,
   2027-01-02: "Already added all Cloudflare perf I could", "Early hints
   included"). The rehearsal still looks for the 103.
+- `hello@skub.app` receives mail: a test mail arrived (Kasper, 2027-01-02).
 - The `skub.app/switch-check` route is in place (Kasper, 2027-01-02), and the
   new app read his login cookies on the real domain: logged in, his name, his
   solved count. [Step 8](#switch-runbook) deletes it.
@@ -475,8 +474,8 @@ The switch happens when the bugs are gone, not on a date:
 
 Preconditions: the [switch criterion](#the-switch-criterion) holds, the launch
 letter's address, `hello@skub.app`, receives mail (Resend receiving, set up
-2027-01-01; a test mail is not yet seen), the Deno app can serve a `/sw.js` that
-unregisters the new app's service worker and clears its caches
+2027-01-01; a test mail arrived on 2027-01-02), the Deno app can serve a
+`/sw.js` that unregisters the new app's service worker and clears its caches
 ([rollback](#rollback)), and offline play is checked by hand on an iPhone, as no
 test runs it in Safari:
 
