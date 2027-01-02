@@ -350,7 +350,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 - **What:** Playwright offline emulation, in the new app only, on mobile
   Chromium: Playwright's WebKit runs the service worker but fails every page
-  load under `setOffline`. Offline on Safari is checked by hand. Scenarios:
+  load under `setOffline`. Offline on Safari is untested, and out of scope for
+  the switch. Scenarios:
   - Solve in a tunnel (requests hang) → the player stays in place with the
     offline solution dialog → reconnect → the celebration.
   - The same for a named and an unnamed player (the queued name).

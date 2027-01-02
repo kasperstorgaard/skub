@@ -81,7 +81,7 @@ PR finishes only part of an item, trim the item to what is left.
 
 - **Nobody can flood the feedback and puzzle submission forms.** Each new post
   stores a row and sends an email, and the `skub.app` zone has no WAF rule or
-  rate limit (2027-01-01); the switch went without one. Field sizes are capped
+  rate limit (2027-01-01); the switch goes without one. Field sizes are capped
   (`specs/705-fix-unauth-abuse-guards.md`), how often someone can post is not.
   That takes a rate limit at the network layer, a rule on the zone.
 

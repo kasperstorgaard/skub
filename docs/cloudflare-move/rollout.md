@@ -341,11 +341,12 @@ The only step after step 0 that touches production. See
 [the switch criterion](#the-switch-criterion):
 
 Still to measure: the solve POST against its 400 ms budget on `next.skub.app`,
-in the rehearsal. On a preview it took 230 to 400 ms (2027-01-02, from Denmark,
-24 solves): about 270 ms on a puzzle whose store was awake, about 375 ms on one
-whose store was not, and 497 ms once, for a new player's first solve on a puzzle
-nobody had solved. A preview's store starts empty and `workers.dev` is not the
-zone, so the rehearsal still counts. Nothing is left to decide.
+in the rehearsal. On a preview (2027-01-02, from Denmark) 23 of 24 solves took
+230 to 400 ms: about 270 ms on a puzzle whose store was awake, about 375 ms on
+one whose store was not. One took 497 ms, a new player's first solve on a puzzle
+nobody had solved, and the very first solve after the deploy, 779 ms, is not
+counted. A preview's store starts empty and `workers.dev` is not the zone, so
+the rehearsal still counts. Nothing is left to decide.
 
 Done:
 
@@ -355,7 +356,6 @@ Done:
   [TODO.md](../../TODO.md).
 - Offline play on an iPhone is out of scope for the switch (Kasper, 2027-01-02).
   No test runs it in Safari, and nobody checked it by hand.
-
 - `/puzzles` speed is accepted for the switch (Kasper, 2027-01-02). It answered
   in 170 to 450 ms warm from the EU on `next.skub.app` (2027-01-01), over the
   150 ms budget; Home, a puzzle and the high score were under it. The page
