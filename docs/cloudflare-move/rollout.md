@@ -363,9 +363,9 @@ Still to measure: the solve POST against its 400 ms budget, in the rehearsal.
 
 Done:
 
-- The zone's performance settings are on, as far as the plan allows (Kasper,
-  2027-01-02: "Already added all Cloudflare perf I could"). The rehearsal still
-  looks for the Early Hints 103.
+- The zone's performance settings are on, Early Hints included (Kasper,
+  2027-01-02: "Already added all Cloudflare perf I could", "Early hints
+  included"). The rehearsal still looks for the 103.
 - The `skub.app/switch-check` route is in place (Kasper, 2027-01-02), and the
   new app read his login cookies on the real domain: logged in, his name, his
   solved count. [Step 8](#switch-runbook) deletes it.
