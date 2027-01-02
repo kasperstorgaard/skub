@@ -362,12 +362,14 @@ The only step after step 0 that touches production. See
 
 Open after it:
 
-- **1,068 bests of 159 players hold one star too few in the all-time high
-  score.** The 400 that were probed are all perfect first solves, held as one
-  star and a Pathfinder where the import's check expects two stars and a
-  Pathfinder, 50 points apart. The old app's backup has 2,071 scores stored as a
-  solve and a first, without the perfect. Raise them, or leave them as the old
-  app gave them: Kasper's to decide.
+- **The import's check reports 1,068 bests of 159 players as a star short in the
+  all-time high score, and they are right as they are.** Each is a player with a
+  Pathfinder on one solve and a perfect on another (1,074 such pairs in the
+  backup; the 400 that were probed all fit). The old app counted the better
+  single solve, 100 points, and the high score holds that. The check expects the
+  two combined, 150 points, as the new app has combined them since #633. The
+  high score counts one solve per puzzle (Kasper, 2027-01-02: "no combination
+  scoring"), so the combining comes out; not done yet.
 - **Flash-only solves are not in the new app** (13), so a streak can have a gap
   where one was, Kasper's at puzzle 308 among them. They come in as one ordinary
   star each (Kasper, 2027-01-02), which reverses
