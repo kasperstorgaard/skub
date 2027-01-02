@@ -79,6 +79,12 @@ PR finishes only part of an item, trim the item to what is left.
   the solutions page's first six. On the next provider, each run gets a clean
   database, either fresh from the start or cleaned by a script before it runs.
 
+- **Nobody can flood the feedback and puzzle submission forms.** Each new post
+  stores a row and sends an email, and the `skub.app` zone has no WAF rule or
+  rate limit (2027-01-01); the switch goes without one. Field sizes are capped
+  (`specs/705-fix-unauth-abuse-guards.md`), how often someone can post is not.
+  That takes a rate limit at the network layer, a rule on the zone.
+
 - **Email runs on Cloudflare, and mail to `hello@skub.app` reaches Kasper's
   inbox.** Today Resend does both halves. It sends: Auth0's login codes (from
   `login@skub.app`), and the new app's own mail to Kasper, feedback (from
@@ -103,6 +109,16 @@ PR finishes only part of an item, trim the item to what is left.
   paint under a second, in-site navigation indistinguishable from a static site.
   Specs with budgets and order exist on the `perf/*` branches; the first one
   holds the measured baseline.
+
+- **The archive answers as fast as the other pages.** `/puzzles` renders every
+  day since launch on each request: 531 KB of HTML (40 KB gzipped), about 390 KB
+  of it the swipe row with an item per day, most of the rest the day strip. It
+  answered in 170 to 450 ms warm from the EU on `next.skub.app` (2027-01-01)
+  against the 150 ms budget, and in 118 to 209 ms on a preview where Home took
+  about 45 ms. No store read is involved, and the page grows about 1.4 KB per
+  new puzzle. Direction: render a window of days around the selected one and add
+  the rest as the player scrolls (never mid-fling), or make far-away days much
+  lighter.
 
 - **The entry CSS fits in 15 KB again.** The stars stack pushed it to 15.0 KB
   gzipped, and the budget in `scripts/check-css.ts` went up to 16 to let the

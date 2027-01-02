@@ -340,24 +340,27 @@ The only step after step 0 that touches production. See
 (2027-01-02), besides the standing checks in
 [the switch criterion](#the-switch-criterion):
 
-To decide:
-
-- **`/puzzles` speed.** It answered in 170 to 450 ms warm from the EU on
-  `next.skub.app` (2027-01-01), over the 150 ms budget. Home, a puzzle and the
-  high score were under it. Fix it, or accept it for the switch.
-- **Rate limiting.** The zone had no WAF rule or rate limit on 2027-01-01
-  (`specs/705-fix-unauth-abuse-guards.md`). Set one before the switch, or go
-  without.
-
-Kasper's to do:
-
-- **Offline on an iPhone.** The checks by hand in the
-  [runbook](#switch-runbook)'s preconditions.
-
-Still to measure: the solve POST against its 400 ms budget, in the rehearsal.
+Still to measure: the solve POST against its 400 ms budget on `next.skub.app`,
+in the rehearsal. On a preview (2027-01-02, from Denmark) 23 of 24 solves took
+230 to 400 ms: about 270 ms on a puzzle whose store was awake, about 375 ms on
+one whose store was not. One took 497 ms, a new player's first solve on a puzzle
+nobody had solved, and the very first solve after the deploy, 779 ms, is not
+counted. A preview's store starts empty and `workers.dev` is not the zone, so
+the rehearsal still counts. Nothing is left to decide.
 
 Done:
 
+- The switch goes without rate limiting (Kasper, 2027-01-02: "No rate limiting
+  for now"). The zone had no WAF rule or rate limit on 2027-01-01
+  (`specs/705-fix-unauth-abuse-guards.md`); it is an item under Hosting in
+  [TODO.md](../../TODO.md).
+- Offline play on an iPhone is out of scope for the switch (Kasper, 2027-01-02).
+  No test runs it in Safari, and nobody checked it by hand.
+- `/puzzles` speed is accepted for the switch (Kasper, 2027-01-02). It answered
+  in 170 to 450 ms warm from the EU on `next.skub.app` (2027-01-01), over the
+  150 ms budget; Home, a puzzle and the high score were under it. The page
+  renders every day on each request, with no store read; the fix is an item
+  under Performance in [TODO.md](../../TODO.md).
 - Writes are not retried
   ([decision 105](decisions.md#105-writes-are-not-retried)); page-render reads
   are, once. `/highscore?period=all` answered 500 once as a new version went
@@ -464,7 +467,8 @@ The switch happens when the bugs are gone, not on a date:
   includes local flows: the dev-only authoring tool moves before the switch.
 - The [mission's goals](mission.md#goals), budgets included, hold on
   `skub.skub.workers.dev`. They are checked again in the rehearsal, where the
-  zone matters, and on `skub.app` after the switch.
+  zone matters, and on `skub.app` after the switch. One exception: the time to
+  first byte of `/puzzles`, accepted on 2027-01-02 ([step 7](#7-switch)).
 
 ## Non-goals
 
@@ -478,18 +482,8 @@ Preconditions: the [switch criterion](#the-switch-criterion) holds, the launch
 letter's address, `hello@skub.app`, receives mail (Resend receiving, set up
 2027-01-01; a test mail arrived on 2027-01-02), the Deno app can serve a
 `/sw.js` that unregisters the new app's service worker and clears its caches
-([rollback](#rollback)), and offline play is checked by hand on an iPhone, as no
-test runs it in Safari:
-
-- A puzzle and a hint work offline, and the solve is sent once back online.
-- The app opens on Home offline, a tap on something greyed opens the dialog over
-  the page, and all of it goes by itself once back online.
-- Opened offline, a page other than Home shows the dialog, and the page itself
-  comes once back online, on a very slow connection too.
-- A tab that slept while its solve was sent doesn't keep saying "Saved on this
-  device".
-- A tapped card opens its puzzle, with the stars of a solve just made (pages
-  load ahead).
+([rollback](#rollback)). Offline play on an iPhone is not one of them (out of
+scope, Kasper, 2027-01-02).
 
 1. **Rehearsal on `next.skub.app`**, before the read-only window:
    - Attach `next.skub.app` to the `skub` Worker as a custom domain (done
