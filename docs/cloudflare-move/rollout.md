@@ -462,6 +462,16 @@ Open:
 - Move `web/` to the repo root, as its own PR.
 - Move `mission.md`, `rules.md`, `design.md` and `harness.md` up to `docs/`.
 - Remove the import and `/switch-check` from `web/`.
+- Stop writing the legacy cookies once the rollback window is closed, and stop
+  reading them after that ([rollback](#rollback)).
+- Promote still writes `puzzles/manifest.json`, which only the Deno app read.
+- The ruleset on `main` requires `verify`, `e2e tests` and
+  `deploy/kasperstorgaard/ricochet`, which no longer report: it should require
+  `verify-web` (Kasper).
+- Deno Deploy can no longer build `main`: disconnect its GitHub integration
+  (Kasper). Not checked: that `READ_ONLY` and `REMOVE_SW` still reach the
+  deployed app without a build. If they don't, a rollback deploys from the
+  commit before #725.
 
 ## Testing and the one-way import
 

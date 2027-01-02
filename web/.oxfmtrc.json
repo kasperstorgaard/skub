@@ -3,5 +3,5 @@
   "printWidth": 80,
   "semi": true,
   "singleQuote": false,
-  "ignorePatterns": ["CLAUDE.md", "bun.lock", "candidates", "puzzles"]
+  "ignorePatterns": ["CLAUDE.md", "bun.lock", "/candidates", "/puzzles"]
 }
