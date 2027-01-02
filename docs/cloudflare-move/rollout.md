@@ -371,8 +371,8 @@ Open after it:
 - **Flash-only solves are not in the new app** (13), so a streak can have a gap
   where one was, Kasper's at puzzle 308 among them. They come in as one ordinary
   star each (Kasper, 2027-01-02), which reverses
-  [decision 95](decisions.md#95-the-import-leaves-flash-solves-behind); not done
-  yet, and the PR that does it records the decision.
+  [decision 95](decisions.md#95-flash-goes-entirely); not done yet, and the PR
+  that does it records the decision.
 - Kasper's to do: delete `IMPORT_SECRET` from the Worker, delete the
   `skub.app/switch-check` route, detach `next.skub.app`. `READ_ONLY` stays on in
   Deno.
