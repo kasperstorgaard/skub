@@ -340,11 +340,6 @@ The only step after step 0 that touches production. See
 
 To decide:
 
-- **Retrying writes.** Page-render reads are retried once when a store's object
-  restarts under a request; writes and background reads are not (2026-12-29). A
-  retryable error doesn't promise the call didn't run, so retrying writes is
-  pending a decision. `/highscore?period=all` answered 500 once as a new version
-  went live, then 200; the logs haven't confirmed the restart as the cause.
 - **`/puzzles` speed.** It answered in 170 to 450 ms warm from the EU on
   `next.skub.app` (2027-01-01), over the 150 ms budget. Home, a puzzle and the
   high score were under it. Fix it, or accept it for the switch.
@@ -361,6 +356,11 @@ Still to measure: the solve POST against its 400 ms budget, in the rehearsal.
 
 Done:
 
+- Writes are not retried
+  ([decision 105](decisions.md#105-writes-are-not-retried)); page-render reads
+  are, once. `/highscore?period=all` answered 500 once as a new version went
+  live (2026-12-29), then 200; the logs haven't confirmed a restart as the
+  cause.
 - The zone's performance settings are on, Early Hints included (Kasper,
   2027-01-02: "Already added all Cloudflare perf I could", "Early hints
   included"). The rehearsal still looks for the 103.
