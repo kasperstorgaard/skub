@@ -15,8 +15,6 @@ bun run check:unused # knip: no unused file or export; a test doesn't count as a
 bun run build        # production build
 bun run check:size   # size budgets; run after build
 E2E_BASE_URL=<url> bun run e2e   # Playwright, mobile + desktop-nojs
-bun run score-corpus      # corpus score report (web/scoring/reports/)
-bun run check-calibration # ratings vs composite score (web/scoring/reports/)
 ```
 
 - Run `bun run lint --fix` twice: overlapping fixes need a second pass.

@@ -214,15 +214,8 @@ type _CatalogIsComplete = Assert<
 >;
 
 /**
- * Reduces per-route metrics to one value per metric, using each metric's
- * catalogued direction. Mirrors `computeMetrics` for consumers that hold raw
- * route metrics (e.g. the calibration cache).
- */
-/**
  * Averages every metric across a board's routes. This is the honest summary of
- * a route-scope metric when no single solution is in view: `aggregateMetrics`
- * answers the different question the composite asks (the best, or worst, route
- * a solver could take), which reads as the board's value but isn't one.
+ * a route-scope metric when no single solution is in view.
  * Board-scope metrics are route-constant, so their mean is just their value.
  */
 export function meanMetrics(routes: Metrics[]): Metrics {
@@ -231,16 +224,6 @@ export function meanMetrics(routes: Metrics[]): Metrics {
     let sum = 0;
     for (const route of routes) sum += route[key];
     out[key] = routes.length ? sum / routes.length : 0;
-  }
-  return out;
-}
-
-export function aggregateMetrics(routes: Metrics[]): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const { key, aggregate } of METRIC_CATALOG) {
-    let value = aggregate === "max" ? -Infinity : Infinity;
-    for (const route of routes) value = Math[aggregate](value, route[key]);
-    out[key] = value;
   }
   return out;
 }

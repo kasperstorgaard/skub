@@ -1,11 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { test } from "bun:test";
 
-import {
-  aggregateMetrics,
-  meanMetrics,
-  METRIC_CATALOG,
-} from "./metric-catalog.ts";
+import { meanMetrics, METRIC_CATALOG } from "./metric-catalog.ts";
 import type { Metrics } from "@/game/scoring.ts";
 
 /**
@@ -87,17 +83,6 @@ test("meanMetrics() leaves board-scope metrics at their value", () => {
       `${spec.key} should be route-constant`,
     );
   }
-});
-
-test("meanMetrics() differs from the composite's reduction", () => {
-  const mean = meanMetrics(routes);
-  const aggregate = aggregateMetrics(routes);
-
-  // `max` for a signal, `min` for a penalty — what the best or worst route
-  // offers, which is a different question from what a typical route looks like.
-  assertEquals(aggregate.setupRatio, 0.6);
-  assertEquals(aggregate.pointlessClearance, 0);
-  assertEquals(mean.setupRatio, 0.4);
 });
 
 test("meanMetrics() is zero-filled for a board with no routes", () => {
