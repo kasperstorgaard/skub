@@ -336,21 +336,43 @@ conventions. Login seeds a session rather than driving Auth0.
 ### 7. Switch
 
 The only step after step 0 that touches production. See
-[the runbook](#switch-runbook). Left to build or decide before it (2027-01-01):
+[the runbook](#switch-runbook). Nothing is left to build. What is left before it
+(2027-01-02), besides the standing checks in
+[the switch criterion](#the-switch-criterion):
 
-- Page-render reads are retried once when a store's object restarts under a
-  request; writes and background reads are not (2026-12-29). A retryable error
-  doesn't promise the call didn't run, so retrying writes is pending a decision.
-  `/highscore?period=all` answered 500 once as a new version went live, then
-  200; the logs haven't confirmed the restart as the cause.
-- Early Hints are built; the zone setting is Kasper's, and was off on
-  2027-01-01.
+To decide:
+
+- **`/puzzles` speed.** It answered in 170 to 450 ms warm from the EU on
+  `next.skub.app` (2027-01-01), over the 150 ms budget. Home, a puzzle and the
+  high score were under it. Fix it, or accept it for the switch.
+- **Rate limiting.** The zone had no WAF rule or rate limit on 2027-01-01
+  (`specs/705-fix-unauth-abuse-guards.md`). Set one before the switch, or go
+  without.
+
+Kasper's to do:
+
+- **Offline on an iPhone.** The checks by hand in the
+  [runbook](#switch-runbook)'s preconditions.
+
+Still to measure: the solve POST against its 400 ms budget, in the rehearsal.
+
+Done:
+
+- Writes are not retried
+  ([decision 105](decisions.md#105-writes-are-not-retried)); page-render reads
+  are, once. `/highscore?period=all` answered 500 once as a new version went
+  live (2026-12-29), then 200; the logs haven't confirmed a restart as the
+  cause.
+- The zone's performance settings are on, Early Hints included (Kasper,
+  2027-01-02: "Already added all Cloudflare perf I could", "Early hints
+  included"). The rehearsal still looks for the 103.
+- `hello@skub.app` receives mail: a test mail arrived (Kasper, 2027-01-02).
 - The `skub.app/switch-check` route is in place (Kasper, 2027-01-02), and the
   new app read his login cookies on the real domain: logged in, his name, his
   solved count. [Step 8](#switch-runbook) deletes it.
-- `/puzzles` answered in 170 to 450 ms warm from the EU on `next.skub.app`
-  (2027-01-01), over the 150 ms budget. Home, a puzzle and the high score were
-  under it.
+- No row in [parity.md](parity.md) says "not ported yet" (2027-01-02): error
+  details in dev are ported, and the preview's dev panel is not kept.
+- Logging in on `next.skub.app` works (Kasper, 2027-01-01).
 
 ### 8. Cleanup
 
@@ -454,8 +476,8 @@ The switch happens when the bugs are gone, not on a date:
 
 Preconditions: the [switch criterion](#the-switch-criterion) holds, the launch
 letter's address, `hello@skub.app`, receives mail (Resend receiving, set up
-2027-01-01; a test mail is not yet seen), the Deno app can serve a `/sw.js` that
-unregisters the new app's service worker and clears its caches
+2027-01-01; a test mail arrived on 2027-01-02), the Deno app can serve a
+`/sw.js` that unregisters the new app's service worker and clears its caches
 ([rollback](#rollback)), and offline play is checked by hand on an iPhone, as no
 test runs it in Safari:
 

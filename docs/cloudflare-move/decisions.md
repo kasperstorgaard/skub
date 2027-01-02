@@ -2008,3 +2008,18 @@ design in [design.md](design.md).
 - **Why:** Kasper: "The scoring is an utter failure. I just want the solutions
   named a,b,c etc. the scoring gone, the auto tagging too. Only the boring
   interesting etc and the pretty, scoring and rating kept".
+
+## 105. Writes are not retried
+
+- **Date:** 2027-01-02
+- **Decision:** a write that fails when a store's object restarts under it is
+  not tried again by the server. Page-render reads stay retried once
+  (`readWithRetry`).
+- **Alternatives:** retrying every write, which can apply one twice, since a
+  retryable error doesn't promise the call didn't run; retrying only writes that
+  carry a client-made id (a queued solve), left until write failures show in the
+  logs.
+- **Why:** the one failure seen was a read, as a new version went live. A solve
+  sent by the page already takes effect once however often it is sent (the
+  client-made id and a unique index), while feedback would be stored and mailed
+  twice. Kasper: "Let's not retry writes".
