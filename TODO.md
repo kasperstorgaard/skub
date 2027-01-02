@@ -79,6 +79,20 @@ PR finishes only part of an item, trim the item to what is left.
   the solutions page's first six. On the next provider, each run gets a clean
   database, either fresh from the start or cleaned by a script before it runs.
 
+- **Email runs on Cloudflare, and mail to `hello@skub.app` reaches Kasper's
+  inbox.** Today Resend does both halves: Auth0 sends login codes through it
+  (from `login@skub.app`), and it receives mail for `skub.app`, which then sits
+  in its dashboard, forwarded nowhere. The halves are independent:
+  - **Receiving:** Cloudflare Email Routing forwards an address to an inbox with
+    no code. It takes over the root MX from Resend; only one service can receive
+    for the domain. Sending is untouched by this.
+  - **Sending:** move Auth0's email provider off Resend, if Cloudflare's email
+    sending can serve it (Auth0 needs SMTP or a provider it supports). Then
+    Resend can go.
+
+  Staying on Resend instead would mean a webhook route in the Worker that
+  forwards each received mail.
+
 ## Performance
 
 - **The site should feel instant.** Pages are 6 KB of HTML, yet first paint is
@@ -280,9 +294,3 @@ PR finishes only part of an item, trim the item to what is left.
   includes whether the checkpoint was visited), the editor, the puzzle format
   and levels (starts cut from an optimal solution still work; one cut after the
   checkpoint begins with it visited). Exploring, not agreed.
-
-## Login
-
-- **A login can only be finished in the browser that started it.** Today any
-  browser holding a valid `state` can complete the callback (login CSRF); bind
-  the state to the browser that began it.
