@@ -61,9 +61,8 @@ Cross-cutting facts about how the app is shaped. The alignment items are in
   The tutorial, the onboarding puzzles and the endgame puzzle `loke` have it,
   and all play by direct link for anyone: the corpus is open source, so a gate
   on `loke` would keep nothing secret.
-- **No code is imported from the Deno app.** The puzzle corpus is the one thing
-  read from `deno/`, at build time, until cleanup (see
-  [repo layout](#repo-layout)).
+- **No code is imported from the Deno app.** The puzzle corpus is `web/`'s own,
+  bundled at build time (see [repo layout](#repo-layout)).
 
 ## Runtime and host
 
@@ -694,8 +693,8 @@ are over the phone's state limit; a slow phone that hits 5 s first misses more
 
 - Bun for installs, scripts and `bun test`; Vite 8, Oxlint + Oxfmt (Oxfmt
   formats the whole app), TypeScript 7 (`tsc`). Vitest is the fallback runner.
-- `web/` has its own `package.json`, `bun.lock` and `tsconfig.json`. Nothing is
-  shared with the Deno app's `deno.json`.
+- `web/` has its own `package.json`, `bun.lock` and `tsconfig.json`; the root
+  has no package manifest.
 - Playwright and Oxlint always run as `bunx --bun`.
 - Astro runs on Node ≥ 22.18 (dev, build, preview): `@cloudflare/config` refuses
   to load `cloudflare.config.ts` under Bun. Bun handles installs, `bun test`,
@@ -810,12 +809,10 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
   Free caps Durable Object namespaces account-wide at 100, about 6 per preview,
   so that binds before the 100 previews per Worker (500 on Paid), where
   Cloudflare deletes the least recently deployed one as a backstop.
-- E2E suites are duplicated per app
-  ([decision 53](decisions.md#53-e2e-suites-are-duplicated-per-app)). `web/`'s
-  copy runs against the preview on `@playwright/test` under Bun with the base
-  URL as config; `deno/` keeps its own suite. Ported tests are copied as they
-  are; deliberate differences are listed in
-  [parity.md](parity.md#deliberate-test-differences).
+- The e2e suite runs against the preview on `@playwright/test` under Bun with
+  the base URL as config. It began as a copy of the Deno app's
+  ([decision 53](decisions.md#53-e2e-suites-are-duplicated-per-app)); deliberate
+  differences are listed in [parity.md](parity.md#deliberate-test-differences).
 - Size budgets ([rule 1](rules.md)): JS ≤ 40 KB gz on the puzzle page (the
   lazy-loaded solver excluded) and ≤ 25 KB on home; CSS ≤ 16 KB gz for the entry
   and ≤ 6 KB per theme; the service worker adds ≤ 5 KB gz to the puzzle page and
@@ -852,16 +849,12 @@ Each `src/` folder imports only the layers listed; `import type` is always fine
 
 ## Repo layout
 
-Until cleanup the repo is a temporary monorepo (see
-[rollout.md](rollout.md#repo-shape)):
-
-- The new app is `web/`, beside the Deno app in `deno/`. Its source is under
-  `web/src/`. Nothing imports across `deno/` and `web/`.
+- The app is `web/`, its source under `web/src/`. The puzzle corpus is
+  `web/puzzles/`, bundled at build time, and the authoring tool's candidates are
+  `web/candidates/`.
 - `web/` copied `game/` and the portable parts of `lib/` from the Deno app and
-  owns them; components and islands are ported with their flow. The puzzle
-  corpus and `candidates/` are the only single-copy items until cleanup, and the
-  build bundles puzzles from `../deno/static/puzzles`.
-- After cleanup `deno/` is gone and `web/` keeps its name.
+  owns them. The Deno app was deleted in cleanup (see
+  [rollout.md](rollout.md#8-cleanup)); its code is in git history.
 
 ## Authoring tool
 
@@ -871,8 +864,8 @@ from production builds: the production route list equals the public route list.
 - Writes go through a dev-only Astro integration on the `astro:server:setup`
   hook, providing the save and promote endpoints. It runs in the Vite dev
   process on the host, not in workerd, and writes `candidates/*.md` and
-  `static/puzzles/*.md` (in `deno/` until cleanup). The contract with the player
-  app is the puzzle `.md` format and `game/`.
+  `puzzles/*.md` in `web/`. The contract with the player app is the puzzle `.md`
+  format and `game/`.
 - Scope: candidates, their solutions (lettered, with no computed score), hand
   marks, the `/candidates` pages and the promote flow. Astro renders them,
   reusing the player app's components. Retired when community submissions

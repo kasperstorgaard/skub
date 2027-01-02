@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { parsePuzzle } from "../src/game/parser.ts";
 import { findStartProblems } from "./lib/level-starts.ts";
 
-const DIR = join(import.meta.dir, "../../deno/static/puzzles");
+const DIR = join(import.meta.dir, "../puzzles");
 const names = readdirSync(DIR).filter((file) => file.endsWith(".md"));
 
 let failed = false;

@@ -1,6 +1,6 @@
 # Skub — Agent Guidelines
 
-A sliding-piece puzzle game (Ricochet Robots-inspired) built with Deno + Fresh 2 + Preact.
+A sliding-piece puzzle game (Ricochet Robots-inspired) built with Bun + Astro + Preact on Cloudflare Workers.
 
 > **Keep this file light.** Detailed conventions belong in `.claude/skills/` as
 > named skill files. This file should contain only what can't live in a skill:
@@ -8,11 +8,10 @@ A sliding-piece puzzle game (Ricochet Robots-inspired) built with Deno + Fresh 2
 
 ## Layout
 
-- `deno/` — the live Deno app. Commands, project layout and code conventions are in `deno/CLAUDE.md`.
-- `web/` — the new app. Commands and conventions are in `web/CLAUDE.md`. Every PR is held to `docs/cloudflare-move/rules.md`; the north star is `docs/cloudflare-move/design.md`.
+- `web/` — the app. Commands and conventions are in `web/CLAUDE.md`. Every PR is held to `docs/cloudflare-move/rules.md`; the north star is `docs/cloudflare-move/design.md`.
 - `.github/`, `.claude/skills/`, `docs/`, `specs/` — repo-wide.
 
-Run app commands from the app's directory (`cd deno`).
+Run app commands from the app's directory (`cd web`).
 
 ## Skills
 
@@ -22,19 +21,11 @@ Invoke the relevant skill automatically when the task matches — no need to wai
   TRIGGER when: evaluating whether to build something, deciding what to track, or considering how a feature fits the game's goals.
   DO NOT TRIGGER when: the task is purely technical with no product trade-off involved.
 
-- **`/architecture`** (covers `deno/` only; for `web/`, see Store and Write model in `docs/cloudflare-move/design.md`)
-  TRIGGER when: adding new pages or routes, writing API handlers, or working with KV/cookies/state storage.
-  DO NOT TRIGGER when: refactoring UI or fixing UI bugs.
-
-- **`/frontend`** (covers `deno/` only)
-  TRIGGER when: writing or reviewing components, Tailwind classes, CSS, islands, or anything visual or interactive.
-
 - **`/testing`** (`web/` has its own, in `web/.claude/skills/testing/`)
   TRIGGER when: writing, reviewing, or deciding what to test.
 
-- **`/observability`** (covers `deno/` only; for `web/`, see Observability in `docs/cloudflare-move/design.md`)
-  TRIGGER when: adding OTEL spans or attributes, naming spans, or deciding what to instrument.
-
+For routes and stored state, see Store and Write model in
+`docs/cloudflare-move/design.md`; for tracing, its Observability section.
 
 ## Branches & PRs
 
@@ -65,6 +56,6 @@ Agreed-but-unscheduled work lives in `TODO.md`, phrased as user-level outcomes. 
 
 ## Environment & Deployment
 
-- **`deno/.env`**: Used for local development only (PostHog keys, KV tokens, etc.) — not checked in
-- **Deployment target**: [console.deno.com](https://console.deno.com) — environment variables and secrets are configured there, not in the repo
-- **CI/CD**: Deno Deploy generates a GitHub Action automatically — it is not checked into `.github/workflows/`
+- **Local env:** `.env*` and `.dev.vars*` files, never checked in.
+- **Deployment:** Cloudflare Workers. Workers Builds builds every push and
+  deploys `main` to production; variables and secrets are set in Cloudflare.

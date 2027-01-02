@@ -216,7 +216,7 @@ export function getReleasedPuzzleSlugs(): Promise<string[]> {
 }
 
 async function findReleasedPuzzleSlugs(): Promise<string[]> {
-  const dir = new URL("../../deno/static/puzzles/", import.meta.url);
+  const dir = new URL("../puzzles/", import.meta.url);
   const today = getTodaysPuzzleNumber();
   const released = (
     await Promise.all(
@@ -239,7 +239,7 @@ export async function getAuthoredLevel(slug: string): Promise<Level> {
 
 /** Reads the corpus file directly: the app's loader needs the Worker. */
 async function readPuzzle(slug: string) {
-  const file = new URL(`../../deno/static/puzzles/${slug}.md`, import.meta.url);
+  const file = new URL(`../puzzles/${slug}.md`, import.meta.url);
   try {
     return parsePuzzle(await readFile(file, "utf8"));
   } catch (error) {

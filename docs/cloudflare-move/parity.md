@@ -15,7 +15,7 @@ new app's preview. The switch needs every row ported or marked not kept.
   copy mirrors these files under `web/e2e/` and runs in the two-project matrix
   with tags
   ([decision 57](decisions.md#57-e2e-matrix-and-accessibility-through-e2e)). The
-  Deno originals, under `deno/` after the repo split:
+  Deno originals, under `deno/` from the repo split until cleanup:
   - `new-user-flow_test.ts`, `returning-user-flow_test.ts`: `e2e/`
   - `home_test.ts`, `highscore_test.ts`: `routes/_e2e/`
   - `archives_test.ts`: `routes/puzzles/_e2e/`

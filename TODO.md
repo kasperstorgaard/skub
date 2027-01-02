@@ -32,53 +32,6 @@ PR finishes only part of an item, trim the item to what is left.
 
 ## Hosting
 
-- **Skub keeps running after Deno Deploy shuts down.** Deno joined Cloudflare
-  (announced 2026-10-09): Deno Deploy shuts down in about six months, and the
-  Deno runtime gets bug-fix and security releases for a year, then development
-  ends. Everything hosted on Deploy needs a new home: the app itself, Deno KV
-  (users, solutions, stats — a data migration, not just a redeploy), env vars
-  and secrets, the preview deployments whose `deployment_status` events drive
-  the e2e workflow, the OTEL traces the perf work reads, and the region setting.
-  The `skub.app` DNS is already on Cloudflare. The runtime end means the stack
-  choice (Deno, Fresh, `deno test` / `fmt` / `lint`) is on the table too, on a
-  longer clock. Cloudflare's path is Workers and Durable Objects (self-hostable
-  via workerd merged with Deno's celld).
-
-  Runtime target: [workerd](https://github.com/cloudflare/workerd). Lean: host
-  on Cloudflare Workers and move the toolchain to Bun (tests, formatting,
-  linting, tasks), since Deno's development ends. Open question is the store.
-  What skub relies on in Deno KV: atomic multi-key writes with versionstamp
-  checks (a solution under four index keys), optimistic-concurrency retries on
-  shared counters (path groups), ordered prefix scans (`listUserSolutions`,
-  solutions by puzzle, canonical groups), and read-after-write on the solve
-  POST.
-
-  The data migration leaves the bot `user` records behind: over a million
-  default records from before GETs stopped writing to KV (#244), with no name,
-  theme or skill level, no solution and no login. The hourly backup's file is
-  the natural source for the move.
-
-  - **Workers KV:** eventually consistent (~60 s), no atomics — breaks the solve
-    flow and stats. Fine only for cache-like data such as the manifest.
-  - **D1 (SQLite):** the most direct port. Index keys become one table with
-    indexes, prefix scans become `WHERE`, stats retries become one `UPDATE`.
-    Single primary region with read replicas, like KV in Virginia today, which
-    cookie-first GETs already sidestep.
-  - **Durable Objects + SQLite:** strongly consistent per object, no retry logic
-    (e.g. one object per puzzle, one per user). A bigger data-model rethink, but
-    it's what celld runs, so managed and self-hosted stay interchangeable.
-
-  Lean: Durable Objects — it's the model Ryan Dahl's celld is built around and
-  what Cloudflare's self-hosting path centres on. D1 stays the fallback if the
-  redesign proves too big.
-
-- **E2E runs start from clean data.** Today every preview deployment shares one
-  KV database (`{app-id}-preview`), so runs that overlap across a stack, and
-  runs cancelled before teardown, leave data the next run sees: a fixed test
-  name on a shared puzzle (`e2ellie` on karla) can show up twice, or drop out of
-  the solutions page's first six. On the next provider, each run gets a clean
-  database, either fresh from the start or cleaned by a script before it runs.
-
 - **Nobody can flood the feedback and puzzle submission forms.** Each new post
   stores a row and sends an email, and the `skub.app` zone has no WAF rule or
   rate limit (2027-01-01); the switch goes without one. Field sizes are capped
@@ -121,9 +74,9 @@ PR finishes only part of an item, trim the item to what is left.
   lighter.
 
 - **The entry CSS fits in 15 KB again.** The stars stack pushed it to 15.0 KB
-  gzipped, and the budget in `scripts/check-css.ts` went up to 16 to let the
-  stack land. Trim what the rewrites left behind (unused utilities, one-off
-  arbitrary values) and put the budget back to 15.
+  gzipped, and the budget in `web/scripts/lib/size-budget.ts` went up to 16 to
+  let the stack land. Trim what the rewrites left behind (unused utilities,
+  one-off arbitrary values) and put the budget back to 15.
 
 ## UI
 
@@ -156,16 +109,6 @@ PR finishes only part of an item, trim the item to what is left.
   from the known total to the cards still to come) as a progressive improvement
   on the no-JS pagination. Desktop keeps the month calendar, which still needs a
   visual pass too.
-
-- **A solve saves as the variant it was played.** In `deno/`, turning Flash on
-  and going back in the browser can bring back the regular board from the
-  back/forward cache, with the Flash cookie set. The solve POST reads the
-  variant from the cookie, puts the Flash start in front of the regular moves,
-  and rejects the solve ("Couldn't save your solution"), or now and then saves
-  it as Flash. Two tabs, one with Flash on, do the same. The hint POST reads the
-  cookie too. The page should send the variant it played (JSON field, hidden
-  form input), and the server should build and check the moves from that, using
-  the puzzle's own Flash start.
 
 - **Undo and redo are easy to hit with a mouse.** Check whether the desktop
   toolbar's buttons, sized like the editor's, are too small for quick undo/redo,

@@ -23,8 +23,7 @@ Single deep equality, one scenario per test.
 
 ## Test file conventions
 
-`*_test.ts` naming, co-location with the module under test, all taken from
-`Deno.test()` patterns.
+`*_test.ts` naming, co-location with the module under test.
 
 ## E2E testing
 
@@ -90,6 +89,6 @@ to are not valid starting states, even if the app generates them internally.
 **End state**: a UI assertion, optionally plus a URL / cookie / KV assertion the
 next page will pick up.
 
-**Flow tests** (`deno/e2e/`) cover critical multi-page journeys. Only write one
+**Flow tests** (`web/e2e/`) cover critical multi-page journeys. Only write one
 when the value is in the chain, not a single page. Page object methods must not
 encapsulate game-solving logic — moves come from the caller.

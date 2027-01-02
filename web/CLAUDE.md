@@ -1,6 +1,10 @@
 # Skub — web app
 
-The new Bun + Astro + Cloudflare app. Run everything here from `web/`. Repo-wide rules are in the root `CLAUDE.md`; the plan is in `docs/cloudflare-move/`.
+The Bun + Astro + Cloudflare app. Run everything here from `web/`. Repo-wide rules are in the root `CLAUDE.md`; the plan is in `docs/cloudflare-move/`.
+
+`puzzles/` is the puzzle corpus, one Markdown file with an ASCII board each,
+bundled at build. `candidates/` holds the authoring tool's unreleased boards.
+Neither goes under `public/`.
 
 ## Commands
 

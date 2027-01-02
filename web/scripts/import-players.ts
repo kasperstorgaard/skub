@@ -26,7 +26,7 @@ import { sendAll, toChunks, type Target } from "./lib/import-client.ts";
 import { formatVerdict } from "./lib/import-verdict.ts";
 import { visit } from "./lib/import-visit.ts";
 
-const CORPUS = join(import.meta.dir, "../../deno/static/puzzles");
+const CORPUS = join(import.meta.dir, "../puzzles");
 // Each player is a Durable Object call; 40 stays under any plan's limit per request.
 const PLAYERS_AT_ONCE = 40;
 const PATH = "/api/import";

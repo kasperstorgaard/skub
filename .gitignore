@@ -2,13 +2,8 @@
 .env*
 .dev.vars*
 
-# Fresh build directory
-_fresh/
 # npm dependencies
 node_modules/
-
-# Deno kv local database
-.sqlite/
 
 # KV backups hold player data
 *.jsonl
@@ -21,11 +16,6 @@ scoring/
 
 # E2E
 test-results/
-
-# Generated manifest file for puzzles
-deno/static/puzzles/manifest.json
-deno/static/generate-worker.js
-deno/static/solver-worker.js
 
 # web/
 .astro/

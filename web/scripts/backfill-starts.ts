@@ -2,7 +2,7 @@
 /**
  * Adds the missing `mediumStart` / `easyStart` to every puzzle in the corpus.
  * Additive and idempotent: an existing start is never touched, so rerun it
- * after any batch promoted through the Deno tool.
+ * after any batch of puzzles added by hand.
  *
  * Usage: bun run backfill:starts   (from web/)
  */
@@ -14,7 +14,7 @@ import { generateStarts } from "../src/game/levels.ts";
 import { parsePuzzle } from "../src/game/parser.ts";
 import { addStarts, findMissingKeys } from "./lib/level-starts.ts";
 
-const DIR = join(import.meta.dir, "../../deno/static/puzzles");
+const DIR = join(import.meta.dir, "../puzzles");
 
 let changed = 0;
 const skipped: string[] = [];

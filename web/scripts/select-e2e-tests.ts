@@ -25,21 +25,20 @@ const CODE = /\.(tsx?|jsx?|astro)$/;
 const log = (line: string) => console.error(line);
 
 const WORKFLOW = ".github/workflows/web-verify.yml";
-const CORPUS = "deno/static/puzzles/";
 
 async function getChangedFiles(): Promise<string[]> {
   const sha = process.env.DEPLOY_SHA || "HEAD";
   const base = process.env.BASE_REF || "origin/main";
   const output =
     await Bun.$`git diff --name-only --no-renames -z ${base}...${sha}`.text();
-  // This app's files (relative to web/), plus its own workflow and the corpus
+  // This app's files (relative to web/), plus its own workflow
   return output
     .split("\0")
     .filter(Boolean)
     .flatMap((file) =>
       file.startsWith("web/")
         ? [file.slice("web/".length)]
-        : file === WORKFLOW || file.startsWith(CORPUS)
+        : file === WORKFLOW
           ? [file]
           : [],
     );

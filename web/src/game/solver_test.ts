@@ -19,7 +19,7 @@ import {
 } from "./solver.ts";
 import type { Board, Puzzle } from "@/game/types.ts";
 
-// Real puzzle fixture (static/puzzles/ingrid.md, 7 moves) for exhaustive-solver
+// Real puzzle fixture (puzzles/ingrid.md, 7 moves) for exhaustive-solver
 // tests — a realistic board rather than a hand-crafted one.
 const ingridBoard: Board = {
   holes: [],

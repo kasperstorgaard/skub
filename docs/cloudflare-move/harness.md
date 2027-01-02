@@ -127,15 +127,14 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
     autofixable.
   - A draft workflow is on the spike branch
     ([spikes/bun-toolchain.md](spikes/bun-toolchain.md)).
-- **Why:** the Deno jobs keep running for `deno/**` until cleanup. Today's e2e
-  trigger depends on Deno Deploy's `deployment_status` events, which the new app
+- **Why:** the Deno jobs ran for `deno/**` until cleanup. Their e2e trigger
+  depended on Deno Deploy's `deployment_status` events, which the new app
   doesn't send.
 - **When:** the checks in step 0.5; build, budgets, preview and e2e in step 2.
 - **Done when:** every PR touching `web/` runs it, and its e2e job runs against
   that branch's preview.
-- **The corpus is the one `deno/` path it watches:** a change under
-  `deno/static/puzzles/` runs the whole pipeline and every e2e test, since
-  `web/` bundles it at build time. Nothing else in `deno/` triggers it.
+- **The corpus:** a change under `web/puzzles/` runs the whole pipeline and
+  every e2e test, since `web/` bundles it at build time.
 - **Blast radius:** carries over. A change runs the nearest `_e2e/` page tests
   of each affected route plus every journey; the graph comes from Bun's import
   scanner.
@@ -181,8 +180,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 - **What:** `web/`'s own copy of the e2e suite: today's suite (Playwright
   library inside `Deno.test`) ported to `@playwright/test` under
-  `bunx --bun playwright test`, with the base URL as config. `deno/` keeps its
-  suite as is. The seeding endpoints (`POST /api/e2e/users`,
+  `bunx --bun playwright test`, with the base URL as config. `deno/` kept its
+  suite as it was until cleanup. The seeding endpoints (`POST /api/e2e/users`,
   `POST /api/e2e/solutions`) exist on both apps. `web/` needs no
   `GET`/`DELETE /api/e2e/users/[userId]`: the store starts empty.
 - **Why:** it is the parity check. It asserts what players see, so the copies
@@ -408,8 +407,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 - **What:** a small Astro integration on the `astro:server:setup` hook. It runs
   in the Vite dev process on the host, not in workerd, and provides the save and
-  promote endpoints that write `candidates/*.md` and `static/puzzles/*.md` (in
-  `deno/` until cleanup).
+  promote endpoints that write `candidates/*.md` and `puzzles/*.md` in `web/`.
 - **Why:** the authoring tool moves into the new app as dev-only pages, and
   workerd has no filesystem. This is what lets the Deno app be deleted.
 - **When:** step 4, as the "Authoring (dev-only)" flow, before the switch.

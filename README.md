@@ -6,7 +6,7 @@ A sliding-piece puzzle game inspired by
 Guide the puck to its destination - but pieces continue until they hit
 something.
 
-**[Play it now](https://ricochet.kasperstorgaard.deno.net/)**
+**[Play it now](https://skub.app/)**
 
 ## Demo
 
@@ -22,61 +22,64 @@ https://github.com/user-attachments/assets/aeda00d9-e2a5-4814-830c-f34db20361cc
 - **Smart solver** — BFS-based solver finds optimal solutions and powers the
   hint system
 - **Dark/light theme** — follows system preference
-- **Puzzle editor** — create, generate, and share your own puzzles with a
-  live-solving minimum moves badge
-- **Leaderboards** — compare your solution against others
+- **Puzzle editor** — build or remix puzzles with a live-solving minimum moves
+  badge, and send them in
+- **High score and solutions** — compare your solution against others
 
 ## Editor
 
 https://github.com/user-attachments/assets/c1c1c2fd-defb-48a7-9622-1df74779787e
 
-The built-in editor lets you create puzzles from scratch or generate random
-solvable boards with configurable minimum moves. A debounced solver runs on every
-edit, showing the optimal solution length in real time.
+The built-in editor builds puzzles from scratch or from an existing one. A
+debounced solver runs on every edit, showing the optimal solution length.
 
 ## Tech Stack
 
-| Layer     | Tech                                                                                 |
-| --------- | ------------------------------------------------------------------------------------ |
-| Runtime   | [Deno](https://deno.land)                                                            |
-| Framework | [Fresh 2](https://fresh.deno.dev)                                                    |
-| UI        | [Preact](https://preactjs.com) + [Signals](https://preactjs.com/guide/v10/signals/)  |
-| Styling   | [Tailwind CSS v4](https://tailwindcss.com) + [Open Props](https://open-props.style/) |
-| Storage   | [Deno KV](https://deno.com/kv)                                                       |
-| Build     | [Vite](https://vite.dev)                                                             |
+| Layer     | Tech                                                                                          |
+| --------- | --------------------------------------------------------------------------------------------- |
+| Runtime   | [Cloudflare Workers](https://workers.cloudflare.com)                                          |
+| Framework | [Astro](https://astro.build)                                                                  |
+| UI        | [Preact](https://preactjs.com) + [Signals](https://preactjs.com/guide/v10/signals/)           |
+| Styling   | [Tailwind CSS v4](https://tailwindcss.com) + [Open Props](https://open-props.style/)          |
+| Storage   | SQLite in [Durable Objects](https://developers.cloudflare.com/durable-objects/)               |
+| Toolchain | [Bun](https://bun.sh), [Vite](https://vite.dev), [Oxlint and Oxfmt](https://oxc.rs)           |
 
 ## Getting Started
 
-Requires [Deno](https://deno.land/manual/getting_started/installation).
-
-The app lives in `deno/`; run these from there.
+Requires [Bun](https://bun.sh) and Node 22.18 or newer. The app lives in `web/`;
+run these from there.
 
 ```bash
-cd deno
+cd web
+bun install --frozen-lockfile
 
-# Start dev server with file watching
-deno task dev
+# Start the dev server
+bun run dev
+
+# Formatting, lint, types and unit tests
+bun run check
 
 # Build for production
-deno task build
-
-# Preview production build
-deno task preview
+bun run build
 ```
+
+[web/CLAUDE.md](web/CLAUDE.md) has the rest of the commands.
 
 ## Project Structure
 
-Inside `deno/`:
+Inside `web/`:
 
 ```
-routes/          File-system routes (pages + API)
-islands/         Interactive Preact components (hydrated client-side)
-components/      Static server-rendered components
-game/            Core game logic (board, solver, parser, types, cookies)
-client/          Browser-only code (touch, keyboard, routing)
-lib/             Portable utilities (env, analytics, replay, build tools)
-db/              Deno KV database layer
-static/puzzles/  Puzzle definitions in Markdown + ASCII
+src/pages/       Astro routes (pages + API)
+src/islands/     Interactive Preact components (hydrated client-side)
+src/components/  Static server-rendered components
+src/game/        Core game logic (board, solver, parser, types)
+src/client/      Browser-only code (signals, touch, keyboard)
+src/lib/         Portable utilities
+src/server/      Env, cookies, auth
+src/db/          Durable Object stores
+puzzles/         Puzzle definitions in Markdown + ASCII
+candidates/      Unreleased boards under review in the dev-only authoring tool
 ```
 
 ## Puzzle Format
@@ -105,10 +108,9 @@ createdAt: 2025-06-15T00:00:00.000Z
 Symbols: `@` = puck (player piece), `X` = destination, `#` = blocker,
 `|` = vertical wall, `_` = horizontal wall.
 
-The easiest way to create a puzzle is via the in-app editor at `/puzzles/new`.
-Design your board, then click **Download** to save the `.md` file. Use
-**Import** to load it back into the editor later. Place it in
-`deno/static/puzzles/` and run `deno task update-puzzles` to register it.
+The easiest way to create a puzzle is via the in-app editor at `/puzzles/new`,
+which can send it in. To add one by hand, place the file in `web/puzzles/` and
+run `bun run backfill:starts` in `web/` to give it its easy and medium starts.
 
 ## Privacy
 
