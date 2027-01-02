@@ -2,3 +2,5 @@
 .cloudflare/
 .dev.vars
 dist/
+# Written by the authoring tool on promote
+puzzles/manifest.json

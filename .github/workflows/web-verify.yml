@@ -1,7 +1,7 @@
 name: Web verify
 # Verify the new app in web/ on ready PRs, stacked ones too; drafts skip.
-# `changes` decides; `web` verifies (unit checks, lint, build) whenever web/ or
-# the puzzle corpus changed. Only a stack's tip (a PR no open PR uses as its
+# `changes` decides; `web` verifies (unit checks, lint, build) whenever web/
+# changed. Only a stack's tip (a PR no open PR uses as its
 # base; a lone PR is its own tip) also runs `e2e` when the PR changes web/,
 # against that push's own preview. Workers Builds builds every push (no build
 # watch paths) and deploys the previews, not this workflow: when the PR changes
@@ -47,14 +47,13 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # The puzzle corpus too: web/ bundles it from deno/ at build time
-          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles; then
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- web; then
             echo "build=false" >> "$GITHUB_OUTPUT"
           else
             echo "build=true" >> "$GITHUB_OUTPUT"
           fi
           # Verify also runs for a workflow edit; it triggers no build
-          if git diff --quiet "origin/$BASE_REF...HEAD" -- web deno/static/puzzles .github/workflows/web-verify.yml; then
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- web .github/workflows/web-verify.yml; then
             echo "web=false" >> "$GITHUB_OUTPUT"
           else
             echo "web=true" >> "$GITHUB_OUTPUT"

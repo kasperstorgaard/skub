@@ -46,7 +46,7 @@ export async function getPuzzleManifest(): Promise<PuzzleManifestEntry[]> {
 const puzzleCache = new Map<string, Puzzle>();
 
 /**
- * Drops the corpus caches, for the one thing that changes `static/puzzles`
+ * Drops the corpus caches, for the one thing that changes `puzzles/`
  * while the server runs: promoting a candidate.
  */
 export function invalidateCorpus(): void {

@@ -7,7 +7,7 @@ import { readAppEnvironment } from "@/server/read-env.ts";
 
 // Inlined by Vite: `astro build` bundles the corpus into the Worker, and
 // `astro dev` reloads when a puzzle file changes. The Worker reads no files.
-const files = import.meta.glob("../../../deno/static/puzzles/*.md", {
+const files = import.meta.glob("../../puzzles/*.md", {
   query: "?raw",
   import: "default",
   eager: true,

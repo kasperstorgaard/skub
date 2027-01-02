@@ -133,9 +133,8 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 - **When:** the checks in step 0.5; build, budgets, preview and e2e in step 2.
 - **Done when:** every PR touching `web/` runs it, and its e2e job runs against
   that branch's preview.
-- **The corpus is the one `deno/` path it watches:** a change under
-  `deno/static/puzzles/` runs the whole pipeline and every e2e test, since
-  `web/` bundles it at build time. Nothing else in `deno/` triggers it.
+- **The corpus:** a change under `web/puzzles/` runs the whole pipeline and
+  every e2e test, since `web/` bundles it at build time.
 - **Blast radius:** carries over. A change runs the nearest `_e2e/` page tests
   of each affected route plus every journey; the graph comes from Bun's import
   scanner.
@@ -408,8 +407,7 @@ follows every rule. Fixing many things in one go is a recipe for regressions.
 
 - **What:** a small Astro integration on the `astro:server:setup` hook. It runs
   in the Vite dev process on the host, not in workerd, and provides the save and
-  promote endpoints that write `candidates/*.md` and `static/puzzles/*.md` (in
-  `deno/` until cleanup).
+  promote endpoints that write `candidates/*.md` and `puzzles/*.md` in `web/`.
 - **Why:** the authoring tool moves into the new app as dev-only pages, and
   workerd has no filesystem. This is what lets the Deno app be deleted.
 - **When:** step 4, as the "Authoring (dev-only)" flow, before the switch.

@@ -446,6 +446,23 @@ After the switch, delete the Deno app entirely:
   record.
 - Update CLAUDE.md and the skills.
 
+Done:
+
+- The puzzle corpus moved to `web/puzzles/` and the candidates to
+  `web/candidates/`, with their history.
+- `deno/` is deleted, with its e2e suite, the Deno CI jobs and the KV Connect
+  scripts. A rollback needs no code from `main`.
+- CLAUDE.md, the skills and the README describe `web/` alone: the `deno-deploy`,
+  `architecture`, `frontend` and `observability` skills are gone.
+
+Open:
+
+- Drop the unread tables and columns.
+- Make `skub.app` a custom domain, once the rollback window is closed.
+- Move `web/` to the repo root, as its own PR.
+- Move `mission.md`, `rules.md`, `design.md` and `harness.md` up to `docs/`.
+- Remove the import and `/switch-check` from `web/`.
+
 ## Testing and the one-way import
 
 - Before the switch the new app is tested on `skub.skub.workers.dev`, the

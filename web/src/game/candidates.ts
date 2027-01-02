@@ -108,7 +108,7 @@ export type Feedback = {
  * `generated` is the generator's own output and nothing else. `edited` is a board a human drew
  * or reworked — including every variant, since editing one forks a new
  * candidate rather than changing the rated board underneath. `corpus` mirrors a
- * puzzle that shipped in `static/puzzles`. `submitted` came in from a player.
+ * puzzle that shipped in `puzzles/`. `submitted` came in from a player.
  */
 export type CandidateSource = "corpus" | "generated" | "edited" | "submitted";
 
@@ -119,7 +119,7 @@ export type CandidateSource = "corpus" | "generated" | "edited" | "submitted";
  * Candidacy is a state, not an origin (see `source`): generation, the editor's
  * Propose, a player submission and an existing corpus puzzle all arrive here. A candidate never
  * enters the manifest or the game; a curator promotes one by hand into
- * `static/puzzles`.
+ * `puzzles/`.
  */
 export type Candidate = Puzzle &
   Feedback & {

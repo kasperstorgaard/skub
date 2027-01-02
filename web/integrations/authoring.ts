@@ -21,7 +21,7 @@ const PUZZLE_FILE = /^[\w-]+\.md$/;
 
 /**
  * Dev-only authoring tool: injects its pages and a Node-side bridge to the
- * files in deno/. Nothing here runs in `astro build`.
+ * puzzle and candidate files. Nothing here runs in `astro build`.
  */
 export function authoring(): AstroIntegration {
   let httpServer: ViteDevServer["httpServer"] = null;
@@ -38,14 +38,8 @@ export function authoring(): AstroIntegration {
         updateConfig,
       }) => {
         if (command !== "dev") return;
-        candidatesDir = resolve(
-          fileURLToPath(config.root),
-          "../deno/candidates",
-        );
-        puzzlesDir = resolve(
-          fileURLToPath(config.root),
-          "../deno/static/puzzles",
-        );
+        candidatesDir = resolve(fileURLToPath(config.root), "candidates");
+        puzzlesDir = resolve(fileURLToPath(config.root), "puzzles");
         injectRoute({
           pattern: "/candidates",
           entrypoint: "./src/authoring/candidates.astro",
@@ -73,7 +67,7 @@ export function authoring(): AstroIntegration {
         updateConfig({
           vite: {
             server: {
-              watch: { ignored: ["**/deno/candidates/**", "**/*.tmp.*"] },
+              watch: { ignored: [`${candidatesDir}/**`, "**/*.tmp.*"] },
             },
             plugins: [
               {

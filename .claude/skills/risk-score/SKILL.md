@@ -37,8 +37,8 @@ independently.
    stderr; stdout is the test list). Remove the worktree afterwards.
 3. **Judge the steps** from `git diff --no-renames BASE...HEAD`, using the rules
    below. Only changes under `web/` and `.github/workflows/web-verify.yml`
-   count; ignore `deno/`. Write down the steps JSON (format below) **before**
-   step 4, and don't revise it afterwards.
+   count. Write down the steps JSON (format below) **before** step 4, and don't
+   revise it afterwards.
 4. **Read the PR's stated score** (PR mode only): the line
    `**Risk budget:** ... → N of 32` in the body after the `<!-- spec:end -->`
    marker (`gh pr view <n> --json body`). Ignore the spec's own PR table. None
@@ -111,8 +111,8 @@ Never post anything on the PR, and never change files, unless asked.
    ui and server are all 0. Width still follows classification (`web-verify.yml`
    is `full`, so width 2 once `web/` is wide; rule 8).
 5. **Code copied from the Deno app with its tests passing** is scored on its
-   diff from the original (`deno/`), width and depth alike: if it is a straight
-   copy, the steps are 0; score only the differences.
+   diff from the original (`deno/` in git history), width and depth alike: if it
+   is a straight copy, the steps are 0; score only the differences.
 6. **Docs-only or `none`-classified diffs** (`**/*.md`, `scripts/**` other than
    the selector, `plugins/**`, lint and fmt config): width 0, depth 0.
 7. Tests alone don't add depth unless e2e assertions changed (behaviour). Unit
