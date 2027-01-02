@@ -725,6 +725,12 @@
 }
 
 /* View transitions: only a board growing into its page moves, the rest swaps at once */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 150ms;
+}
+
 ::view-transition-old(root),
 ::view-transition-old(*):only-child,
 ::view-transition-old(*.card-board) {
