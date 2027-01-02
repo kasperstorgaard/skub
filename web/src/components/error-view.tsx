@@ -26,7 +26,7 @@ export function ErrorView({ status, title, message, details }: Props) {
           <p className="text-fl-1 text-text-2">{message}</p>
 
           {details && (
-            <pre className="text-00 text-text-2 whitespace-pre-wrap break-words">
+            <pre className="text-0 text-text-2 whitespace-pre-wrap break-words">
               {details}
             </pre>
           )}
