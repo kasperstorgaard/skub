@@ -23,9 +23,10 @@ import { getOldLinkHref } from "@/game/old-link.ts";
 import { getBoardResult, isSolved, withSolveResult } from "@/game/progress.ts";
 import { derivePlayRules, derivePlayState, getBoardUrl, getPuzzleState, getRememberedHref } from "@/game/puzzle-state.ts";
 import { getOnboardingLabel, isTutorialDone } from "@/game/tutorial.ts";
-import { getBackLink, getLevelCloseHref, getLevelParam, getPuzzleArchiveHref, getStartOverHref, levelQuery } from "@/game/url.ts";
+import { decodeStateOrEmpty, getBackLink, getLevelCloseHref, getLevelParam, getPuzzleArchiveHref, getStartOverHref, levelQuery } from "@/game/url.ts";
 import { PuzzleRoot } from "@/islands/puzzle-root.tsx";
 import Layout from "@/layouts/layout.astro";
+import { getBoardTransitionName } from "@/lib/board-transition.ts";
 import { track } from "@/server/analytics.ts";
 import { isHintUsed, writeProfileCookie, writeProgressCookie } from "@/server/cookies.ts";
 import { getSolveLocation } from "@/server/location.ts";
@@ -116,6 +117,11 @@ const hintAsked = isHintUsed(Astro.request.headers);
 const hintUsed = !isDev && hintAsked;
 const state = getPuzzleState(url, { name }, { ...play, choice: { picked: profile.level, onboardingLevel: puzzle.onboardingLevel } });
 
+// Moves without JS are links from this page to itself: only an untouched board may transition.
+// The picker a card lands on counts; one opened from the board is the same page again.
+const isUntouched =
+  state.kind === "play" ? !play.moves.length && !decodeStateOrEmpty(url).active : state.kind === "pick" && !state.closable;
+
 const back = getBackLink(isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle));
 
 const celebrationAction = pickCelebrationAction(slug!, {
@@ -131,7 +137,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
 
 ---
 
-<Layout title={`${puzzle.name} · Skub`} ogImage={`${url.origin}/puzzles/${slug}/og-image${levelQuery(getLevelParam(url.searchParams))}`}>
+<Layout title={`${puzzle.name} · Skub`} ogImage={`${url.origin}/puzzles/${slug}/og-image${levelQuery(getLevelParam(url.searchParams))}`} boardTransition={isUntouched}>
   <Main>
     <Header back={back} homeOffline />
 
@@ -146,6 +152,7 @@ const nextHref = needsNext ? await getNextHref(profile, progress, { daySet: Astr
       hasHintLimit={!isDev}
       isNew={!isTutorialDone(profile, progress)}
       keepsSolves
+      transitionName={isUntouched ? getBoardTransitionName(slug!) : undefined}
     >
       <h1 slot="title" class="text-text-1">
         <PuzzleName

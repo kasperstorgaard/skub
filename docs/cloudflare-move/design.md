@@ -293,6 +293,14 @@ and the [spike](spikes/entity-dos.md).
   Skub's own `?dialog=` router is gone
   ([decision 59](decisions.md#59-pages-have-sub-states-not-dialogs)); sub-state
   params are read by the page's state function (alignment 6) and the island.
+- **View transitions** are CSS cross-document only, and only a puzzle's board
+  moves: a card's board and its page's board share a name, and the rest of the
+  page swaps at once. A page opts in itself, never the global stylesheet; a
+  puzzle page only on its untouched board, bare or under the level picker a card
+  leads to, so no move animates. The board only grows in: a board arriving on a
+  card never moves, so going back is instant. A dialog shows after the board has
+  landed. Nothing transitions under reduced motion
+  ([decision 106](decisions.md#106-a-puzzles-board-grows-into-its-page)).
 
 ## Write model
 
@@ -877,13 +885,3 @@ from production builds: the production route list equals the public route list.
   marks, the `/candidates` pages and the promote flow. Astro renders them,
   reusing the player app's components. Retired when community submissions
   replace it.
-
-## Parked
-
-- **View transitions.** If any, CSS cross-document view transitions
-  (`@view-transition { navigation: auto }`), with no router
-  ([decision 75](decisions.md#75-pages-load-whole-with-no-client-router)); the
-  design is open. See "A puzzle grows into its page" in
-  [TODO.md](../../TODO.md). Moves never navigate, so there are no transitions
-  per move. Nothing in the port should block them: keep stable element
-  identities for the board and thumbnails.

@@ -2023,3 +2023,20 @@ design in [design.md](design.md).
   sent by the page already takes effect once however often it is sent (the
   client-made id and a unique index), while feedback would be stored and mailed
   twice. Kasper: "Let's not retry writes".
+
+## 106. A puzzle's board grows into its page
+
+- **Date:** 2027-01-02
+- **Decision:** clicking a puzzle card grows its board into the puzzle page's
+  board, as a CSS cross-document view transition
+  ([75](#75-pages-load-whole-with-no-client-router)). Only the board moves; the
+  rest of the page swaps at once. The level picker shows once the board has
+  landed. The board never shrinks back: leaving a puzzle is a plain swap. Built
+  before the switch, at Kasper's ask
+  ([58](#58-flows-stay-as-they-are-during-the-port)).
+- **Alternatives:** growing only when a level is remembered, so a first click
+  lands on the picker with no transition (Kasper: "a bit of a funky
+  requirement"); shrinking the board into its card on the way back (Kasper: "it
+  is akward").
+- **Why:** a card and its page show the same board, and the step between them
+  was a hard cut. Kasper: "Could we transition then pop picker?".
