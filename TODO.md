@@ -79,6 +79,12 @@ PR finishes only part of an item, trim the item to what is left.
   the solutions page's first six. On the next provider, each run gets a clean
   database, either fresh from the start or cleaned by a script before it runs.
 
+- **Nobody can flood the feedback and puzzle submission forms.** Each new post
+  stores a row and sends an email, and the `skub.app` zone has no WAF rule or
+  rate limit (2027-01-01); the switch went without one. Field sizes are capped
+  (`specs/705-fix-unauth-abuse-guards.md`), how often someone can post is not.
+  That takes a rate limit at the network layer, a rule on the zone.
+
 - **Email runs on Cloudflare, and mail to `hello@skub.app` reaches Kasper's
   inbox.** Today Resend does both halves. It sends: Auth0's login codes (from
   `login@skub.app`), and the new app's own mail to Kasper, feedback (from
