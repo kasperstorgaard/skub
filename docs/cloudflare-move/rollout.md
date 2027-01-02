@@ -45,7 +45,8 @@ these natively wins.
   [decisions.md](decisions.md#53-e2e-suites-are-duplicated-per-app)).
 - The new app is tested on `skub.skub.workers.dev`, its production Worker's own
   address, with near-live data from a one-way import.
-- The switch is a DNS change, made when the new app is bug-free.
+- The switch was planned as a DNS change, made when the new app is bug-free. It
+  was made as a Worker route ([step 7](#7-switch)).
 - `next.skub.app` is only a short rehearsal on the day of the switch.
 
 ## Repo shape
@@ -362,13 +363,16 @@ The only step after step 0 that touches production. See
 Open after it:
 
 - **1,068 bests of 159 players hold one star too few in the all-time high
-  score.** They are perfect first solves: the old app stored them as a solve and
-  a first, without the perfect, and the high score still holds that, where the
-  import's check expects two stars and a Pathfinder. 50 points each. Raise them,
-  or leave them as the old app gave them: Kasper's to decide.
+  score.** The 400 that were probed are all perfect first solves, held as one
+  star and a Pathfinder where the import's check expects two stars and a
+  Pathfinder, 50 points apart. The old app's backup has 2,071 scores stored as a
+  solve and a first, without the perfect. Raise them, or leave them as the old
+  app gave them: Kasper's to decide.
 - **Flash-only solves are not in the new app** (13), so a streak can have a gap
   where one was, Kasper's at puzzle 308 among them. They come in as one ordinary
-  star each (Kasper, 2027-01-02); not done yet.
+  star each (Kasper, 2027-01-02), which reverses
+  [decision 95](decisions.md#95-the-import-leaves-flash-solves-behind); not done
+  yet, and the PR that does it records the decision.
 - Kasper's to do: delete `IMPORT_SECRET` from the Worker, delete the
   `skub.app/switch-check` route, detach `next.skub.app`. `READ_ONLY` stays on in
   Deno.
@@ -584,7 +588,7 @@ runs (until ~April 2027).
 The new app's service worker stays on players' devices after a switch back, and
 would go on serving its cached pages on `skub.app`. So turn on the Deno app's
 removing `/sw.js` (set `REMOVE_SW=1` in the Deno Deploy console, unset it to
-turn it off) with the DNS change: the browser picks it up on the next
+turn it off) when the route is deleted: the browser picks it up on the next
 navigation, and it unregisters itself and clears the caches. Solves still
 waiting on a device stay there, and are sent when the player next opens the new
 app.
