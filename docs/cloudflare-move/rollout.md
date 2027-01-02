@@ -370,11 +370,10 @@ Open after it:
   two combined, 150 points, as the new app has combined them since #633. The
   high score counts one solve per puzzle (Kasper, 2027-01-02: "no combination
   scoring"), so the combining comes out; not done yet.
-- **Flash-only solves are not in the new app** (13), so a streak can have a gap
-  where one was, Kasper's at puzzle 308 among them. They come in as one ordinary
-  star each (Kasper, 2027-01-02), which reverses
-  [decision 95](decisions.md#95-flash-goes-entirely); not done yet, and the PR
-  that does it records the decision.
+- **Flash-only solves are not in the new app**, and stay out (Kasper,
+  2027-01-02). Of the 13 Flash solves in the backup, 11 sit beside a full solve
+  of the same puzzle. The other two are Kasper's own, puzzles 308 and 14, so the
+  one streak with a gap is his; solving the puzzle again fills it.
 - Kasper's to do: delete `IMPORT_SECRET` from the Worker, delete the
   `skub.app/switch-check` route, detach `next.skub.app`. `READ_ONLY` stays on in
   Deno.
