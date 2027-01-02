@@ -9,7 +9,6 @@ import {
   staleAnalysis,
 } from "@/game/candidate-review.ts";
 import { parsePuzzle } from "@/game/parser.ts";
-import { CALIBRATION } from "@/game/scoring.ts";
 import { getPuzzle } from "@/server/puzzles.ts";
 import { readEnv } from "@/server/read-env.ts";
 
@@ -38,7 +37,7 @@ export const POST: APIRoute = async ({ request, redirect }) => {
   // An unfinished board may not solve: an ordinary state mid-edit, so say so rather than 500.
   try {
     const stored = await readCandidate(slug);
-    const analysis = staleAnalysis(stored, draft.board, CALIBRATION.version)
+    const analysis = staleAnalysis(stored, draft.board)
       ? analyseBoard(draft.board)
       : undefined;
     // Dated now: a stored entry keeps its own date, and a new variant is newer than its origin.

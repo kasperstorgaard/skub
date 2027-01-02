@@ -12,7 +12,6 @@ coveragePathIgnorePatterns = [
   "src/game/parser.ts",
   "src/game/recommendation.ts",
   "src/game/score.ts",
-  "src/game/scoring.ts",
   "src/game/solver.ts",
   "src/game/strings.ts",
   "src/game/url.ts",

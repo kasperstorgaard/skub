@@ -251,8 +251,7 @@ and the [spike](spikes/entity-dos.md).
   43 for one DO, from arming the alarm on the write path. Invisible with JS; the
   no-JS player waits for it.
 - **Puzzle feedback** messages are emailed through the PuzzleDO's outbox, like
-  the FeedbackDO's. Calibration reads ratings across PuzzleDOs by bundled slug
-  (an offline tool).
+  the FeedbackDO's. Offline tools read ratings across PuzzleDOs by bundled slug.
 - **Plan:** Workers Paid (~$5/month), true of any design. The Free plan's 100k
   rows written per day would not take an import.
 
@@ -874,11 +873,10 @@ from production builds: the production route list equals the public route list.
   process on the host, not in workerd, and writes `candidates/*.md` and
   `static/puzzles/*.md` (in `deno/` until cleanup). The contract with the player
   app is the puzzle `.md` format and `game/`.
-- Scope: candidates, scoring, the metric catalog, calibration scripts, the
-  `/candidates` pages and the promote flow. Astro renders them, reusing the
-  player app's components. Retired when community submissions replace it. It is
-  ported before the switch, in rollout step 4. Until then it runs locally on the
-  Deno/Fresh app.
+- Scope: candidates, their solutions (lettered, with no computed score), hand
+  marks, the `/candidates` pages and the promote flow. Astro renders them,
+  reusing the player app's components. Retired when community submissions
+  replace it.
 
 ## Parked
 

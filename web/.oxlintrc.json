@@ -389,13 +389,10 @@
     {
       "files": [
         "src/game/board_test.ts",
-        "src/game/character_test.ts",
         "src/game/date_test.ts",
         "src/game/formatter_test.ts",
-        "src/game/metric-catalog_test.ts",
         "src/game/names_test.ts",
         "src/game/parser_test.ts",
-        "src/game/scoring_test.ts",
         "src/game/solver_test.ts",
         "src/game/streak_test.ts",
         "src/game/strings_test.ts",
@@ -410,10 +407,7 @@
     {
       "files": [
         "src/game/candidates_test.ts",
-        "src/game/character_test.ts",
-        "src/game/metric-catalog_test.ts",
         "src/game/score_test.ts",
-        "src/game/scoring_test.ts",
         "src/game/solver_test.ts",
         "src/game/streak_test.ts",
         "src/game/wall-runs_test.ts",
@@ -430,7 +424,6 @@
       "files": [
         "src/game/formatter_test.ts",
         "src/game/parser_test.ts",
-        "src/game/scoring_test.ts",
         "src/game/solver_test.ts",
         "src/lib/themes_test.ts"
       ],
@@ -464,7 +457,6 @@
         "src/game/loader.ts",
         "src/game/score.ts",
         "src/game/score_test.ts",
-        "src/game/scoring.ts",
         "src/game/solver-worker.ts",
         "src/game/solver.ts",
         "src/game/strings.ts",

@@ -6,61 +6,8 @@ difficulty: easy
 minMoves: 5
 source: edited
 generatorVersion: 1.0.0
-scoring:
-  score: 0.2164
-  mean: 0.2164
-  min: 0.2164
-  stddev: 0
-  metrics:
-    setupRatio: 0
-    coverage: 0.25
-    deception: 0
-    reversals: 0
-    crossTrailOverlap: 0
-    totalDistance: 15
-    pieceUsage: 0
-    stopWeighted: 8
-    pointlessClearance: 0
-    sameDirectionRepeat: 0
-    openingSetup: 0
-    uniqueSolutions: 1
-    wallUtilization: 0.1579
-    deadSpace: 0.7344
-    puckPathVariety: 1
-    clumping: 0.076
-    emptyRegion: 0.0938
-    wallSymmetry: 0.1053
-    firstMovePrecision: 1
-    searchProfile: 0.5176
-    isolationGap: 2
-    nearMissCount: 0
-  solutions:
-    - moves: F2A2-A8-C8-C7-B7
-      score: 0.2164
-      metrics:
-        setupRatio: 0
-        coverage: 0.25
-        deception: 0
-        reversals: 0
-        crossTrailOverlap: 0
-        totalDistance: 15
-        pieceUsage: 0
-        stopWeighted: 8
-        pointlessClearance: 0
-        sameDirectionRepeat: 0
-        openingSetup: 0
-        uniqueSolutions: 1
-        wallUtilization: 0.1579
-        deadSpace: 0.7344
-        puckPathVariety: 1
-        clumping: 0.076
-        emptyRegion: 0.0938
-        wallSymmetry: 0.1053
-        firstMovePrecision: 1
-        searchProfile: 0.5176
-        isolationGap: 2
-        nearMissCount: 0
-  calibrationVersion: 5.0.0
+solutions:
+  - F2A2-A8-C8-C7-B7
 solutionTags:
   F2A2-A8-C8-C7-B7:
     - boring

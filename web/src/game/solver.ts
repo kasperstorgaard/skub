@@ -153,7 +153,7 @@ type SolverOptions = {
   // Exhaustive mode only: keep exploring this many depths past the optimal
   // depth (still capped by maxDepth) so `goalsPerDepth` records suboptimal
   // near-miss solutions — the isolation signal. Costs geometrically more
-  // states, so it's for the offline scoring path, never gameplay. Hitting
+  // states, so it's for offline use, never gameplay. Hitting
   // maxStates during overshoot truncates
   // (`searchedDepth` reflects it) instead of failing the solve. Default 0.
   overshoot?: number;
@@ -228,7 +228,7 @@ export function solveSync(
 
 /**
  * Solves a puzzle exhaustively, returning the shortest-path DAG plus the search
- * shape (`statesPerDepth`). Used by the scoring pipeline, not the gameplay path
+ * shape (`statesPerDepth`). Used by the authoring tool, not the gameplay path
  * (which stays on the faster single-solution `solveSync`). The DAG is bounded by
  * the states explored; consumers canonicalize or enumerate off it as needed.
  *
@@ -261,8 +261,7 @@ function runToCompletion(
  * Materializes every optimal move sequence from a solution DAG by walking
  * backward from each goal through its predecessors. Worst-case exponential (a
  * board with many independent moves has combinatorially many equivalent orderings)
- * — the scoring pipeline canonicalizes off the DAG instead. Use this for tests,
- * verification, or small solution sets.
+ * — use it offline, on boards whose solution set stays small.
  */
 export function enumerateSolutions(dag: SolutionDag): Move[][] {
   const solutions: Move[][] = [];
@@ -283,30 +282,6 @@ export function enumerateSolutions(dag: SolutionDag): Move[][] {
 
   for (const goal of dag.goals) walk(goal);
   return solutions;
-}
-
-/**
- * The distinct first moves that keep the puzzle on an optimal path — every root
- * out-edge of the DAG. A DAG-derived scalar (no path materialization) measuring
- * how forced the opening is. Counts raw openings, not canonical routes: one route
- * that can legally open two ways contributes two distinct first moves.
- */
-export function optimalFirstMoves(dag: SolutionDag): Move[] {
-  const seen = new Set<number>();
-  const moves: Move[] = [];
-
-  for (const edges of dag.predecessors.values()) {
-    for (const edge of edges) {
-      if (edge.from !== dag.root) continue;
-      const [from, to] = edge.move;
-      const key = (from.y * COLS + from.x) * 64 + (to.y * COLS + to.x);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      moves.push(edge.move);
-    }
-  }
-
-  return moves;
 }
 
 /**
@@ -334,7 +309,7 @@ function firstSolution(dag: SolutionDag): Move[] {
 
 /**
  * Unified BFS core for both the single-solution gameplay path and the exhaustive
- * scoring path. Visits each unique board state once using flat typed arrays
+ * path. Visits each unique board state once using flat typed arrays
  * (statePool + parallel metadata) to avoid per-state heap allocation, and yields
  * the depth whenever the frontier advances (drives the "searching depth N" UI).
  *

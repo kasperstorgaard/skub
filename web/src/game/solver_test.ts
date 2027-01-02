@@ -11,7 +11,6 @@ import { isValidMove, isValidSolution, resolveMoves } from "./board.ts";
 import {
   enumerateSolutions,
   getSolverErrorReason,
-  optimalFirstMoves,
   solve,
   solveExhaustiveSync,
   SolverDepthExceededError,
@@ -461,13 +460,11 @@ test("solveExhaustiveSync() enumerates every optimal solution on the ingrid puzz
     {
       minMoves: result.minMoves,
       solutions: enumerateSolutions(result.dag).length,
-      firstMoves: optimalFirstMoves(result.dag).length,
       statesPerDepth: result.statesPerDepth,
     },
     {
       minMoves: 7,
       solutions: 26,
-      firstMoves: 6,
       statesPerDepth: [1, 14, 106, 565, 2377, 8356, 25569, 70139],
     },
   );

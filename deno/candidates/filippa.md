@@ -6,61 +6,8 @@ difficulty: medium
 minMoves: 7
 source: edited
 generatorVersion: 1.0.0
-scoring:
-  score: 0.4018
-  mean: 0.4018
-  min: 0.4018
-  stddev: 0
-  metrics:
-    setupRatio: 0.2857
-    coverage: 0.2031
-    deception: 2
-    reversals: 0
-    crossTrailOverlap: 5
-    totalDistance: 18
-    pieceUsage: 5.1699
-    stopWeighted: 17
-    pointlessClearance: 0
-    sameDirectionRepeat: 0
-    openingSetup: 0
-    uniqueSolutions: 1
-    wallUtilization: 0.1304
-    deadSpace: 0.7188
-    puckPathVariety: 1
-    clumping: 0.1042
-    emptyRegion: 0.0469
-    wallSymmetry: 0.2609
-    firstMovePrecision: 0.5
-    searchProfile: 0.882
-    isolationGap: 1
-    nearMissCount: 2
-  solutions:
-    - moves: D1D3-F3-G7D7-F3F7-D7D4-F7D7-D5
-      score: 0.4018
-      metrics:
-        setupRatio: 0.2857
-        coverage: 0.2031
-        deception: 2
-        reversals: 0
-        crossTrailOverlap: 5
-        totalDistance: 18
-        pieceUsage: 5.1699
-        stopWeighted: 17
-        pointlessClearance: 0
-        sameDirectionRepeat: 0
-        openingSetup: 0
-        uniqueSolutions: 1
-        wallUtilization: 0.1304
-        deadSpace: 0.7188
-        puckPathVariety: 1
-        clumping: 0.1042
-        emptyRegion: 0.0469
-        wallSymmetry: 0.2609
-        firstMovePrecision: 0.5
-        searchProfile: 0.882
-        isolationGap: 1
-        nearMissCount: 2
-  calibrationVersion: 5.0.0
+solutions:
+  - D1D3-F3-G7D7-F3F7-D7D4-F7D7-D5
 solutionTags:
   D1D3-F3-G7D7-F3F7-D7D4-F7D7-D5:
     - boring

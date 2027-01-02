@@ -1,14 +1,12 @@
 import { formatPuzzle } from "@/game/formatter.ts";
 import { parsePuzzle } from "@/game/parser.ts";
-import { CALIBRATION, type Metrics, type ScoredBoard } from "@/game/scoring.ts";
-import { encodeMoves } from "@/game/strings.ts";
 import type { Difficulty, Puzzle } from "@/game/types.ts";
 
 /**
  * Qualitative reasons a curator can tag a *board* with — how the layout looks
- * and sits, which is the only thing this level is asked to judge. `ugly` is not just "not pretty": most boards are neither, so
- * a tag that only marks the good ones leaves the bad ones and the unremarkable
- * ones indistinguishable — which is the shape of correlation the metric needs.
+ * and sits, which is the only thing this level is asked to judge. `ugly` is
+ * not just "not pretty": most boards are neither, so a tag that only marks the
+ * good ones leaves the bad ones and the unremarkable ones indistinguishable.
  *
  * The list is deliberately short, and every word on it belongs to the board
  * alone. `too-easy` moved to the route level, where it's a concrete claim about
@@ -28,10 +26,9 @@ export type ReasonTag = (typeof REASON_TAGS)[number]["value"];
 
 /**
  * Tags no longer offered at board level, but still on disk — including the
- * board-level `too-easy` labels written before it became a route tag. The
- * labelled store is the calibration ground truth, so a retired tag is kept and
- * round-tripped rather than stripped the next time a candidate is touched; it
- * just has no button.
+ * board-level `too-easy` labels written before it became a route tag. A retired
+ * tag is kept and round-tripped rather than stripped the next time a candidate
+ * is touched; it just has no button.
  */
 const RETIRED_REASON_TAGS = ["too-easy", "meh", "nice", "too-hard"] as const;
 
@@ -64,25 +61,18 @@ export type GenOptions = {
  * `too-easy` is the important one. Difficulty is a property of the route a
  * player actually finds, not of the board — the obvious route is the one they
  * take, and a board whose easiest solution is trivial plays trivially however
- * good the others are. Measured against the board it was ambiguous (too easy
- * *for whom*, by which route?), which is why it never correlated; against a
- * single route it's a concrete claim.
+ * good the others are.
  *
  * `boring` is the other half: a route that isn't easy but isn't worth finding
  * either.
  *
  * The two positives are separate on purpose, because they fail separately.
  * `interesting` is about the route as an experience — it does something worth
- * discovering (the composite, `deception`, `reversals`). `unique` is about it
- * being genuinely its own route rather than a reshuffle of another one, which
- * `puckPathVariety` measures: the `birk` case had two 9-move solutions moving
- * the puck along the same path, differing only in the order the blockers got
- * shuffled — reported as two solutions, experienced as one. A route can be
- * interesting without being unique, and unique without being interesting.
- *
- * All four are labels a route-level score can be calibrated against — a route
- * tagged too-easy that the composite scores well is exactly the disagreement
- * worth having on record.
+ * discovering. `unique` is about it being genuinely its own route rather than a
+ * reshuffle of another one: the `birk` case had two 9-move solutions moving the
+ * puck along the same path, differing only in the order the blockers got
+ * shuffled. A route can be interesting without being unique, and unique without
+ * being interesting.
  */
 export const SOLUTION_TAGS = [
   { value: "too-easy", label: "Too easy" },
@@ -113,54 +103,9 @@ export type Feedback = {
 };
 
 /**
- * One distinct optimal solution as stored: its moves in chess notation (the
- * same encoding the board URLs use, so a stored route is a link away from being
- * replayed) plus everything that was measured about it.
- */
-export type StoredSolution = {
-  moves: string;
-  score: number;
-  metrics: Metrics;
-};
-
-/**
- * The full scoring readout for a candidate, written when the board is analysed
- * so it can be read back without re-solving. A solve costs seconds; the store
- * is the only place the result survives a page load, and re-deriving it on
- * every navigation is what would otherwise force the curation UI to hold its
- * state in memory and lose it on any link.
+ * Where a candidate's board came from.
  *
- * Verbose on purpose — every route's every metric. These files are a dev-only
- * record whose whole job is to be the raw material for calibration, so
- * completeness beats brevity; the calibration scripts read the metrics from
- * here instead of solving the corpus again.
- */
-export type StoredScoring = {
-  /** Composite for the board — the mean across routes. */
-  score: number;
-  mean: number;
-  /** Worst single route, the outlier detector. */
-  min: number;
-  stddev: number;
-  /**
-   * Board-level view of every metric, reduced across routes the way the
-   * composite reduces them (see `METRIC_CATALOG.aggregate`). Route-scope
-   * entries here are that reduction, not a value any single route has.
-   */
-  metrics: Metrics;
-  /** Every distinct optimal solution, in enumeration order. */
-  solutions: StoredSolution[];
-  /** Calibration the scores were computed under — they're stale across a bump. */
-  calibrationVersion: string;
-};
-
-/**
- * Where a candidate's board came from. Not de-duplication — the calibration
- * reports diff these populations against each other, and a
- * board rated through `/candidates` would otherwise land on more than one side.
- *
- * `generated` is the generator's own output and nothing else, so the reports
- * can still ask what the generator produces. `edited` is a board a human drew
+ * `generated` is the generator's own output and nothing else. `edited` is a board a human drew
  * or reworked — including every variant, since editing one forks a new
  * candidate rather than changing the rated board underneath. `corpus` mirrors a
  * puzzle that shipped in `static/puzzles`. `submitted` came in from a player.
@@ -169,8 +114,7 @@ export type CandidateSource = "corpus" | "generated" | "edited" | "submitted";
 
 /**
  * A puzzle candidate persisted to the `candidates/` store for curation: a
- * `Puzzle` plus the human feedback that labels it, the analysis measured over
- * it, and — for generated boards — the options that produced it.
+ * `Puzzle` plus the human feedback that labels it, its solutions, and — for generated boards — the options that produced it.
  *
  * Candidacy is a state, not an origin (see `source`): generation, the editor's
  * Propose, a player submission and an existing corpus puzzle all arrive here. A candidate never
@@ -191,44 +135,13 @@ export type Candidate = Puzzle &
     genOptions?: GenOptions;
     /** Generator algorithm version that produced this board (e.g. "0.5"); historical, nothing writes it any more. */
     generatorVersion?: string;
-    /** Scores and metrics as last analysed; stale across a calibration bump. */
-    scoring?: StoredScoring;
+    /** The distinct optimal solutions as encoded moves, in solve order. */
+    solutions?: string[];
   };
 
 /** A stored entry's source, defaulting pre-`source` entries to generated. */
 export const candidateSource = (candidate: Candidate): CandidateSource =>
   candidate.source ?? "generated";
-
-/** Rounds a stored number to something a human can read in a diff. */
-const round = (value: number): number => Math.round(value * 1e4) / 1e4;
-
-const roundMetrics = (metrics: Metrics): Metrics => {
-  const out = {} as Metrics;
-  for (const [key, value] of Object.entries(metrics)) {
-    out[key as keyof Metrics] = round(value);
-  }
-  return out;
-};
-
-/** Packs a scored board into its stored form. */
-export function toStoredScoring(
-  scored: ScoredBoard,
-  metrics: Metrics,
-): StoredScoring {
-  return {
-    score: round(scored.score),
-    mean: round(scored.mean),
-    min: round(scored.min),
-    stddev: round(scored.stddev),
-    metrics: roundMetrics(metrics),
-    solutions: scored.perSolution.map((solution) => ({
-      moves: encodeMoves(solution.moves),
-      score: round(solution.score),
-      metrics: roundMetrics(solution.metrics),
-    })),
-    calibrationVersion: CALIBRATION.version,
-  };
-}
 
 /**
  * Serializes a candidate to markdown. `formatPuzzle` stringifies every metadata
