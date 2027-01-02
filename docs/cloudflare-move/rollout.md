@@ -374,9 +374,10 @@ Open after it:
   2027-01-02). Of the 13 Flash solves in the backup, 11 sit beside a full solve
   of the same puzzle. The other two are Kasper's own, puzzles 308 and 14, so the
   one streak with a gap is his; solving the puzzle again fills it.
-- Kasper's to do: delete `IMPORT_SECRET` from the Worker, delete the
-  `skub.app/switch-check` route, detach `next.skub.app`. `READ_ONLY` stays on in
-  Deno.
+- Kasper deleted `IMPORT_SECRET` from the Worker and the `skub.app/switch-check`
+  route, and detached `next.skub.app`, which no longer resolves (2027-01-02).
+  The `/switch-check` page itself is still in the app until
+  [cleanup](#8-cleanup). `READ_ONLY` stays on in Deno.
 
 Before it, nothing was left to build, decide or measure (2027-01-02), besides
 the standing checks in [the switch criterion](#the-switch-criterion).
