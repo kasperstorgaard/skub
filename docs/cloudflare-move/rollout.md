@@ -45,7 +45,8 @@ these natively wins.
   [decisions.md](decisions.md#53-e2e-suites-are-duplicated-per-app)).
 - The new app is tested on `skub.skub.workers.dev`, its production Worker's own
   address, with near-live data from a one-way import.
-- The switch is a DNS change, made when the new app is bug-free.
+- The switch was planned as a DNS change, made when the new app is bug-free. It
+  was made as a Worker route ([step 7](#7-switch)).
 - `next.skub.app` is only a short rehearsal on the day of the switch.
 
 ## Repo shape
@@ -336,9 +337,55 @@ conventions. Login seeds a session rather than driving Auth0.
 ### 7. Switch
 
 The only step after step 0 that touches production. See
-[the runbook](#switch-runbook). Nothing is left to build, decide or measure
-before it (2027-01-02), besides the standing checks in
-[the switch criterion](#the-switch-criterion).
+[the runbook](#switch-runbook).
+
+**Done on 2027-01-02, at about 11:05 UTC.** What happened:
+
+- Read-only went on at 10:55 UTC. The value has to be lowercase `true`: `TRUE`
+  left it off. A POST to a route that doesn't exist told them apart (404 off,
+  503 on).
+- The final backup was the hourly one of 11:00 UTC, written at 11:01, identical
+  to the one of 10:00.
+- The import ran at 11:02 on it: 1,307 players, 72 solves added and 20,043 there
+  already. Its check was clean except for the stars below, and its visit as the
+  old app's players passed (37 of 37 sessions, 51 of 51 players without a
+  login).
+- The switch itself was a Worker route, `skub.app/*` on the `skub` Worker, not a
+  DNS change: the record stays proxied and pointing at the Deno app, so a
+  [rollback](#rollback) is deleting the route. A custom domain replaces it in
+  [cleanup](#8-cleanup).
+- No import ran after the switch (Kasper). A login made on the old app between
+  11:01 and 11:05 UTC has to be made again.
+- On `skub.app` afterwards, from Denmark: Home and a puzzle answered in 19 to 41
+  ms, the high score in 85 to 160 ms, `/puzzles` in 167 to 249 ms (the accepted
+  exception).
+
+Open after it:
+
+- **The import's check reports 1,068 bests of 159 players as a star short in the
+  all-time high score, and they are right as they are.** Each is a player with a
+  Pathfinder on one solve and a perfect on another (1,074 such pairs in the
+  backup; the 400 that were probed all fit). The old app counted the better
+  single solve, 100 points, and the high score holds that. The check expects the
+  two combined, 150 points, as the new app has combined them since #633. The
+  high score counts one solve per puzzle (Kasper, 2027-01-02: "no combination
+  scoring"), so the combining comes out
+  ([#724](https://github.com/kasperstorgaard/skub/pull/724)). Left for Kasper to
+  decide after it: a player's own cards, profile and Home stats still show the
+  best stars beside a Pathfinder from any solve; across levels, equal points go
+  to the higher level, not to the Pathfinder; and all-time rows combined since
+  #633 keep their points unless recomputed.
+- **Flash-only solves are not in the new app**, and stay out (Kasper,
+  2027-01-02). Of the 13 Flash solves in the backup, 11 sit beside a full solve
+  of the same puzzle. The other two are Kasper's own, puzzles 308 and 14, so the
+  one streak with a gap is his; solving the puzzle again fills it.
+- Kasper deleted `IMPORT_SECRET` from the Worker and the `skub.app/switch-check`
+  route, and detached `next.skub.app`, which no longer resolves (2027-01-02).
+  The `/switch-check` page itself is still in the app until
+  [cleanup](#8-cleanup). `READ_ONLY` stays on in Deno.
+
+Before it, nothing was left to build, decide or measure (2027-01-02), besides
+the standing checks in [the switch criterion](#the-switch-criterion).
 
 Done:
 
@@ -390,6 +437,9 @@ After the switch, delete the Deno app entirely:
   one high score, the PlayerDO profile's `skill` and `hard_mode` columns, its
   solves' `rank`, unread since progress is rebuilt solve by solve, and the star
   columns that items 12 to 14 of [stars.md](stars.md) leave unread.
+- Once the rollback window is closed, `skub.app` becomes a custom domain of the
+  Worker: delete the DNS record that points at the Deno app and the `skub.app/*`
+  route.
 - Moving `web/` to the repo root is optional.
 - `mission.md`, `rules.md`, `design.md` and `harness.md` outlive the move: they
   move up to `docs/`. The rest of `docs/cloudflare-move/` stays as the move's
@@ -537,14 +587,15 @@ session cookie ([design](design.md#store),
 
 ## Rollback
 
-Point `skub.app` back at the Deno app and turn its read-only mode off. It loses
-only the writes made on the new app since the switch. Rollback is possible only
-while Deno Deploy runs (until ~April 2027).
+Delete the `skub.app/*` route from the `skub` Worker, so `skub.app` reaches the
+Deno app again, and turn its read-only mode off. It loses only the writes made
+on the new app since the switch. Rollback is possible only while Deno Deploy
+runs (until ~April 2027).
 
 The new app's service worker stays on players' devices after a switch back, and
 would go on serving its cached pages on `skub.app`. So turn on the Deno app's
 removing `/sw.js` (set `REMOVE_SW=1` in the Deno Deploy console, unset it to
-turn it off) with the DNS change: the browser picks it up on the next
+turn it off) when the route is deleted: the browser picks it up on the next
 navigation, and it unregisters itself and clears the caches. Solves still
 waiting on a device stay there, and are sent when the player next opens the new
 app.
