@@ -30,53 +30,6 @@ PR finishes only part of an item, trim the item to what is left.
   - **Past stars stay as earned,** except that an old pioneer star becomes the
     icon; new solves use the new rule.
 
-- **Revamp scoring now that we have better data.** Weight fitting was previously
-  blocked on label count. That block is gone.
-
-  Store as of 2026-09-03: **163 rated candidates**, of which **96 carry stored
-  scoring, all at `calibrationVersion 5.0.0`** — one uniform, directly
-  comparable fitting set. Route-level tagging has grown from 17 boards to **84
-  boards / 282 tagged routes** (interesting 114, boring 72, too-easy 53, unique
-  43).
-
-  Last measured board-level fit is **ρ = 0.302 at n=119**
-  (`scoring/reports/rating-separation-v5.0.0.md`, 2026-08-30). Not yet re-run at
-  n=163 — `bun run check-calibration` (in `web/`) needs ~15+ min when the solve
-  cache is cold for new boards, so budget for it.
-
-  **Preliminary route-level finding (2026-09-03, boards as the unit of analysis
-  — sign test over per-board means, so it is not inflated by boards contributing
-  many route pairs):**
-
-  - The composite **separates `too-easy` from `interesting`** — on 10 of 11
-    boards the too-easy route scores lower (p = 0.012). This confirms the
-    earlier small-sample read at scale, and supports using `min` as a too-easy
-    gate.
-  - The composite **does not separate `boring` from `interesting`** — 44% of
-    boards, p = 0.81. Dullness remains invisible to it.
-  - Three metrics do show a consistent direction on `boring` routes, all _lower_
-    than on interesting ones: `coverage` (20% of boards higher, p = 0.035),
-    `deception` (17%, p = 0.039), `totalDistance` (24%, p = 0.049).
-    **Suggestive, not conclusive** — n = 12–17 boards each, uncorrected for
-    multiple comparisons, and right at the significance boundary. Worth
-    designing a dullness term around, not worth trusting as a fitted weight.
-    Note all three were dropped from the composite in v3 on _board-level_ ρ; the
-    per-solution thesis predicts exactly this, that averaging over routes
-    destroyed them.
-
-  **Structural blocker found while measuring:** 13 of 23 metrics have **zero
-  within-board variance** — `uniqueSolutions`, `wallUtilization`, `deadSpace`,
-  `puckPathVariety`, `clumping`, `emptyRegion`, `wallSymmetry`,
-  `firstMovePrecision`, `searchProfile`, `isolationGap`, `nearMissCount` are
-  board-level values copied into every route's block. A per-route composite
-  therefore has only ~10 real inputs, and per-route dead space genuinely does
-  not exist yet. This makes the `unusedQuadrants` idea a prerequisite rather
-  than a nice-to-have.
-
-  Re-read the calibration history before re-weighting — several past conclusions
-  were fit to a one-directional `too-easy` bias that the board/route tag split
-  has since corrected.
-
 ## Hosting
 
 - **Skub keeps running after Deno Deploy shuts down.** Deno joined Cloudflare
@@ -316,9 +269,9 @@ PR finishes only part of an item, trim the item to what is left.
   and whose solution isn't a tail of the level above. Computed, not hand-made,
   with the same tooling as the hard walk above; a level the search can't find
   keeps its prefix start. The ladder runs on solver facts (band,
-  optimal-solution count, tempting near-misses), not the rater's composite,
-  which mixes difficulty and interest; interest stays Kasper's pick, building on
-  the candidates' manual rating.
+  optimal-solution count, tempting near-misses), not on interest, which stays
+  Kasper's pick, building on the candidates' manual rating. Near-misses aren't
+  counted today: only the solver's overshoot search remains.
 
 - **A puzzle can have a double target.** An old idea brought back: a second
   target, either a checkpoint the piece must pass through before it can finish,

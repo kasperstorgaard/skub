@@ -11,10 +11,8 @@ import {
   parseCandidate,
   promoteTarget,
   stripVariant,
-  toStoredScoring,
 } from "./candidates.ts";
-import type { Metrics, ScoredBoard } from "@/game/scoring.ts";
-import type { Board, Move } from "@/game/types.ts";
+import type { Board } from "@/game/types.ts";
 
 const board: Board = {
   holes: [],
@@ -44,59 +42,6 @@ const candidate: Candidate = {
   generatorVersion: "0.5",
 };
 
-const metrics: Metrics = {
-  setupRatio: 0.3,
-  coverage: 0.31,
-  deception: 0.32,
-  reversals: 1,
-  crossTrailOverlap: 2,
-  totalDistance: 20,
-  pieceUsage: 0.33,
-  stopWeighted: 12,
-  pointlessClearance: 0,
-  sameDirectionRepeat: 0,
-  openingSetup: 1,
-  uniqueSolutions: 2,
-  wallUtilization: 0.34,
-  deadSpace: 0.35,
-  puckPathVariety: 0.5,
-  clumping: 0.36,
-  emptyRegion: 0.37,
-  wallSymmetry: 0.38,
-  firstMovePrecision: 0.25,
-  searchProfile: 0.39,
-  isolationGap: 2,
-  nearMissCount: 1,
-};
-
-const routeA: Move[] = [
-  [
-    { x: 1, y: 1 },
-    { x: 1, y: 5 },
-  ],
-  [
-    { x: 1, y: 5 },
-    { x: 4, y: 5 },
-  ],
-];
-const routeB: Move[] = [
-  [
-    { x: 5, y: 5 },
-    { x: 5, y: 0 },
-  ],
-];
-
-const scored: ScoredBoard = {
-  score: 0.4123456,
-  mean: 0.4123456,
-  min: 0.3,
-  stddev: 0.05,
-  perSolution: [
-    { moves: routeA, metrics, score: 0.3 },
-    { moves: routeB, metrics, score: 0.5246913 },
-  ],
-};
-
 test("formatCandidate → parseCandidate round-trips feedback + provenance", () => {
   const rated: Candidate = {
     ...candidate,
@@ -112,33 +57,26 @@ test("an unrated candidate omits rating cleanly", () => {
   assertEquals(parseCandidate(formatCandidate(candidate)).rating, undefined);
 });
 
-test("a candidate's scoring survives the trip through markdown", () => {
-  const analysed = { ...candidate, scoring: toStoredScoring(scored, metrics) };
+test("a candidate's solutions survive the trip through markdown", () => {
+  const analysed = { ...candidate, solutions: ["b2b6-b6e6", "f6f1"] };
 
-  assertEquals(parseCandidate(formatCandidate(analysed)), analysed);
-});
+  const result = parseCandidate(formatCandidate(analysed));
 
-test("toStoredScoring() rounds scores for a readable diff", () => {
-  const scoring = toStoredScoring(scored, metrics);
-
-  assertEquals(
-    { score: scoring.score, route: scoring.solutions[1].score },
-    { score: 0.4123, route: 0.5247 },
-  );
+  assertEquals(result, analysed);
 });
 
 test("per-route tags round-trip keyed by their moves", () => {
-  const scoring = toStoredScoring(scored, metrics);
   const tagged: Candidate = {
     ...candidate,
-    scoring,
     solutionTags: {
-      [scoring.solutions[0].moves]: ["interesting", "unique"],
-      [scoring.solutions[1].moves]: ["too-easy", "boring"],
+      "b2b6-b6e6": ["interesting", "unique"],
+      f6f1: ["too-easy", "boring"],
     },
   };
 
-  assertEquals(parseCandidate(formatCandidate(tagged)), tagged);
+  const result = parseCandidate(formatCandidate(tagged));
+
+  assertEquals(result, tagged);
 });
 
 test("a candidate's source round-trips through markdown", () => {

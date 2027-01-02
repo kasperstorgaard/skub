@@ -275,7 +275,9 @@ conventions. Login seeds a session rather than driving Auth0.
    for the save and promote endpoints that write `candidates/*.md` and
    `static/puzzles/*.md` in `deno/`. Excluded from production builds, so it has
    no preview e2e; it's done when saving and promoting work under `astro dev`.
-   The scoring and calibration scripts move with it.
+   The scoring and calibration scripts moved with it, and were dropped with the
+   computed scoring on 2027-01-02
+   ([decision 104](decisions.md#104-the-authoring-tool-computes-no-score)).
 9. Levels, after flows 1–8: easy, medium and hard replace Flash and the skill
    level, a deliberate product change before the switch
    ([decision 67](decisions.md#67-levels-replace-flash-and-skill-before-the-switch),

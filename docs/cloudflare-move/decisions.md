@@ -310,6 +310,8 @@ design in [design.md](design.md).
 - **Why:** Kasper: "Everything gets ported before cutover, even local flows." He
   needs the tool until community submissions come in, and it stays in the repo
   to reuse the player app's UI. Which framework drives it doesn't matter.
+- **Superseded in part by [104](#104-the-authoring-tool-computes-no-score):**
+  scoring, the metric catalog and the calibration scripts are dropped.
 
 ## 20. CSS budget: what CI enforces today
 
@@ -1994,6 +1996,18 @@ design in [design.md](design.md).
   "wondering if we should have the difficulty dialog always open until people
   commit to a difficulty? with a checkbox of, save my choice (or better
   wording)", and "we can have people make the semi permanent choice freely".
+
+## 104. The authoring tool computes no score
+
+- **Date:** 2027-01-02
+- **Decision:** computed scores, metrics, calibration and trait tags are dropped
+  from the authoring tool. Hand marks stay: solution tags, board reason tags,
+  the rating and the note. A candidate stores its solutions' moves, and the page
+  lists all of them lettered a, b, c.
+- **Alternatives:** keeping the stored scores in the files (2 MB nobody reads).
+- **Why:** Kasper: "The scoring is an utter failure. I just want the solutions
+  named a,b,c etc. the scoring gone, the auto tagging too. Only the boring
+  interesting etc and the pretty, scoring and rating kept".
 
 ## 105. Writes are not retried
 

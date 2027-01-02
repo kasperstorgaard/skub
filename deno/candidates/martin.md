@@ -6,61 +6,8 @@ difficulty: hard
 minMoves: 12
 source: edited
 generatorVersion: 1.0.0
-scoring:
-  score: 0.4016
-  mean: 0.4016
-  min: 0.4016
-  stddev: 0
-  metrics:
-    setupRatio: 0.5833
-    coverage: 0.2188
-    deception: 5
-    reversals: 0
-    crossTrailOverlap: 10
-    totalDistance: 36
-    pieceUsage: 6.3399
-    stopWeighted: 21
-    pointlessClearance: 0
-    sameDirectionRepeat: 0
-    openingSetup: 5
-    uniqueSolutions: 1
-    wallUtilization: 0.1667
-    deadSpace: 0.5156
-    puckPathVariety: 1
-    clumping: 0.0577
-    emptyRegion: 0.1094
-    wallSymmetry: 0.3333
-    firstMovePrecision: 0.5
-    searchProfile: 0.8703
-    isolationGap: 1
-    nearMissCount: 2
-  solutions:
-    - moves: G3G7-H5A5-G7H7-H8-A2-H4H8-B2-B1-C1-A2A4-C4-C1C3
-      score: 0.4016
-      metrics:
-        setupRatio: 0.5833
-        coverage: 0.2188
-        deception: 5
-        reversals: 0
-        crossTrailOverlap: 10
-        totalDistance: 36
-        pieceUsage: 6.3399
-        stopWeighted: 21
-        pointlessClearance: 0
-        sameDirectionRepeat: 0
-        openingSetup: 5
-        uniqueSolutions: 1
-        wallUtilization: 0.1667
-        deadSpace: 0.5156
-        puckPathVariety: 1
-        clumping: 0.0577
-        emptyRegion: 0.1094
-        wallSymmetry: 0.3333
-        firstMovePrecision: 0.5
-        searchProfile: 0.8703
-        isolationGap: 1
-        nearMissCount: 2
-  calibrationVersion: 5.0.0
+solutions:
+  - G3G7-H5A5-G7H7-H8-A2-H4H8-B2-B1-C1-A2A4-C4-C1C3
 reasons: []
 rating: 3.5
 note: too hard

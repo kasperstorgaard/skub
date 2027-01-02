@@ -6,61 +6,8 @@ difficulty: medium
 minMoves: 9
 source: edited
 generatorVersion: 1.0.0
-scoring:
-  score: 0.3919
-  mean: 0.3919
-  min: 0.3919
-  stddev: 0
-  metrics:
-    setupRatio: 0.3333
-    coverage: 0.1875
-    deception: 1
-    reversals: 0
-    crossTrailOverlap: 2
-    totalDistance: 18
-    pieceUsage: 5.585
-    stopWeighted: 18
-    pointlessClearance: 0
-    sameDirectionRepeat: 0
-    openingSetup: 3
-    uniqueSolutions: 1
-    wallUtilization: 0.1579
-    deadSpace: 0.6563
-    puckPathVariety: 1
-    clumping: 0.0791
-    emptyRegion: 0.0781
-    wallSymmetry: 0.3158
-    firstMovePrecision: 0.5
-    searchProfile: 0.9091
-    isolationGap: 1
-    nearMissCount: 2
-  solutions:
-    - moves: B4B5-H4-F6F8-B8E8-E6-F6-F7-H7-H5
-      score: 0.3919
-      metrics:
-        setupRatio: 0.3333
-        coverage: 0.1875
-        deception: 1
-        reversals: 0
-        crossTrailOverlap: 2
-        totalDistance: 18
-        pieceUsage: 5.585
-        stopWeighted: 18
-        pointlessClearance: 0
-        sameDirectionRepeat: 0
-        openingSetup: 3
-        uniqueSolutions: 1
-        wallUtilization: 0.1579
-        deadSpace: 0.6563
-        puckPathVariety: 1
-        clumping: 0.0791
-        emptyRegion: 0.0781
-        wallSymmetry: 0.3158
-        firstMovePrecision: 0.5
-        searchProfile: 0.9091
-        isolationGap: 1
-        nearMissCount: 2
-  calibrationVersion: 5.0.0
+solutions:
+  - B4B5-H4-F6F8-B8E8-E6-F6-F7-H7-H5
 solutionTags:
   B4B5-H4-F6F8-B8E8-E6-F6-F7-H7-H5:
     - boring

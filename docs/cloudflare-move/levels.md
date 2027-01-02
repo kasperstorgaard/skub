@@ -289,8 +289,8 @@ difference), and design.md and rollout.md where it changes what they say.
   makes room for it with explicit level URLs and old-link redirects.
 - **Measured difficulty.** Difficulty isn't length: a 10-move puzzle can be easy
   and an 8-move one hard. Levels are move bands because moves are what the
-  solver can guarantee, and the picker only claims length. Grading levels by a
-  difficulty score waits for the scoring revamp (TODO.md, Scoring).
+  solver can guarantee, and the picker only claims length. Levels aren't graded
+  by a difficulty score: computed scoring was dropped (2027-01-02).
 - A nudge toward an easier level and level analytics (step 6). An in-play level
   switch was one too, until [A rolling level](#a-rolling-level) (decision 76).
 - **Showing the level played** on a solved puzzle's card. No design worked yet;
