@@ -342,9 +342,6 @@ The only step after step 0 that touches production. See
 
 To decide:
 
-- **`/puzzles` speed.** It answered in 170 to 450 ms warm from the EU on
-  `next.skub.app` (2027-01-01), over the 150 ms budget. Home, a puzzle and the
-  high score were under it. Fix it, or accept it for the switch.
 - **Rate limiting.** The zone had no WAF rule or rate limit on 2027-01-01
   (`specs/705-fix-unauth-abuse-guards.md`). Set one before the switch, or go
   without.
@@ -358,6 +355,11 @@ Still to measure: the solve POST against its 400 ms budget, in the rehearsal.
 
 Done:
 
+- `/puzzles` speed is accepted for the switch (Kasper, 2027-01-02). It answered
+  in 170 to 450 ms warm from the EU on `next.skub.app` (2027-01-01), over the
+  150 ms budget; Home, a puzzle and the high score were under it. The cause is
+  the page's size, not a store read, and the fix is an item under Performance in
+  [TODO.md](../../TODO.md).
 - Writes are not retried
   ([decision 105](decisions.md#105-writes-are-not-retried)); page-render reads
   are, once. `/highscore?period=all` answered 500 once as a new version went
