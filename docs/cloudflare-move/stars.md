@@ -74,8 +74,8 @@ it offers). Perfect is solving in the level's moves left.
 - Judged once, when the solve is stored, and never taken back.
 - Raising X counts the players already on a path among its first X, so a full
   path can reopen. It never takes a pioneer away.
-- Worth 50 of its level's points, however many paths, so it reaches the high
-  score when that level is the one that counts. A player's repeat on a path
+- Worth 50 points, however many paths. It reaches the high score when its own
+  solve is the one that counts for the puzzle. A player's repeat on a path
   counts once towards X.
 - Marks the puzzle whichever level earned it, even when another level has the
   better stars.
@@ -127,8 +127,8 @@ lands last, item 16 as listed, deletes the TODO item.
    cookie, merging it, and its rebuild from the store, which brings back
    pioneers already dropped.
 6. **The high score counts one solve.** A level's points are those of its best
-   single solve, weekly and all-time; on equal points the pioneer one.
-   **Superseded in part by
+   single solve, weekly and all-time; on equal points the pioneer one. **Amended
+   by
    [decision 106](decisions.md#106-the-high-score-counts-one-solve-per-puzzle):**
    this item first kept the best stars and the pioneer from one solve or two.
 7. **The high score counts Stars and Pathfinder.** In place of Solved, Perfect

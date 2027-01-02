@@ -2034,5 +2034,6 @@ design in [design.md](design.md).
 - **Alternatives:** a level's best stars and its pioneer, from one solve or two
   ([#633](https://github.com/kasperstorgaard/skub/pull/633)).
 - **Why:** Kasper's rule: highest-scoring solve only, no combination scoring.
-- **Accepted cost:** rows combined before this keep their points until
-  recomputed.
+- **Accepted cost:** all-time rows combined before this keep their points until
+  recomputed. The weekly list is computed on each read, so it follows the rule
+  at once, and the two can disagree for those rows.
