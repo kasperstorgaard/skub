@@ -357,9 +357,9 @@ Done:
 
 - `/puzzles` speed is accepted for the switch (Kasper, 2027-01-02). It answered
   in 170 to 450 ms warm from the EU on `next.skub.app` (2027-01-01), over the
-  150 ms budget; Home, a puzzle and the high score were under it. The cause is
-  the page's size, not a store read, and the fix is an item under Performance in
-  [TODO.md](../../TODO.md).
+  150 ms budget; Home, a puzzle and the high score were under it. The page
+  renders every day on each request, with no store read; the fix is an item
+  under Performance in [TODO.md](../../TODO.md).
 - Writes are not retried
   ([decision 105](decisions.md#105-writes-are-not-retried)); page-render reads
   are, once. `/highscore?period=all` answered 500 once as a new version went
@@ -466,7 +466,8 @@ The switch happens when the bugs are gone, not on a date:
   includes local flows: the dev-only authoring tool moves before the switch.
 - The [mission's goals](mission.md#goals), budgets included, hold on
   `skub.skub.workers.dev`. They are checked again in the rehearsal, where the
-  zone matters, and on `skub.app` after the switch.
+  zone matters, and on `skub.app` after the switch. One exception: the time to
+  first byte of `/puzzles`, accepted on 2027-01-02 ([step 7](#7-switch)).
 
 ## Non-goals
 
