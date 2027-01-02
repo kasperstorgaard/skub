@@ -2,10 +2,15 @@
 import { ErrorView } from "@/components/error-view.tsx";
 import Layout from "@/layouts/layout.astro";
 import { trackException } from "@/server/analytics.ts";
+import { readEnv } from "@/server/read-env.ts";
 
-trackException(Astro.request, Astro.props.error, 500);
+const { error } = Astro.props;
+trackException(Astro.request, error, 500);
+
+const isDev = readEnv().appEnvironment === "development";
+const details = isDev && error instanceof Error ? error.stack : undefined;
 ---
 
 <Layout title="Something went wrong">
-  <ErrorView status={500} title="Something went wrong" message="An unexpected error occurred." />
+  <ErrorView status={500} title="Something went wrong" message="An unexpected error occurred." details={details} />
 </Layout>

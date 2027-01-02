@@ -176,14 +176,14 @@ production builds, so it has no preview e2e. See
 These depend on `isDev` today. On next they follow the app-environment flag or
 go.
 
-| Behaviour                            | Route                                | Keep?                                                  |
-| ------------------------------------ | ------------------------------------ | ------------------------------------------------------ |
-| Unreleased puzzles open in dev       | `/puzzles/[slug]/*`                  | in web/                                                |
-| No hint limit in dev                 | `/puzzles/[slug]/hint`               | in web/                                                |
-| Edit link on unreleased puzzles      | `/puzzles/[slug]`                    | in web/                                                |
-| Dev panel in the editor and preview  | `/puzzles/build`, `/puzzles/preview` | editor: Review button in web/; preview: not ported yet |
-| Clone keeps the puzzle's name in dev | `/puzzles/[slug]/clone`              | in web/                                                |
-| Error details in dev                 | `_error`                             | not ported yet                                         |
+| Behaviour                            | Route                                | Keep?                                                                                |
+| ------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------ |
+| Unreleased puzzles open in dev       | `/puzzles/[slug]/*`                  | in web/                                                                              |
+| No hint limit in dev                 | `/puzzles/[slug]/hint`               | in web/                                                                              |
+| Edit link on unreleased puzzles      | `/puzzles/[slug]`                    | in web/                                                                              |
+| Dev panel in the editor and preview  | `/puzzles/build`, `/puzzles/preview` | editor: Review button in web/; preview: not kept, Deno's preview has no panel either |
+| Clone keeps the puzzle's name in dev | `/puzzles/[slug]/clone`              | in web/                                                                              |
+| Error details in dev                 | `_error`                             | in web/                                                                              |
 
 ## `game/` changes waiting for a copy
 

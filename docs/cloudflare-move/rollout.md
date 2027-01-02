@@ -343,12 +343,9 @@ The only step after step 0 that touches production. See
   200; the logs haven't confirmed the restart as the cause.
 - Early Hints are built; the zone setting is Kasper's, and was off on
   2027-01-01.
-- The `skub.app/switch-check` route, which Kasper adds in the Cloudflare
-  dashboard, to try the login cookies on the real domain.
-- Two dev-only rows in
-  [parity.md](parity.md#dev-only-behaviour-in-player-routes) still say "not
-  ported yet": the preview's dev panel and error details in dev. The
-  [criterion](#the-switch-criterion) wants each ported or marked not kept.
+- The `skub.app/switch-check` route is in place (Kasper, 2027-01-02), and the
+  new app read his login cookies on the real domain: logged in, his name, his
+  solved count. [Step 8](#switch-runbook) deletes it.
 - `/puzzles` answered in 170 to 450 ms warm from the EU on `next.skub.app`
   (2027-01-01), over the 150 ms budget. Home, a puzzle and the high score were
   under it.

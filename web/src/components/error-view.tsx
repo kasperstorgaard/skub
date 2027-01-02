@@ -6,9 +6,11 @@ type Props = {
   status: number;
   title: string;
   message: string;
+  /** Development only. */
+  details?: string;
 };
 
-export function ErrorView({ status, title, message }: Props) {
+export function ErrorView({ status, title, message, details }: Props) {
   return (
     <>
       <Main className="md:max-lg:row-span-full">
@@ -22,6 +24,12 @@ export function ErrorView({ status, title, message }: Props) {
           </ErrorAnimation>
 
           <p className="text-fl-1 text-text-2">{message}</p>
+
+          {details && (
+            <pre className="text-0 text-text-2 whitespace-pre-wrap break-words">
+              {details}
+            </pre>
+          )}
         </div>
       </Main>
     </>
