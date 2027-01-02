@@ -29,7 +29,7 @@ function BuilderLink() {
 function FeedbackLink({ from }: { from: string }) {
   return (
     <p className="print:hidden m-0 whitespace-nowrap text-right lg:text-left lg:row-start-1">
-      Got thoughts? <br />
+      Tips or issues? <br />
       <a
         href={getFeedbackHref(from, "ask", "panel")}
         className="text-2 text-text-1"
