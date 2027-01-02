@@ -342,12 +342,14 @@ before it (2027-01-02), besides the standing checks in
 
 Done:
 
-- The solve POST is inside its 400 ms budget on `next.skub.app` (2027-01-02,
-  from Denmark): one test solve of an old puzzle, its store asleep, took 359 ms,
-  and the same solve sent again took 51 to 66 ms. On a preview 23 of 24 solves
-  took 230 to 400 ms: about 270 ms on a puzzle whose store was awake, about 375
-  ms on one whose store was not. One took 497 ms, a new player's first solve on
-  a puzzle nobody had solved. The test solve stays in the store: an anonymous
+- The solve POST took 359 ms on `next.skub.app`, against its 400 ms budget
+  (2027-01-02, from Denmark). It is one sample, a test solve of an old puzzle
+  whose store was probably asleep; the rehearsal checks it again. The same solve
+  sent again, which stores nothing new, took 51 to 66 ms. On a preview 23 of 24
+  solves took 230 to 400 ms: about 270 ms on a puzzle whose store was awake,
+  about 375 ms on one whose store was not. One took 497 ms, a new player's first
+  solve on a puzzle nobody had solved; the very first solve after the deploy,
+  779 ms, is not counted. The test solve stays in the store: an anonymous
   player's, on puzzle 300.
 - The switch goes without rate limiting (Kasper, 2027-01-02: "No rate limiting
   for now"). The zone had no WAF rule or rate limit on 2027-01-01
