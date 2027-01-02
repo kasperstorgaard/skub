@@ -345,10 +345,6 @@ The only step after step 0 that touches production. See
   2027-01-01.
 - The `skub.app/switch-check` route, which Kasper adds in the Cloudflare
   dashboard, to try the login cookies on the real domain.
-- Two dev-only rows in
-  [parity.md](parity.md#dev-only-behaviour-in-player-routes) still say "not
-  ported yet": the preview's dev panel and error details in dev. The
-  [criterion](#the-switch-criterion) wants each ported or marked not kept.
 - `/puzzles` answered in 170 to 450 ms warm from the EU on `next.skub.app`
   (2027-01-01), over the 150 ms budget. Home, a puzzle and the high score were
   under it.
