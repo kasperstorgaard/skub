@@ -17,8 +17,6 @@
     "check:unused": "bunx --bun knip --no-config-hints --no-tag-hints && bunx --bun knip --production --treat-tag-hints-as-errors",
     "backfill:starts": "bun scripts/backfill-starts.ts",
     "import-players": "bun scripts/import-players.ts",
-    "score-corpus": "bun scripts/score-corpus.ts",
-    "check-calibration": "bun scripts/check-calibration.ts",
     "select-e2e": "bun scripts/select-e2e-tests.ts",
     "e2e": "bunx --bun playwright test",
     "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test && bun run check:islands && bun run check:starts && bun run check:unused"

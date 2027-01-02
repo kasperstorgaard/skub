@@ -5,20 +5,8 @@ import { encodeMoves } from "@/game/strings.ts";
 import type { Difficulty, Puzzle } from "@/game/types.ts";
 
 /**
- * The candidate store, relative to the project root (cwd). Tracked in git — the
- * ratings here are the ground truth the scoring calibration is tuned against.
- * Kept out of `static/puzzles` so the manifest/corpus loader never picks
- * candidates up, and excluded from Vite's dev watcher (see vite.config.ts)
- * because the running app writes to it.
- */
-export const CANDIDATES_DIR = "candidates";
-
-/**
  * Qualitative reasons a curator can tag a *board* with — how the layout looks
- * and sits, which is the only thing this level is asked to judge. Each maps
- * loosely to a board-scope metric the `check-calibration` separation report tests:
- * empty-areas → `emptyRegion`, clumped → `clumping`, pretty/ugly →
- * `wallSymmetry`. `ugly` is not just "not pretty": most boards are neither, so
+ * and sits, which is the only thing this level is asked to judge. `ugly` is not just "not pretty": most boards are neither, so
  * a tag that only marks the good ones leaves the bad ones and the unremarkable
  * ones indistinguishable — which is the shape of correlation the metric needs.
  *
