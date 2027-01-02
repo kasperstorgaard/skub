@@ -724,18 +724,28 @@
   --offline-opacity: 0.75;
 }
 
-/* View transitions: only a board both pages name moves, the rest swaps at once */
+/* View transitions: only a board growing into its page moves, the rest swaps at once */
 ::view-transition-old(root),
-::view-transition-old(*):only-child {
+::view-transition-old(*):only-child,
+::view-transition-old(*.card-board) {
   display: none;
 }
 
+::view-transition-group(root),
+::view-transition-group(*.card-board),
 ::view-transition-new(root),
-::view-transition-new(*):only-child {
+::view-transition-new(*):only-child,
+::view-transition-new(*.card-board) {
   animation: none;
 }
 
-/* A page's board is named only long enough to grow in: leaving pairs nothing */
+/* A board arriving on a card never moves: the class is read from the new page */
+.puzzle-card-thumb > :first-child,
+.archive-card-thumb > :first-child {
+  view-transition-class: card-board;
+}
+
+/* A page's board is named only long enough to grow in: picking a level pairs nothing */
 .board {
   animation: drop-board-name 0s 1s forwards;
 }
