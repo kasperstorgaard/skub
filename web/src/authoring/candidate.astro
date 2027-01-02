@@ -1,6 +1,5 @@
 ---
 import { readCandidate } from "@/authoring/candidate-file.ts";
-import CandidateScore from "@/authoring/candidate-score.astro";
 import FeedbackForm from "@/authoring/feedback-form.astro";
 import { PromoteDialog } from "@/authoring/promote-dialog.tsx";
 import { readPuzzles } from "@/authoring/puzzle-files.ts";
@@ -9,9 +8,8 @@ import ToggleTags from "@/authoring/toggle-tags.astro";
 import { Header } from "@/components/header.tsx";
 import { Main } from "@/components/main.tsx";
 import { PuzzleName } from "@/components/puzzle-name.tsx";
-import { parseSolutionIndex, versionNeighbours } from "@/game/candidate-review.ts";
+import { parseSolutionIndex, solutionLetter, versionNeighbours } from "@/game/candidate-review.ts";
 import { candidateLabel, candidateSource, promoteTarget, SOLUTION_TAGS } from "@/game/candidates.ts";
-import { boardCharacter } from "@/game/character.ts";
 import { formatPuzzle } from "@/game/formatter.ts";
 import { getPromoteState, suggestName, takenSlugs } from "@/game/promote.ts";
 import { ReplayRoot } from "@/islands/replay-root.tsx";
@@ -26,9 +24,9 @@ if (readEnv().appEnvironment !== "development") {
 const candidate = await readCandidate(Astro.params.slug!);
 if (!candidate) return new Response(null, { status: 404 });
 
-const { slug, scoring } = candidate;
-const selected = parseSolutionIndex(Astro.url.searchParams.get("solution"), scoring?.solutions.length ?? 0);
-const route = scoring && selected !== null ? scoring.solutions[selected] : null;
+const { slug, solutions = [] } = candidate;
+const selected = parseSolutionIndex(Astro.url.searchParams.get("solution"), solutions.length);
+const route = selected === null ? null : solutions[selected];
 
 const storedSlugs = (await readCandidates()).map((member) => member.slug);
 const { previous, next } = versionNeighbours(storedSlugs, slug);
@@ -44,20 +42,10 @@ for (const key of ["promote", "error", "name"]) closeHref.searchParams.delete(ke
 
 // The board plays the selected route
 const replay = new URL(Astro.url);
-if (route) replay.searchParams.set("moves", route.moves);
+if (route) replay.searchParams.set("moves", route);
 
 const solutionHref = (index: number) => `/candidates/${slug}?solution=${index}`;
 const search = selected === null ? "" : `?solution=${selected}`;
-const context = {
-  minMoves: candidate.minMoves,
-  walls: candidate.board.walls.length,
-  blockers: candidate.board.pieces.filter((piece) => piece.type === "blocker").length,
-};
-const traits = scoring ? boardCharacter(route?.metrics ?? scoring.metrics, context) : [];
-const ranked = (scoring?.solutions ?? [])
-  .map(({ score }, index) => ({ score, index }))
-  .toSorted((a, b) => a.score - b.score);
-const MAX_LISTED = 8;
 const { name, createdAt, difficulty, minMoves, board } = candidate;
 const editorDraft = formatPuzzle({ name, slug, createdAt, difficulty, minMoves, board });
 ---
@@ -107,49 +95,35 @@ const editorDraft = formatPuzzle({ name, slug, createdAt, difficulty, minMoves, 
     <FeedbackForm candidate={candidate} action={`/candidates/${slug}/feedback${search}`} />
 
     {
-      scoring ? (
+      solutions.length > 0 ? (
         <>
-          <CandidateScore scoring={scoring} selected={selected} />
-
           <div class="flex flex-col gap-1">
-            <span class="text-fl-0 text-text-2">
-              Solutions{ranked.length > MAX_LISTED && ` (${MAX_LISTED} of ${ranked.length})`}
-            </span>
+            <span class="text-fl-0 text-text-2">Solutions</span>
             <div class="flex flex-wrap gap-1">
-              {ranked.slice(0, MAX_LISTED).map((solution) => (
+              {solutions.map((_, index) => (
                 <a
-                  href={solutionHref(solution.index)}
-                  aria-current={selected === solution.index ? "true" : undefined}
-                  title={`Watch solution ${solution.index + 1}`}
-                  class="text-fl-0 rounded-1 px-fl-1 py-1 no-underline tabular-nums bg-surface-1 text-text-2 hover:bg-surface-3 aria-[current=true]:bg-brand aria-[current=true]:text-surface-1 aria-[current=true]:font-semibold"
+                  href={solutionHref(index)}
+                  aria-current={selected === index ? "true" : undefined}
+                  title={`Watch solution ${solutionLetter(index)}`}
+                  class="text-fl-0 rounded-1 px-fl-1 py-1 no-underline bg-surface-1 text-text-2 hover:bg-surface-3 aria-[current=true]:bg-brand aria-[current=true]:text-surface-1 aria-[current=true]:font-semibold"
                 >
-                  {solution.score.toFixed(2)}
+                  {solutionLetter(index)}
                 </a>
               ))}
             </div>
           </div>
 
-          {traits.length > 0 && (
-            <div class="flex flex-wrap gap-1">
-              {traits.map((trait) => (
-                <span title={trait.hint} class="text-fl-0 rounded-1 px-fl-1 py-1 cursor-help leading-none bg-surface-1 text-text-2">
-                  {trait.label}
-                </span>
-              ))}
-            </div>
-          )}
-
           {route && (
             <ToggleTags
               action={`/candidates/${slug}/route-tags${search}`}
-              moves={route.moves}
+              moves={route}
               tags={SOLUTION_TAGS}
-              active={candidate.solutionTags?.[route.moves] ?? []}
+              active={candidate.solutionTags?.[route] ?? []}
             />
           )}
         </>
       ) : (
-        <p class="text-text-2">No stored scoring yet.</p>
+        <p class="text-text-2">No solutions yet.</p>
       )
     }
   </Main>

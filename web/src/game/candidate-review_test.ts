@@ -4,12 +4,14 @@ import { test } from "bun:test";
 
 import {
   applyFeedback,
+  deduplicateSolutions,
   identify,
   mergeCandidate,
   nextVariant,
   numberedCandidate,
   parseRating,
   parseSolutionIndex,
+  solutionLetter,
   staleAnalysis,
   toggleRouteTag,
   versionNeighbours,
@@ -196,6 +198,76 @@ test("parseSolutionIndex is null for a non-integer", () => {
   const result = parseSolutionIndex("1.5", 3);
 
   assertEquals(result, null);
+});
+
+test("solutionLetter starts at a", () => {
+  const result = solutionLetter(0);
+
+  assertEquals(result, "a");
+});
+
+test("solutionLetter ends the alphabet at z", () => {
+  const result = solutionLetter(25);
+
+  assertEquals(result, "z");
+});
+
+test("solutionLetter continues with aa after z", () => {
+  const result = solutionLetter(26);
+
+  assertEquals(result, "aa");
+});
+
+test("solutionLetter counts on to ab", () => {
+  const result = solutionLetter(27);
+
+  assertEquals(result, "ab");
+});
+
+test("deduplicateSolutions keeps solutions with different moves", () => {
+  const result = deduplicateSolutions([
+    [
+      [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+    ],
+    [
+      [
+        { x: 0, y: 0 },
+        { x: 0, y: 7 },
+      ],
+    ],
+  ]);
+
+  assertEquals(result.length, 2);
+});
+
+test("deduplicateSolutions groups the same moves in another order", () => {
+  const result = deduplicateSolutions([
+    [
+      [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+      [
+        { x: 1, y: 1 },
+        { x: 1, y: 7 },
+      ],
+    ],
+    [
+      [
+        { x: 1, y: 1 },
+        { x: 1, y: 7 },
+      ],
+      [
+        { x: 0, y: 0 },
+        { x: 7, y: 0 },
+      ],
+    ],
+  ]);
+
+  assertEquals(result.length, 1);
 });
 
 test("versionNeighbours finds the previous version", () => {
@@ -460,17 +532,13 @@ test("identify numbers a changed board once the variants run out", () => {
 });
 
 test("staleAnalysis is true without a stored entry", () => {
-  const result = staleAnalysis(
-    null,
-    {
-      pieces: [],
-      walls: [],
-      holes: [],
-      portals: [],
-      destination: { x: 1, y: 1 },
-    },
-    "1.0.0",
-  );
+  const result = staleAnalysis(null, {
+    pieces: [],
+    walls: [],
+    holes: [],
+    portals: [],
+    destination: { x: 1, y: 1 },
+  });
 
   assertEquals(result, true);
 });
@@ -493,34 +561,6 @@ test("staleAnalysis is true for an entry never analysed", () => {
       portals: [],
       destination: { x: 1, y: 1 },
     },
-    "1.0.0",
-  );
-
-  assertEquals(result, true);
-});
-
-test("staleAnalysis is true under another calibration", () => {
-  const stored = {
-    board: {
-      pieces: [],
-      walls: [],
-      holes: [],
-      portals: [],
-      destination: { x: 1, y: 1 },
-    },
-    scoring: { calibrationVersion: "0.9.0" },
-  };
-
-  const result = staleAnalysis(
-    stored,
-    {
-      pieces: [],
-      walls: [],
-      holes: [],
-      portals: [],
-      destination: { x: 1, y: 1 },
-    },
-    "1.0.0",
   );
 
   assertEquals(result, true);
@@ -535,20 +575,16 @@ test("staleAnalysis is true when the board changed", () => {
       portals: [],
       destination: { x: 1, y: 1 },
     },
-    scoring: { calibrationVersion: "1.0.0" },
+    solutions: ["a1h1"],
   };
 
-  const result = staleAnalysis(
-    stored,
-    {
-      pieces: [],
-      walls: [],
-      holes: [],
-      portals: [],
-      destination: { x: 2, y: 2 },
-    },
-    "1.0.0",
-  );
+  const result = staleAnalysis(stored, {
+    pieces: [],
+    walls: [],
+    holes: [],
+    portals: [],
+    destination: { x: 2, y: 2 },
+  });
 
   assertEquals(result, true);
 });
@@ -562,20 +598,16 @@ test("staleAnalysis is false for a current analysis of the same board", () => {
       portals: [],
       destination: { x: 1, y: 1 },
     },
-    scoring: { calibrationVersion: "1.0.0" },
+    solutions: ["a1h1"],
   };
 
-  const result = staleAnalysis(
-    stored,
-    {
-      pieces: [],
-      walls: [],
-      holes: [],
-      portals: [],
-      destination: { x: 1, y: 1 },
-    },
-    "1.0.0",
-  );
+  const result = staleAnalysis(stored, {
+    pieces: [],
+    walls: [],
+    holes: [],
+    portals: [],
+    destination: { x: 1, y: 1 },
+  });
 
   assertEquals(result, false);
 });

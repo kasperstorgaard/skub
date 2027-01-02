@@ -269,9 +269,9 @@ PR finishes only part of an item, trim the item to what is left.
   and whose solution isn't a tail of the level above. Computed, not hand-made,
   with the same tooling as the hard walk above; a level the search can't find
   keeps its prefix start. The ladder runs on solver facts (band,
-  optimal-solution count, tempting near-misses), not the rater's composite,
-  which mixes difficulty and interest; interest stays Kasper's pick, building on
-  the candidates' manual rating.
+  optimal-solution count, tempting near-misses), not on interest, which stays
+  Kasper's pick, building on the candidates' manual rating. Near-misses aren't
+  counted today: only the solver's overshoot search remains.
 
 - **A puzzle can have a double target.** An old idea brought back: a second
   target, either a checkpoint the piece must pass through before it can finish,

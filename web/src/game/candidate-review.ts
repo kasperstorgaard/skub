@@ -8,11 +8,10 @@ import {
   type ReasonTag,
   SOLUTION_TAG_VALUES,
   type SolutionTag,
-  type StoredScoring,
   stripVariant,
 } from "@/game/candidates.ts";
-import { difficultyForMoves } from "@/game/scoring.ts";
-import type { Board, Puzzle } from "@/game/types.ts";
+import { getCanonicalMoveKey } from "@/game/strings.ts";
+import type { Board, Difficulty, Move, Puzzle } from "@/game/types.ts";
 
 /** A rating from a form: half steps, 0.5–5. Throws on anything else. */
 export function parseRating(raw: string): number {
@@ -93,6 +92,24 @@ export function parseSolutionIndex(
   return Number.isInteger(index) && index >= 0 && index < count ? index : null;
 }
 
+/** a, b … z, aa, ab … for the solution at an index. */
+export function solutionLetter(index: number): string {
+  const letter = String.fromCharCode(97 + (index % 26));
+  return index < 26
+    ? letter
+    : solutionLetter(Math.floor(index / 26) - 1) + letter;
+}
+
+/** One solution per set of moves in any order, as the high score groups them. */
+export function deduplicateSolutions(solutions: Move[][]): Move[][] {
+  const distinct = new Map<string, Move[]>();
+  for (const moves of solutions) {
+    const key = getCanonicalMoveKey(moves);
+    if (!distinct.has(key)) distinct.set(key, moves);
+  }
+  return [...distinct.values()];
+}
+
 /** The versions either side of a slug in its family, base first. */
 export function versionNeighbours(
   slugs: string[],
@@ -165,23 +182,30 @@ export function identify(
   return { ...numberedCandidate(slugs), source: "edited" };
 }
 
-/** The analysis of a board: its optimal move count, every route scored. */
-export type Analysis = { minMoves: number; scoring: StoredScoring };
+/** The analysis of a board: its optimal move count and every distinct solution. */
+export type Analysis = { minMoves: number; solutions: string[] };
 
-/** Whether a stored analysis no longer describes the board or the calibration. */
+/** Whether a stored analysis is missing or no longer describes the board. */
 export function staleAnalysis(
-  stored: {
-    board: Board;
-    scoring?: Pick<StoredScoring, "calibrationVersion">;
-  } | null,
+  stored: { board: Board; solutions?: string[] } | null,
   board: Board,
-  calibrationVersion: string,
 ): boolean {
-  return (
-    !stored?.scoring ||
-    stored.scoring.calibrationVersion !== calibrationVersion ||
-    !isBoardSame(stored.board, board)
-  );
+  return !stored?.solutions || !isBoardSame(stored.board, board);
+}
+
+/** The move counts each difficulty is seeded from. */
+const DIFFICULTY_BANDS: Partial<Record<Difficulty, [number, number]>> = {
+  easy: [5, 6],
+  medium: [7, 9],
+  hard: [10, 13],
+};
+
+/** The difficulty a move count suggests; counts past the bands clamp to the nearest end. */
+function difficultyForMoves(minMoves: number): Difficulty {
+  for (const [difficulty, [low, high]] of Object.entries(DIFFICULTY_BANDS)) {
+    if (minMoves >= low && minMoves <= high) return difficulty as Difficulty;
+  }
+  return minMoves < 5 ? "easy" : "ultra";
 }
 
 /**
@@ -213,6 +237,6 @@ export function mergeCandidate(
     genOptions: kept.genOptions,
     generatorVersion: kept.generatorVersion,
     promotedAs: kept.promotedAs,
-    scoring: options.analysis?.scoring ?? kept.scoring,
+    solutions: options.analysis?.solutions ?? kept.solutions,
   };
 }

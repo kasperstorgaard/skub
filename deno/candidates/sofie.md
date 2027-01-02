@@ -6,61 +6,8 @@ difficulty: easy
 minMoves: 5
 source: edited
 generatorVersion: 1.0.0
-scoring:
-  score: 0.3822
-  mean: 0.3822
-  min: 0.3822
-  stddev: 0
-  metrics:
-    setupRatio: 0.2
-    coverage: 0.1406
-    deception: 1
-    reversals: 0
-    crossTrailOverlap: 3
-    totalDistance: 12
-    pieceUsage: 2.585
-    stopWeighted: 11
-    pointlessClearance: 0
-    sameDirectionRepeat: 0
-    openingSetup: 0
-    uniqueSolutions: 1
-    wallUtilization: 0.16
-    deadSpace: 0.7969
-    puckPathVariety: 1
-    clumping: 0.0752
-    emptyRegion: 0.0625
-    wallSymmetry: 0.24
-    firstMovePrecision: 0.5
-    searchProfile: 0.9388
-    isolationGap: 2
-    nearMissCount: 0
-  solutions:
-    - moves: E6E2-F2F5-E2F2-F4-D4
-      score: 0.3822
-      metrics:
-        setupRatio: 0.2
-        coverage: 0.1406
-        deception: 1
-        reversals: 0
-        crossTrailOverlap: 3
-        totalDistance: 12
-        pieceUsage: 2.585
-        stopWeighted: 11
-        pointlessClearance: 0
-        sameDirectionRepeat: 0
-        openingSetup: 0
-        uniqueSolutions: 1
-        wallUtilization: 0.16
-        deadSpace: 0.7969
-        puckPathVariety: 1
-        clumping: 0.0752
-        emptyRegion: 0.0625
-        wallSymmetry: 0.24
-        firstMovePrecision: 0.5
-        searchProfile: 0.9388
-        isolationGap: 2
-        nearMissCount: 0
-  calibrationVersion: 5.0.0
+solutions:
+  - E6E2-F2F5-E2F2-F4-D4
 rating: 3.5
 reasons: []
 solutionTags:
