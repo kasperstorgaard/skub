@@ -46,6 +46,8 @@ import {
 type BoardProps = {
   /** The board's element, for swipes and the slide speed they set. */
   boardRef?: Ref<HTMLDivElement>;
+  /** Names the board for the page's view transition. */
+  transitionName?: string;
   /** The region that reads swipes on touch screens, once the board is playable. */
   swipeRegionRef?: Ref<HTMLDivElement>;
   /** The board after the moves played. */
@@ -319,13 +321,18 @@ function getBoardStyle({
   href,
   board,
   active,
-}: Pick<BoardProps, "replay" | "moves" | "href" | "board" | "active">) {
+  transitionName,
+}: Pick<
+  BoardProps,
+  "replay" | "moves" | "href" | "board" | "active" | "transitionName"
+>) {
   const activePiece = board.pieces.find(
     (piece) => active && isPositionSame(piece, active),
   );
 
   return {
     ...(replay && getReplayStyle(moves.length, href)),
+    viewTransitionName: transitionName,
     "--active-bg": activePiece
       ? activePiece.type === "puck"
         ? "var(--color-ui-2)"

@@ -723,3 +723,14 @@
 :root[data-theme-section="light"] {
   --offline-opacity: 0.75;
 }
+
+/* View transitions: only a board both pages name moves, the rest swaps at once */
+::view-transition-old(root),
+::view-transition-old(*):only-child {
+  display: none;
+}
+
+::view-transition-new(root),
+::view-transition-new(*):only-child {
+  animation: none;
+}

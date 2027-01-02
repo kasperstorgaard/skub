@@ -143,14 +143,9 @@ PR finishes only part of an item, trim the item to what is left.
   than the shortest gets a soft line, e.g. "If you're curious, the shortest
   possible path is 4 moves".
 
-- **A puzzle grows into its page.** Clicking a puzzle card makes its board into
-  the full page's board. Native cross-document view transitions
-  (`@view-transition { navigation: auto }`, no router, no JS), with a
-  `view-transition-name` per puzzle, unique per page. Unsupported browsers just
-  navigate; reduced motion is instant. The thumbnail may need more detail so the
-  hand-off doesn't jump. Kasper's idea (2026-12-25). A product change, so after
-  the switch unless he says otherwise (decision 58). Other transitions, e.g.
-  zoning in on a board page, need a sketch.
+- **More than the board carries over.** A puzzle's board grows from its card
+  into its page; other transitions, e.g. zoning in on a board page, need a
+  sketch. The thumbnail may need more detail so the hand-off doesn't jump.
 
 - **Styling speaks the design system.** Sizes are design-system tokens (the
   `fl-*` spacing, type and radius scales), not loose rems and ems in arbitrary

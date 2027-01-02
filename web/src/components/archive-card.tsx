@@ -8,6 +8,7 @@ import { Thumbnail } from "@/components/thumbnail.tsx";
 import { encodeBoard } from "@/game/board.ts";
 import { emptyScore, type Score } from "@/game/score.ts";
 import type { Puzzle } from "@/game/types.ts";
+import { getBoardTransitionName } from "@/lib/board-transition.ts";
 
 type ArchiveCardProps = {
   puzzle: Puzzle;
@@ -34,6 +35,10 @@ export function ArchiveCard({
   size = "md",
   deferThumbnail,
 }: ArchiveCardProps) {
+  const boardStyle = {
+    viewTransitionName: getBoardTransitionName(puzzle.slug),
+  };
+
   return (
     <a
       href={`/puzzles/${puzzle.slug}`}
@@ -49,11 +54,13 @@ export function ArchiveCard({
           <div
             data-board={encodeBoard(puzzle.board).join(",")}
             className="basis-0 grow aspect-square"
+            style={boardStyle}
           />
         ) : (
           <Thumbnail
             board={puzzle.board}
             className="basis-0 grow aspect-square h-full"
+            style={boardStyle}
           />
         )}
 

@@ -4,6 +4,7 @@ import { Stars } from "@/components/stars.tsx";
 import { Thumbnail } from "@/components/thumbnail.tsx";
 import { emptyScore, type Score } from "@/game/score.ts";
 import type { Puzzle } from "@/game/types.ts";
+import { getBoardTransitionName } from "@/lib/board-transition.ts";
 
 type Props = {
   puzzle: Pick<Puzzle, "slug" | "name" | "number" | "board">;
@@ -39,6 +40,7 @@ export function PuzzleCard({
         <Thumbnail
           board={puzzle.board}
           className="basis-0 grow aspect-square h-full"
+          style={{ viewTransitionName: getBoardTransitionName(puzzle.slug) }}
         />
         <Stars
           score={score}

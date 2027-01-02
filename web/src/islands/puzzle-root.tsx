@@ -70,6 +70,8 @@ type PuzzleRootProps = {
   replay?: boolean;
   /** A solve the server can't be reached for is kept on the device. */
   keepsSolves?: boolean;
+  /** Names the board for the page's view transition. */
+  transitionName?: string;
   /** The player's own draft: no hint, and a way back to editing. */
   preview?: boolean;
   /** Server-rendered, slotted in: the puzzle's name. */
@@ -427,7 +429,7 @@ function getBadge(
 
 type BoardPlayProps = Pick<
   ComponentProps<typeof BoardView>,
-  "boardRef" | "swipeRegionRef" | "wiggle"
+  "boardRef" | "swipeRegionRef" | "wiggle" | "transitionName"
 > &
   Omit<ReturnType<typeof useMoveAnimations>, "isHydrated"> &
   ReturnType<typeof useReplay> & {
@@ -489,8 +491,7 @@ function BoardPlay({
 export function PuzzleRoot(props: PuzzleRootProps) {
   const { slug, puzzle, title, error } = props;
   const { href, onNavigate } = useHref(props.href);
-  const url = new URL(href.value);
-  const play = derivePlayState(url, puzzle);
+  const play = derivePlayState(new URL(href.value), puzzle);
   const rules = derivePlayRules(puzzle, play);
   const { start, minMoves } = rules;
   const locked = rules.locked || !!props.readonly;
@@ -519,6 +520,7 @@ export function PuzzleRoot(props: PuzzleRootProps) {
         {...animations}
         {...replay}
         wiggle={wiggle}
+        transitionName={props.transitionName}
         nudge={props.nudge}
         preview={props.preview}
         hint={

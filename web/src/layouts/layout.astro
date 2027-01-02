@@ -24,9 +24,11 @@ type Props = {
   offlineCopy?: boolean;
   /** Nothing but the page's content: no panel, no banner. */
   bare?: boolean;
+  /** Boards with a shared name animate to and from this page. */
+  boardTransition?: boolean;
 };
 
-const { title = "Skub", ogImage, aside = "builder", hideCookieBanner, offlineCopy, bare, linksInStats } = Astro.props;
+const { title = "Skub", ogImage, aside = "builder", hideCookieBanner, offlineCopy, bare, linksInStats, boardTransition } = Astro.props;
 // An offline copy has no aside: there may be no script to hide its link
 const asideProps =
   aside === "feedback" ? { aside, feedbackFrom: Astro.url.href } : { aside: offlineCopy ? ("none" as const) : aside };
@@ -44,6 +46,8 @@ const theme = resolveTheme(Astro.locals.player?.profile.theme);
 const unsolved = Astro.locals.daySet?.filter((slug) => !isSolved(slug, Astro.locals.player.progress));
 // PostHog: inline, not bundled (the service worker keeps every bundled file); only for visitors who said yes, and only for what needs a browser.
 const tracking = bare || offlineCopy ? null : getClientTracking(readEnv().posthogApiKey, readEnv().appEnvironment, getConsentCookie(Astro.request.headers));
+// Per page, not in the stylesheet: both ends of a navigation must ask
+const viewTransition = "@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }";
 const description = "Slide the puck to the target. Fewest moves wins.";
 ---
 
@@ -59,6 +63,7 @@ const description = "Slide the puck to the target. Fewest moves wins.";
     {ogImage && <meta property="og:image" content={ogImage} />}
     <link rel="stylesheet" href={globalStylesheet} />
     <link rel="stylesheet" href={themeStylesheet(theme)} />
+    {boardTransition && <style is:inline set:html={viewTransition} />}
     <link rel="icon" type="image/svg+xml" href="/favicon-light.svg" />
     <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
     <script is:inline nonce={Astro.locals.cspNonce}>
