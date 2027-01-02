@@ -124,7 +124,7 @@ export function LevelDialog(props: Props) {
 
   return (
     <Dialog>
-      <h2 className="text-fl-2 font-semibold text-text-1">Pick a level</h2>
+      <h2 className="text-fl-2 font-semibold text-text-1">Pick a difficulty</h2>
 
       <form
         method="post"
