@@ -299,7 +299,8 @@ and the [spike](spikes/entity-dos.md).
   puzzle page only on its untouched board, bare or under the level picker a card
   leads to, so no move animates. The board only grows in: its page drops the
   name once it has landed, so leaving is instant. A dialog shows after the board
-  has landed. Nothing transitions under reduced motion.
+  has landed. Nothing transitions under reduced motion
+  ([decision 106](decisions.md#106-a-puzzles-board-grows-into-its-page)).
 
 ## Write model
 
