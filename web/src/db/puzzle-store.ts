@@ -507,9 +507,8 @@ export type BestSolve = {
 };
 
 /**
- * Each player's best solve on this puzzle at each level they solved: most
- * stars without pioneer (worth 5 of `rank`), the earlier on a tie, with the
- * pioneer of any solve at that level. `authored` places the solves without a
+ * Each player's best solve on this puzzle at each level they solved: highest
+ * rank, the earlier on a tie. `authored` places the solves without a
  * level. The SQL mirrors `getSolveLevel`.
  */
 export function listBestSolves(exec: Exec, authored: Level): BestSolve[] {
@@ -528,13 +527,11 @@ export function listBestSolves(exec: Exec, authored: Level): BestSolve[] {
        FROM solution
      ), placed AS (
        SELECT *, ROW_NUMBER() OVER (
-         PARTITION BY player_id, at_level ORDER BY rank - 5 * pioneer DESC, created_at, id
-       ) AS place,
-       MAX(pioneer) OVER (PARTITION BY player_id, at_level) AS any_first
+         PARTITION BY player_id, at_level ORDER BY rank DESC, created_at, id
+       ) AS place
        FROM leveled
      )
-     SELECT player_id, name, at_level, stars, any_first AS pioneer,
-            claimed, rank + 5 * (any_first - pioneer) AS rank, move_count
+     SELECT player_id, name, at_level, stars, pioneer, claimed, rank, move_count
      FROM placed WHERE place = 1`,
     authored,
   ).toArray();

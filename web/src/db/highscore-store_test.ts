@@ -517,7 +517,7 @@ test("level bests from before one list are totalled, the higher level on a tie",
   assertEquals(result, { solve: 2, perfect: 1, first: 0 });
 });
 
-test("a pioneer solve then a better solve keeps both", () => {
+test("a solve with more points replaces a pioneer one", () => {
   const db = new Database(":memory:");
   migrateHighscore((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -541,7 +541,7 @@ test("a pioneer solve then a better solve keeps both", () => {
       playerId: "p1",
       slug: "ada",
       level: "hard",
-      score: { stars: 2, pioneer: false },
+      score: { stars: 3, pioneer: false },
     },
   );
 
@@ -555,7 +555,7 @@ test("a pioneer solve then a better solve keeps both", () => {
   assertEquals(result, 150);
 });
 
-test("a better solve then a pioneer solve keeps both", () => {
+test("on equal points a pioneer solve replaces a better-starred one", () => {
   const db = new Database(":memory:");
   migrateHighscore((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -590,7 +590,7 @@ test("a better solve then a pioneer solve keeps both", () => {
     "p1",
   )?.userScore;
 
-  assertEquals(result, { solve: 1, perfect: 1, first: 1 });
+  assertEquals(result, { solve: 1, perfect: 0, first: 1 });
 });
 
 test("a single imported-style solve passes the import's score check", () => {
@@ -626,39 +626,7 @@ test("a single imported-style solve passes the import's score check", () => {
   assertEquals(result, { lower: [], higher: [] });
 });
 
-test("a row stored before pioneer was kept takes a later pioneer", () => {
-  const db = new Database(":memory:");
-  migrateHighscore((sql, ...p) => ({
-    toArray: () => db.query<never, typeof p>(sql).all(...p),
-  }));
-  db.run(
-    `INSERT INTO level_best
-       (player_id, level, slug, solve, perfect, first, stars, rank)
-     VALUES ('p1', 'hard', 'ada', 1, 1, 0, 2, 8)`,
-  );
-  projectSolve(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    {
-      playerId: "p1",
-      slug: "ada",
-      level: "hard",
-      score: { stars: 1, pioneer: true },
-    },
-  );
-
-  const result = readPlayer(
-    (sql, ...p) => ({
-      toArray: () => db.query<never, typeof p>(sql).all(...p),
-    }),
-    "p1",
-  )?.points;
-
-  assertEquals(result, 150);
-});
-
-test("imported pioneer and perfect solves pass the check against the merged expectation", () => {
+test("imported pioneer and perfect solves pass the check against the better of the two", () => {
   const db = new Database(":memory:");
   migrateHighscore((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -693,7 +661,7 @@ test("imported pioneer and perfect solves pass the check against the merged expe
       {
         playerId: "p1",
         slug: "ada",
-        score: { stars: 2, pioneer: true },
+        score: { stars: 1, pioneer: true },
       },
     ],
   );

@@ -3,9 +3,7 @@ import { toStarFlags, toStarRank } from "@/db/stars.ts";
 import { LEVELS, type Level } from "@/game/levels.ts";
 import {
   emptyUserScore,
-  mergeScores,
   SCORE_POINTS,
-  emptyScore,
   type Score,
   type UserScore,
 } from "@/game/score.ts";
@@ -212,41 +210,34 @@ export type HighscoreSolve = {
 };
 
 /**
- * Raises the player's best stars on the puzzle at the level, and keeps a
- * pioneer from either solve, then recomputes their total from their bests.
- * Stars compare without pioneer. A max, so redelivery and order change
+ * Keeps the player's one best solve on the puzzle at the level, by `rank`, then
+ * recomputes their total from their bests. A max, so redelivery and order change
  * nothing. Pure on `exec`.
  */
 export function projectSolve(exec: Exec, row: HighscoreSolve): void {
   const { playerId, slug, level, score } = row;
-  const [stored] = exec<{ stars: number; pioneer: number }>(
-    `SELECT stars, pioneer FROM level_best
-     WHERE player_id = ? AND level = ? AND slug = ?`,
-    playerId,
-    level,
-    slug,
-  ).toArray();
-
-  const merged = mergeScores(
-    stored
-      ? { stars: stored.stars, pioneer: stored.pioneer === 1 }
-      : emptyScore,
-    score,
-  );
-  const flags = toStarFlags(merged);
+  const flags = toStarFlags(score);
   exec(
-    `INSERT OR REPLACE INTO level_best
+    `INSERT INTO level_best
        (player_id, level, slug, solve, perfect, first, stars, pioneer, rank)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (player_id, level, slug) DO UPDATE SET
+       solve = excluded.solve,
+       perfect = excluded.perfect,
+       first = excluded.first,
+       stars = excluded.stars,
+       pioneer = excluded.pioneer,
+       rank = excluded.rank
+     WHERE excluded.rank > level_best.rank`,
     playerId,
     level,
     slug,
     flags.solve,
     flags.perfect,
     flags.first,
-    merged.stars,
+    score.stars,
     flags.first,
-    toStarRank(merged),
+    toStarRank(score),
   ).toArray();
 
   exec(upsertTotals("WHERE player_id = ?"), playerId).toArray();

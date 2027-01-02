@@ -113,6 +113,11 @@ export function getScoreRank(score: Score): number {
   return score.stars + (score.pioneer ? 1.25 : 0);
 }
 
+/** The solve that counts of two: the higher {@link getScoreRank}. */
+export function getBetterScore(a: Score, b: Score): Score {
+  return getScoreRank(b) > getScoreRank(a) ? b : a;
+}
+
 /**
  * Two solves of one puzzle at one level as a result: the better stars, compared
  * without pioneer, and the pioneer of either. Commutative.

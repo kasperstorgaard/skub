@@ -205,7 +205,7 @@ test("readBackup() turns a feedback date into epoch ms", () => {
   assertEquals(result.feedback[0].at, 1000);
 });
 
-test("readBackup() expects a pioneer solve and a perfect solve as both", () => {
+test("readBackup() expects the pioneer of a pioneer and a perfect solve on equal points", () => {
   const move = [
     { x: 0, y: 0 },
     { x: 0, y: 1 },
@@ -240,12 +240,12 @@ test("readBackup() expects a pioneer solve and a perfect solve as both", () => {
     {
       playerId: "u1",
       slug: "ada",
-      score: { stars: 2, pioneer: true },
+      score: { stars: 1, pioneer: true },
     },
   ]);
 });
 
-test("readBackup() expects the old app's stars merged with a perfect solve", () => {
+test("readBackup() expects the old app's pioneer over a perfect solve on equal points", () => {
   const move = [
     { x: 0, y: 0 },
     { x: 0, y: 1 },
@@ -273,7 +273,7 @@ test("readBackup() expects the old app's stars merged with a perfect solve", () 
     {
       playerId: "u1",
       slug: "ada",
-      score: { stars: 2, pioneer: true },
+      score: { stars: 1, pioneer: true },
     },
   ]);
 });
