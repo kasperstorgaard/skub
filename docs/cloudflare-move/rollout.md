@@ -367,7 +367,8 @@ Open after it:
   import's check expects two stars and a Pathfinder. 50 points each. Raise them,
   or leave them as the old app gave them: Kasper's to decide.
 - **Flash-only solves are not in the new app** (13), so a streak can have a gap
-  where one was, Kasper's at puzzle 308 among them. Left as is (Kasper).
+  where one was, Kasper's at puzzle 308 among them. They come in as one ordinary
+  star each (Kasper, 2027-01-02); not done yet.
 - Kasper's to do: delete `IMPORT_SECRET` from the Worker, delete the
   `skub.app/switch-check` route, detach `next.skub.app`. `READ_ONLY` stays on in
   Deno.
