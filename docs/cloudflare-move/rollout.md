@@ -335,7 +335,8 @@ conventions. Login seeds a session rather than driving Auth0.
 
 The only step after step 0 that touches production. See
 [the runbook](#switch-runbook). Nothing is left to build. What is left before it
-(2027-01-02):
+(2027-01-02), besides the standing checks in
+[the switch criterion](#the-switch-criterion):
 
 To decide:
 
@@ -347,10 +348,12 @@ To decide:
 - **`/puzzles` speed.** It answered in 170 to 450 ms warm from the EU on
   `next.skub.app` (2027-01-01), over the 150 ms budget. Home, a puzzle and the
   high score were under it. Fix it, or accept it for the switch.
+- **Rate limiting.** The zone had no WAF rule or rate limit on 2027-01-01
+  (`specs/705-fix-unauth-abuse-guards.md`). Set one before the switch, or go
+  without.
 
 Kasper's to do:
 
-- **Early Hints.** Built; the zone setting was off on 2027-01-01.
 - **`hello@skub.app`.** Send a test mail and see it arrive in Resend
   ([runbook](#switch-runbook) precondition).
 - **Offline on an iPhone.** The checks by hand in the
@@ -360,6 +363,9 @@ Still to measure: the solve POST against its 400 ms budget, in the rehearsal.
 
 Done:
 
+- The zone's performance settings are on, as far as the plan allows (Kasper,
+  2027-01-02: "Already added all Cloudflare perf I could"). The rehearsal still
+  looks for the Early Hints 103.
 - The `skub.app/switch-check` route is in place (Kasper, 2027-01-02), and the
   new app read his login cookies on the real domain: logged in, his name, his
   solved count. [Step 8](#switch-runbook) deletes it.
