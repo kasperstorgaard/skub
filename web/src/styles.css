@@ -735,6 +735,17 @@
   animation: none;
 }
 
+/* A page's board is named only long enough to grow in: leaving pairs nothing */
+.board {
+  animation: drop-board-name 0s 1s forwards;
+}
+
+@keyframes drop-board-name {
+  to {
+    view-transition-name: none;
+  }
+}
+
 /* A dialog waits for the board to land; opacity, so its autofocus holds */
 :root:active-view-transition dialog,
 :root:active-view-transition dialog::backdrop {

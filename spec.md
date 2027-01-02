@@ -11,6 +11,9 @@ Native CSS cross-document view transitions, no router and no script. The card's
 board and the page's board share a `view-transition-name` per puzzle, and only
 that board moves; the rest of the page swaps at once.
 
+The board only grows in. The puzzle page's board drops its name once it has
+landed, so leaving the page is an instant swap.
+
 Each page opts in itself. Home and the puzzle list always do. The puzzle page
 does only on its untouched board, including under the level picker a card leads
 to: the board lands first, then the picker shows. Without JS every move is a navigation from the

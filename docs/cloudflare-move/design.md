@@ -297,8 +297,9 @@ and the [spike](spikes/entity-dos.md).
   moves: a card's board and its page's board share a name, and the rest of the
   page swaps at once. A page opts in itself, never the global stylesheet; a
   puzzle page only on its untouched board, bare or under the level picker a card
-  leads to, so no move animates. A dialog shows after the board has landed.
-  Nothing transitions under reduced motion.
+  leads to, so no move animates. The board only grows in: its page drops the
+  name once it has landed, so leaving is instant. A dialog shows after the board
+  has landed. Nothing transitions under reduced motion.
 
 ## Write model
 
