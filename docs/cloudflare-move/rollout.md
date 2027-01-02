@@ -334,21 +334,38 @@ conventions. Login seeds a session rather than driving Auth0.
 ### 7. Switch
 
 The only step after step 0 that touches production. See
-[the runbook](#switch-runbook). Left to build or decide before it (2027-01-01):
+[the runbook](#switch-runbook). Nothing is left to build. What is left before it
+(2027-01-02):
 
-- Page-render reads are retried once when a store's object restarts under a
-  request; writes and background reads are not (2026-12-29). A retryable error
-  doesn't promise the call didn't run, so retrying writes is pending a decision.
-  `/highscore?period=all` answered 500 once as a new version went live, then
-  200; the logs haven't confirmed the restart as the cause.
-- Early Hints are built; the zone setting is Kasper's, and was off on
-  2027-01-01.
+To decide:
+
+- **Retrying writes.** Page-render reads are retried once when a store's object
+  restarts under a request; writes and background reads are not (2026-12-29). A
+  retryable error doesn't promise the call didn't run, so retrying writes is
+  pending a decision. `/highscore?period=all` answered 500 once as a new version
+  went live, then 200; the logs haven't confirmed the restart as the cause.
+- **`/puzzles` speed.** It answered in 170 to 450 ms warm from the EU on
+  `next.skub.app` (2027-01-01), over the 150 ms budget. Home, a puzzle and the
+  high score were under it. Fix it, or accept it for the switch.
+
+Kasper's to do:
+
+- **Early Hints.** Built; the zone setting was off on 2027-01-01.
+- **`hello@skub.app`.** Send a test mail and see it arrive in Resend
+  ([runbook](#switch-runbook) precondition).
+- **Offline on an iPhone.** The checks by hand in the
+  [runbook](#switch-runbook)'s preconditions.
+
+Still to measure: the solve POST against its 400 ms budget, in the rehearsal.
+
+Done:
+
 - The `skub.app/switch-check` route is in place (Kasper, 2027-01-02), and the
   new app read his login cookies on the real domain: logged in, his name, his
   solved count. [Step 8](#switch-runbook) deletes it.
-- `/puzzles` answered in 170 to 450 ms warm from the EU on `next.skub.app`
-  (2027-01-01), over the 150 ms budget. Home, a puzzle and the high score were
-  under it.
+- No row in [parity.md](parity.md) says "not ported yet" (2027-01-02): error
+  details in dev are ported, and the preview's dev panel is not kept.
+- Logging in on `next.skub.app` works (Kasper, 2027-01-01).
 
 ### 8. Cleanup
 
