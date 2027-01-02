@@ -296,8 +296,8 @@ and the [spike](spikes/entity-dos.md).
 - **View transitions** are CSS cross-document only, and only a puzzle's board
   moves: a card's board and its page's board share a name, and the rest of the
   page swaps at once. A page opts in itself, never the global stylesheet; a
-  puzzle page only on its untouched board, so no move or write animates.
-  Nothing transitions under reduced motion.
+  puzzle page only on its untouched board, so no move or write animates. Nothing
+  transitions under reduced motion.
 
 ## Write model
 
