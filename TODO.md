@@ -74,9 +74,9 @@ PR finishes only part of an item, trim the item to what is left.
   lighter.
 
 - **The entry CSS fits in 15 KB again.** The stars stack pushed it to 15.0 KB
-  gzipped, and the budget in `web/scripts/lib/size-budget.ts` went up to 16 to let the
-  stack land. Trim what the rewrites left behind (unused utilities, one-off
-  arbitrary values) and put the budget back to 15.
+  gzipped, and the budget in `web/scripts/lib/size-budget.ts` went up to 16 to
+  let the stack land. Trim what the rewrites left behind (unused utilities,
+  one-off arbitrary values) and put the budget back to 15.
 
 ## UI
 
