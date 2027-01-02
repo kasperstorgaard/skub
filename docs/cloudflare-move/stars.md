@@ -49,14 +49,15 @@ it offers). Perfect is solving in the level's moves left.
   | One level below the top | 2     | 1       | 150         |
   | Two levels below        | 1     | 1       | 100         |
 
-  A level's points are its best stars and its pioneer, from one solve or two. On
-  equal points the higher level counts (lead's call).
+  A level's points are those of its best single solve
+  ([decision 106](decisions.md#106-the-high-score-counts-one-solve-per-puzzle)).
+  On equal points the higher level counts (lead's call).
 
 - **The high score counts Stars and Pathfinder,** in place of Solved, Perfect
   and Pioneer, from the levels that count, so a row adds up to its points. The
   profile and home stats add up the cards instead: each puzzle's best stars, and
   the puzzles you're a pioneer on. They can differ from your high score row,
-  where a puzzle's best stars and its pioneer come from two levels and one level
+  where a puzzle's best stars and its pioneer come from two solves and one solve
   counts (lead's call: the progress cookie holds no stars per level). Ties break
   on most pioneers, then most stars.
 
@@ -125,10 +126,11 @@ lands last, item 16 as listed, deletes the TODO item.
    best stars and the pioneer. Stars are compared without it. The progress
    cookie, merging it, and its rebuild from the store, which brings back
    pioneers already dropped.
-6. **The high score keeps your pioneer.** A level's points are its best stars
-   and its pioneer, from one solve or two, weekly and all-time. All-time holds
-   one solve per level, so it applies to solves from then on; nobody loses
-   points (lead's call). Stars compare without pioneer, as in item 5.
+6. **The high score counts one solve.** A level's points are those of its best
+   single solve, weekly and all-time; on equal points the pioneer one.
+   **Superseded in part by
+   [decision 106](decisions.md#106-the-high-score-counts-one-solve-per-puzzle):**
+   this item first kept the best stars and the pioneer from one solve or two.
 7. **The high score counts Stars and Pathfinder.** In place of Solved, Perfect
    and Pioneer. Ties break on most pioneers, then most stars.
 8. **The profile and home stats count Stars and Pathfinders.** Each puzzle's

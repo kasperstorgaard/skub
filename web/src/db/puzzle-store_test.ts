@@ -2203,7 +2203,7 @@ test("feedback imported twice is stored once", () => {
   assertEquals(result, [{ id: "f1" }]);
 });
 
-test("a player's best solve takes the pioneer of another solve at the level", () => {
+test("on equal points a player's best solve is the pioneer one", () => {
   const db = new Database(":memory:");
   migratePuzzle((sql, ...p) => ({
     toArray: () => db.query<never, typeof p>(sql).all(...p),
@@ -2212,8 +2212,8 @@ test("a player's best solve takes the pioneer of another solve at the level", ()
     `INSERT INTO solution
        (id, player_id, name, moves, move_count, path, solve, perfect, first, rank, claimed, created_at, level, stars, pioneer)
      VALUES
-       ('s1', 'p1', 'Ann', '[]', 3, 'a', 1, 0, 1, 9, 1, 1, 'hard', 1, 1),
-       ('s2', 'p1', 'Ann', '[]', 2, 'b', 1, 1, 0, 8, 0, 2, 'hard', 2, 0)`,
+       ('s1', 'p1', 'Ann', '[]', 2, 'a', 1, 1, 0, 8, 0, 1, 'hard', 2, 0),
+       ('s2', 'p1', 'Ann', '[]', 3, 'b', 1, 0, 1, 9, 1, 2, 'hard', 1, 1)`,
   );
 
   const result = listBestSolves(
@@ -2225,9 +2225,9 @@ test("a player's best solve takes the pioneer of another solve at the level", ()
 
   assertEquals(result, [
     {
-      score: { stars: 2, pioneer: true },
-      moveCount: 2,
-      claimed: false,
+      score: { stars: 1, pioneer: true },
+      moveCount: 3,
+      claimed: true,
     },
   ]);
 });

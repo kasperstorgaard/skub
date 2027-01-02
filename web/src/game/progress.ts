@@ -82,7 +82,7 @@ function isBetter(next: Result, current: Result): boolean {
 
 /**
  * The cookie with a full solve in the puzzle's result: the better solve's
- * moves, the best stars and the pioneer of either, as the store merges them.
+ * moves, the best stars and the pioneer of either.
  */
 function withResult(
   current: PlayerProgress,

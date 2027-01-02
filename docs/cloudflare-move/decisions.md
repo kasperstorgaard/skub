@@ -2023,3 +2023,16 @@ design in [design.md](design.md).
   sent by the page already takes effect once however often it is sent (the
   client-made id and a unique index), while feedback would be stored and mailed
   twice. Kasper: "Let's not retry writes".
+
+## 106. The high score counts one solve per puzzle
+
+- **Date:** 2027-01-02
+- **Decision:** a puzzle counts a player's one highest-scoring solve, weekly and
+  all-time: 50 points a star, 50 for Pathfinder, and on equal points the solve
+  with the Pathfinder. Stars from one solve and a Pathfinder from another are
+  not combined. Cards, the profile and Home stats are not covered.
+- **Alternatives:** a level's best stars and its pioneer, from one solve or two
+  ([#633](https://github.com/kasperstorgaard/skub/pull/633)).
+- **Why:** Kasper's rule: highest-scoring solve only, no combination scoring.
+- **Accepted cost:** rows combined before this keep their points until
+  recomputed.

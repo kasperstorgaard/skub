@@ -3,7 +3,7 @@ import { normalizeBoard } from "@/game/board.ts";
 import type { FeedbackSource, Rating } from "@/game/feedback.ts";
 import { formatPuzzle } from "@/game/formatter.ts";
 import { getLevel, type Level } from "@/game/levels.ts";
-import { getImportedScore, mergeScores, type Score } from "@/game/score.ts";
+import { getBetterScore, getImportedScore, type Score } from "@/game/score.ts";
 import type { Move, Puzzle } from "@/game/types.ts";
 
 /** One parsed line of the old app's backup; dates are `{ $date: iso }`. */
@@ -239,8 +239,8 @@ function readSessions(lines: BackupLine[]): ImportedSession[] {
 }
 
 /**
- * The stars the ranking should hold per player and puzzle: the old app's own
- * score merged with each solve as imported, as the ranking merges them.
+ * The stars the ranking should hold per player and puzzle: the best of the old
+ * app's own score and each solve as imported.
  */
 function readScores(
   lines: BackupLine[],
@@ -274,7 +274,7 @@ function readScores(
       playerId: derived.playerId,
       slug: derived.slug,
       score: current
-        ? mergeScores(current.score, derived.score)
+        ? getBetterScore(current.score, derived.score)
         : derived.score,
     });
   }
@@ -297,7 +297,7 @@ function getSolveScores(
     );
     const key = `${playerId}\n${slug}`;
     const current = scores.get(key);
-    if (current) current.score = mergeScores(current.score, score);
+    if (current) current.score = getBetterScore(current.score, score);
     else scores.set(key, { playerId, slug, score });
   }
   return scores;

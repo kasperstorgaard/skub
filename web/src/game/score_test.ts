@@ -15,6 +15,7 @@ import {
   isScored,
   getUrlStars,
   mergeScores,
+  getBetterScore,
 } from "@/game/score.ts";
 
 // A 7-move puzzle: perfect is 7.
@@ -248,6 +249,15 @@ test("getHighscore() ranks a tie on points by firsts", () => {
     highscore.map((entry) => entry.userId),
     ["bo", "ane"],
   );
+});
+
+test("getBetterScore() takes the pioneer solve on equal points", () => {
+  const result = getBetterScore(
+    { stars: 2, pioneer: false },
+    { stars: 1, pioneer: true },
+  );
+
+  assertEquals(result, { stars: 1, pioneer: true });
 });
 
 test("mergeScores keeps the better stars and the pioneer of either", () => {
