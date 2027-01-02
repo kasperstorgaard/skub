@@ -118,7 +118,9 @@ const hintUsed = !isDev && hintAsked;
 const state = getPuzzleState(url, { name }, { ...play, choice: { picked: profile.level, onboardingLevel: puzzle.onboardingLevel } });
 
 // Moves without JS are links from this page to itself: only an untouched board may transition.
-const isUntouched = state.kind === "play" && !play.moves.length && !decodeStateOrEmpty(url).active;
+// The picker a card lands on counts; one opened from the board is the same page again.
+const isUntouched =
+  state.kind === "play" ? !play.moves.length && !decodeStateOrEmpty(url).active : state.kind === "pick" && !state.closable;
 
 const back = getBackLink(isTodaysPuzzle(puzzle) ? null : getPuzzleArchiveHref(puzzle));
 

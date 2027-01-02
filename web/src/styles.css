@@ -734,3 +734,9 @@
 ::view-transition-new(*):only-child {
   animation: none;
 }
+
+/* A dialog waits for the board to land; opacity, so its autofocus holds */
+:root:active-view-transition dialog,
+:root:active-view-transition dialog::backdrop {
+  opacity: 0;
+}
