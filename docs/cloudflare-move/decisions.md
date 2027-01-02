@@ -310,6 +310,8 @@ design in [design.md](design.md).
 - **Why:** Kasper: "Everything gets ported before cutover, even local flows." He
   needs the tool until community submissions come in, and it stays in the repo
   to reuse the player app's UI. Which framework drives it doesn't matter.
+- **Superseded in part by [104](#104-the-authoring-tool-computes-no-score):**
+  scoring, the metric catalog and the calibration scripts are dropped.
 
 ## 20. CSS budget: what CI enforces today
 

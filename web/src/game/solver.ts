@@ -309,7 +309,7 @@ function firstSolution(dag: SolutionDag): Move[] {
 
 /**
  * Unified BFS core for both the single-solution gameplay path and the exhaustive
- * exhaustive path. Visits each unique board state once using flat typed arrays
+ * path. Visits each unique board state once using flat typed arrays
  * (statePool + parallel metadata) to avoid per-state heap allocation, and yields
  * the depth whenever the frontier advances (drives the "searching depth N" UI).
  *
