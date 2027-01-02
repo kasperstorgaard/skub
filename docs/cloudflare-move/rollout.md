@@ -369,7 +369,12 @@ Open after it:
   single solve, 100 points, and the high score holds that. The check expects the
   two combined, 150 points, as the new app has combined them since #633. The
   high score counts one solve per puzzle (Kasper, 2027-01-02: "no combination
-  scoring"), so the combining comes out; not done yet.
+  scoring"), so the combining comes out
+  ([#724](https://github.com/kasperstorgaard/skub/pull/724)). Left for Kasper to
+  decide after it: a player's own cards, profile and Home stats still show the
+  best stars beside a Pathfinder from any solve; across levels, equal points go
+  to the higher level, not to the Pathfinder; and all-time rows combined since
+  #633 keep their points unless recomputed.
 - **Flash-only solves are not in the new app**, and stay out (Kasper,
   2027-01-02). Of the 13 Flash solves in the backup, 11 sit beside a full solve
   of the same puzzle. The other two are Kasper's own, puzzles 308 and 14, so the
