@@ -342,7 +342,7 @@ The only step after step 0 that touches production. See
 
 Still to measure: the solve POST against its 400 ms budget on `next.skub.app`,
 in the rehearsal. On a preview it took 230 to 400 ms (2027-01-02, from Denmark,
-24 solves): about 260 ms on a puzzle whose store was awake, about 375 ms on one
+24 solves): about 270 ms on a puzzle whose store was awake, about 375 ms on one
 whose store was not, and 497 ms once, for a new player's first solve on a puzzle
 nobody had solved. A preview's store starts empty and `workers.dev` is not the
 zone, so the rehearsal still counts. Nothing is left to decide.
