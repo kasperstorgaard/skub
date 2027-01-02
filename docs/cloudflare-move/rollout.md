@@ -336,20 +336,21 @@ conventions. Login seeds a session rather than driving Auth0.
 ### 7. Switch
 
 The only step after step 0 that touches production. See
-[the runbook](#switch-runbook). Nothing is left to build. What is left before it
-(2027-01-02), besides the standing checks in
-[the switch criterion](#the-switch-criterion):
-
-Still to measure: the solve POST against its 400 ms budget on `next.skub.app`,
-in the rehearsal. On a preview (2027-01-02, from Denmark) 23 of 24 solves took
-230 to 400 ms: about 270 ms on a puzzle whose store was awake, about 375 ms on
-one whose store was not. One took 497 ms, a new player's first solve on a puzzle
-nobody had solved, and the very first solve after the deploy, 779 ms, is not
-counted. A preview's store starts empty and `workers.dev` is not the zone, so
-the rehearsal still counts. Nothing is left to decide.
+[the runbook](#switch-runbook). Nothing is left to build, decide or measure
+before it (2027-01-02), besides the standing checks in
+[the switch criterion](#the-switch-criterion).
 
 Done:
 
+- The solve POST took 359 ms on `next.skub.app`, against its 400 ms budget
+  (2027-01-02, from Denmark). It is one sample, a test solve of an old puzzle
+  whose store was probably asleep; the rehearsal checks it again. The same solve
+  sent again, which stores nothing new, took 51 to 66 ms. On a preview 23 of 24
+  solves took 230 to 400 ms: about 270 ms on a puzzle whose store was awake,
+  about 375 ms on one whose store was not. One took 497 ms, a new player's first
+  solve on a puzzle nobody had solved; the very first solve after the deploy,
+  779 ms, is not counted. The test solve stays in the store: an anonymous
+  player's, on puzzle 300.
 - The switch goes without rate limiting (Kasper, 2027-01-02: "No rate limiting
   for now"). The zone had no WAF rule or rate limit on 2027-01-01
   (`specs/705-fix-unauth-abuse-guards.md`); it is an item under Hosting in
