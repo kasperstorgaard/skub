@@ -58,7 +58,14 @@ type RowItemProps = {
 function RowItem({ row, rank, isViewer }: RowItemProps) {
   return (
     <li className="grid grid-cols-[2rem_1fr_auto] items-baseline gap-x-fl-1 p-0 py-fl-2 first:pt-0 last:pb-0">
-      <span className="text-4 tabular-nums text-text-3">{rank}</span>
+      <span
+        className={clsx(
+          "text-4 tabular-nums",
+          rank && rank <= 3 ? "font-semibold text-text-1" : "text-text-3",
+        )}
+      >
+        {rank}
+      </span>
       <div className="grid min-w-0">
         <span
           className={clsx(
@@ -84,14 +91,14 @@ function Counts({ userScore }: { userScore: UserScore }) {
         <b className="font-semibold tabular-nums text-text-2">
           {formatNumber(stars)}
         </b>
-        <Icon icon={Star} aria-label="Stars" />
+        <Icon icon={Star} aria-label="Stars" className="text-ui-2" />
       </span>
       {pioneers > 0 && (
         <span className="flex items-center gap-1">
           <b className="font-semibold tabular-nums text-text-2">
             {formatNumber(pioneers)}
           </b>
-          <PioneerMark />
+          <PioneerMark className="text-ui-1" />
         </span>
       )}
     </div>
