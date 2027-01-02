@@ -80,15 +80,18 @@ PR finishes only part of an item, trim the item to what is left.
   database, either fresh from the start or cleaned by a script before it runs.
 
 - **Email runs on Cloudflare, and mail to `hello@skub.app` reaches Kasper's
-  inbox.** Today Resend does both halves: Auth0 sends login codes through it
-  (from `login@skub.app`), and it receives mail for `skub.app`, which then sits
-  in its dashboard, forwarded nowhere. The halves are independent:
+  inbox.** Today Resend does both halves. It sends: Auth0's login codes (from
+  `login@skub.app`), and the new app's own mail to Kasper, feedback (from
+  `feedback@skub.app`) and puzzle submissions (from `submissions@skub.app`). It
+  also receives mail for `skub.app`, which then sits in its dashboard, forwarded
+  nowhere. The halves are independent:
   - **Receiving:** Cloudflare Email Routing forwards an address to an inbox with
     no code. It takes over the root MX from Resend; only one service can receive
     for the domain. Sending is untouched by this.
-  - **Sending:** move Auth0's email provider off Resend, if Cloudflare's email
-    sending can serve it (Auth0 needs SMTP or a provider it supports). Then
-    Resend can go.
+  - **Sending:** move both senders off Resend, if Cloudflare's email sending can
+    serve them: Auth0's email provider (it needs SMTP or a provider it
+    supports), and the Worker's calls to Resend's API. Resend can go only when
+    both have moved.
 
   Staying on Resend instead would mean a webhook route in the Worker that
   forwards each received mail.
